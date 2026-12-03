@@ -3,6 +3,7 @@
   import { settings } from "../stores/settings.svelte";
   import { workspace } from "../stores/workspace.svelte";
   import { terminal } from "../stores/terminal.svelte";
+  import { servers, shortHost } from "../stores/servers.svelte";
 
   // Agent status summary — visible even when the terminal panel is hidden.
   const agentCounts = $derived.by(() => {
@@ -69,6 +70,15 @@
         {#if agentCounts.done > 0}
           <span class="ac done">●{agentCounts.done}</span>
         {/if}
+      </button>
+    {/if}
+    {#if servers.host}
+      <button
+        class="status-btn srv-chip"
+        title="{servers.host}: {servers.phase ?? ""} (click for options)"
+        onclick={() => (servers.pickerOpen = true)}
+      >
+        <span class="srv-dot {servers.phase}"></span>{shortHost(servers.host)}
       </button>
     {/if}
     <button class="status-btn" title="Toggle terminal (Ctrl+`)" onclick={() => settings.toggleTerminal()}>❯_</button>

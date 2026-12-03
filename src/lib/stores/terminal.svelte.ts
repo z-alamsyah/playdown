@@ -29,6 +29,12 @@ export interface TermSession {
   /** The agent said it's waiting on subagents ("Waiting for … to finish") —
    *  hold "working" through the silence until real output resumes. */
   waitHold: boolean;
+  /** Runs on this server (ssh host) instead of this computer. */
+  server?: string;
+  /** Server folder it starts in. */
+  cwd?: string;
+  /** Already running on the server: attach instead of starting a shell. */
+  adopt?: boolean;
 }
 
 function uid(): string {
@@ -130,11 +136,19 @@ class TerminalStore {
     this.activeId = other;
   }
 
-  create(initialCommand?: string): string {
+  /** Where new terminals open while this window is connected to a server
+   *  (set by the servers store); null = this computer. */
+  defaultServer = $state<{ host: string; cwd: string; shell: string } | null>(null);
+  /** Called when the last tab on a server closes (servers store). */
+  onServerUnused?: (host: string) => void;
+
+  /** New terminal: on the connected server, unless `local`. */
+  create(initialCommand?: string, local = false): string {
     const id = uid();
+    const srv = local ? null : this.defaultServer;
     this.sessions.push({
       id,
-      label: this.shellName,
+      label: srv ? srv.shell : this.shellName,
       initialCommand,
       status: "idle",
       lastOutput: 0,
@@ -142,11 +156,34 @@ class TerminalStore {
       burstBytes: 0,
       quietTicks: 0,
       waitHold: false,
+      server: srv?.host,
+      cwd: srv?.cwd,
     });
     this.setActive(id);
     this.ensureTicker();
     this.syncBridge();
     return id;
+  }
+
+  /** Show a session that already runs on the server (left by a crash, or
+   *  started from another computer). Doesn't take focus. */
+  adopt(id: string, host: string, shell: string) {
+    if (this.sessions.some((s) => s.id === id)) return;
+    this.sessions.push({
+      id,
+      label: shell,
+      status: "idle",
+      lastOutput: 0,
+      lastInput: 0,
+      burstBytes: 0,
+      quietTicks: 0,
+      waitHold: false,
+      server: host,
+      adopt: true,
+    });
+    if (!this.activeId) this.activeId = id;
+    this.ensureTicker();
+    this.syncBridge();
   }
 
   /** Display name: user-given > program title > shell label. */
@@ -317,7 +354,10 @@ class TerminalStore {
   close(id: string) {
     const i = this.sessions.findIndex((s) => s.id === id);
     if (i < 0) return;
-    this.sessions.splice(i, 1);
+    const [gone] = this.sessions.splice(i, 1);
+    if (gone.server && !this.sessions.some((s) => s.server === gone.server)) {
+      this.onServerUnused?.(gone.server);
+    }
     // Closing either half of a split goes back to one pane, showing the half
     // that is left.
     if (this.splitIds?.includes(id)) {

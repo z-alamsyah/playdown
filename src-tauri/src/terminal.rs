@@ -5,10 +5,23 @@ use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 
+use crate::servers::{Conn, Servers};
+
+enum Kind {
+    /// A shell on this computer.
+    Local {
+        master: Box<dyn MasterPty + Send>,
+        writer: Box<dyn Write + Send>,
+        child: Box<dyn Child + Send + Sync>,
+    },
+    /// A shell on a server (see servers.rs); output arrives through it.
+    Remote(Arc<Conn>),
+}
+
 struct Session {
-    master: Box<dyn MasterPty + Send>,
-    writer: Box<dyn Write + Send>,
-    child: Box<dyn Child + Send + Sync>,
+    kind: Kind,
+    /// Label of the window showing it: closing the window closes it.
+    window: String,
 }
 
 /// Arc-shared so the remote bridge's socket tasks can write to PTYs too.
@@ -20,8 +33,16 @@ impl TerminalState {
     pub fn write_bytes(&self, id: &str, data: &[u8]) -> Result<(), String> {
         let mut map = self.0.lock().unwrap();
         let s = map.get_mut(id).ok_or_else(|| format!("no session {id}"))?;
-        s.writer.write_all(data).map_err(|e| e.to_string())?;
-        s.writer.flush().map_err(|e| e.to_string())
+        match &mut s.kind {
+            Kind::Local { writer, .. } => {
+                writer.write_all(data).map_err(|e| e.to_string())?;
+                writer.flush().map_err(|e| e.to_string())
+            }
+            Kind::Remote(c) => {
+                c.input(id, data);
+                Ok(())
+            }
+        }
     }
 
     /// Resize a session's PTY (used by term_resize and the bridge — remote
@@ -29,14 +50,53 @@ impl TerminalState {
     pub fn resize_pty(&self, id: &str, cols: u16, rows: u16) -> Result<(), String> {
         let map = self.0.lock().unwrap();
         let s = map.get(id).ok_or_else(|| format!("no session {id}"))?;
-        s.master
-            .resize(PtySize {
-                rows: rows.max(1),
-                cols: cols.max(1),
-                pixel_width: 0,
-                pixel_height: 0,
-            })
-            .map_err(|e| e.to_string())
+        match &s.kind {
+            Kind::Local { master, .. } => master
+                .resize(PtySize {
+                    rows: rows.max(1),
+                    cols: cols.max(1),
+                    pixel_width: 0,
+                    pixel_height: 0,
+                })
+                .map_err(|e| e.to_string()),
+            Kind::Remote(c) => {
+                c.resize(id, cols, rows);
+                Ok(())
+            }
+        }
+    }
+
+    /// End a session: kill the local shell, or hang it up on the server.
+    fn end(id: &str, s: Session) {
+        match s.kind {
+            // SIGHUP, SIGKILL after 200 ms, then reap so no zombie is left.
+            // Off the caller's thread: the grace period sleeps.
+            Kind::Local { mut child, .. } => {
+                std::thread::spawn(move || {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                });
+            }
+            Kind::Remote(c) => c.close(id),
+        }
+    }
+
+    /// A window closed: end the sessions it showed.
+    pub fn release_window(&self, window: &str) {
+        let gone: Vec<(String, Session)> = {
+            let mut map = self.0.lock().unwrap();
+            let ids: Vec<String> = map
+                .iter()
+                .filter(|(_, s)| s.window == window)
+                .map(|(id, _)| id.clone())
+                .collect();
+            ids.into_iter()
+                .filter_map(|id| map.remove(&id).map(|s| (id, s)))
+                .collect()
+        };
+        for (id, s) in gone {
+            Self::end(&id, s);
+        }
     }
 }
 
@@ -58,15 +118,60 @@ pub fn default_shell() -> String {
 }
 
 /// Spawn a shell in a new PTY; stream its output via `term://{id}` events.
+/// With `server`, the shell runs there instead (`attach`: take over one that
+/// already runs; its recent output arrives as a `term-replay://{id}` event).
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
-pub fn term_open(
+pub async fn term_open(
     app: AppHandle,
-    state: State<TerminalState>,
-    hub: State<crate::bridge::Hub>,
+    window: tauri::Window,
+    state: State<'_, TerminalState>,
+    hub: State<'_, crate::bridge::Hub>,
+    servers: State<'_, Arc<Servers>>,
     id: String,
     cwd: Option<String>,
     cols: u16,
     rows: u16,
+    server: Option<String>,
+    attach: Option<bool>,
+) -> Result<(), String> {
+    let label = window.label().to_string();
+    let Some(host) = server else {
+        return open_local(&app, &state, &hub, &id, cwd, cols, rows, &label);
+    };
+    let conn = servers
+        .conn(&host)
+        .ok_or_else(|| format!("Not connected to {host}."))?;
+    let (c, sid, win) = (conn.clone(), id.clone(), label.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        if attach == Some(true) {
+            c.attach(&sid, &win, cols, rows)
+        } else {
+            c.open(&sid, &win, cwd.as_deref().unwrap_or("~"), cols, rows)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    state.0.lock().unwrap().insert(
+        id,
+        Session {
+            kind: Kind::Remote(conn),
+            window: label,
+        },
+    );
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn open_local(
+    app: &AppHandle,
+    state: &TerminalState,
+    hub: &crate::bridge::Hub,
+    id: &str,
+    cwd: Option<String>,
+    cols: u16,
+    rows: u16,
+    window: &str,
 ) -> Result<(), String> {
     let pty_system = native_pty_system();
     let pair = pty_system
@@ -98,8 +203,8 @@ pub fn term_open(
     let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
 
     let app2 = app.clone();
-    let hub2 = hub.inner().clone();
-    let sid = id.clone();
+    let hub2 = hub.clone();
+    let sid = id.to_string();
     let out_event = format!("term://{id}");
     let exit_event = format!("term-exit://{id}");
     std::thread::spawn(move || {
@@ -122,11 +227,14 @@ pub fn term_open(
     });
 
     state.0.lock().unwrap().insert(
-        id,
+        id.to_string(),
         Session {
-            master: pair.master,
-            writer,
-            child,
+            kind: Kind::Local {
+                master: pair.master,
+                writer,
+                child,
+            },
+            window: window.to_string(),
         },
     );
     Ok(())
@@ -156,8 +264,9 @@ pub fn term_close(
     hub: State<crate::bridge::Hub>,
     id: String,
 ) -> Result<(), String> {
-    if let Some(mut s) = state.0.lock().unwrap().remove(&id) {
-        let _ = s.child.kill();
+    let s = state.0.lock().unwrap().remove(&id);
+    if let Some(s) = s {
+        TerminalState::end(&id, s);
     }
     crate::bridge::drop_session(&hub, &id);
     Ok(())

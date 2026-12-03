@@ -2777,6 +2777,7 @@ name = "playdown"
 version = "0.18.1"
 dependencies = [
  "base64 0.22.1",
+ "libc",
  "notify",
  "portable-pty",
  "serde",

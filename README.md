@@ -66,6 +66,7 @@ pnpm tauri build      # bundle for your OS
 - 💬 **Annotate → send to your agent** — flip on Annotate (`⌘⇧A`, forces preview), click any block in the rendered markdown, leave a comment; each note is quoted and anchored to its source line and persists per file. **Copy as prompt** exports every annotated file's notes as one prompt; **Send to terminal** pastes it into the *active* terminal session (bracketed paste — multi-line prompts don't self-execute) and clears the annotations. Notes anchor by line number, so heavy edits above them can drift older notes.
 - 📊 **Agents at a glance** — every terminal tab shows live status derived from PTY signals: spinner = working, red = needs you, green = done. OS notification when a background agent blocks or finishes; status bar totals across sessions.
 - 📱 **Remote access (phone + Telegram)** — the optional [playdown-remote](https://github.com/z-alamsyah/playdown-remote) companion streams your sessions to a phone browser and a Telegram bot. **Works with any coding agent: it remotes the terminal, not the harness.** See [Remote access](#remote-access-phone--telegram).
+- **Remote servers (SSH)**: open terminals on a Linux server, with your Tailscale machines listed for you. Agents run on the server instead of your laptop, and keep running when the connection drops; Playdown reconnects and redraws the screen. See [Remote servers](#remote-servers-ssh).
 - 🔄 **Auto-reload** — files edited outside (say, by an agent) refresh in place; unsaved work is never clobbered.
 - 🧬 **Git-aware** — gutter marks added/changed/deleted lines vs HEAD; click for a side-by-side diff. Compare any two files.
 
@@ -103,6 +104,26 @@ Left the desk while an agent works? Three steps:
 You get a mobile web terminal — sessions grouped by agent status (needs-you / working / done / idle) with a TUI-friendly key bar — and an optional **Telegram bot** (`--telegram <token>`) that pings you when an agent blocks or finishes, with inline Enter/Esc/1/2/3 keys to answer from the notification.
 
 The design is harness-agnostic on purpose: the bridge forwards raw PTY bytes and terminal-level signals, so any CLI agent — or plain `vim` — works unmodified. The socket contract is documented in [`BRIDGE_PROTOCOL.md`](BRIDGE_PROTOCOL.md); build your own companion on it. Requires Playdown ≥ 0.13.0 (macOS/Linux).
+
+## Remote servers (SSH)
+
+Run your agents on a bigger machine and keep the laptop cool:
+
+1. Command palette (`⌘⇧P`) → **Connect to server…**
+2. Pick a machine from your Tailscale list, or type `user@host` (any name your `~/.ssh/config` knows works too), and the folder to start in.
+3. Terminals you open in that window now run on the server. The status bar shows the server, and each tab carries its name. **New local terminal** in the palette still opens one on your computer.
+
+How it works:
+
+- Playdown uses your system `ssh` (your keys, `~/.ssh/config`, your agent), logging in once per server. When Tailscale SSH asks for a browser check, the dialog shows the link.
+- On first connect it copies a small helper, `playdown-server`, to `~/.playdown/bin` on the server: one static file of about 700 KB, no network listener. Playdown downloads the helper matching its own version from this repo's GitHub release once, and keeps it in `~/.playdown/server-bin`.
+- The helper keeps your terminals running when the link drops (laptop sleep, Wi-Fi change). Playdown reconnects by itself and replays the screen. Protocol: [`SERVER_PROTOCOL.md`](SERVER_PROTOCOL.md).
+- Closing a tab, its window, or Playdown closes the terminals you started there on the server too. Terminals already running on the server when you connect (left by a crash, or started from another computer) come back as tabs; quitting or closing the window leaves those running, only closing their tab ends them.
+- Remote access on your phone sees server terminals like local ones.
+
+Limits for now: Linux servers (x64 and arm64), macOS or Linux on your side, and key or Tailscale SSH logins (no password prompts). The file tree still shows folders on your computer.
+
+To remove everything from a server: `~/.playdown/bin/playdown-server stop; rm -rf ~/.playdown`
 
 ## Keyboard shortcuts
 
@@ -167,4 +188,4 @@ Playdown is open source — fork, clone, and modify away. A few asks:
 - **Rename your fork.** The license covers the *code*, not the brand. **"Playdown"** and its logo are trademarks of z-alamsyah — please ship modified versions under a different name and don't use the Playdown logo as your app's primary mark.
 - **Credit the origin.** You're encouraged to state your project is **"based on Playdown"** (or *a fork of Playdown*), linking back to <https://github.com/z-alamsyah/playdown>.
 
-> **No telemetry, ever.** The app phones nothing home. Usage is gauged only from public GitHub release **download counts** ([shields badge](https://github.com/z-alamsyah/playdown/releases) above).
+> **No telemetry, ever.** The app phones nothing home. Usage is gauged only from public GitHub release **download counts** ([shields badge](https://github.com/z-alamsyah/playdown/releases) above). The one download it makes itself: the first time you connect to a server, it fetches the server helper for its version from GitHub releases. Nothing about you is sent.

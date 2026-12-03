@@ -1,0 +1,22 @@
+[package]
+name = "playdown-server"
+# Kept equal to the app's version: Playdown installs the helper of its own
+# version on a server, so one number says which pair belongs together.
+version = "0.18.1"
+description = "Server-side helper for Playdown remote workspaces: terminal sessions that survive SSH drops"
+authors = ["z-alamsyah"]
+license = "MIT"
+edition = "2021"
+publish = false
+
+[dependencies]
+portable-pty = "0.8"
+serde_json = "1"
+base64 = "0.22"
+libc = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

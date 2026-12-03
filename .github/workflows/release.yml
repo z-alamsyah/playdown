@@ -96,10 +96,79 @@ jobs:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
 
+  # The helper Playdown installs on servers for remote workspaces (server/):
+  # static Linux binaries, attached to the same release so the app can fetch
+  # the helper of its own version.
+  server:
+    needs: create-release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            name: linux-x64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            name: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./server -> target"
+          key: ${{ matrix.name }}
+
+      - name: Test
+        run: cargo test --release
+
+      - name: Build (static)
+        run: |
+          cargo build --release --target ${{ matrix.target }}
+          # x86_64 musl builds are static PIE: `file` says "static-pie linked".
+          file "target/${{ matrix.target }}/release/playdown-server" | tee /dev/stderr | grep -Eq "statically linked|static-pie linked"
+
+      - name: Package
+        run: |
+          ASSET="playdown-server-${{ github.ref_name }}-${{ matrix.name }}.tar.gz"
+          tar -C "target/${{ matrix.target }}/release" -czf "$ASSET" playdown-server
+          sha256sum "$ASSET" > "$ASSET.sha256"
+
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        # By release id: a draft carries no tag until it is published.
+        run: |
+          for f in playdown-server-*.tar.gz playdown-server-*.sha256; do
+            name=$(basename "$f")
+            # Replace a same-named asset so a re-run doesn't fail with 422.
+            old=$(gh api "repos/$REPO/releases/$RELEASE_ID/assets" \
+                    --jq ".[] | select(.name==\"$name\") | .id" | sed -n 1p)
+            if [ -n "$old" ]; then
+              gh api --method DELETE "repos/$REPO/releases/assets/$old" >/dev/null
+            fi
+            gh api --method POST \
+              "https://uploads.github.com/repos/$REPO/releases/$RELEASE_ID/assets?name=$name" \
+              -H "Content-Type: application/octet-stream" \
+              --input "$f" --jq '"uploaded " + .name'
+          done
+
   # Flip the draft to a published "latest" release only after every platform
   # has finished uploading, so `releases/latest` never serves a partial set.
   publish:
-    needs: [create-release, build]
+    needs: [create-release, build, server]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -30,6 +30,10 @@ notify = "6"
 # Already in the tree via tauri — declared for the remote bridge's socket server.
 tokio = { version = "1", features = ["net", "io-util", "sync", "rt", "macros"] }
 
+[target.'cfg(unix)'.dependencies]
+# Already in the tree — declared to stop ssh with SIGTERM (servers.rs).
+libc = "0.2"
+
 [profile.release]
 codegen-units = 1
 lto = true

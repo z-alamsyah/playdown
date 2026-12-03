@@ -19,3 +19,6 @@ src-tauri/gen/
 .env
 .env.*
 !.env.example
+
+# Server helper (remote workspaces)
+server/target/

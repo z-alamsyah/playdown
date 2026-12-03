@@ -2434,3 +2434,178 @@ kbd {
   border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
 }
+
+/* ============================================================
+   Remote servers (Connect to server, status chip, tab badge)
+   ============================================================ */
+.server-modal {
+  width: min(520px, 92vw);
+}
+.srv-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.srv-field > span {
+  width: 52px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.srv-field input {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--mono);
+  outline: none;
+}
+.srv-field input:focus {
+  border-color: var(--accent);
+}
+.srv-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  font-size: 13px;
+}
+.srv-current-name {
+  flex: 1;
+  min-width: 0;
+}
+.srv-current .btn-secondary {
+  padding: 4px 10px;
+}
+.srv-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.srv-login {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.srv-login code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-muted);
+  /* One click selects the whole address, to copy. */
+  -webkit-user-select: all;
+  user-select: all;
+}
+.srv-error {
+  margin-top: 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.modal-body h3.srv-head {
+  margin: 16px 0 6px;
+}
+.srv-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.srv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  font-size: 13px;
+}
+.srv-row:last-child {
+  border-bottom: none;
+}
+.srv-row:hover {
+  background: var(--bg-hover);
+}
+.srv-row.on {
+  background: var(--accent-soft);
+}
+.srv-row.off {
+  opacity: 0.55;
+}
+.srv-name {
+  font-weight: 600;
+}
+.srv-meta {
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.srv-note {
+  margin-top: 14px;
+}
+.srv-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-faint);
+}
+.srv-dot.connected {
+  background: #3fb950;
+}
+.srv-dot.reconnecting,
+.srv-dot.connecting,
+.srv-dot.login,
+.srv-dot.downloading,
+.srv-dot.installing {
+  background: #d29922;
+}
+.srv-dot.failed {
+  background: var(--danger);
+}
+.srv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+}
+.tt-host {
+  font-size: 10.5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  flex-shrink: 0;
+}
+.server-modal .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+}

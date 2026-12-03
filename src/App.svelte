@@ -14,6 +14,8 @@
   import ContextMenu from "./lib/components/ContextMenu.svelte";
   import PromptModal from "./lib/components/PromptModal.svelte";
   import TerminalPanel from "./lib/components/TerminalPanel.svelte";
+  import ServerPicker from "./lib/components/ServerPicker.svelte";
+  import { servers } from "./lib/stores/servers.svelte";
   import AnnotationPanel from "./lib/components/AnnotationPanel.svelte";
   import logoUrl from "./lib/assets/logo.png";
   import { workspace } from "./lib/stores/workspace.svelte";
@@ -59,6 +61,7 @@
   onMount(async () => {
     await settings.load();
     await annotations.load();
+    void servers.loadRecent();
     keymap.hydrate(settings.keymap);
     applyZoom();
 
@@ -264,7 +267,7 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (quickOpen || searchOpen || paletteOpen || settingsOpen) return;
+    if (quickOpen || searchOpen || paletteOpen || settingsOpen || servers.pickerOpen) return;
 
     // Copy the selected sidebar path with ⌘C/Ctrl+C — unless the user is
     // copying selected text or typing in a form field (then let it pass).
@@ -317,6 +320,9 @@
 {/if}
 {#if settingsOpen}
   <Settings onClose={() => (settingsOpen = false)} />
+{/if}
+{#if servers.pickerOpen}
+  <ServerPicker />
 {/if}
 
 <ContextMenu />

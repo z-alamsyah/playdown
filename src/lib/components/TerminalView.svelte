@@ -24,12 +24,15 @@
   let renderer: any;
   let unlistenOut: UnlistenFn | undefined;
   let unlistenExit: UnlistenFn | undefined;
+  let unlistenReplay: UnlistenFn | undefined;
+  let unlistenServer: UnlistenFn | undefined;
   let ro: ResizeObserver | undefined;
   let onWinResize: (() => void) | undefined;
   let onWinFocus: (() => void) | undefined;
   let offRepaint: (() => void) | undefined;
   let fitTimer: ReturnType<typeof setTimeout> | undefined;
   let ready = $state(false);
+  let destroyed = false;
 
   // Debounce fits so dragging the panel doesn't flood the PTY with SIGWINCH
   // (which makes TUIs like Claude Code redraw repeatedly and leave artifacts).
@@ -133,6 +136,67 @@
     renderer = undefined;
   }
 
+  // Decode base64 → bytes; xterm decodes UTF-8 statefully (handles
+  // multi-byte glyphs split across PTY read chunks).
+  function b64bytes(b64: string): Uint8Array {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  async function listenToSession() {
+    // Agents announce fan-out in plain text ("✳ Waiting for 1 dynamic
+    // workflow to finish", "Running 3 agents…") and then go quiet — sniff the
+    // decoded stream for it so the status stays "working" through the wait.
+    // A rolling tail catches phrases split across PTY chunks.
+    const waitDecoder = new TextDecoder("utf-8", { fatal: false });
+    let textTail = "";
+    const WAIT_RE = /(waiting for|running) [^\n]{0,60}?(workflows?|agents?|tasks?|subagents?)/i;
+    const ANSI_RE = /\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)?/g;
+
+    unlistenOut = await listen<string>(`term://${id}`, (e) => {
+      const bytes = b64bytes(e.payload);
+      term.write(bytes);
+      terminal.noteOutput(id, bytes.length);
+
+      const plain = waitDecoder.decode(bytes, { stream: true }).replace(ANSI_RE, "");
+      textTail = (textTail + plain).slice(-240);
+      if (WAIT_RE.test(textTail)) {
+        terminal.noteWaiting(id);
+        textTail = ""; // consume the match so it doesn't re-trigger forever
+      }
+    });
+    unlistenExit = await listen(`term-exit://${id}`, () =>
+      term.write("\r\n\x1b[90m[process exited]\x1b[0m\r\n"),
+    );
+
+    const server = terminal.sessions.find((s) => s.id === id)?.server;
+    if (!server) return;
+    // Back from a dropped link: the server's copy of the screen replaces
+    // ours (it saw everything we missed).
+    unlistenReplay = await listen<string>(`term-replay://${id}`, (e) => {
+      term.reset();
+      term.write(b64bytes(e.payload));
+    });
+    let lost = false;
+    let loginShown: string | undefined;
+    unlistenServer = await listen<{ host: string; state: string; detail?: string }>("server-state", (e) => {
+      if (e.payload.host !== server) return;
+      if (e.payload.state === "reconnecting" && !lost) {
+        lost = true;
+        term.write("\r\n\x1b[90m[connection lost - reconnecting...]\x1b[0m\r\n");
+      } else if (e.payload.state === "login" && lost && e.payload.detail && e.payload.detail !== loginShown) {
+        // The reconnect waits on a login (Tailscale SSH check).
+        loginShown = e.payload.detail;
+        term.write(`\x1b[90m[to reconnect, approve the login: ${e.payload.detail}]\x1b[0m\r\n`);
+      } else if (e.payload.state === "connected") {
+        lost = false;
+        loginShown = undefined;
+      }
+    });
+  }
+
   onMount(async () => {
     const [{ Terminal }, { FitAddon }] = await Promise.all([
       import("@xterm/xterm"),
@@ -167,16 +231,34 @@
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     doFit();
 
-    await invoke("term_open", {
-      id,
-      cwd: workspace.root ?? null,
-      cols: term.cols,
-      rows: term.rows,
-    });
+    // Listen before opening, so no early output is missed (a server
+    // session's first bytes can beat the reply to term_open).
+    await listenToSession();
+
+    // A server session starts on the server, or (adopted) attaches to one
+    // running there, whose recent output then arrives as a replay.
+    const session = terminal.sessions.find((s) => s.id === id);
+    const server = session?.server ?? null;
+    try {
+      await invoke("term_open", {
+        id,
+        cwd: server ? (session?.cwd ?? "~") : (workspace.root ?? null),
+        cols: term.cols,
+        rows: term.rows,
+        server,
+        attach: !!session?.adopt,
+      });
+    } catch (e) {
+      term.write(`\x1b[31m[${e}]\x1b[0m\r\n`);
+    }
+    // Closed while it was opening: onDestroy's term_close came too early.
+    if (destroyed) {
+      void invoke("term_close", { id }).catch(() => {});
+      return;
+    }
 
     // "New agent terminal": run the preset command once the PTY is open.
     // The PTY buffers input, so the shell picks it up at its first prompt.
-    const session = terminal.sessions.find((s) => s.id === id);
     if (session?.initialCommand) {
       void invoke("term_write", { id, data: session.initialCommand + "\r" });
       session.initialCommand = undefined;
@@ -217,34 +299,6 @@
     // that terminates OSC sequences (title updates end with one — scanning
     // raw bytes falsely marked every title change as "blocked").
     term.onBell(() => terminal.noteBell(id));
-    // Agents announce fan-out in plain text ("✳ Waiting for 1 dynamic
-    // workflow to finish", "Running 3 agents…") and then go quiet — sniff the
-    // decoded stream for it so the status stays "working" through the wait.
-    // A rolling tail catches phrases split across PTY chunks.
-    const waitDecoder = new TextDecoder("utf-8", { fatal: false });
-    let textTail = "";
-    const WAIT_RE = /(waiting for|running) [^\n]{0,60}?(workflows?|agents?|tasks?|subagents?)/i;
-    const ANSI_RE = /\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)?/g;
-
-    unlistenOut = await listen<string>(`term://${id}`, (e) => {
-      // Decode base64 → bytes; xterm decodes UTF-8 statefully (handles
-      // multi-byte glyphs split across PTY read chunks).
-      const bin = atob(e.payload);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      term.write(bytes);
-      terminal.noteOutput(id, bytes.length);
-
-      const plain = waitDecoder.decode(bytes, { stream: true }).replace(ANSI_RE, "");
-      textTail = (textTail + plain).slice(-240);
-      if (WAIT_RE.test(textTail)) {
-        terminal.noteWaiting(id);
-        textTail = ""; // consume the match so it doesn't re-trigger forever
-      }
-    });
-    unlistenExit = await listen(`term-exit://${id}`, () =>
-      term.write("\r\n\x1b[90m[process exited]\x1b[0m\r\n"),
-    );
 
     // Reclaim the PTY size on focus: a remote client (playdown-remote) may
     // have resized the PTY to phone width ("last client wins"); clicking back
@@ -347,9 +401,12 @@
   });
 
   onDestroy(() => {
+    destroyed = true;
     offRepaint?.();
     unlistenOut?.();
     unlistenExit?.();
+    unlistenReplay?.();
+    unlistenServer?.();
     ro?.disconnect();
     clearTimeout(fitTimer);
     if (onWinResize) window.removeEventListener("resize", onWinResize);

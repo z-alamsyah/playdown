@@ -4,6 +4,7 @@
   import { terminal } from "../stores/terminal.svelte";
   import { settings } from "../stores/settings.svelte";
   import { ui } from "../stores/ui.svelte";
+  import { shortHost } from "../stores/servers.svelte";
   import TerminalView from "./TerminalView.svelte";
 
   function promptRename(id: string, current: string) {
@@ -101,7 +102,7 @@
     class="term-tab"
     class:on={s.id === terminal.activeId}
     class:shown={s.id !== terminal.activeId && terminal.isVisible(s.id)}
-    title="{i + 1}: {terminal.displayName(s)} — {s.status} (double-click to rename)"
+    title="{i + 1}: {terminal.displayName(s)}{s.server ? ` on ${s.server}` : ""} — {s.status} (double-click to rename)"
     onclick={() => terminal.setActive(s.id)}
     ondblclick={() => promptRename(s.id, terminal.displayName(s))}
   >
@@ -112,6 +113,7 @@
     {:else}
       <span class="tt-dot {s.status}"></span>
     {/if}
+    {#if s.server}<span class="tt-host">{shortHost(s.server)}</span>{/if}
     <span class="tt-name">{i + 1}: {terminal.displayName(s)}</span>
     <span
       class="tt-kill"

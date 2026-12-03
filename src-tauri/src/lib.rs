@@ -1,5 +1,6 @@
 mod bridge;
 mod remote;
+mod servers;
 mod terminal;
 
 use serde::Serialize;
@@ -545,7 +546,27 @@ pub fn run() {
         .manage(FsWatcher::default())
         .setup(|app| {
             setup_menu(app)?;
+            let hub = app.state::<bridge::Hub>().inner().clone();
+            app.manage(servers::Servers::new(std::sync::Arc::new(
+                servers::TauriSink {
+                    app: app.handle().clone(),
+                    hub,
+                },
+            )));
             Ok(())
+        })
+        // A closed window takes its terminals with it, local and remote.
+        // Servers first: sessions it adopted there are left running rather
+        // than hung up, which the terminal list alone would do.
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Destroyed = event {
+                let app = window.app_handle();
+                if let Some(s) = app.try_state::<std::sync::Arc<servers::Servers>>() {
+                    s.release_window(window.label());
+                }
+                app.state::<terminal::TerminalState>()
+                    .release_window(window.label());
+            }
         })
         .invoke_handler(tauri::generate_handler![
             list_dir_tree,
@@ -572,6 +593,10 @@ pub fn run() {
             terminal::term_write,
             terminal::term_resize,
             terminal::term_close,
+            servers::server_connect,
+            servers::server_cancel,
+            servers::server_disconnect,
+            servers::server_tailscale_peers,
             bridge::bridge_start,
             bridge::bridge_stop,
             bridge::bridge_sync,
@@ -587,8 +612,14 @@ pub fn run() {
         .run(|app, event| {
             // Kill the supervised companion on quit (its own parent watchdog
             // covers crashes) — core value: no zombie processes.
+            // Server sessions are closed on the server too, and the ssh
+            // processes end (they'd also end on their own: their stdin is
+            // ours).
             if let tauri::RunEvent::Exit = event {
                 remote::shutdown(&app.state::<remote::Companion>());
+                if let Some(s) = app.try_state::<std::sync::Arc<servers::Servers>>() {
+                    s.shutdown_all();
+                }
             }
         });
 }

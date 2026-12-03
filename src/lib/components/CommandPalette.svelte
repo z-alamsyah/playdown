@@ -5,6 +5,7 @@
   import { workspace } from "../stores/workspace.svelte";
   import { terminal } from "../stores/terminal.svelte";
   import { closeFolder } from "../fileActions";
+  import { servers, shortHost } from "../stores/servers.svelte";
 
   let { onRun, onClose }: { onRun: (a: Action) => void; onClose: () => void } = $props();
 
@@ -52,6 +53,30 @@
         label: settings.terminalSplitCols ? "Stack terminal panes (top / bottom)" : "Terminal panes side by side",
         hint: "",
         run: () => void settings.rotateTerminalSplit(),
+      });
+    }
+    cmds.push({
+      id: "connectServer",
+      label: servers.info ? "Connect to another server…" : "Connect to server…",
+      hint: "SSH",
+      run: () => (servers.pickerOpen = true),
+    });
+    if (servers.host && servers.info) {
+      const name = shortHost(servers.host);
+      cmds.push({
+        id: "disconnectServer",
+        label: `Disconnect from ${name} (closes its terminals here)`,
+        hint: "",
+        run: () => void servers.disconnect(),
+      });
+      cmds.push({
+        id: "newLocalTerminal",
+        label: "New local terminal (on this computer)",
+        hint: "",
+        run: () => {
+          if (!settings.terminalOpen) void settings.setTerminalOpen(true);
+          terminal.create(undefined, true);
+        },
       });
     }
     if (workspace.root) {
