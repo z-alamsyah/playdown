@@ -69,6 +69,15 @@
         hint: "",
         run: () => void servers.disconnect(),
       });
+      if (workspace.host !== servers.host) {
+        const host = servers.host;
+        cmds.push({
+          id: "showServerFolder",
+          label: `Show ${name}'s folder in the explorer`,
+          hint: servers.cwd,
+          run: () => void servers.showFolder(host, servers.cwd),
+        });
+      }
       cmds.push({
         id: "newLocalTerminal",
         label: "New local terminal (on this computer)",

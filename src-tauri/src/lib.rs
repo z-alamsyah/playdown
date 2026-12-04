@@ -1,5 +1,6 @@
 mod bridge;
 mod remote;
+mod server_fs;
 mod servers;
 mod terminal;
 
@@ -212,12 +213,18 @@ fn read_image_data_url(path: String) -> Result<String, String> {
         return Err("Image too large to preview (>25 MB)".into());
     }
     let bytes = fs::read(p).map_err(|e| e.to_string())?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(format!("data:{};base64,{b64}", image_mime(p)))
+}
+
+/// The MIME type for an image file, by its extension.
+pub(crate) fn image_mime(p: &Path) -> &'static str {
     let ext = p
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_lowercase();
-    let mime = match ext.as_str() {
+    match ext.as_str() {
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
         "gif" => "image/gif",
@@ -227,9 +234,7 @@ fn read_image_data_url(path: String) -> Result<String, String> {
         "ico" => "image/x-icon",
         "avif" => "image/avif",
         _ => "application/octet-stream",
-    };
-    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-    Ok(format!("data:{mime};base64,{b64}"))
+    }
 }
 
 #[tauri::command]
@@ -547,12 +552,17 @@ pub fn run() {
         .setup(|app| {
             setup_menu(app)?;
             let hub = app.state::<bridge::Hub>().inner().clone();
-            app.manage(servers::Servers::new(std::sync::Arc::new(
-                servers::TauriSink {
+            let servers = servers::Servers::new(std::sync::Arc::new(servers::TauriSink {
+                app: app.handle().clone(),
+                hub,
+            }));
+            app.manage(server_fs::ServerFs::new(
+                servers.clone(),
+                std::sync::Arc::new(server_fs::TauriFsSink {
                     app: app.handle().clone(),
-                    hub,
-                },
-            )));
+                }),
+            ));
+            app.manage(servers);
             Ok(())
         })
         // A closed window takes its terminals with it, local and remote.
@@ -563,6 +573,9 @@ pub fn run() {
                 let app = window.app_handle();
                 if let Some(s) = app.try_state::<std::sync::Arc<servers::Servers>>() {
                     s.release_window(window.label());
+                }
+                if let Some(f) = app.try_state::<std::sync::Arc<server_fs::ServerFs>>() {
+                    f.release_window(window.label());
                 }
                 app.state::<terminal::TerminalState>()
                     .release_window(window.label());
@@ -597,6 +610,13 @@ pub fn run() {
             servers::server_cancel,
             servers::server_disconnect,
             servers::server_tailscale_peers,
+            server_fs::server_fs,
+            server_fs::server_read_text,
+            server_fs::server_read_data_url,
+            server_fs::server_write_text,
+            server_fs::server_watch,
+            server_fs::server_upload,
+            server_fs::server_upload_cancel,
             bridge::bridge_start,
             bridge::bridge_stop,
             bridge::bridge_sync,
@@ -617,6 +637,9 @@ pub fn run() {
             // ours).
             if let tauri::RunEvent::Exit = event {
                 remote::shutdown(&app.state::<remote::Companion>());
+                if let Some(f) = app.try_state::<std::sync::Arc<server_fs::ServerFs>>() {
+                    f.shutdown();
+                }
                 if let Some(s) = app.try_state::<std::sync::Arc<servers::Servers>>() {
                     s.shutdown_all();
                 }

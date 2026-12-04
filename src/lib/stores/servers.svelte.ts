@@ -5,8 +5,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LazyStore } from "@tauri-apps/plugin-store";
+import { confirm } from "@tauri-apps/plugin-dialog";
 import { terminal } from "./terminal.svelte";
 import { settings } from "./settings.svelte";
+import { workspace } from "./workspace.svelte";
+import { groups } from "./groups.svelte";
+import { ui } from "./ui.svelte";
+import { remoteUri, serverRealpath, splitRemote } from "../tauri/fs";
 
 const store = new LazyStore("settings.json");
 
@@ -66,12 +71,37 @@ class Servers {
   /** The user gave up on the attempt in progress. */
   private cancelled = false;
 
+  /** Servers this window joined: each is let go once nothing here uses it
+   *  (see the effect below). Not reactive. */
+  readonly joined = new Set<string>();
+
   pickerOpen = $state(false);
   recent = $state<string[]>([]);
+  /** Connecting also shows the folder in the explorer. */
+  openInExplorer = $state(true);
 
   async loadRecent() {
     const r = await store.get<string[]>("recentServers");
     if (Array.isArray(r)) this.recent = r;
+    const x = await store.get<boolean>("serverOpenInExplorer");
+    if (typeof x === "boolean") this.openInExplorer = x;
+  }
+
+  setOpenInExplorer(on: boolean) {
+    this.openInExplorer = on;
+    void store.set("serverOpenInExplorer", on);
+  }
+
+  /** Show `folder` (`~` allowed) of `host` in the explorer. */
+  async showFolder(host: string, folder: string) {
+    try {
+      const r = await serverRealpath(host, folder);
+      if (!r.dir) throw new Error(`${folder} is not a folder.`);
+      await workspace.setRoot(remoteUri(host, r.path));
+      if (!settings.sidebarVisible) void settings.setSidebarVisible(true);
+    } catch (e) {
+      ui.flash(`Couldn't open ${folder} on ${shortHost(host)}: ${e}`);
+    }
   }
 
   private async remember(host: string) {
@@ -93,6 +123,7 @@ class Servers {
       this.cwd = cwd; // already there: just a new starting folder
       terminal.defaultServer = { host, cwd, shell: this.info.shell };
       this.pickerOpen = false;
+      if (this.openInExplorer) void this.showFolder(host, cwd);
       return;
     }
     this.trying = host;
@@ -109,8 +140,8 @@ class Servers {
         await invoke("server_disconnect", { host }).catch(() => {});
         return;
       }
-      const old = this.host;
       this.host = host;
+      this.joined.add(host);
       this.cwd = cwd;
       this.info = info;
       this.phase = "connected";
@@ -122,10 +153,7 @@ class Servers {
       for (const s of info.sessions) terminal.adopt(s.id, host, info.shell);
       if (!terminal.sessions.some((s) => s.server === host)) terminal.create();
       this.pickerOpen = false;
-      // The server this window moved away from, if no tab here uses it.
-      if (old && old !== host && !terminal.sessions.some((s) => s.server === old)) {
-        void invoke("server_disconnect", { host: old }).catch(() => {});
-      }
+      if (this.openInExplorer) await this.showFolder(host, cwd);
     } catch (e) {
       this.step = this.cancelled ? null : "failed";
       this.detail = this.cancelled ? null : String(e);
@@ -143,17 +171,48 @@ class Servers {
     void invoke("server_cancel", { host: this.trying });
   }
 
-  /** Let go of the current server: this window's terminals there close
-   *  (sessions it adopted keep running on the server). New terminals open
-   *  on this computer again. */
+  /** Servers a terminal, editor tab or the explorer of this window uses. */
+  used(): Set<string> {
+    const u = new Set<string>();
+    for (const s of terminal.sessions) if (s.server) u.add(s.server);
+    if (workspace.host) u.add(workspace.host);
+    for (const g of groups.groups) {
+      for (const t of g.tabs) {
+        const h = splitRemote(t.path)?.host;
+        if (h) u.add(h);
+      }
+    }
+    return u;
+  }
+
+  /** Let go of the current server: this window's terminals and files there
+   *  close (sessions it adopted keep running on the server). New terminals
+   *  open on this computer again; the explorer goes back to the last local
+   *  folder. */
   async disconnect() {
     const host = this.host;
     if (!host) return;
+    const prefix = remoteUri(host, "/");
+    const unsaved = Object.keys(groups.documents).filter(
+      (p) => p.startsWith(prefix) && groups.isDirtyPath(p),
+    );
+    if (unsaved.length) {
+      const ok = await confirm(
+        `${unsaved.length === 1 ? "A file" : `${unsaved.length} files`} on ${shortHost(host)} ${unsaved.length === 1 ? "has" : "have"} unsaved changes. Disconnect and lose them?`,
+        { title: "Disconnect", kind: "warning", okLabel: "Disconnect" },
+      );
+      if (!ok) return;
+    }
     // The server first: closing the tabs alone would hang up adopted
     // sessions too.
+    this.joined.delete(host);
     await invoke("server_disconnect", { host }).catch(() => {});
-    // While this.host is still set, so the unused-server hook stays quiet.
     for (const s of terminal.sessions.filter((x) => x.server === host)) terminal.close(s.id);
+    groups.dropUnder(prefix);
+    if (workspace.host === host) {
+      if (settings.lastFolder) await workspace.setRoot(settings.lastFolder);
+      else await workspace.clear();
+    }
     terminal.defaultServer = null;
     this.host = null;
     this.info = null;
@@ -166,10 +225,19 @@ class Servers {
 
 export const servers = new Servers();
 
-// The last tab on a server this window moved away from: let that server go.
-terminal.onServerUnused = (host) => {
-  if (host !== servers.host) void invoke("server_disconnect", { host }).catch(() => {});
-};
+// A server this window moved away from: let it go once its last terminal,
+// editor tab and explorer folder there are closed.
+$effect.root(() => {
+  $effect(() => {
+    const used = servers.used();
+    for (const h of [...servers.joined]) {
+      if (h !== servers.host && !used.has(h)) {
+        servers.joined.delete(h);
+        void invoke("server_disconnect", { host: h }).catch(() => {});
+      }
+    }
+  });
+});
 
 void listen<StateEvent>("server-state", (e) => {
   const ev = e.payload;
@@ -196,5 +264,9 @@ void listen<StateEvent>("server-state", (e) => {
       servers.loginUrl = null;
       servers.loginText = null;
     }
+  }
+  // Back after a drop: files may have changed meanwhile.
+  if (ev.state === "connected" && workspace.host === ev.host) {
+    void workspace.refresh();
   }
 });

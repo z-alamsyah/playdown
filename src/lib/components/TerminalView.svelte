@@ -242,7 +242,7 @@
     try {
       await invoke("term_open", {
         id,
-        cwd: server ? (session?.cwd ?? "~") : (workspace.root ?? null),
+        cwd: server ? (session?.cwd ?? "~") : workspace.host ? null : (workspace.root ?? null),
         cols: term.cols,
         rows: term.rows,
         server,

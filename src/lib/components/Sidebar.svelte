@@ -11,7 +11,10 @@
     closeFolder,
   } from "../fileActions";
   import FileTree from "./FileTree.svelte";
+  import UploadBar from "./UploadBar.svelte";
   import { drag } from "../stores/drag.svelte";
+  import { shortHost } from "../stores/servers.svelte";
+  import { splitRemote } from "../tauri/fs";
 
   let { side }: { side: Side } = $props();
 
@@ -101,6 +104,12 @@
     </div>
   </div>
 
+  {#if workspace.host}
+    {@const where = splitRemote(workspace.root)?.path ?? ""}
+    <div class="srv-where" title="{where} on {workspace.host}">
+      <span class="srv-badge">{shortHost(workspace.host)}</span><span class="srv-path">{where}</span>
+    </div>
+  {/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
   class="tree"
@@ -115,6 +124,10 @@
       <div class="muted">No markdown files found.</div>
     {:else}
       <FileTree nodes={workspace.tree} depth={0} />
+      {#if workspace.truncated}
+        <div class="muted small tree-note">This folder is very large: only part of it is shown.</div>
+      {/if}
     {/if}
   </div>
+  <UploadBar />
 </aside>

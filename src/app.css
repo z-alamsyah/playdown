@@ -2609,3 +2609,92 @@ kbd {
   cursor: default;
   filter: none;
 }
+
+/* ============================================================
+   Remote folders in the explorer (server badge, uploads)
+   ============================================================ */
+.srv-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0 62px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.srv-where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  min-width: 0;
+}
+.srv-badge {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+}
+.srv-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-note {
+  padding: 8px 12px;
+}
+.uploads {
+  border-top: 1px solid var(--border);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.upload-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.upload-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upload-size {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+.upload-cancel {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+.upload-cancel:hover {
+  color: var(--danger);
+}
+.upload-track {
+  margin-top: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+.upload-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s linear;
+}

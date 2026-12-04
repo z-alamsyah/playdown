@@ -140,7 +140,12 @@ pub struct Conn {
     key: String,
     sink: Arc<dyn Sink>,
     inner: Mutex<Inner>,
+    /// Run when the connection closes for good, before its link goes: the
+    /// explorer's channels end cleanly (server_fs.rs).
+    on_close: Mutex<Option<CloseHook>>,
 }
+
+type CloseHook = Box<dyn Fn() + Send + Sync>;
 
 pub struct Servers {
     conns: Mutex<HashMap<String, Arc<Conn>>>,
@@ -366,7 +371,13 @@ impl Conn {
                 hanging_up: HashSet::new(),
                 watchdog: false,
             }),
+            on_close: Mutex::new(None),
         })
+    }
+
+    /// See `on_close`. One hook per connection; a later one replaces it.
+    pub(crate) fn set_on_close(&self, f: CloseHook) {
+        *self.on_close.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -531,6 +542,36 @@ impl Conn {
     }
 
     // ---- the wire --------------------------------------------------------
+
+    #[cfg(test)]
+    pub(crate) fn master_pid(&self) -> Option<u32> {
+        self.lock().link.as_ref().map(|l| l.master.id())
+    }
+
+    /// Another channel over this connection's login, running the helper
+    /// with `sub` (`fs`, `recv`): stdin, stdout and stderr piped. It ends
+    /// with the link (the master takes its channels with it).
+    pub(crate) fn helper_channel(&self, sub: &str) -> Result<Child, String> {
+        {
+            let st = self.lock();
+            if st.phase != Phase::Up || st.link.is_none() {
+                return Err(if st.phase == Phase::Down {
+                    format!("Reconnecting to {}...", self.host)
+                } else {
+                    format!("Not connected to {}.", self.host)
+                });
+            }
+        }
+        let cm = control_path(&self.key)?;
+        ssh(&cm, false)
+            .arg(&self.host)
+            .arg(sh_c(&helper_script(sub)))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("Couldn't run ssh: {e}"))
+    }
 
     fn send(&self, v: &Value) {
         let st = self.lock();
@@ -1028,6 +1069,15 @@ impl Conn {
             st.waiters.clear();
             st.link.take()
         };
+        // Closed now (no new channels), the link still up.
+        let hook = self
+            .on_close
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if let Some(f) = hook {
+            f();
+        }
         let Some(mut l) = link else { return };
         drop(l.tx); // the writer sends what's queued, then closes stdin
         wait_or_stop(&mut l.chan, Duration::from_millis(1500));
@@ -1061,7 +1111,7 @@ fn wait_or_stop(c: &mut Child, grace: Duration) {
 /// End a child process and reap it. SIGTERM first, so ssh can clean up
 /// (its control socket, a ProxyCommand it started); SIGKILL if it's still
 /// there 300 ms later.
-fn stop_child(c: &mut Child) {
+pub(crate) fn stop_child(c: &mut Child) {
     if let Ok(Some(_)) = c.try_wait() {
         return;
     }
@@ -1144,7 +1194,9 @@ fn ssh(cm: &Path, master: bool) -> Command {
     if master {
         c.args(["-M", "-o", "ControlPersist=no"]);
     } else {
-        c.args(["-o", "ControlMaster=no"]);
+        // Only ever through the master: if its socket is gone, fail rather
+        // than log in again on the side (a connection nothing would close).
+        c.args(["-o", "ControlMaster=no", "-o", "ProxyCommand=false"]);
     }
     c.args([
         "-o",
@@ -1216,6 +1268,13 @@ fn connect_script() -> String {
     } else {
         format!("PLAYDOWN_SERVER_DIR=\"{home}/state\" exec \"{home}/bin/playdown-server\" connect")
     }
+}
+
+/// The helper's file channel (`fs`) or upload (`recv`); deleted files go
+/// to `trash` next to its `bin`.
+fn helper_script(sub: &str) -> String {
+    let home = remote_home();
+    format!("PLAYDOWN_TRASH=\"{home}/trash\" exec \"{home}/bin/playdown-server\" {sub}")
 }
 
 #[derive(Default)]
@@ -1689,7 +1748,7 @@ pub async fn server_tailscale_peers() -> Result<Vec<Peer>, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -1708,7 +1767,13 @@ mod tests {
     #[test]
     fn scripts_survive_any_login_shell() {
         assert_eq!(sh_quote("a'b"), r"'a'\''b'");
-        for s in [probe_script(), install_script(), connect_script()] {
+        for s in [
+            probe_script(),
+            install_script(),
+            connect_script(),
+            helper_script("fs"),
+            helper_script("recv"),
+        ] {
             // fish reads backslashes inside single quotes; nushell and
             // elvish can't do the '\'' trick. With neither inside, the
             // quoted script is the same in all of them.
@@ -1862,10 +1927,11 @@ mod tests {
         Servers::tagged(rec.clone(), tag)
     }
 
-    /// Any ssh of ours still running (they all use ~/.playdown/cm).
-    fn ssh_left() -> bool {
+    /// Any ssh this test started still running (a Playdown that is open
+    /// meanwhile has its own, which don't count).
+    pub(crate) fn ssh_left() -> bool {
         Command::new("pgrep")
-            .args(["-f", "ssh .*\\.playdown/cm/"])
+            .args(["-P", &std::process::id().to_string(), "-x", "ssh"])
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false)
@@ -2015,7 +2081,7 @@ mod tests {
         eprintln!("no ssh process left");
     }
 
-    struct OnDrop<F: Fn()>(F);
+    pub(crate) struct OnDrop<F: Fn()>(pub F);
 
     impl<F: Fn()> Drop for OnDrop<F> {
         fn drop(&mut self) {

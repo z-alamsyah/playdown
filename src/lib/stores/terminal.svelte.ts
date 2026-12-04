@@ -139,9 +139,6 @@ class TerminalStore {
   /** Where new terminals open while this window is connected to a server
    *  (set by the servers store); null = this computer. */
   defaultServer = $state<{ host: string; cwd: string; shell: string } | null>(null);
-  /** Called when the last tab on a server closes (servers store). */
-  onServerUnused?: (host: string) => void;
-
   /** New terminal: on the connected server, unless `local`. */
   create(initialCommand?: string, local = false): string {
     const id = uid();
@@ -354,10 +351,7 @@ class TerminalStore {
   close(id: string) {
     const i = this.sessions.findIndex((s) => s.id === id);
     if (i < 0) return;
-    const [gone] = this.sessions.splice(i, 1);
-    if (gone.server && !this.sessions.some((s) => s.server === gone.server)) {
-      this.onServerUnused?.(gone.server);
-    }
+    this.sessions.splice(i, 1);
     // Closing either half of a split goes back to one pane, showing the half
     // that is left.
     if (this.splitIds?.includes(id)) {

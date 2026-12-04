@@ -5,12 +5,17 @@
 //! sessions, so agents keep running when SSH drops (lid closed, Wi-Fi change)
 //! and their recent output is replayed when Playdown reconnects.
 //!
+//! The explorer's files go over a second channel, `playdown-server fs`, and
+//! drag-and-drop uploads over `playdown-server recv`: both serve one SSH
+//! channel and exit with it.
+//!
 //! Protocol: SERVER_PROTOCOL.md in the Playdown repo.
 
 #[cfg(not(unix))]
 compile_error!("playdown-server runs on Linux and macOS only");
 
 mod daemon;
+mod files;
 mod paths;
 mod ring;
 
@@ -33,6 +38,8 @@ USAGE: playdown-server <COMMAND>
               (this is what Playdown runs over SSH)
   status      Show whether the daemon runs and its sessions
   stop        Close every session and stop the daemon
+  fs          Serve Playdown's explorer on stdin/stdout (files, folders, search)
+  recv        Receive an upload from Playdown on stdin
   --version   Print the version and protocol number
 
 The daemon exits by itself once it has had no session and no client for a
@@ -47,6 +54,8 @@ fn main() -> ExitCode {
         Some("daemon") => daemon::run(),
         Some("status") => status(),
         Some("stop") => stop(),
+        Some("fs") => files::serve(),
+        Some("recv") => files::recv(),
         Some("--version" | "-V" | "version") => {
             println!("playdown-server {VERSION} (protocol {PROTOCOL})");
             ExitCode::SUCCESS

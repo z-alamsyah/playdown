@@ -1,10 +1,12 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
 import type { FileNode, FlatFile } from "../types";
-import { listDirTree, createFile, createDir, watchDir } from "../tauri/fs";
+import { listTree, createFile, createDir, watchDir, splitRemote, unwatchServer } from "../tauri/fs";
 import { settings } from "./settings.svelte";
+import { ui } from "./ui.svelte";
 
-/** Holds the currently opened folder and its markdown file tree. */
+/** Holds the currently opened folder and its markdown file tree. The folder
+ *  may be on a server (`ssh://host/path`, see tauri/fs.ts). */
 class Workspace {
   root = $state<string | null>(null);
   rootName = $state("");
@@ -12,6 +14,13 @@ class Workspace {
   loading = $state(false);
   /** Workspace root is a git work tree (enables "Diff vs HEAD"). */
   isGitRepo = $state(false);
+  /** A server folder too big to list whole: the tree shows part of it. */
+  truncated = $state(false);
+
+  /** The server the folder is on, or null for this computer. */
+  get host(): string | null {
+    return splitRemote(this.root)?.host ?? null;
+  }
 
   /** Flattened list of files (for the quick-open palette). */
   get files(): FlatFile[] {
@@ -39,11 +48,13 @@ class Workspace {
   }
 
   async setRoot(path: string) {
+    if (splitRemote(path)) return this.setRemoteRoot(path);
     this.loading = true;
     this.root = path;
     this.rootName = path.split(/[/\\]/).filter(Boolean).pop() ?? path;
+    this.truncated = false;
     try {
-      this.tree = await listDirTree(path);
+      this.tree = (await listTree(path)).nodes;
       await settings.setLastFolder(path);
       void settings.addRecentFolder(path);
       void watchDir(path).catch(() => {}); // auto-reload open files on external edits
@@ -56,13 +67,34 @@ class Workspace {
     }
   }
 
+  /** Show a server folder. It isn't remembered for the next launch (that
+   *  would need a login first); the last local folder is. Throws when it
+   *  can't be listed, leaving the current folder in place. */
+  private async setRemoteRoot(path: string) {
+    this.loading = true;
+    try {
+      const { nodes, truncated } = await listTree(path);
+      this.root = path;
+      this.rootName = path.split("/").filter(Boolean).pop() ?? "/";
+      this.tree = nodes;
+      this.truncated = truncated;
+      this.isGitRepo = false;
+      void watchDir(path).catch(() => {});
+    } finally {
+      this.loading = false;
+    }
+  }
+
   /** Close the current folder — clears the tree and forgets it for next launch. */
   async clear() {
+    const wasRemote = !!this.host;
     this.root = null;
     this.rootName = "";
     this.tree = [];
     this.isGitRepo = false;
-    await settings.setLastFolder(null);
+    this.truncated = false;
+    if (wasRemote) void unwatchServer().catch(() => {});
+    else await settings.setLastFolder(null);
   }
 
   /** Re-read the tree in place (no loading flip) so the sidebar keeps its
@@ -70,7 +102,9 @@ class Workspace {
   async refresh() {
     if (!this.root) return;
     try {
-      this.tree = await listDirTree(this.root);
+      const { nodes, truncated } = await listTree(this.root);
+      this.tree = nodes;
+      this.truncated = truncated;
     } catch (e) {
       console.error("Failed to refresh tree:", e);
     }
@@ -94,6 +128,7 @@ class Workspace {
       return full;
     } catch (e) {
       console.error("Failed to create entry:", e);
+      ui.flash(`Couldn't create ${name.trim()}: ${e}`);
       return null;
     }
   }

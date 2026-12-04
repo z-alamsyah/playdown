@@ -5,6 +5,7 @@
   import { nodeMenuItems, openInBrowser, parentDir } from "../fileActions";
   import { iconFor } from "../fileIcons";
   import { isHtml } from "../fileKind";
+  import { isRemote } from "../tauri/fs";
   import { draggable } from "../actions/dnd";
   import { drag } from "../stores/drag.svelte";
   import Self from "./FileTree.svelte";
@@ -69,9 +70,11 @@
           onclick={(e) => {
             ui.select(node.path, false);
             (e.currentTarget as HTMLElement).focus();
-            groups.openFile(node.path, node.name);
+            groups
+              .openFile(node.path, node.name)
+              .catch((err) => ui.flash(`Couldn't open ${node.name}: ${err}`));
           }}
-          ondblclick={() => isHtml(node.path) && openInBrowser(node.path)}
+          ondblclick={() => isHtml(node.path) && !isRemote(node.path) && openInBrowser(node.path)}
           oncontextmenu={(e) => onContext(e, node)}
         >
           <span class="caret-spacer"></span>

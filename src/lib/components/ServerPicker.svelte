@@ -17,7 +17,7 @@
   const STEPS: Record<string, string> = {
     connecting: "Connecting...",
     login: "Approve this login in your browser, then come back.",
-    downloading: "Downloading the server helper (about 700 KB, once per version)...",
+    downloading: "Downloading the server helper (under 1 MB, once per version)...",
     installing: "Installing the server helper in ~/.playdown on the server...",
   };
 
@@ -110,6 +110,15 @@
         disabled={busy}
       />
     </label>
+    <label class="srv-check">
+      <input
+        type="checkbox"
+        checked={servers.openInExplorer}
+        onchange={(e) => servers.setOpenInExplorer(e.currentTarget.checked)}
+        disabled={busy}
+      />
+      <span>Show this folder in the explorer</span>
+    </label>
 
     {#if busy}
       <div class="srv-progress">
@@ -166,7 +175,8 @@
 
     <p class="muted small srv-note">
       Terminals you open while connected run on the server, and keep running if the connection drops.
-      Linux servers, with SSH key or Tailscale SSH login.
+      Files you drop on a server folder in the explorer are uploaded there. Linux servers, with SSH
+      key or Tailscale SSH login.
     </p>
     <div class="prompt-actions">
       <button class="btn-secondary" onclick={close}>{busy ? "Cancel" : "Close"}</button>

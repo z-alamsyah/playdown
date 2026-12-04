@@ -9,7 +9,8 @@ import type {
 } from "../types";
 import { EditorView } from "@codemirror/view";
 import { openSearchPanel, gotoLine } from "@codemirror/search";
-import { readFile, writeFile } from "../tauri/fs";
+import { readFileStamped, adoptStamp, forgetStamps, writeFile, SaveConflict } from "../tauri/fs";
+import { message } from "@tauri-apps/plugin-dialog";
 import type { Heading } from "../markdown/render";
 import { fileKind, isImage } from "../fileKind";
 import { ui } from "./ui.svelte";
@@ -97,11 +98,43 @@ class GroupsStore {
     return !!doc && doc.content !== doc.saved;
   }
 
-  async saveDoc(path: string) {
+  /** Saves still running, per path: a second save waits for the first, so
+   *  two writes of one file never race (and the version check stays right). */
+  private saving = new Map<string, Promise<void>>();
+
+  /** Save a document. A file on a server that changed there since it was
+   *  opened is only overwritten when the user says so. */
+  saveDoc(path: string): Promise<void> {
+    const run = (this.saving.get(path) ?? Promise.resolve()).then(() => this.saveNow(path));
+    this.saving.set(path, run);
+    void run.finally(() => {
+      if (this.saving.get(path) === run) this.saving.delete(path);
+    });
+    return run;
+  }
+
+  private async saveNow(path: string, force = false): Promise<void> {
     const doc = this.documents[path];
     if (!doc || doc.content === doc.saved) return;
-    await writeFile(path, doc.content);
-    doc.saved = doc.content;
+    const content = doc.content; // typing during the save stays unsaved
+    try {
+      await writeFile(path, content, force);
+      doc.saved = content;
+    } catch (e) {
+      if (!(e instanceof SaveConflict)) {
+        ui.flash(`Couldn't save ${baseName(path)}: ${e}`);
+        return;
+      }
+      const yes = "Replace";
+      const no = "Use the server's";
+      const pick = await message(`${e.message}\n\nReplace it with your version, or drop your changes and load the server's?`, {
+        title: "Save",
+        kind: "warning",
+        buttons: { yes, no, cancel: "Cancel" },
+      });
+      if (pick === yes || pick === "Yes") return this.saveNow(path, true);
+      if (pick === no || pick === "No") await this.reloadFromDisk(path, true);
+    }
   }
 
   saveActive() {
@@ -109,27 +142,52 @@ class GroupsStore {
     if (t) return this.saveDoc(t.path);
   }
 
-  /** Replace a doc's content after an external change on disk (e.g. an AI
-   *  agent edited the file) and push it into any editor showing it. No-op if
-   *  the doc has unsaved local edits (never clobber the user). */
-  reloadExternal(path: string, content: string) {
+  /** Re-read an open doc after it changed on disk (e.g. an AI agent edited
+   *  the file) and push it into any editor showing it. Skipped if the doc has
+   *  unsaved edits or a save lands meanwhile (never clobber the user), unless
+   *  `force` (the user chose the file's version). */
+  async reloadFromDisk(path: string, force = false): Promise<void> {
     const doc = this.documents[path];
-    if (!doc || doc.content !== doc.saved || doc.content === content) return;
-    doc.content = content;
-    doc.saved = content;
+    if (!doc || (!force && doc.content !== doc.saved)) return;
+    const before = doc.saved;
+    let f: { text: string; stamp: string | null };
+    try {
+      f = await readFileStamped(path);
+    } catch {
+      return; // gone: the tree refresh shows it
+    }
+    const now = this.documents[path];
+    if (!now) return;
+    if (!force && (now.saved !== before || now.content !== now.saved)) return;
+    adoptStamp(path, f.stamp);
+    if (now.content === f.text && now.saved === f.text) return;
+    now.content = f.text;
+    now.saved = f.text;
     for (const g of this.groups) {
       if (this.groupActiveTab(g)?.path === path) {
         const view = this.editors.get(g.id);
-        view?.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } });
+        view?.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: f.text } });
       }
     }
   }
 
   private async ensureDoc(path: string) {
-    if (!this.documents[path]) {
-      const content = await readFile(path);
-      this.documents[path] = { content, saved: content };
+    if (this.documents[path]) return;
+    const f = await readFileStamped(path);
+    if (this.documents[path]) return;
+    this.documents[path] = { content: f.text, saved: f.text };
+    adoptStamp(path, f.stamp);
+  }
+
+  /** Close every tab at or under `prefix` and drop its buffers, unsaved ones
+   *  too (the server they came from is gone). */
+  dropUnder(prefix: string) {
+    this.closeUnder(prefix);
+    const base = prefix.replace(/\/+$/, "");
+    for (const key of Object.keys(this.documents)) {
+      if (key === base || key.startsWith(base + "/")) delete this.documents[key];
     }
+    forgetStamps(base);
   }
 
   // ---- group lifecycle -----------------------------------------------------

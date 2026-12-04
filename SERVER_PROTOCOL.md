@@ -3,7 +3,8 @@
 `playdown-server` is the small helper Playdown runs on a remote machine for
 remote workspaces. It keeps terminal sessions (and the agents in them)
 running when the SSH link drops, and replays their recent output when
-Playdown reconnects. Source: [`server/`](server/). Linux and macOS.
+Playdown reconnects. It also serves the explorer's files and uploads (see
+[File channel](#file-channel-fs-and-uploads-recv)). Source: [`server/`](server/). Linux and macOS.
 Playdown installs it as `~/.playdown/bin/playdown-server`.
 
 ```
@@ -82,6 +83,63 @@ connect (left by a crash, or started from another computer).
 Closing a tab sends `close`. Closing a window, disconnecting or quitting
 sends `close` for the sessions Playdown opened, and only stops showing the
 ones it took over with `attach`: those keep running, as they were found.
+
+## File channel (`fs`) and uploads (`recv`)
+
+The explorer uses two more commands, each over its own channel of the same
+login, so file traffic never delays the terminals. Neither talks to the
+daemon; both exit when their channel ends.
+
+`playdown-server fs` answers requests, one JSON line each, on its stdin.
+Every request carries `req` (a number), echoed in its reply; a failed one
+replies `{"req": n, "error": "..."}`. Requests run side by side, so replies
+can come in any order. Paths are absolute (`~` only in `realpath`). A line
+over 16 MiB is skipped. At the end of input, requests still running get up
+to 10 s to finish; with no input for 90 s it exits by itself (an app that
+vanished without closing the channel), so the app pings every 30 s.
+
+| `op` | Fields | Reply |
+| --- | --- | --- |
+| `realpath` | `path` (`~` allowed) | `path` (resolved), `dir` |
+| `stat` | `path` | `dir`, `size`, `stamp` |
+| `tree` | `path` | `tree`: `[{"n": name}` for a file, `{"n": name, "c": [...]}` for a folder`]`, folders first; `truncated` |
+| `read` | `path` | `data` (base64), `stamp`. Regular files up to 10 MB |
+| `write` | `path`, `data` (base64), `expect` (optional) | `stamp`; or `error` with `conflict: true` |
+| `create` / `mkdir` | `path` | `ok`; an error if the name is taken |
+| `rename` | `from`, `to` | `ok`; never replaces an existing `to` |
+| `trash` | `path` | `ok`, `to` (where it went) |
+| `search` | `path`, `query`, `tag` (optional) | `matches`: `[{path, line, text}]`, case-insensitive, at most 500; `partial` |
+| `watch` | `paths` (folders) | `ok`, `dirs`, `partial`; replaces the previous set |
+| `ping` | | `ok` |
+
+- `stamp` names a version of a file (modification time, size, inode).
+  `write` with `expect` refuses (`conflict`) when the file no longer has that
+  stamp, so a change made on the server is never overwritten unseen. A write
+  goes to a temporary file next to the target, then is renamed over it; the
+  file's permissions carry over, and a symlink stays a symlink. A file owned
+  by someone else, or with more than one hard link, is rewritten in place
+  instead (a new file would change its owner or split the links).
+- `tree` leaves out `node_modules`, `.git`, `target`, `dist`, `build`,
+  `.svelte-kit`, `.next` and `.cache`, shows symlinked folders without their
+  contents, and stops after 20,000 entries. It lists level by level, hidden
+  folders last, so a cut-short tree still shows the visible levels.
+- `search` stops after 20 s, or when a newer search with the same `tag`
+  starts (the app sends one per window); `partial` says it stopped early.
+- `trash` moves the item to `$PLAYDOWN_TRASH` (Playdown sets
+  `~/.playdown/trash`) as `<UTC time>-<name>`; a different disk is an error.
+- `watch` (Linux, inotify, at most 4096 folders, hidden ones last) sends
+  `{"ev": "fs", "paths": [...], "tree": bool}` at most every 150 ms while
+  things change. `tree` is true when something was added, removed or moved
+  (or events were lost), false when files were only edited.
+
+`playdown-server recv` receives an upload on stdin: `{"to": "/dir"}`, then
+per entry `{"path": "a/b", "dir": true}` or `{"path": "a/b.png", "size": N,
+"mode": 420}` followed by exactly N bytes, then `{"end": true}`. Entry paths
+are relative and can't leave `to`. A top-level name already taken (also by
+an earlier entry of the same upload) gets " (n)" added. Each file is written under a temporary name and renamed once
+complete; a cut-off upload removes the file it was writing. It answers
+`{"got": bytes}` about every 256 KB, then `{"done": true, "top": [paths]}`
+or `{"error": "..."}`.
 
 ## Versions
 

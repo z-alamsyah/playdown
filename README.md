@@ -66,7 +66,7 @@ pnpm tauri build      # bundle for your OS
 - 💬 **Annotate → send to your agent** — flip on Annotate (`⌘⇧A`, forces preview), click any block in the rendered markdown, leave a comment; each note is quoted and anchored to its source line and persists per file. **Copy as prompt** exports every annotated file's notes as one prompt; **Send to terminal** pastes it into the *active* terminal session (bracketed paste — multi-line prompts don't self-execute) and clears the annotations. Notes anchor by line number, so heavy edits above them can drift older notes.
 - 📊 **Agents at a glance** — every terminal tab shows live status derived from PTY signals: spinner = working, red = needs you, green = done. OS notification when a background agent blocks or finishes; status bar totals across sessions.
 - 📱 **Remote access (phone + Telegram)** — the optional [playdown-remote](https://github.com/z-alamsyah/playdown-remote) companion streams your sessions to a phone browser and a Telegram bot. **Works with any coding agent: it remotes the terminal, not the harness.** See [Remote access](#remote-access-phone--telegram).
-- **Remote servers (SSH)**: open terminals on a Linux server, with your Tailscale machines listed for you. Agents run on the server instead of your laptop, and keep running when the connection drops; Playdown reconnects and redraws the screen. See [Remote servers](#remote-servers-ssh).
+- **Remote servers (SSH)**: open terminals and folders on a Linux server, with your Tailscale machines listed for you. Agents run on the server instead of your laptop, and keep running when the connection drops; Playdown reconnects and redraws the screen. The explorer shows the server's folder: edit files there, and drop files from your computer onto it to upload them. See [Remote servers](#remote-servers-ssh).
 - 🔄 **Auto-reload** — files edited outside (say, by an agent) refresh in place; unsaved work is never clobbered.
 - 🧬 **Git-aware** — gutter marks added/changed/deleted lines vs HEAD; click for a side-by-side diff. Compare any two files.
 
@@ -112,16 +112,19 @@ Run your agents on a bigger machine and keep the laptop cool:
 1. Command palette (`⌘⇧P`) → **Connect to server…**
 2. Pick a machine from your Tailscale list, or type `user@host` (any name your `~/.ssh/config` knows works too), and the folder to start in.
 3. Terminals you open in that window now run on the server. The status bar shows the server, and each tab carries its name. **New local terminal** in the palette still opens one on your computer.
+4. The explorer shows that folder on the server (untick **Show this folder in the explorer** to keep your local one). Open, edit and save files there; create, rename, move and delete files and folders; search them with `⌘⇧F`. Drag files or folders from Finder onto a server folder to upload them, with progress and a cancel button.
 
 How it works:
 
 - Playdown uses your system `ssh` (your keys, `~/.ssh/config`, your agent), logging in once per server. When Tailscale SSH asks for a browser check, the dialog shows the link.
-- On first connect it copies a small helper, `playdown-server`, to `~/.playdown/bin` on the server: one static file of about 700 KB, no network listener. Playdown downloads the helper matching its own version from this repo's GitHub release once, and keeps it in `~/.playdown/server-bin`.
+- On first connect it copies a small helper, `playdown-server`, to `~/.playdown/bin` on the server: one static file of about 800 KB, no network listener. Playdown downloads the helper matching its own version from this repo's GitHub release once, and keeps it in `~/.playdown/server-bin`.
 - The helper keeps your terminals running when the link drops (laptop sleep, Wi-Fi change). Playdown reconnects by itself and replays the screen. Protocol: [`SERVER_PROTOCOL.md`](SERVER_PROTOCOL.md).
 - Closing a tab, its window, or Playdown closes the terminals you started there on the server too. Terminals already running on the server when you connect (left by a crash, or started from another computer) come back as tabs; quitting or closing the window leaves those running, only closing their tab ends them.
 - Remote access on your phone sees server terminals like local ones.
+- Files go over a second channel of the same login, so a big upload never slows your terminals. Files open in the editor reload when they change on the server (an agent editing them, say). If a file you edited changed on the server meanwhile, saving asks whether to replace it or load the server's version.
+- Deleting on a server moves things to `~/.playdown/trash` there, not gone for good. Empty it yourself when you like.
 
-Limits for now: Linux servers (x64 and arm64), macOS or Linux on your side, and key or Tailscale SSH logins (no password prompts). The file tree still shows folders on your computer.
+Limits for now: Linux servers (x64 and arm64), macOS or Linux on your side, and key or Tailscale SSH logins (no password prompts). Files over 10 MB don't open in the editor (uploads have no limit). Very large folders show their first 20,000 entries. A server folder isn't reopened at the next launch; the last local one is.
 
 To remove everything from a server: `~/.playdown/bin/playdown-server stop; rm -rf ~/.playdown`
 

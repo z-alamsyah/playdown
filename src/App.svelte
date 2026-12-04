@@ -28,7 +28,8 @@
   import { keymap, IS_MAC, type Action } from "./lib/stores/keymap.svelte";
   import { ui } from "./lib/stores/ui.svelte";
   import { copyText } from "./lib/tauri/clipboard";
-  import { readFile } from "./lib/tauri/fs";
+  import { splitRemote } from "./lib/tauri/fs";
+  import { uploads } from "./lib/stores/uploads.svelte";
   import { applyZoom, zoomIn, zoomOut, zoomReset, zoomBy } from "./lib/tauri/zoom";
 
   let quickOpen = $state(false);
@@ -38,6 +39,7 @@
   let unlistenCli: (() => void) | undefined;
   let unlistenDrop: (() => void) | undefined;
   let unlistenFs: (() => void) | undefined;
+  let unlistenFsModified: (() => void) | undefined;
   let fsRefreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Mount the terminal lazily on first open, then keep it mounted (just
@@ -111,6 +113,12 @@
       const targetDir = hitAt(e.payload.position)?.dir ?? null;
       drag.dropPath = null;
       drag.dropLabel = "";
+      // A server folder: upload everything dropped, folders included.
+      const remote = splitRemote(targetDir);
+      if (remote) {
+        void uploads.start(remote.host, remote.path, e.payload.paths);
+        return;
+      }
       let openedFolder = false;
       let imported = false;
       for (const p of e.payload.paths) {
@@ -134,19 +142,17 @@
     });
 
     // Auto-reload files edited on disk (e.g. by an AI agent) + refresh the tree.
-    unlistenFs = await listen<string[]>("fs-change", async (e) => {
-      for (const p of e.payload ?? []) {
-        if (groups.documents[p] && !groups.isDirtyPath(p)) {
-          try {
-            groups.reloadExternal(p, await readFile(p));
-          } catch {
-            /* file vanished — tree refresh below handles it */
-          }
-        }
-      }
+    const reloadOpen = (paths: string[] | null) => {
+      for (const p of paths ?? []) if (groups.documents[p]) void groups.reloadFromDisk(p);
+    };
+    unlistenFs = await listen<string[]>("fs-change", (e) => {
+      reloadOpen(e.payload);
       clearTimeout(fsRefreshTimer);
       fsRefreshTimer = setTimeout(() => void workspace.refresh(), 150);
     });
+    // A server file changed in place (nothing added, removed or moved): the
+    // tree stays as it is.
+    unlistenFsModified = await listen<string[]>("fs-modified", (e) => reloadOpen(e.payload));
 
     window.addEventListener("wheel", onWheel, { passive: false });
   });
@@ -155,6 +161,7 @@
     unlistenCli?.();
     unlistenDrop?.();
     unlistenFs?.();
+    unlistenFsModified?.();
     clearTimeout(fsRefreshTimer);
     window.removeEventListener("wheel", onWheel);
   });
@@ -277,7 +284,7 @@
       const hasTextSelection = (window.getSelection()?.toString().length ?? 0) > 0;
       if (tag !== "INPUT" && tag !== "TEXTAREA" && !hasTextSelection) {
         e.preventDefault();
-        void copyText(ui.selectedPath);
+        void copyText(splitRemote(ui.selectedPath)?.path ?? ui.selectedPath);
         return;
       }
     }

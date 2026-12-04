@@ -3,7 +3,7 @@ import { ui, type MenuItem } from "./stores/ui.svelte";
 import { workspace } from "./stores/workspace.svelte";
 import { groups } from "./stores/groups.svelte";
 import { copyText } from "./tauri/clipboard";
-import { deletePath, renamePath, importFile } from "./tauri/fs";
+import { deletePath, renamePath, importFile, splitRemote } from "./tauri/fs";
 import { invoke } from "@tauri-apps/api/core";
 import { isHtml } from "./fileKind";
 import type { FileNode } from "./types";
@@ -39,6 +39,7 @@ export async function moveEntry(src: string, destDir: string) {
     await workspace.refresh();
   } catch (e) {
     console.error("Move failed:", e);
+    ui.flash(`Couldn't move ${baseName(src)}: ${e}`);
   }
 }
 
@@ -134,6 +135,7 @@ export function promptRename(path: string) {
         await workspace.refresh();
       } catch (e) {
         console.error("Rename failed:", e);
+        ui.flash(`Couldn't rename ${current}: ${e}`);
       }
     },
   });
@@ -155,7 +157,11 @@ export function promptNewEntry(dir: string, isDir: boolean) {
 
 /** Confirm, then move a file/folder to Trash and close any open tabs. */
 export async function deleteEntry(node: FileNode) {
-  const ok = await confirm(`Move "${node.name}" to Trash?`, {
+  const remote = splitRemote(node.path);
+  const question = remote
+    ? `Move "${node.name}" to the trash on the server (~/.playdown/trash)?`
+    : `Move "${node.name}" to Trash?`;
+  const ok = await confirm(question, {
     title: "Delete",
     kind: "warning",
   });
@@ -166,6 +172,7 @@ export async function deleteEntry(node: FileNode) {
     await workspace.refresh();
   } catch (e) {
     console.error("Delete failed:", e);
+    ui.flash(`Couldn't delete ${node.name}: ${e}`);
   }
 }
 
@@ -179,15 +186,17 @@ export function openInBrowser(path: string) {
 /** Right-click menu items for a file-tree node. */
 export function nodeMenuItems(node: FileNode): MenuItem[] {
   const dir = node.is_dir ? node.path : parentDir(node.path);
+  // On a server: its path there, as a terminal on it would use it.
+  const shownPath = splitRemote(node.path)?.path ?? node.path;
   const items: MenuItem[] = [
-    { label: "Copy Path", action: () => void copyText(node.path) },
+    { label: "Copy Path", action: () => void copyText(shownPath) },
     { label: "Copy Relative Path", action: () => void copyText(workspace.relativeOf(node.path)) },
     { label: "Rename…", separator: true, action: () => promptRename(node.path) },
     { label: "New File…", action: () => promptNewEntry(dir, false) },
     { label: "New Folder…", action: () => promptNewEntry(dir, true) },
     { label: "Delete", danger: true, separator: true, action: () => void deleteEntry(node) },
   ];
-  if (!node.is_dir && isHtml(node.path)) {
+  if (!node.is_dir && isHtml(node.path) && !splitRemote(node.path)) {
     items.unshift({ label: "Open in Browser", action: () => openInBrowser(node.path) });
   }
   if (!node.is_dir) {
