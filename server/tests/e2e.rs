@@ -616,7 +616,7 @@ impl Files {
                 .is_some_and(|a| a.iter().any(|p| p.as_str().unwrap_or("").contains(needle)))
         };
         if let Some(i) = self.events.iter().position(hit) {
-            return self.events.drain(..=i).last().unwrap();
+            return self.events.drain(..=i).next_back().unwrap();
         }
         let until = Instant::now() + WAIT;
         while let Some(left) = until.checked_duration_since(Instant::now()) {
