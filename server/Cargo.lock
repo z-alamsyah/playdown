@@ -119,7 +119,7 @@ checksum = "13bee6c73da26345c729282832b60b0363cf3dd9f4bfd81d8551b7a1c889a113"
 
 [[package]]
 name = "playdown-server"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "base64",
  "libc",
