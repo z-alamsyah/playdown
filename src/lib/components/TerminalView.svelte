@@ -250,6 +250,7 @@
         rows: term.rows,
         server,
         attach: !!session?.adopt,
+        integrate: settings.shellIntegration,
       });
       // Remember where a local shell started: "Remove worktree" refuses while
       // one runs inside it.
@@ -305,6 +306,16 @@
     // that terminates OSC sequences (title updates end with one — scanning
     // raw bytes falsely marked every title change as "blocked").
     term.onBell(() => terminal.noteBell(id));
+    // Shell integration: `C` = a command starts, `D;<code>` = it ended. Taken
+    // from xterm's own parser, not from the raw bytes (see the bell above).
+    term.parser.registerOscHandler(133, (data: string) => {
+      if (data === "C") terminal.noteCommandStart(id);
+      else if (data.startsWith("D")) {
+        const code = parseInt(data.split(";")[1] ?? "0", 10);
+        terminal.noteCommandEnd(id, Number.isFinite(code) ? code : 0);
+      }
+      return true;
+    });
 
     // Reclaim the PTY size on focus: a remote client (playdown-remote) may
     // have resized the PTY to phone width ("last client wins"); clicking back

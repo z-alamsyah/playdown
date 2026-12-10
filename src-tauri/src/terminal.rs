@@ -2,8 +2,9 @@ use base64::Engine;
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, State};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::servers::{Conn, Servers};
 
@@ -100,6 +101,38 @@ impl TerminalState {
     }
 }
 
+/// The zsh startup file that reports each command's exit code (OSC 133). See
+/// the comments in it; it hands ZDOTDIR straight back to the user.
+const ZSH_SHIM: &str = include_str!("../shell-integration/zshenv");
+
+fn wants_zsh_shim(shell: &str) -> bool {
+    Path::new(shell).file_name().is_some_and(|n| n == "zsh")
+}
+
+/// Folder holding the shim as `.zshenv`, written the first time it is needed.
+/// None = it could not be written: the shell then starts as it always did.
+fn zsh_shim_dir(app: &AppHandle) -> Option<PathBuf> {
+    static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dir = app
+            .path()
+            .app_data_dir()
+            .ok()?
+            .join("shell-integration")
+            .join("zsh");
+        std::fs::create_dir_all(&dir).ok()?;
+        let file = dir.join(".zshenv");
+        if std::fs::read_to_string(&file).ok().as_deref() != Some(ZSH_SHIM) {
+            // Temp + rename: a shell starting meanwhile never reads half a file.
+            let tmp = dir.join(".zshenv.tmp");
+            std::fs::write(&tmp, ZSH_SHIM).ok()?;
+            std::fs::rename(&tmp, &file).ok()?;
+        }
+        Some(dir)
+    })
+    .clone()
+}
+
 fn default_shell_path() -> String {
     std::env::var("SHELL").unwrap_or_else(|_| {
         if cfg!(windows) {
@@ -134,10 +167,12 @@ pub async fn term_open(
     rows: u16,
     server: Option<String>,
     attach: Option<bool>,
+    integrate: Option<bool>,
 ) -> Result<(), String> {
     let label = window.label().to_string();
     let Some(host) = server else {
-        return open_local(&app, &state, &hub, &id, cwd, cols, rows, &label);
+        let integrate = integrate == Some(true);
+        return open_local(&app, &state, &hub, &id, cwd, cols, rows, &label, integrate);
     };
     let conn = servers
         .conn(&host)
@@ -172,6 +207,7 @@ fn open_local(
     cols: u16,
     rows: u16,
     window: &str,
+    integrate: bool,
 ) -> Result<(), String> {
     let pty_system = native_pty_system();
     let pair = pty_system
@@ -183,7 +219,8 @@ fn open_local(
         })
         .map_err(|e| e.to_string())?;
 
-    let mut cmd = CommandBuilder::new(default_shell_path());
+    let shell = default_shell_path();
+    let mut cmd = CommandBuilder::new(&shell);
     // Spawn a login shell so it sources the user's profile (~/.zprofile etc.).
     // A GUI app inherits launchd's minimal PATH, so without this, Homebrew tools
     // (tmux, etc.) in /opt/homebrew/bin wouldn't resolve. Matches Terminal.app.
@@ -195,6 +232,16 @@ fn open_local(
         }
     }
     cmd.env("TERM", "xterm-256color");
+    // Exit-code reporting, zsh only. If the shim can't be set up, the shell
+    // simply starts without it.
+    if integrate && wants_zsh_shim(&shell) {
+        if let Some(dir) = zsh_shim_dir(app) {
+            if let Some(user) = std::env::var_os("ZDOTDIR") {
+                cmd.env("PLAYDOWN_USER_ZDOTDIR", user);
+            }
+            cmd.env("ZDOTDIR", dir);
+        }
+    }
 
     let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
     drop(pair.slave);
@@ -270,4 +317,40 @@ pub fn term_close(
     }
     crate::bridge::drop_session(&hub, &id);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_zsh_gets_the_shim() {
+        assert!(wants_zsh_shim("/bin/zsh"));
+        assert!(wants_zsh_shim("/opt/homebrew/bin/zsh"));
+        assert!(!wants_zsh_shim("/bin/bash"));
+        assert!(!wants_zsh_shim("/usr/bin/fish"));
+        assert!(!wants_zsh_shim("powershell.exe"));
+    }
+
+    #[test]
+    fn the_embedded_shim_is_valid_zsh() {
+        assert!(ZSH_SHIM.contains("133;D;"));
+        // Never leave the shim's ZDOTDIR behind for the user's own startup files.
+        assert!(ZSH_SHIM.contains("PLAYDOWN_USER_ZDOTDIR"));
+        let Some(zsh) = crate::proc::find_tool("zsh") else {
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("pdshim-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(".zshenv");
+        std::fs::write(&file, ZSH_SHIM).unwrap();
+        let ok = std::process::Command::new(zsh)
+            .arg("-n")
+            .arg(&file)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(ok, "zsh -n rejected the shim");
+    }
 }

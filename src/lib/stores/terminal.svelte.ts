@@ -36,6 +36,10 @@ export interface TermSession {
   cwd?: string;
   /** Already running on the server: attach instead of starting a shell. */
   adopt?: boolean;
+  /** When the running shell command started (shell integration). */
+  cmdStart?: number;
+  /** Exit code of the last command, cleared when the next one starts. */
+  lastExit?: number;
 }
 
 function uid(): string {
@@ -288,6 +292,43 @@ class TerminalStore {
     s.lastInput = Date.now();
     s.waitHold = false;
     if (s.status === "blocked" || s.status === "done") this.setStatus(s, "idle");
+  }
+
+  // ---- shell integration (OSC 133) ------------------------------------------
+  // The shell tells us when a command starts and ends, and how it ended. That
+  // is exact, but it only speaks for the shell's own commands: while an agent's
+  // TUI is running there is no new signal, so its working/blocked/done status
+  // keeps coming from the output-rate heuristics above.
+  noteCommandStart(id: string) {
+    const s = this.sessions.find((x) => x.id === id);
+    if (!s) return;
+    s.cmdStart = Date.now();
+    s.lastExit = undefined;
+  }
+
+  noteCommandEnd(id: string, code: number) {
+    const s = this.sessions.find((x) => x.id === id);
+    if (!s) return;
+    const dur = s.cmdStart ? Date.now() - s.cmdStart : 0;
+    const was = s.status;
+    s.cmdStart = undefined;
+    s.lastExit = code;
+    // The command is over: drop what the heuristics were holding on to.
+    s.waitHold = false;
+    s.quietTicks = 0;
+    s.burstBytes = 0;
+    if (was === "working" || was === "blocked") {
+      this.setStatus(s, this.isVisible(id) ? "idle" : "done");
+    }
+    // Tell the user about long commands only when they are not looking, and
+    // never about their own Ctrl+C (130).
+    if (settings.agentNotifications && dur >= 10_000 && (!document.hasFocus() || !this.isVisible(id))) {
+      if (code !== 0 && code !== 130) {
+        void notifyNative(`Command failed (exit ${code})`, this.displayName(s));
+      } else if (code === 0 && was === "working") {
+        void notifyNative("Command finished", this.displayName(s));
+      }
+    }
   }
 
   setTitle(id: string, title: string) {

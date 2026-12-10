@@ -73,6 +73,8 @@ class Settings {
   recentFolders = $state<string[]>([]);
   /** OS notification when a background agent needs input / finishes. */
   agentNotifications = $state(true);
+  /** Report each command's exit code (zsh; applies to new terminals). */
+  shellIntegration = $state(true);
   /** Command run by "New agent terminal" (command palette). */
   agentCommand = $state("claude");
   /** Remote access: bridge socket + supervised playdown-remote companion
@@ -122,6 +124,8 @@ class Settings {
       if (Array.isArray(recentFolders)) this.recentFolders = recentFolders;
       const agentNotifications = await store.get<boolean>("agentNotifications");
       if (typeof agentNotifications === "boolean") this.agentNotifications = agentNotifications;
+      const shellIntegration = await store.get<boolean>("shellIntegration");
+      if (typeof shellIntegration === "boolean") this.shellIntegration = shellIntegration;
       const agentCommand = await store.get<string>("agentCommand");
       if (typeof agentCommand === "string" && agentCommand.trim()) this.agentCommand = agentCommand;
       const remoteArgs = await store.get<string>("remoteArgs");
@@ -246,6 +250,11 @@ class Settings {
   async setAgentNotifications(v: boolean) {
     this.agentNotifications = v;
     await this.persist("agentNotifications", v);
+  }
+
+  async setShellIntegration(v: boolean) {
+    this.shellIntegration = v;
+    await this.persist("shellIntegration", v);
   }
 
   async setAgentCommand(cmd: string) {

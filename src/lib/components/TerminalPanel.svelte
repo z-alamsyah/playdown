@@ -115,6 +115,7 @@
     {/if}
     {#if s.server}<span class="tt-host">{shortHost(s.server)}</span>{/if}
     <span class="tt-name">{i + 1}: {terminal.displayName(s)}</span>
+    {#if s.lastExit}<span class="tt-exit" title="The last command exited with code {s.lastExit}">x{s.lastExit}</span>{/if}
     <span
       class="tt-kill"
       role="button"

@@ -221,6 +221,13 @@
         </div>
       </div>
       <div class="setting-row">
+        <span>Show failed commands <span class="muted-inline">(zsh; new terminals)</span></span>
+        <div class="seg">
+          <button class:on={settings.shellIntegration} onclick={() => settings.setShellIntegration(true)}>On</button>
+          <button class:on={!settings.shellIntegration} onclick={() => settings.setShellIntegration(false)}>Off</button>
+        </div>
+      </div>
+      <div class="setting-row">
         <span>Agent command <span class="muted-inline">(“New agent terminal”)</span></span>
         <input
           class="setting-input"
