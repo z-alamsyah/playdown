@@ -2379,6 +2379,9 @@ kbd {
   border-radius: 3px;
   padding: 0 4px;
 }
+.pr-fail {
+  color: #f85149;
+}
 .sk-foot {
   border-top: 1px solid var(--border);
   padding: 6px 14px;

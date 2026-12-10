@@ -16,6 +16,7 @@
   import TerminalPanel from "./lib/components/TerminalPanel.svelte";
   import ServerPicker from "./lib/components/ServerPicker.svelte";
   import SkillsPicker from "./lib/components/SkillsPicker.svelte";
+  import PrPicker from "./lib/components/PrPicker.svelte";
   import { servers } from "./lib/stores/servers.svelte";
   import AnnotationPanel from "./lib/components/AnnotationPanel.svelte";
   import logoUrl from "./lib/assets/logo.png";
@@ -38,6 +39,7 @@
   let paletteOpen = $state(false);
   let settingsOpen = $state(false);
   let skillsOpen = $state(false);
+  let prsOpen = $state(false);
   let unlistenCli: (() => void) | undefined;
   let unlistenDrop: (() => void) | undefined;
   let unlistenFs: (() => void) | undefined;
@@ -253,6 +255,7 @@
         break;
       case "openSettings": settingsOpen = true; break;
       case "browseSkills": skillsOpen = true; break;
+      case "browsePrs": prsOpen = true; break;
       case "closeTab": {
         const g = groups.activeGroup;
         if (g && g.activeIndex >= 0) groups.closeTab(g.id, g.activeIndex);
@@ -277,7 +280,7 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (quickOpen || searchOpen || paletteOpen || settingsOpen || skillsOpen || servers.pickerOpen) return;
+    if (quickOpen || searchOpen || paletteOpen || settingsOpen || skillsOpen || prsOpen || servers.pickerOpen) return;
 
     // Copy the selected sidebar path with ⌘C/Ctrl+C — unless the user is
     // copying selected text or typing in a form field (then let it pass).
@@ -336,6 +339,9 @@
 {/if}
 {#if skillsOpen}
   <SkillsPicker onClose={() => (skillsOpen = false)} />
+{/if}
+{#if prsOpen}
+  <PrPicker onClose={() => (prsOpen = false)} />
 {/if}
 
 <ContextMenu />

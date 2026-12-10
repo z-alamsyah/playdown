@@ -28,7 +28,9 @@
   }
 
   const commands = $derived.by(() => {
-    const cmds: Cmd[] = ACTIONS.map((a) => ({
+    // Pull requests need a local git folder (and a signed-in gh, which the
+    // picker itself explains).
+    const cmds: Cmd[] = ACTIONS.filter((a) => a.id !== "browsePrs" || worktrees.available).map((a) => ({
       id: a.id,
       label: a.label,
       hint: prettyCombo(keymap.combo(a.id)),

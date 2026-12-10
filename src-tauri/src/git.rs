@@ -232,6 +232,202 @@ pub fn git_worktree_remove(root: String, path: String) -> Result<(), String> {
     remove(&root, &path)
 }
 
+// ---- GitHub pull requests, through the user's own `gh` ------------------------
+// Playdown keeps no GitHub token: everything here is `gh pr ...` run in the
+// open folder, so it works exactly as far as the user's `gh` login does.
+
+const GH_LIST: Duration = Duration::from_secs(20);
+
+#[derive(Serialize, Default, Debug, PartialEq)]
+pub struct Checks {
+    pub pass: u32,
+    pub fail: u32,
+    pub pending: u32,
+}
+
+#[derive(Serialize, Debug)]
+pub struct PullRequest {
+    pub number: u32,
+    pub title: String,
+    pub author: String,
+    pub branch: String,
+    pub draft: bool,
+    /// "APPROVED", "CHANGES_REQUESTED", "REVIEW_REQUIRED" or "" (none).
+    pub review: String,
+    pub url: String,
+    pub updated: String,
+    pub checks: Checks,
+}
+
+/// Count `statusCheckRollup` items. A check run reports `conclusion` (empty
+/// until it finishes); a commit status reports `state`. Anything not clearly
+/// good or bad counts as pending.
+fn count_checks(items: &[serde_json::Value]) -> Checks {
+    let mut c = Checks::default();
+    for it in items {
+        let verdict = it
+            .get("state")
+            .and_then(|v| v.as_str())
+            .or_else(|| it.get("conclusion").and_then(|v| v.as_str()))
+            .unwrap_or("");
+        match verdict.to_ascii_uppercase().as_str() {
+            "SUCCESS" | "NEUTRAL" | "SKIPPED" => c.pass += 1,
+            "FAILURE" | "ERROR" | "TIMED_OUT" | "CANCELLED" | "ACTION_REQUIRED"
+            | "STARTUP_FAILURE" => c.fail += 1,
+            _ => c.pending += 1,
+        }
+    }
+    c
+}
+
+/// Parse the JSON of `gh pr list --json ...`. Entries without a number are
+/// skipped rather than failing the whole list.
+fn parse_prs(json: &str) -> Result<Vec<PullRequest>, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("Unexpected answer from gh: {e}"))?;
+    let items = v
+        .as_array()
+        .ok_or_else(|| "Unexpected answer from gh".to_string())?;
+    let text = |it: &serde_json::Value, key: &str| {
+        it.get(key)
+            .and_then(|x| x.as_str())
+            .unwrap_or("")
+            .to_string()
+    };
+    Ok(items
+        .iter()
+        .filter_map(|it| {
+            let number = u32::try_from(it.get("number")?.as_u64()?).ok()?;
+            let rollup = it
+                .get("statusCheckRollup")
+                .and_then(|r| r.as_array())
+                .map(|a| a.as_slice())
+                .unwrap_or(&[]);
+            Some(PullRequest {
+                number,
+                title: text(it, "title"),
+                author: it
+                    .get("author")
+                    .and_then(|a| a.get("login"))
+                    .and_then(|l| l.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                branch: text(it, "headRefName"),
+                draft: it.get("isDraft").and_then(|d| d.as_bool()).unwrap_or(false),
+                review: text(it, "reviewDecision"),
+                url: text(it, "url"),
+                updated: text(it, "updatedAt"),
+                checks: count_checks(rollup),
+            })
+        })
+        .collect())
+}
+
+/// Turn gh's failure text into a short code the UI knows ("gh-auth") or pass
+/// the text on as it is.
+fn classify_gh_error(text: &str) -> String {
+    let t = text.to_ascii_lowercase();
+    if t.contains("gh auth login")
+        || t.contains("not logged in")
+        || t.contains("http 401")
+        || t.contains("bad credentials")
+    {
+        "gh-auth".to_string()
+    } else {
+        text.to_string()
+    }
+}
+
+fn gh_command(dir: &str, args: &[&str]) -> Result<Command, String> {
+    let gh = find_tool("gh").ok_or_else(|| "gh-missing".to_string())?;
+    let mut c = Command::new(gh);
+    c.current_dir(dir).args(args);
+    Ok(c)
+}
+
+/// Run gh in `dir`. Ok(stdout) on success, Err(code or message) otherwise.
+fn gh_out(dir: &str, args: &[&str], timeout: Duration) -> Result<String, String> {
+    let o = run(&mut gh_command(dir, args)?, timeout).map_err(|e| {
+        if e == "timed out" {
+            "GitHub CLI did not answer in time. Check your connection.".to_string()
+        } else {
+            e
+        }
+    })?;
+    if o.status.success() {
+        Ok(String::from_utf8_lossy(&o.stdout).into_owned())
+    } else {
+        Err(classify_gh_error(&failure_text(&o)))
+    }
+}
+
+fn pr_list(root: &str) -> Result<Vec<PullRequest>, String> {
+    let out = gh_out(
+        root,
+        &[
+            "pr",
+            "list",
+            "--limit",
+            "30",
+            "--json",
+            "number,title,author,headRefName,isDraft,reviewDecision,url,updatedAt,statusCheckRollup",
+        ],
+        GH_LIST,
+    )?;
+    parse_prs(&out)
+}
+
+/// A worktree with pull request `number` checked out, made next to the repo as
+/// `<repo>.worktrees/pr-<number>`. Reused when it is already there.
+fn pr_worktree(root: &str, number: u32) -> Result<Worktree, String> {
+    // Without gh there is nothing to check out: say so before touching git.
+    find_tool("gh").ok_or_else(|| "gh-missing".to_string())?;
+    let all = list(root)?;
+    let main = all
+        .iter()
+        .find(|w| w.main)
+        .ok_or_else(|| "This repository has no main worktree".to_string())?;
+    let dir = worktree_dir(Path::new(&main.path), &format!("pr-{number}"));
+    if let Some(w) = all.iter().find(|w| same_path(Path::new(&w.path), &dir)) {
+        return Ok(w.clone());
+    }
+    if dir.exists() {
+        return Err(format!(
+            "{} already exists and is not a worktree",
+            dir.display()
+        ));
+    }
+    if let Some(parent) = dir.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let dir_str = dir.to_string_lossy().into_owned();
+    git_out(
+        root,
+        &["worktree", "add", "--detach", &dir_str, "HEAD"],
+        CHECKOUT,
+    )?;
+    if let Err(e) = gh_out(&dir_str, &["pr", "checkout", &number.to_string()], CHECKOUT) {
+        // The folder was created a moment ago by this call and holds nothing
+        // of the user's, so a forced remove is safe here (and only here).
+        let _ = git_out(root, &["worktree", "remove", "--force", &dir_str], CHECKOUT);
+        return Err(e);
+    }
+    list(root)?
+        .into_iter()
+        .find(|w| same_path(Path::new(&w.path), &dir))
+        .ok_or_else(|| "The worktree was created but git does not list it".to_string())
+}
+
+#[tauri::command(async)]
+pub fn gh_pr_list(root: String) -> Result<Vec<PullRequest>, String> {
+    pr_list(&root)
+}
+
+#[tauri::command(async)]
+pub fn gh_pr_worktree(root: String, number: u32) -> Result<Worktree, String> {
+    pr_worktree(&root, number)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -412,5 +608,115 @@ mod tests {
         let err = remove(&repo, &wt.path).unwrap_err();
         assert!(!err.is_empty());
         assert!(Path::new(&wt.path).exists(), "must not be force-removed");
+    }
+}
+
+#[cfg(test)]
+mod pr_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn counts_check_runs_and_status_contexts() {
+        let items = vec![
+            json!({"__typename":"CheckRun","status":"COMPLETED","conclusion":"SUCCESS"}),
+            json!({"__typename":"CheckRun","status":"COMPLETED","conclusion":"SKIPPED"}),
+            json!({"__typename":"CheckRun","status":"COMPLETED","conclusion":"NEUTRAL"}),
+            json!({"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"}),
+            json!({"__typename":"CheckRun","status":"COMPLETED","conclusion":"TIMED_OUT"}),
+            json!({"__typename":"CheckRun","status":"IN_PROGRESS","conclusion":""}),
+            json!({"__typename":"CheckRun","status":"QUEUED","conclusion":null}),
+            json!({"__typename":"StatusContext","state":"SUCCESS"}),
+            json!({"__typename":"StatusContext","state":"ERROR"}),
+            json!({"__typename":"StatusContext","state":"PENDING"}),
+            json!({}),
+        ];
+        assert_eq!(
+            count_checks(&items),
+            Checks {
+                pass: 4,
+                fail: 3,
+                pending: 4
+            }
+        );
+    }
+
+    #[test]
+    fn no_checks_is_all_zero() {
+        assert_eq!(count_checks(&[]), Checks::default());
+    }
+
+    #[test]
+    fn parses_the_shape_gh_prints() {
+        // Shape observed from `gh pr list --json ...` (gh 2.95); names are made up.
+        // The StatusContext item is written from GitHub's documented shape.
+        let json = r#"[
+          {"author":{"id":"X","is_bot":false,"login":"ana","name":"Ana"},
+           "headRefName":"fix/login","isDraft":false,"number":42,
+           "reviewDecision":"REVIEW_REQUIRED",
+           "statusCheckRollup":[
+             {"__typename":"CheckRun","completedAt":"2026-01-01T00:00:00Z","conclusion":"SUCCESS",
+              "detailsUrl":"https://example.test/1","name":"build","startedAt":"2026-01-01T00:00:00Z",
+              "status":"COMPLETED","workflowName":"CI"},
+             {"__typename":"StatusContext","context":"ci/x","state":"FAILURE","targetUrl":"https://example.test/2"}],
+           "title":"Fix login redirect","updatedAt":"2026-01-02T10:00:00Z",
+           "url":"https://github.com/o/r/pull/42"},
+          {"author":{"login":"bot"},"headRefName":"b","isDraft":true,"number":43,
+           "reviewDecision":"","statusCheckRollup":[],"title":"Draft","updatedAt":"","url":"u"},
+          {"title":"no number, skipped"},
+          {"number":44,"title":"sparse"}
+        ]"#;
+        let prs = parse_prs(json).unwrap();
+        assert_eq!(prs.len(), 3);
+        assert_eq!(prs[0].number, 42);
+        assert_eq!(prs[0].author, "ana");
+        assert_eq!(prs[0].branch, "fix/login");
+        assert_eq!(prs[0].review, "REVIEW_REQUIRED");
+        assert_eq!(
+            prs[0].checks,
+            Checks {
+                pass: 1,
+                fail: 1,
+                pending: 0
+            }
+        );
+        assert!(prs[1].draft && prs[1].review.is_empty());
+        assert_eq!(prs[2].number, 44);
+        assert_eq!(prs[2].author, "");
+        assert_eq!(prs[2].checks, Checks::default());
+        assert!(parse_prs("{}").is_err());
+        assert!(parse_prs("not json").is_err());
+        assert_eq!(parse_prs("[]").unwrap().len(), 0);
+    }
+
+    #[test]
+    fn auth_problems_become_a_code() {
+        let unauth = "To get started with GitHub CLI, please run:  gh auth login";
+        assert_eq!(classify_gh_error(unauth), "gh-auth");
+        assert_eq!(classify_gh_error("HTTP 401: Bad credentials"), "gh-auth");
+        let other = "no git remotes found";
+        assert_eq!(classify_gh_error(other), other);
+    }
+
+    /// Live: PLAYDOWN_LIVE_REPO=<clone with a GitHub origin> PLAYDOWN_LIVE_PR=<n>
+    /// cargo test --lib live_pr -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn live_pr() {
+        let root = std::env::var("PLAYDOWN_LIVE_REPO").expect("PLAYDOWN_LIVE_REPO");
+        let n: u32 = std::env::var("PLAYDOWN_LIVE_PR")
+            .expect("PLAYDOWN_LIVE_PR")
+            .parse()
+            .unwrap();
+        let prs = pr_list(&root).unwrap();
+        println!(
+            "LIST {} open PRs: {:?}",
+            prs.len(),
+            prs.iter().map(|p| p.number).collect::<Vec<_>>()
+        );
+        let w = pr_worktree(&root, n).unwrap();
+        println!("WORKTREE {:?}", w);
+        let again = pr_worktree(&root, n).unwrap();
+        assert_eq!(w.path, again.path, "second call must reuse the worktree");
     }
 }

@@ -26,6 +26,26 @@ export interface Worktree {
   prunable: boolean;
 }
 
+export interface PullRequestChecks {
+  pass: number;
+  fail: number;
+  pending: number;
+}
+
+/** An open pull request listed by gh_pr_list (see git.rs). */
+export interface PullRequest {
+  number: number;
+  title: string;
+  author: string;
+  branch: string;
+  draft: boolean;
+  /** "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | "" */
+  review: string;
+  url: string;
+  updated: string;
+  checks: PullRequestChecks;
+}
+
 /** A skill, agent or command file found by list_skills (see skills.rs). */
 export interface SkillEntry {
   kind: "skill" | "agent" | "command";
