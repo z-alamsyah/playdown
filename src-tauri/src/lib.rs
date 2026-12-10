@@ -1,4 +1,6 @@
 mod bridge;
+mod git;
+mod proc;
 mod remote;
 mod server_fs;
 mod servers;
@@ -596,6 +598,9 @@ pub fn run() {
             search_in_files,
             is_git_repo,
             git_head_content,
+            git::git_worktree_list,
+            git::git_worktree_add,
+            git::git_worktree_remove,
             watch_dir,
             copy_into,
             open_in_browser,

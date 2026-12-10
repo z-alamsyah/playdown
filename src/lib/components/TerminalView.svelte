@@ -240,14 +240,20 @@
     const session = terminal.sessions.find((s) => s.id === id);
     const server = session?.server ?? null;
     try {
+      const startCwd = server
+        ? (session?.cwd ?? "~")
+        : (session?.cwd ?? (workspace.host ? null : (workspace.root ?? null)));
       await invoke("term_open", {
         id,
-        cwd: server ? (session?.cwd ?? "~") : workspace.host ? null : (workspace.root ?? null),
+        cwd: startCwd,
         cols: term.cols,
         rows: term.rows,
         server,
         attach: !!session?.adopt,
       });
+      // Remember where a local shell started: "Remove worktree" refuses while
+      // one runs inside it.
+      if (session && !server && startCwd && !session.cwd) session.cwd = startCwd;
     } catch (e) {
       term.write(`\x1b[31m[${e}]\x1b[0m\r\n`);
     }

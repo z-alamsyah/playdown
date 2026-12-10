@@ -6,6 +6,8 @@
   import { terminal } from "../stores/terminal.svelte";
   import { closeFolder } from "../fileActions";
   import { servers, shortHost } from "../stores/servers.svelte";
+  import { worktrees } from "../stores/worktrees.svelte";
+  import { ui } from "../stores/ui.svelte";
 
   let { onRun, onClose }: { onRun: (a: Action) => void; onClose: () => void } = $props();
 
@@ -13,7 +15,10 @@
   let selected = $state(0);
   let inputEl: HTMLInputElement;
 
-  onMount(() => inputEl?.focus());
+  onMount(() => {
+    inputEl?.focus();
+    void worktrees.refresh();
+  });
 
   interface Cmd {
     id: string;
@@ -87,6 +92,41 @@
           terminal.create(undefined, true);
         },
       });
+    }
+    if (worktrees.available) {
+      cmds.push({
+        id: "newWorktree",
+        label: "New worktree + agent…",
+        hint: "git",
+        run: () =>
+          ui.showPrompt({
+            title: "New worktree",
+            placeholder: "branch name, e.g. fix/login",
+            confirmLabel: "Create",
+            onSubmit: (value) => {
+              ui.closePrompt();
+              void worktrees.createWithAgent(value);
+            },
+          }),
+      });
+      for (const wt of worktrees.list) {
+        if (wt.current) continue;
+        const name = wt.branch ?? wt.head.slice(0, 7);
+        cmds.push({
+          id: `wt-switch:${wt.path}`,
+          label: `Switch to worktree: ${name}`,
+          hint: wt.path,
+          run: () => void workspace.setRoot(wt.path),
+        });
+        if (!wt.main) {
+          cmds.push({
+            id: `wt-remove:${wt.path}`,
+            label: `Remove worktree: ${name}`,
+            hint: wt.path,
+            run: () => void worktrees.remove(wt),
+          });
+        }
+      }
     }
     if (workspace.root) {
       cmds.push({ id: "closeFolder", label: "Close folder", hint: "", run: () => void closeFolder() });

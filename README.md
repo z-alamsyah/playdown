@@ -69,6 +69,7 @@ pnpm tauri build      # bundle for your OS
 - **Remote servers (SSH)**: open terminals and folders on a Linux server, with your Tailscale machines listed for you. Agents run on the server instead of your laptop, and keep running when the connection drops; Playdown reconnects and redraws the screen. The explorer shows the server's folder: edit files there, and drop files from your computer onto it to upload them. See [Remote servers](#remote-servers-ssh).
 - 🔄 **Auto-reload** — files edited outside (say, by an agent) refresh in place; unsaved work is never clobbered.
 - 🧬 **Git-aware** — gutter marks added/changed/deleted lines vs HEAD; click for a side-by-side diff. Compare any two files.
+- **Worktree per agent** — command palette ▸ *New worktree + agent…* creates a git worktree for a branch in `<repo>.worktrees/` next to your project and opens your agent terminal there, so agents never edit the same files. Switch to or remove worktrees from the palette; removal is never forced, so git refuses while a worktree has uncommitted changes. Local git folders only. Inside a worktree the git gutter takes its new baseline when you reopen the file, not right after a commit.
 
 **The editor:**
 

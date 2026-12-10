@@ -31,7 +31,8 @@ export interface TermSession {
   waitHold: boolean;
   /** Runs on this server (ssh host) instead of this computer. */
   server?: string;
-  /** Server folder it starts in. */
+  /** Folder it starts in: a server folder, or (local) one that is not the
+   *  open folder, such as a worktree. Filled in when a local shell opens. */
   cwd?: string;
   /** Already running on the server: attach instead of starting a shell. */
   adopt?: boolean;
@@ -139,14 +140,17 @@ class TerminalStore {
   /** Where new terminals open while this window is connected to a server
    *  (set by the servers store); null = this computer. */
   defaultServer = $state<{ host: string; cwd: string; shell: string } | null>(null);
-  /** New terminal: on the connected server, unless `local`. */
-  create(initialCommand?: string, local = false): string {
+  /** New terminal: on the connected server, unless `local`. `opts.cwd` starts
+   *  a local shell in that folder (a worktree) instead of the open one;
+   *  `opts.custom` names the tab. */
+  create(initialCommand?: string, local = false, opts?: { cwd?: string; custom?: string }): string {
     const id = uid();
     const srv = local ? null : this.defaultServer;
     this.sessions.push({
       id,
       label: srv ? srv.shell : this.shellName,
       initialCommand,
+      custom: opts?.custom,
       status: "idle",
       lastOutput: 0,
       lastInput: 0,
@@ -154,7 +158,7 @@ class TerminalStore {
       quietTicks: 0,
       waitHold: false,
       server: srv?.host,
-      cwd: srv?.cwd,
+      cwd: srv ? srv.cwd : opts?.cwd,
     });
     this.setActive(id);
     this.ensureTicker();

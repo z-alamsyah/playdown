@@ -12,6 +12,20 @@ export interface FlatFile {
   rel: string;
 }
 
+/** One git worktree of the open repository (see git.rs). */
+export interface Worktree {
+  path: string;
+  /** null = detached HEAD. */
+  branch: string | null;
+  head: string;
+  /** The repository's own folder. */
+  main: boolean;
+  /** The one the open folder belongs to. */
+  current: boolean;
+  locked: boolean;
+  prunable: boolean;
+}
+
 /** The actual editable buffer for a file path, shared across all groups. */
 export interface Doc {
   content: string;
