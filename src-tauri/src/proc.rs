@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 /// Only hits are cached: installing `gh` while Playdown runs must be noticed.
 static FOUND: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
 
-fn home() -> Option<PathBuf> {
+pub(crate) fn home() -> Option<PathBuf> {
     std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)

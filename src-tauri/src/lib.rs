@@ -4,6 +4,7 @@ mod proc;
 mod remote;
 mod server_fs;
 mod servers;
+mod skills;
 mod terminal;
 
 use serde::Serialize;
@@ -601,6 +602,7 @@ pub fn run() {
             git::git_worktree_list,
             git::git_worktree_add,
             git::git_worktree_remove,
+            skills::list_skills,
             watch_dir,
             copy_into,
             open_in_browser,

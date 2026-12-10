@@ -372,7 +372,7 @@
               class:capturing={capturing === a.id}
               onclick={() => (capturing = a.id)}
             >
-              {capturing === a.id ? "Press keys…" : prettyCombo(keymap.combo(a.id))}
+              {capturing === a.id ? "Press keys…" : prettyCombo(keymap.combo(a.id)) || "not set"}
             </button>
           </div>
         {/each}

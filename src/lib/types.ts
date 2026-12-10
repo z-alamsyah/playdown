@@ -26,6 +26,16 @@ export interface Worktree {
   prunable: boolean;
 }
 
+/** A skill, agent or command file found by list_skills (see skills.rs). */
+export interface SkillEntry {
+  kind: "skill" | "agent" | "command";
+  name: string;
+  description: string;
+  path: string;
+  /** "project" | "user" | "plugin:<plugin key>" */
+  scope: string;
+}
+
 /** The actual editable buffer for a file path, shared across all groups. */
 export interface Doc {
   content: string;

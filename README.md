@@ -70,6 +70,7 @@ pnpm tauri build      # bundle for your OS
 - 🔄 **Auto-reload** — files edited outside (say, by an agent) refresh in place; unsaved work is never clobbered.
 - 🧬 **Git-aware** — gutter marks added/changed/deleted lines vs HEAD; click for a side-by-side diff. Compare any two files.
 - **Worktree per agent** — command palette ▸ *New worktree + agent…* creates a git worktree for a branch in `<repo>.worktrees/` next to your project and opens your agent terminal there, so agents never edit the same files. Switch to or remove worktrees from the palette; removal is never forced, so git refuses while a worktree has uncommitted changes. Local git folders only. Inside a worktree the git gutter takes its new baseline when you reopen the file, not right after a commit.
+- **Skill browser** — find skills, agents and commands from `~/.claude`, `.agents`, the open project and installed Claude Code plugins (command palette ▸ *Browse skills, agents & commands*; it has no default key, set one in Settings). Enter opens the file in the editor; `⌘Enter` types `/name ` into the active terminal without running it. Read-only: it lists folders and reads the top of each file.
 
 **The editor:**
 

@@ -31,6 +31,7 @@ export type Action =
   | "focusTerminal"
   | "switchTerminalPane"
   | "toggleAnnotate"
+  | "browseSkills"
   | "openSettings";
 
 export interface ActionDef {
@@ -69,6 +70,7 @@ export const ACTIONS: ActionDef[] = [
   { id: "focusTerminal", label: "Focus terminal / editor" },
   { id: "switchTerminalPane", label: "Switch terminal pane (split)" },
   { id: "toggleAnnotate", label: "Toggle annotate mode" },
+  { id: "browseSkills", label: "Browse skills, agents & commands" },
   { id: "openSettings", label: "Open settings" },
 ];
 
@@ -103,6 +105,9 @@ const DEFAULTS: Record<Action, string> = {
   focusTerminal: "Mod+J",
   switchTerminalPane: "Mod+Alt+J",
   toggleAnnotate: "Mod+Shift+A",
+  // No default key: the obvious ones (Mod+Shift+K and friends) belong to the
+  // editor. Set one in Settings, or use the command palette.
+  browseSkills: "",
   openSettings: "Mod+,",
 };
 
