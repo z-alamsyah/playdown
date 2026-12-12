@@ -2,7 +2,7 @@
 name = "playdown-server"
 # Kept equal to the app's version: Playdown installs the helper of its own
 # version on a server, so one number says which pair belongs together.
-version = "0.21.0"
+version = "0.22.0"
 description = "Server-side helper for Playdown remote workspaces: terminal sessions that survive SSH drops"
 authors = ["z-alamsyah"]
 license = "MIT"
