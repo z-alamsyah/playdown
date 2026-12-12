@@ -4,10 +4,11 @@
   import TabBar from "./TabBar.svelte";
   import EditorPane from "./EditorPane.svelte";
   import PreviewPane from "./PreviewPane.svelte";
+  import HtmlPreviewPane from "./HtmlPreviewPane.svelte";
   import ImagePane from "./ImagePane.svelte";
   import DiffPane from "./DiffPane.svelte";
   import { settings } from "../stores/settings.svelte";
-  import { fileKind } from "../fileKind";
+  import { fileKind, hasPreview, isHtml } from "../fileKind";
   import { drag } from "../stores/drag.svelte";
   import { annotations } from "../stores/annotations.svelte";
 
@@ -20,6 +21,7 @@
     group.activeIndex >= 0 ? group.tabs[group.activeIndex] : null,
   );
   const kind = $derived(activeTab ? fileKind(activeTab.path) : "text");
+  const previewable = $derived(activeTab ? hasPreview(activeTab.path) : false);
 
   function computeEdge(e: PointerEvent): DropEdge {
     const r = paneEl.getBoundingClientRect();
@@ -78,7 +80,7 @@
   <div class="group-header">
     <TabBar {group} />
     <div class="group-actions">
-      {#if kind === "markdown"}
+      {#if previewable}
         <button
           class="ann-toggle"
           class:on={annotations.enabled}
@@ -91,7 +93,7 @@
           <span class="ann-toggle-label">Annotate</span>
         </button>
       {/if}
-      {#if kind === "markdown"}
+      {#if previewable}
       <button
         class="ghost-btn"
         title="Toggle edit / preview (⌘E)"
@@ -135,9 +137,11 @@
           {#key settings.theme}
             <DiffPane path={activeTab.path} />
           {/key}
-        {:else if group.viewMode === "edit" || kind !== "markdown"}
-          <!-- Preview is a markdown feature — every other kind always edits. -->
+        {:else if group.viewMode === "edit" || !previewable}
+          <!-- Only markdown and (local, macOS) HTML have a preview. -->
           <EditorPane path={activeTab.path} groupId={group.id} {kind} />
+        {:else if isHtml(activeTab.path)}
+          <HtmlPreviewPane path={activeTab.path} groupId={group.id} />
         {:else}
           <PreviewPane path={activeTab.path} groupId={group.id} {kind} />
         {/if}

@@ -12,7 +12,8 @@ import { openSearchPanel, gotoLine } from "@codemirror/search";
 import { readFileStamped, adoptStamp, forgetStamps, writeFile, SaveConflict } from "../tauri/fs";
 import { message } from "@tauri-apps/plugin-dialog";
 import type { Heading } from "../markdown/render";
-import { fileKind, isImage } from "../fileKind";
+import type { Annotation } from "./annotations.svelte";
+import { fileKind, hasPreview, isImage } from "../fileKind";
 import { ui } from "./ui.svelte";
 import { settings } from "./settings.svelte";
 
@@ -397,6 +398,24 @@ class GroupsStore {
   unregisterEditor(groupId: string) {
     this.editors.delete(groupId);
   }
+  /** HTML previews live in a cross-origin frame: they scroll to an
+   *  annotation themselves, given the annotation. */
+  private htmlReveals = new Map<string, (a: Annotation) => void>();
+  registerHtmlReveal(groupId: string, reveal: (a: Annotation) => void) {
+    this.htmlReveals.set(groupId, reveal);
+  }
+  unregisterHtmlReveal(groupId: string, reveal: (a: Annotation) => void) {
+    if (this.htmlReveals.get(groupId) === reveal) this.htmlReveals.delete(groupId);
+  }
+  /** Show an annotation: in the HTML preview when that is what the active
+   *  group shows, else at its line. */
+  revealAnnotation(a: Annotation) {
+    const g = this.activeGroup;
+    const reveal = g && g.viewMode !== "edit" ? this.htmlReveals.get(g.id) : undefined;
+    if (reveal) reveal(a);
+    else this.scrollToLine(a.line);
+  }
+
   registerPreview(groupId: string, el: HTMLElement) {
     this.previews.set(groupId, el);
   }
@@ -494,9 +513,9 @@ class GroupsStore {
   toggleViewActive() {
     const g = this.activeGroup;
     if (!g) return;
-    // Preview is markdown-only; ⌘E on other kinds is a no-op.
+    // Only kinds with a preview toggle; ⌘E on the others is a no-op.
     const t = g.activeIndex >= 0 ? g.tabs[g.activeIndex] : null;
-    if (!t || fileKind(t.path) !== "markdown") return;
+    if (!t || !hasPreview(t.path)) return;
     g.viewMode = g.viewMode === "edit" ? "preview" : "edit";
   }
 

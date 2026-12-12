@@ -9,6 +9,15 @@ export interface Annotation {
   /** The reviewer's comment. */
   text: string;
   createdAt: number;
+  /** HTML previews: the element that was clicked. Markdown has none. */
+  target?: AnnotationTarget;
+}
+
+export interface AnnotationTarget {
+  /** CSS selector of the element in the rendered page. */
+  selector: string;
+  /** Short description, like `h2#intro.title`. */
+  tag: string;
 }
 
 const store = new LazyStore("annotations.json");
@@ -43,12 +52,11 @@ class Annotations {
     );
   }
 
-  add(path: string, line: number, quote: string, text: string) {
+  add(path: string, line: number, quote: string, text: string, target?: AnnotationTarget) {
     const list = this.byFile[path] ?? [];
-    this.byFile[path] = [
-      ...list,
-      { id: crypto.randomUUID(), line, quote, text, createdAt: Date.now() },
-    ];
+    const a: Annotation = { id: crypto.randomUUID(), line, quote, text, createdAt: Date.now() };
+    if (target) a.target = target;
+    this.byFile[path] = [...list, a];
     void this.persist();
   }
 
@@ -79,12 +87,24 @@ class Annotations {
     const parts = [
       "Apply the following review feedback. For each item, locate the quoted text near the given line and revise it according to the comment.",
     ];
+    const hasHtml = files.some((f) => this.byFile[f]?.some((a) => a.target));
+    if (hasHtml) {
+      parts.push(
+        "For HTML items, the selector points at the element in the rendered page; the line is where its tag starts (or its nearest parent's, for elements created by scripts).",
+      );
+    }
     for (const f of files) {
       parts.push(`\n## ${relativeOf(f)}`);
       this.listFor(f).forEach((a, i) => {
         const quote = a.quote.replace(/\s+/g, " ").trim();
         const comment = a.text.trim().replace(/\n/g, "\n   ");
-        parts.push(`${i + 1}. Line ${a.line + 1} — "${quote}"\n   ${comment}`);
+        if (a.target) {
+          parts.push(
+            `${i + 1}. Line ${a.line + 1} <${a.target.tag}> at \`${a.target.selector}\` - "${quote}"\n   ${comment}`,
+          );
+        } else {
+          parts.push(`${i + 1}. Line ${a.line + 1} — "${quote}"\n   ${comment}`);
+        }
       });
     }
     return parts.join("\n");

@@ -95,20 +95,21 @@
 
   <div class="outline-list ann-list">
     {#if !path}
-      <div class="muted">Open a markdown file to annotate.</div>
+      <div class="muted">Open a markdown or HTML file to annotate.</div>
     {:else if list.length === 0}
-      <div class="muted">Click a block in the preview to annotate it. Select text first to quote it precisely.</div>
+      <div class="muted">Click a block or element in the preview to annotate it. Select text first to quote it precisely.</div>
     {:else}
       {#each list as a (a.id)}
         <div
           class="ann-item"
           role="button"
           tabindex="0"
-          onclick={() => groups.scrollToLine(a.line)}
-          onkeydown={(e) => e.key === "Enter" && groups.scrollToLine(a.line)}
+          onclick={() => groups.revealAnnotation(a)}
+          onkeydown={(e) => e.key === "Enter" && groups.revealAnnotation(a)}
         >
           <div class="ann-top">
             <span class="ann-line">L{a.line + 1}</span>
+            {#if a.target}<span class="ann-tag" title={a.target.selector}>&lt;{a.target.tag}&gt;</span>{/if}
             <button
               class="icon-btn ann-del"
               title="Delete annotation"

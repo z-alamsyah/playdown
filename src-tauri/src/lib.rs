@@ -1,5 +1,6 @@
 mod bridge;
 mod git;
+mod html_preview;
 mod proc;
 mod remote;
 mod server_fs;
@@ -552,6 +553,13 @@ pub fn run() {
         .manage(bridge::Hub::default())
         .manage(remote::Companion::default())
         .manage(FsWatcher::default())
+        // HTML previews: files of one folder for a sandboxed iframe. Answered
+        // off the main thread; no server or port is involved.
+        .register_asynchronous_uri_scheme_protocol(html_preview::SCHEME, |_ctx, request, responder| {
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(html_preview::handle(&request));
+            });
+        })
         .setup(|app| {
             setup_menu(app)?;
             let hub = app.state::<bridge::Hub>().inner().clone();
@@ -604,6 +612,9 @@ pub fn run() {
             git::git_worktree_remove,
             git::gh_pr_list,
             git::gh_pr_worktree,
+            html_preview::html_preview_open,
+            html_preview::html_preview_update,
+            html_preview::html_preview_close,
             skills::list_skills,
             watch_dir,
             copy_into,

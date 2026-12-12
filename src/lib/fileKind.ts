@@ -19,3 +19,16 @@ export function fileKind(path: string): FileKind {
 
 export const isImage = (path: string) => IMAGE_RE.test(path);
 export const isHtml = (path: string) => /\.html?$/i.test(path);
+
+// Read here rather than from the keymap store so this module stays free of
+// store imports.
+const IS_MAC_PLATFORM =
+  typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+
+/** Files with a rendered view next to the editor (⌘E). HTML runs its own
+ *  scripts in a sandboxed iframe, a sandbox only verified on macOS so far,
+ *  and needs its folder on this computer (not on a server). */
+export function hasPreview(path: string): boolean {
+  if (fileKind(path) === "markdown") return true;
+  return isHtml(path) && !path.includes("://") && IS_MAC_PLATFORM;
+}
