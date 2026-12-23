@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        # Intel for macOS: Apple Silicon machines are scarce (see release.yml).
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-26-intel]
     runs-on: ${{ matrix.os }}
     defaults:
       run:

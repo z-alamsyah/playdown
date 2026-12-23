@@ -29,10 +29,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest # Apple Silicon
+          # Both on Intel machines: GitHub is short of Apple Silicon ones, and a job
+          # that gets none within 15 minutes is cancelled. Same Xcode and SDK as
+          # macos-latest; Apple's tools build for either chip.
+          - platform: macos-26-intel # Apple Silicon app, cross-compiled
             target: aarch64-apple-darwin
             name: macos-arm64
-          - platform: macos-latest # Intel
+          - platform: macos-26-intel # Intel app
             target: x86_64-apple-darwin
             name: macos-x64
           - platform: ubuntu-22.04
