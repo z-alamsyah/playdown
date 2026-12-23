@@ -3,6 +3,7 @@
   import { agentcfg } from "./store.svelte";
   import type { Extra, Kind } from "./types";
   import Matrix from "./Matrix.svelte";
+  import RepoInstall from "./RepoInstall.svelte";
   import { groups } from "../stores/groups.svelte";
   import { ui } from "../stores/ui.svelte";
   import { reveal, REVEAL_LABEL } from "../reveal";
@@ -19,7 +20,8 @@
   ];
 
   // Read the files when the tab opens, and again when the open folder
-  // changes. Nothing else triggers a scan except Refresh and the scope switch.
+  // changes. Besides that, only Refresh, the scope switch and a change made
+  // here read them again.
   $effect(() => {
     void agentcfg.projectRoot;
     untrack(() => void agentcfg.load());
@@ -86,12 +88,20 @@
           >{k.label} <span class="ac-count">{scan[k.id].length}</span></button>
         {/each}
       </div>
-      {#if absent > 0}
-        <label class="ac-all" title="Agents whose config folder and command were not found here">
-          <input type="checkbox" bind:checked={agentcfg.showAll} />
-          Show all agents
-        </label>
-      {/if}
+      <div class="ac-bar-right">
+        {#if absent > 0}
+          <label class="ac-all" title="Agents whose config folder and command were not found here">
+            <input type="checkbox" bind:checked={agentcfg.showAll} />
+            Show all agents
+          </label>
+        {/if}
+        {#if agentcfg.kind === "skills"}
+          <button
+            class="btn-secondary"
+            title="Fetch a git repository, read what is in it, then choose what to install"
+            onclick={() => agentcfg.openRepo()}>Install from a repository…</button>
+        {/if}
+      </div>
     </div>
 
     {#if notes.length}
@@ -123,8 +133,18 @@
 
     <p class="ac-foot">
       ● reads it &nbsp; ○ does not &nbsp; ≠ reads a copy with different content &nbsp; ? not known.
-      This version only shows what each agent reads. It reads the files when the tab opens and on
-      Refresh; nothing runs in the background.
+      {#if agentcfg.kind === "skills"}
+        Click a mark to add or remove the skill for that agent. A change that moves or deletes
+        something is shown first, and what is deleted goes to the Trash.
+      {:else}
+        This version only shows these; they cannot be changed here yet.
+      {/if}
+      The files are read when the tab opens, after a change and on Refresh; nothing runs in the
+      background.
     </p>
   {/if}
 </div>
+
+{#if agentcfg.repo}
+  <RepoInstall />
+{/if}

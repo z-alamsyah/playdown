@@ -4,7 +4,12 @@
 //!
 //! Everything is worked out from the files on disk each time the tab asks.
 //! There is no copy of its own, no cache, no watcher and no background work.
-//! This first version only reads.
+//!
+//! A change is asked for by naming the item and the agent, never a path
+//! (`Intent`). `agentcfg_plan` works out the steps without touching anything,
+//! the tab shows them, and `agentcfg_apply` works them out again and carries
+//! them out only if the files are still as the plan saw them. Skills can be
+//! changed this way; rules and subagents are only shown.
 //!
 //! Which agent reads which folder is written down once, in the maps at the
 //! top of `skills.rs`, `rules.rs` and `subagents.rs`. Agents change often, so
@@ -12,13 +17,16 @@
 //! keeping up should mean editing those maps and nothing else.
 
 mod md;
+mod ops;
+mod repo;
 mod rules;
 mod sections;
+mod skill_ops;
 mod skills;
 mod subagents;
 mod toml_min;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// A set of agents: one bit per agent, in column order.
@@ -83,6 +91,8 @@ pub(crate) struct Layout {
     pub gemini: PathBuf,
     /// `~/.agents`, read by every agent except Claude Code.
     pub shared: PathBuf,
+    /// `~/.playdown`: where a skill came from, and fetched copies.
+    pub playdown: PathBuf,
     /// User-level CLAUDE.md files. A project under the home folder has them
     /// "above" it, and they must not count as project files.
     pub user_claude_md: Vec<PathBuf>,
@@ -111,6 +121,7 @@ impl Layout {
             copilot: env("COPILOT_HOME").unwrap_or_else(|| home.join(".copilot")),
             gemini: home.join(".gemini"),
             shared: home.join(".agents"),
+            playdown: home.join(".playdown"),
             claude,
             user_claude_md,
         }
@@ -208,7 +219,7 @@ pub(crate) struct Place {
 
 #[derive(Serialize)]
 pub(crate) struct Source {
-    /// "skills-cli" | "plugin" | "synced"
+    /// "repo" | "skills-cli" | "plugin" | "synced"
     pub kind: &'static str,
     pub label: String,
 }
@@ -235,6 +246,14 @@ pub(crate) struct Extra {
 
 pub(crate) fn show(p: &Path) -> String {
     p.to_string_lossy().into_owned()
+}
+
+/// For messages: with `~` for the home folder, as the user writes it.
+pub(crate) fn tilde(l: &Layout, p: &Path) -> String {
+    match p.strip_prefix(&l.home) {
+        Ok(rest) => format!("~/{}", rest.display()),
+        Err(_) => show(p),
+    }
 }
 
 pub(crate) fn clip(text: &str, max_chars: usize) -> String {
@@ -336,6 +355,10 @@ pub(crate) fn scan(l: &Layout, sandbox: Option<String>, found: &dyn Fn(&str) -> 
     }
 }
 
+fn scan_now(l: &Layout, sandbox: Option<String>) -> Scan {
+    scan(l, sandbox, &|tool| crate::proc::find_tool(tool).is_some())
+}
+
 /// `root` = the open project folder for the project's own files, or nothing
 /// for the user's. Reads only.
 #[tauri::command(async)]
@@ -350,9 +373,157 @@ pub fn agentcfg_scan(root: Option<String>) -> Scan {
             ..Scan::default()
         };
     };
-    scan(&layout, sandbox, &|tool| {
-        crate::proc::find_tool(tool).is_some()
+    scan_now(&layout, sandbox)
+}
+
+// ---- changes ---------------------------------------------------------------
+
+/// What the user asks for. It names the item and the agent, never a path:
+/// which files that means is worked out here, from the disk.
+// The prefix says which kind of item a change is about. Skills are the only
+// kind that can be changed so far, hence the lint.
+#[allow(clippy::enum_variant_names)]
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum Intent {
+    /// A click on a cell: this agent should (not) read the skill.
+    SkillSet {
+        name: String,
+        agent: String,
+        on: bool,
+    },
+    /// The copies differ: version `keep` (as numbered in the row) wins.
+    SkillKeep {
+        name: String,
+        keep: usize,
+    },
+    SkillDelete {
+        name: String,
+    },
+    /// Copy a skill that Claude Code manages to the shared folder.
+    SkillAdopt {
+        row: String,
+    },
+}
+
+/// The table after a change, and a line to show.
+#[derive(Serialize)]
+pub struct Applied {
+    scan: Scan,
+    message: String,
+}
+
+/// The layout for a command that may change files. Unlike the scan, it
+/// refuses a project folder that is gone: falling back to the user's own
+/// folders would change the wrong files.
+fn layout(root: Option<String>) -> Result<(Layout, Option<String>), String> {
+    if cfg!(windows) {
+        return Err("Not available on Windows yet.".into());
+    }
+    let root = root.map(PathBuf::from);
+    if root.as_deref().is_some_and(|r| !r.is_dir()) {
+        return Err("The project folder is not there any more.".into());
+    }
+    current(root.as_deref()).ok_or_else(|| "The home folder was not found.".to_string())
+}
+
+fn real_env() -> ops::Env<'static> {
+    ops::Env {
+        trash: &ops::system_trash,
+        copy_moves: false,
+    }
+}
+
+/// The steps a change would take. Touches nothing.
+#[tauri::command(async)]
+pub fn agentcfg_plan(root: Option<String>, intent: Intent) -> Result<ops::Plan, String> {
+    let (l, _) = layout(root)?;
+    Ok(ops::Plan::of(&l, &skill_ops::plan(&l, &intent)?))
+}
+
+/// Carry a change out, if the files are still as the plan with this token
+/// saw them.
+#[tauri::command(async)]
+pub fn agentcfg_apply(
+    root: Option<String>,
+    intent: Intent,
+    token: String,
+) -> Result<Applied, String> {
+    let (l, sandbox) = layout(root)?;
+    let draft = skill_ops::plan(&l, &intent)?;
+    if let Some(why) = &draft.blocked {
+        return Err(why.clone());
+    }
+    if draft.token() != token {
+        return Err(ops::CHANGED.into());
+    }
+    ops::run(&l, &draft.ops, &real_env())?;
+    Ok(Applied {
+        scan: scan_now(&l, sandbox),
+        message: "Done. Some agents only notice in a new session.".into(),
     })
+}
+
+/// Fetch a repository and list the skills in it. Runs git, so it can take a
+/// while: `agentcfg_repo_cancel` stops it.
+#[tauri::command]
+pub async fn agentcfg_repo_fetch(
+    root: Option<String>,
+    source: String,
+) -> Result<repo::Listing, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (l, _) = layout(root)?;
+        repo::fetch(&l, &source)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Install the chosen skills from the copy that `agentcfg_repo_fetch` made.
+#[tauri::command]
+pub async fn agentcfg_repo_install(
+    root: Option<String>,
+    session: String,
+    picks: Vec<String>,
+    replace: bool,
+) -> Result<Applied, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (l, sandbox) = layout(root)?;
+        let message = repo::install(&l, &session, &picks, replace, &real_env())?;
+        Ok(Applied {
+            scan: scan_now(&l, sandbox),
+            message,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Without a session: stop the fetch that is running. With one: remove the
+/// copy that fetch left, because its list was closed without an install.
+#[tauri::command(async)]
+pub fn agentcfg_repo_cancel(session: Option<String>) {
+    match session {
+        None => repo::stop_fetch(),
+        Some(session) => {
+            if let Ok((l, _)) = layout(None) {
+                repo::discard(&l, &session);
+            }
+        }
+    }
+}
+
+/// When the app starts: remove what a fetch left behind if the app was
+/// killed in the middle of one.
+pub fn startup() {
+    if let Ok((l, _)) = layout(None) {
+        repo::clear(&l);
+    }
+}
+
+/// When the app quits: no git process and no fetched copy stays behind.
+pub fn shutdown() {
+    repo::shutdown(layout(None).ok().map(|(l, _)| l).as_ref());
 }
 
 #[cfg(test)]
@@ -431,6 +602,7 @@ mod tests {
         assert_eq!(l.copilot, home.join(".copilot"));
         assert_eq!(l.gemini, home.join(".gemini"));
         assert_eq!(l.shared, home.join(".agents"));
+        assert_eq!(l.playdown, home.join(".playdown"));
         assert_eq!(l.user_claude_md, vec![home.join(".claude/CLAUDE.md")]);
 
         let env = |key: &str| match key {

@@ -21,16 +21,17 @@ const MAX_FILES: usize = 5000;
 const MAX_DEPTH: u32 = 12;
 
 /// A folder that holds skills, and who reads it.
-struct Dir {
-    path: PathBuf,
-    readers: Mask,
+pub(super) struct Dir {
+    pub(super) path: PathBuf,
+    pub(super) readers: Mask,
     /// Agents that may or may not read it: the docs do not say.
-    maybe: Mask,
+    pub(super) maybe: Mask,
 }
 
 /// The folder map. The first entry is the shared folder: when copies differ,
-/// its version is the row's main one.
-fn dirs(l: &Layout) -> Vec<Dir> {
+/// its version is the row's main one. The second is Claude Code's own. These
+/// two are the only folders a change writes to.
+pub(super) fn dirs(l: &Layout) -> Vec<Dir> {
     let dir = |path: PathBuf, readers: Mask| Dir {
         path,
         readers,
@@ -96,12 +97,81 @@ fn dirs(l: &Layout) -> Vec<Dir> {
 }
 
 /// One skill folder (or link to one) found in a `Dir`.
-struct Found {
-    dir: usize,
-    path: PathBuf,
+pub(super) struct Found {
+    pub(super) dir: usize,
+    pub(super) path: PathBuf,
     /// The real folder. None = a link whose target is gone.
-    real: Option<PathBuf>,
-    link: bool,
+    pub(super) real: Option<PathBuf>,
+    pub(super) link: bool,
+}
+
+/// What `path` in folder `dir` is, when it is a skill. Not one: a plain file,
+/// a folder without SKILL.md, or a link to one of those. A link to nothing is
+/// kept, to be reported.
+fn found(dir: usize, path: PathBuf) -> Option<Found> {
+    let meta = std::fs::symlink_metadata(&path).ok()?;
+    let link = meta.file_type().is_symlink();
+    let target = path.canonicalize().ok();
+    let real = target.clone().filter(|t| t.join("SKILL.md").is_file());
+    if real.is_none() && (!link || target.is_some()) {
+        return None;
+    }
+    Some(Found {
+        dir,
+        path,
+        real,
+        link,
+    })
+}
+
+/// Every copy of one skill, in the order of the folder map.
+pub(super) fn copies(dirs: &[Dir], name: &str) -> Vec<Found> {
+    dirs.iter()
+        .enumerate()
+        .filter_map(|(d, dir)| found(d, dir.path.join(name)))
+        .collect()
+}
+
+/// Which version each copy holds: 0 is the main one, None a link to nothing.
+/// Two links to one folder, or two folders with the same files, are one
+/// version. Also: how many versions there are, and the main one's folder.
+pub(super) fn variants(
+    copies: &[Found],
+    dirs: &[Dir],
+) -> (Vec<Option<usize>>, usize, Option<PathBuf>) {
+    let mut versions: Vec<&Path> = Vec::new();
+    let raw: Vec<Option<usize>> = copies
+        .iter()
+        .map(|c| {
+            let real = c.real.as_deref()?;
+            let at = versions
+                .iter()
+                .position(|v| *v == real || same_content(v, real));
+            Some(at.unwrap_or_else(|| {
+                versions.push(real);
+                versions.len() - 1
+            }))
+        })
+        .collect();
+    let mut holders = vec![0 as Mask; versions.len()];
+    for (c, v) in copies.iter().zip(&raw) {
+        if let Some(v) = v {
+            holders[*v] |= dirs[c.dir].readers;
+        }
+    }
+    // The shared folder's version is the main one; without it, the version
+    // most agents read.
+    let shared = copies
+        .iter()
+        .zip(&raw)
+        .find(|(c, _)| c.dir == 0)
+        .and_then(|(_, v)| *v);
+    let main = shared.unwrap_or_else(|| main_variant(&holders));
+    (
+        raw.iter().map(|v| v.map(|v| renumber(v, main))).collect(),
+        versions.len(),
+        versions.get(main).map(|v| v.to_path_buf()),
+    )
 }
 
 pub(super) fn scan(l: &Layout, notes: &mut Vec<Note>) -> Vec<Row> {
@@ -116,23 +186,10 @@ pub(super) fn scan(l: &Layout, notes: &mut Vec<Note>) -> Vec<Row> {
             if name.starts_with('.') || name == "synced" {
                 continue;
             }
-            let Ok(meta) = std::fs::symlink_metadata(&path) else {
-                continue;
-            };
-            let link = meta.file_type().is_symlink();
-            let target = path.canonicalize().ok();
-            let real = target.clone().filter(|t| t.join("SKILL.md").is_file());
-            // Not a skill: a plain file, a folder without SKILL.md, or a link
-            // to one of those. A link to nothing is kept, to be reported.
-            if real.is_none() && (!link || target.is_some()) {
-                continue;
+            let name = name.to_string();
+            if let Some(copy) = found(d, path) {
+                by_name.entry(name).or_default().push(copy);
             }
-            by_name.entry(name.to_string()).or_default().push(Found {
-                dir: d,
-                path,
-                real,
-                link,
-            });
         }
     }
 
@@ -146,6 +203,20 @@ pub(super) fn scan(l: &Layout, notes: &mut Vec<Note>) -> Vec<Row> {
         .take(MAX_SKILLS)
         .map(|(name, copies)| row(name, &copies, &dirs, lock.as_ref(), notes))
         .collect();
+    // Installed from a repository here: that says more than the CLI's file.
+    let origins = super::repo::origins(l);
+    let root = l.root.as_deref().map(show);
+    for row in &mut rows {
+        let from = origins
+            .iter()
+            .find(|o| o.root == root && o.name == row.name);
+        if let Some(origin) = from {
+            row.source = Some(Source {
+                kind: "repo",
+                label: origin.source.clone(),
+            });
+        }
+    }
     if l.root.is_none() {
         rows.extend(claude_owned(l));
         rows.truncate(MAX_SKILLS);
@@ -160,38 +231,10 @@ fn row(
     lock: Option<&serde_json::Value>,
     notes: &mut Vec<Note>,
 ) -> Row {
-    // One real folder stands for each version. Two links to the same folder,
-    // or two folders with the same files, are one version.
-    let mut versions: Vec<&Path> = Vec::new();
-    let variant: Vec<Option<usize>> = copies
-        .iter()
-        .map(|c| {
-            let real = c.real.as_deref()?;
-            let at = versions
-                .iter()
-                .position(|v| *v == real || same_content(v, real));
-            Some(at.unwrap_or_else(|| {
-                versions.push(real);
-                versions.len() - 1
-            }))
-        })
-        .collect();
-    let mut holders = vec![0 as Mask; versions.len()];
-    for (c, v) in copies.iter().zip(&variant) {
-        if let Some(v) = v {
-            holders[*v] |= dirs[c.dir].readers;
-        }
-    }
-    let shared = copies
-        .iter()
-        .zip(&variant)
-        .find(|(c, _)| c.dir == 0)
-        .and_then(|(_, v)| *v);
-    let main = shared.unwrap_or_else(|| main_variant(&holders));
-
+    let (variant, versions, main) = variants(copies, dirs);
     let reads = |agent: usize, want_main: bool| {
         copies.iter().zip(&variant).any(|(c, v)| {
-            v.is_some_and(|v| (v == main) == want_main) && dirs[c.dir].readers & bit(agent) != 0
+            v.is_some_and(|v| (v == 0) == want_main) && dirs[c.dir].readers & bit(agent) != 0
         })
     };
     let maybe = |agent: usize| {
@@ -213,11 +256,11 @@ fn row(
             ),
         });
     }
-    if versions.len() > 1 {
+    if versions > 1 {
         notes.push(Note {
             kind: "skills",
             agent: None,
-            text: format!("{name}: {} copies with different content.", versions.len()),
+            text: format!("{name}: {versions} copies with different content."),
         });
     }
 
@@ -228,7 +271,7 @@ fn row(
             path: show(&c.path),
             link_to: c.real.as_deref().filter(|_| c.link).map(show),
             broken: c.real.is_none(),
-            variant: v.map_or(0, |v| renumber(v, main)),
+            variant: v.unwrap_or(0),
             ..Place::default()
         })
         .collect();
@@ -241,10 +284,7 @@ fn row(
             label: s.to_string(),
         });
     Row {
-        description: versions
-            .get(main)
-            .map(|v| description(v))
-            .unwrap_or_default(),
+        description: main.as_deref().map(description).unwrap_or_default(),
         id: name.clone(),
         name,
         cells,
@@ -254,7 +294,7 @@ fn row(
     }
 }
 
-fn description(skill: &Path) -> String {
+pub(super) fn description(skill: &Path) -> String {
     let mut bytes = Vec::new();
     if let Ok(f) = std::fs::File::open(skill.join("SKILL.md")) {
         let _ = f.take(HEAD_BYTES).read_to_end(&mut bytes);
@@ -274,7 +314,7 @@ fn skills_cli_lock(shared: &Path) -> Option<serde_json::Value> {
 
 /// Skills that Claude Code manages itself: the ones synced from the claude.ai
 /// account and the ones that came with a plugin. Shown, never changed.
-fn claude_owned(l: &Layout) -> Vec<Row> {
+pub(super) fn claude_owned(l: &Layout) -> Vec<Row> {
     let only_claude = || -> Vec<Cell> {
         (0..AGENTS.len())
             .map(|a| cell(a == 0, false, false))
@@ -378,7 +418,7 @@ fn disabled_plugins(claude: &Path) -> Vec<String> {
 
 /// Every file under `root` as `(relative path, size)`. None when the folder
 /// is too big or cannot be read: then nothing is claimed about it.
-fn listing(root: &Path) -> Option<Vec<(String, u64)>> {
+pub(super) fn listing(root: &Path) -> Option<Vec<(String, u64)>> {
     fn walk(dir: &Path, rel: &str, depth: u32, out: &mut Vec<(String, u64)>) -> Option<()> {
         for path in sorted_entries(dir) {
             let name = path.file_name()?.to_string_lossy().into_owned();

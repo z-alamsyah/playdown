@@ -86,11 +86,22 @@
   font-size: 11px;
   color: var(--text-muted);
 }
+.ac-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 6px;
+}
+.ac-bar-right .btn-secondary,
+.ac-acts .btn-secondary {
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
 .ac-all {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-bottom: 7px;
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -213,6 +224,13 @@
   line-height: 1;
   cursor: default;
 }
+/* A cell that a click changes. */
+.ac-dot.act {
+  cursor: pointer;
+}
+.ac-dot.act:hover {
+  background: var(--bg-hover);
+}
 .ac-dot:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -294,6 +312,12 @@
   white-space: pre-wrap;
 }
 
+.ac-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .ac-extras {
   margin-top: 18px;
   color: var(--text-muted);
@@ -314,4 +338,55 @@
   color: var(--text-faint);
   font-size: 12px;
   line-height: 1.6;
+}
+
+/* Install from a repository: a dialog over the tab. */
+.modal.ac-repo {
+  width: min(720px, 92vw);
+  font-size: 13px;
+}
+.ac-repo-src {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ac-repo-src input {
+  flex: 1;
+  min-width: 0;
+}
+.ac-repo .ac-band {
+  margin: 12px 0 0;
+}
+.ac-repo-list {
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+.ac-repo-list > li {
+  border-bottom: 1px solid var(--border);
+}
+.ac-repo-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ac-repo-row .ac-rowbtn {
+  min-width: 0;
+}
+.ac-repo-more {
+  padding: 0 4px 12px 24px;
+}
+.ac-repo .ac-all {
+  margin-top: 12px;
+}
+.ac-repo-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.ac-repo-foot .muted {
+  flex: 1;
+  padding: 0;
 }
