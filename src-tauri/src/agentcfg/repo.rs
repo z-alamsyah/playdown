@@ -435,7 +435,7 @@ fn fetch_steps(
     let id = format!("{nanos:x}-{:x}", std::process::id());
     let dir = work_dir(l).join(&id);
     let made = (|| {
-        private_dir(&dir)?;
+        ops::private_dir(&dir)?;
         let repo = dir.join("repo");
         go_on()?;
         clone(git, spec, &repo, allow_file)?;
@@ -482,17 +482,6 @@ fn fetch_steps(
         let _ = std::fs::remove_dir_all(&dir);
     }
     made
-}
-
-fn private_dir(dir: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let only_me = std::fs::Permissions::from_mode(0o700);
-        std::fs::set_permissions(dir, only_me).map_err(|e| e.to_string())?;
-    }
-    Ok(())
 }
 
 /// A shallow copy of one branch. Only https and ssh are let through; hooks

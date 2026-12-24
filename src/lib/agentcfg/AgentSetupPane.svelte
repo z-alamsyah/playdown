@@ -4,6 +4,7 @@
   import type { Extra, Kind } from "./types";
   import Matrix from "./Matrix.svelte";
   import RepoInstall from "./RepoInstall.svelte";
+  import RuleEditor from "./RuleEditor.svelte";
   import { groups } from "../stores/groups.svelte";
   import { ui } from "../stores/ui.svelte";
   import { reveal, REVEAL_LABEL } from "../reveal";
@@ -43,7 +44,8 @@
   }
 </script>
 
-<div class="ac">
+<!-- Under a dialog the table takes no clicks and no keys. -->
+<div class="ac" inert={!!agentcfg.repo || !!agentcfg.rule}>
   <header class="ac-head">
     <h2>Agent setup <span class="ac-beta">beta</span></h2>
     <div class="seg" role="group" aria-label="Scope">
@@ -100,6 +102,11 @@
             class="btn-secondary"
             title="Fetch a git repository, read what is in it, then choose what to install"
             onclick={() => agentcfg.openRepo()}>Install from a repository…</button>
+        {:else if agentcfg.kind === "rules"}
+          <button
+            class="btn-secondary"
+            title="Write a rule here and choose the agents that get it"
+            onclick={() => agentcfg.openRule()}>Add a rule…</button>
         {/if}
       </div>
     </div>
@@ -107,7 +114,15 @@
     {#if notes.length}
       <ul class="ac-notes">
         {#each notes as n (n.text)}
-          <li>{n.text}</li>
+          <li>
+            {n.text}
+            {#if n.fix === "link_agents_md"}
+              <button
+                class="link-btn"
+                onclick={() => agentcfg.act({ do: "rule_link_agents_md" }, "Let Claude Code read AGENTS.md in this project?")}
+              >Add the line @AGENTS.md…</button>
+            {/if}
+          </li>
         {/each}
       </ul>
     {/if}
@@ -136,6 +151,10 @@
       {#if agentcfg.kind === "skills"}
         Click a mark to add or remove the skill for that agent. A change that moves or deletes
         something is shown first, and what is deleted goes to the Trash.
+      {:else if agentcfg.kind === "rules"}
+        Click a mark to add or remove the rule for that agent. A change that does more than add one
+        section is shown first. The text a file had is kept in ~/.playdown/backups/agentcfg (the
+        last 50 changes).
       {:else}
         This version only shows these; they cannot be changed here yet.
       {/if}
@@ -147,4 +166,7 @@
 
 {#if agentcfg.repo}
   <RepoInstall />
+{/if}
+{#if agentcfg.rule}
+  <RuleEditor />
 {/if}

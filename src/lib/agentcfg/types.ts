@@ -30,6 +30,8 @@ export interface Place {
   /** Rule: the heading's line in the file (1-based). */
   line: number | null;
   note: string | null;
+  /** Rule: names the text this place holds, for a change that picks one. */
+  mark: string | null;
 }
 
 export interface Source {
@@ -56,6 +58,8 @@ export interface Note {
   kind: Kind;
   agent: string | null;
   text: string;
+  /** The tab can put this right: "link_agents_md". */
+  fix: string | null;
 }
 
 export interface Extra {
@@ -86,7 +90,13 @@ export type Intent =
   | { do: "skill_set"; name: string; agent: string; on: boolean }
   | { do: "skill_keep"; name: string; keep: number }
   | { do: "skill_delete"; name: string }
-  | { do: "skill_adopt"; row: string };
+  | { do: "skill_adopt"; row: string }
+  /** `text`: the mark of the text the agent gets (`Place.mark`). */
+  | { do: "rule_set"; title: string; agent: string; on: boolean; text?: string }
+  | { do: "rule_keep"; title: string; text: string }
+  | { do: "rule_put"; title: string; body: string; agents: string[] }
+  | { do: "rule_delete"; title: string }
+  | { do: "rule_link_agents_md" };
 
 /** The steps a change would take, before anything is touched. */
 export interface Plan {
@@ -100,14 +110,20 @@ export interface Plan {
   blocked: string | null;
   /** Something goes to the Trash. */
   destructive: boolean;
-  /** One link, one agent: done without asking. */
+  /** One link or one added section, for one agent: done without asking. */
   simple: boolean;
+  /** The word on the button that agrees. */
+  ok: string;
+  /** Files that get a new text. */
+  writes: string[];
   token: string;
 }
 
 export interface Applied {
   scan: Scan;
   message: string;
+  /** Files that got a new text: tabs that show them read them again. */
+  touched: string[];
 }
 
 export interface RepoFile {

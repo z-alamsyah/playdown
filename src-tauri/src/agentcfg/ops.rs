@@ -4,7 +4,8 @@
 //! files changed in between, the token differs and nothing is done.
 //!
 //! Real folders and files go to the Trash, never to `remove_dir_all`. Links
-//! are removed as links and never sent to the Trash.
+//! are removed as links and never sent to the Trash. A text file that is
+//! changed is copied to `~/.playdown/backups/agentcfg` first.
 
 use super::{tilde, Layout, Mask, AGENTS};
 use serde::Serialize;
@@ -14,14 +15,35 @@ use std::path::{Path, PathBuf};
 /// The apply command answers this when the files changed since the plan.
 pub(crate) const CHANGED: &str = "changed-on-disk";
 const MAX_DEPTH: u32 = 12;
+/// How many old versions of changed files are kept.
+const KEEP_BACKUPS: usize = 50;
 
 #[derive(Debug)]
 pub(crate) enum Op {
-    Link { at: PathBuf, to: PathBuf },
-    Unlink { at: PathBuf },
-    Move { from: PathBuf, to: PathBuf },
-    Copy { from: PathBuf, to: PathBuf },
-    Trash { path: PathBuf },
+    Link {
+        at: PathBuf,
+        to: PathBuf,
+    },
+    Unlink {
+        at: PathBuf,
+    },
+    Move {
+        from: PathBuf,
+        to: PathBuf,
+    },
+    Copy {
+        from: PathBuf,
+        to: PathBuf,
+    },
+    Trash {
+        path: PathBuf,
+    },
+    /// Give a file this text, or make the file. `what` says it in words.
+    Write {
+        path: PathBuf,
+        text: String,
+        what: String,
+    },
 }
 
 impl Op {
@@ -33,6 +55,7 @@ impl Op {
             Op::Move { from, to } => format!("Move {} to {}", p(from), p(to)),
             Op::Copy { from, to } => format!("Copy {} to {}", p(from), p(to)),
             Op::Trash { path } => format!("Move {} to the Trash", p(path)),
+            Op::Write { what, .. } => what.clone(),
         }
     }
 }
@@ -51,6 +74,11 @@ pub(crate) struct Draft {
     pub blocked: Option<String>,
     /// What the plan was worked out from: see `stamp`.
     pub stamp: String,
+    /// One small addition to one file: no question is asked when the clicked
+    /// agent is the only one it changes anything for.
+    pub gentle: bool,
+    /// The word on the button that agrees, when "Continue" says too little.
+    pub ok: Option<&'static str>,
 }
 
 impl Draft {
@@ -86,6 +114,11 @@ pub struct Plan {
     /// One link added or removed, and only the clicked agent is affected:
     /// done without asking.
     simple: bool,
+    /// The word on the button that agrees.
+    ok: &'static str,
+    /// Files that get a new text. The tab refuses while one of them is open
+    /// with changes that are not saved, and reads them again afterwards.
+    writes: Vec<String>,
     token: String,
 }
 
@@ -102,19 +135,40 @@ impl Plan {
         let only_clicked = d
             .clicked
             .is_some_and(|a| d.before ^ d.after == super::bit(a));
+        let destructive = d.ops.iter().any(|op| matches!(op, Op::Trash { .. }));
         Plan {
             steps: d.ops.iter().map(|op| op.text(l)).collect(),
             after: names(d.after),
             lost: names(d.before & !d.after),
             warnings: d.warnings.clone(),
             blocked: d.blocked.clone(),
-            destructive: d.ops.iter().any(|op| matches!(op, Op::Trash { .. })),
+            destructive,
             simple: only_clicked
                 && d.warnings.is_empty()
-                && matches!(d.ops[..], [Op::Link { .. }] | [Op::Unlink { .. }]),
+                && (d.gentle || matches!(d.ops[..], [Op::Link { .. }] | [Op::Unlink { .. }])),
+            ok: match destructive {
+                true => "Move to Trash",
+                false => d.ok.unwrap_or("Continue"),
+            },
+            writes: written(&d.ops),
             token: d.token(),
         }
     }
+}
+
+/// The files these steps give a new text, each by the path it is known by
+/// and, when that is a link, by the file it leads to.
+pub(crate) fn written(ops: &[Op]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for op in ops {
+        if let Op::Write { path, .. } = op {
+            for p in [Some(path.clone()), path.canonicalize().ok()] {
+                let p = p.map(|p| super::show(&p));
+                out.extend(p.filter(|p| !out.contains(p)));
+            }
+        }
+    }
+    out
 }
 
 /// One line about what is at `path` right now: its kind, size, time of the
@@ -195,6 +249,7 @@ fn step(l: &Layout, op: &Op, env: &Env) -> Result<(), String> {
             }
             (env.trash)(path)
         }
+        Op::Write { path, text, .. } => write_text(l, path, text),
     }
 }
 
@@ -258,6 +313,107 @@ fn relative(from: &Path, to: &Path) -> PathBuf {
         out.push(part);
     }
     out
+}
+
+/// Give `path` the text `new`, or make the file. The text that was there is
+/// copied to the backups first. The file is swapped in whole, with the
+/// permissions it had. A link stays a link: what it leads to is written.
+fn write_text(l: &Layout, path: &Path, new: &str) -> Result<(), String> {
+    let real = match is_link(path) {
+        true => path
+            .canonicalize()
+            .map_err(|_| "it is a link that leads nowhere".to_string())?,
+        false => path.to_path_buf(),
+    };
+    let old = std::fs::metadata(&real).ok();
+    if old.as_ref().is_some_and(|m| !m.is_file()) {
+        return Err("it is not a file".into());
+    }
+    let (Some(parent), Some(name)) = (real.parent(), real.file_name()) else {
+        return Err("it has no folder above it".into());
+    };
+    std::fs::create_dir_all(parent).map_err(text)?;
+    if old.is_some() {
+        backup(l, &real)?;
+    }
+    let part = parent.join(format!(".{}.pd-part", name.to_string_lossy()));
+    // Whatever has that name is in the way, and is never written through: a
+    // project can come with a link there that leads to another file.
+    let _ = std::fs::remove_file(&part);
+    let written = (|| {
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&part)?;
+        file.write_all(new.as_bytes())?;
+        file.sync_all()?;
+        if let Some(meta) = &old {
+            std::fs::set_permissions(&part, meta.permissions())?;
+        }
+        std::fs::rename(&part, &real)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    written.map_err(text)
+}
+
+pub(crate) fn backups_dir(l: &Layout) -> PathBuf {
+    l.playdown.join("backups/agentcfg")
+}
+
+/// Keep the text `file` has now, under the time and its path. Not next to
+/// the file: in a project that would show up as a change. Only the newest
+/// are kept.
+fn backup(l: &Layout, file: &Path) -> Result<(), String> {
+    let dir = backups_dir(l);
+    private_dir(&dir)?;
+    let flat: String = file
+        .to_string_lossy()
+        .chars()
+        .map(|c| match c.is_ascii_alphanumeric() || c == '.' {
+            true => c,
+            false => '-',
+        })
+        .collect();
+    // The end of a long path says more than its start.
+    let flat = flat.trim_matches('-');
+    let tail = &flat[flat.len().saturating_sub(120)..];
+    let mut at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis());
+    // Two changes in the same instant keep one backup each.
+    let to = loop {
+        let to = dir.join(format!("{at:013}-{tail}"));
+        if !exists(&to) {
+            break to;
+        }
+        at += 1;
+    };
+    std::fs::copy(file, &to).map_err(|e| format!("its backup could not be made ({e})"))?;
+    let mut all: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .map_err(text)?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    all.sort();
+    for old in &all[..all.len().saturating_sub(KEEP_BACKUPS)] {
+        let _ = std::fs::remove_file(old);
+    }
+    Ok(())
+}
+
+/// A folder only this user can look into.
+pub(crate) fn private_dir(dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(text)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let only_me = std::fs::Permissions::from_mode(0o700);
+        std::fs::set_permissions(dir, only_me).map_err(text)?;
+    }
+    Ok(())
 }
 
 fn move_dir(from: &Path, to: &Path, env: &Env) -> Result<(), String> {
@@ -643,5 +799,156 @@ mod tests {
         let p = Plan::of(&l, &d);
         assert!(p.destructive && !p.simple);
         assert_eq!(p.lost, ["Codex"]);
+        assert_eq!(p.ok, "Move to Trash");
+    }
+
+    fn write(path: &Path, text: &str) -> Op {
+        Op::Write {
+            path: path.to_path_buf(),
+            text: text.into(),
+            what: format!("{}: change", path.display()),
+        }
+    }
+
+    fn no_trash() -> Env<'static> {
+        Env {
+            trash: &|_| panic!("the Trash was used"),
+            copy_moves: false,
+        }
+    }
+
+    fn backups(l: &Layout) -> Vec<PathBuf> {
+        let mut all: Vec<PathBuf> = std::fs::read_dir(backups_dir(l))
+            .map(|d| d.flatten().map(|e| e.path()).collect())
+            .unwrap_or_default();
+        all.sort();
+        all
+    }
+
+    #[test]
+    fn a_text_is_written_through_a_link_and_the_old_one_is_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = Tmp::new("op-write");
+        let home = tmp.home();
+        let l = tmp.global();
+        // The file is a link into a dotfiles folder, and private.
+        let real = home.join("dotfiles/CLAUDE.md");
+        put(&real, "old");
+        std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let at = home.join(".claude/CLAUDE.md");
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        super::super::testutil::link(Path::new("../dotfiles/CLAUDE.md"), &at);
+
+        let op = write(&at, "new");
+        assert_eq!(
+            written(std::slice::from_ref(&op)),
+            [
+                super::super::show(&at),
+                super::super::show(&real.canonicalize().unwrap())
+            ]
+        );
+        run(&l, &[op], &no_trash()).unwrap();
+        assert_eq!(
+            std::fs::read_link(&at).unwrap(),
+            Path::new("../dotfiles/CLAUDE.md")
+        );
+        assert_eq!(std::fs::read_to_string(&real).unwrap(), "new");
+        let mode = std::fs::metadata(&real).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        // Nothing is left next to it, and the text it had is in the backups,
+        // in a folder for this user alone.
+        assert_eq!(
+            std::fs::read_dir(real.parent().unwrap()).unwrap().count(),
+            1
+        );
+        let kept = backups(&l);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(std::fs::read_to_string(&kept[0]).unwrap(), "old");
+        assert!(kept[0].to_string_lossy().ends_with("dotfiles-CLAUDE.md"));
+        let mode = std::fs::metadata(backups_dir(&l))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o700);
+
+        // A new file is made with the folders above it. Nothing to keep.
+        let new = home.join(".config/opencode/AGENTS.md");
+        run(&l, &[write(&new, "first")], &no_trash()).unwrap();
+        assert_eq!(std::fs::read_to_string(&new).unwrap(), "first");
+        assert_eq!(backups(&l).len(), 1);
+    }
+
+    #[test]
+    fn a_text_is_not_written_where_no_file_can_be() {
+        let tmp = Tmp::new("op-write2");
+        let home = tmp.home();
+        let l = tmp.global();
+        std::fs::create_dir_all(home.join("dir/AGENTS.md")).unwrap();
+        let err = run(&l, &[write(&home.join("dir/AGENTS.md"), "x")], &no_trash()).unwrap_err();
+        assert!(
+            err.contains("it is not a file") && err.contains("Nothing was changed"),
+            "{err}"
+        );
+        super::super::testutil::link(Path::new("nowhere.md"), &home.join("dead.md"));
+        let err = run(&l, &[write(&home.join("dead.md"), "x")], &no_trash()).unwrap_err();
+        assert!(err.contains("leads nowhere"), "{err}");
+        assert!(backups(&l).is_empty());
+
+        // A project can come with a link where the new text is first put
+        // down. It is not followed.
+        let victim = home.join("victim.txt");
+        put(&victim, "mine");
+        let file = home.join("proj/AGENTS.md");
+        put(&file, "old");
+        super::super::testutil::link(&victim, &home.join("proj/.AGENTS.md.pd-part"));
+        run(&l, &[write(&file, "new")], &no_trash()).unwrap();
+        assert_eq!(std::fs::read_to_string(&victim).unwrap(), "mine");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
+        assert!(!is_link(&file));
+        assert_eq!(std::fs::read_dir(home.join("proj")).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn only_the_newest_backups_are_kept() {
+        let tmp = Tmp::new("op-keep");
+        let l = tmp.global();
+        let file = tmp.home().join("AGENTS.md");
+        put(&file, "v0");
+        for n in 1..=KEEP_BACKUPS + 5 {
+            write_text(&l, &file, &format!("v{n}")).unwrap();
+        }
+        let kept = backups(&l);
+        assert_eq!(kept.len(), KEEP_BACKUPS);
+        // The oldest five are gone; the newest holds the text before the
+        // last change.
+        assert_eq!(std::fs::read_to_string(&kept[0]).unwrap(), "v5");
+        let last = std::fs::read_to_string(kept.last().unwrap()).unwrap();
+        assert_eq!(last, format!("v{}", KEEP_BACKUPS + 4));
+    }
+
+    #[test]
+    fn a_small_addition_for_the_clicked_agent_needs_no_question() {
+        let l = Tmp::new("op-gentle").global();
+        let mut d = Draft {
+            ops: vec![write(Path::new("/h/AGENTS.md"), "x")],
+            before: super::super::CLAUDE,
+            after: super::super::CLAUDE | super::super::CODEX,
+            clicked: Some(1),
+            gentle: true,
+            ..Draft::default()
+        };
+        let p = Plan::of(&l, &d);
+        assert!(p.simple && !p.destructive);
+        assert_eq!(
+            (p.ok, &p.writes[..]),
+            ("Continue", &["/h/AGENTS.md".to_string()][..])
+        );
+        assert_eq!(p.steps, ["/h/AGENTS.md: change"]);
+        // Any other write is asked about, with the word the plan chose.
+        d.gentle = false;
+        d.ok = Some("Remove");
+        let p = Plan::of(&l, &d);
+        assert!(!p.simple);
+        assert_eq!(p.ok, "Remove");
     }
 }

@@ -852,6 +852,7 @@ pub fn run() {
             agentcfg::agentcfg_scan,
             agentcfg::agentcfg_plan,
             agentcfg::agentcfg_apply,
+            agentcfg::agentcfg_rule_diff,
             agentcfg::agentcfg_repo_fetch,
             agentcfg::agentcfg_repo_install,
             agentcfg::agentcfg_repo_cancel,

@@ -254,6 +254,7 @@ fn row(
                 "{name}: the link at {} points to a folder that is gone.",
                 show(&c.path)
             ),
+            fix: None,
         });
     }
     if versions > 1 {
@@ -261,6 +262,7 @@ fn row(
             kind: "skills",
             agent: None,
             text: format!("{name}: {versions} copies with different content."),
+            fix: None,
         });
     }
 

@@ -390,3 +390,40 @@
   flex: 1;
   padding: 0;
 }
+
+/* Add or edit a rule: a dialog over the tab. */
+.modal.ac-rule {
+  width: min(640px, 92vw);
+  font-size: 13px;
+}
+.ac-rule .ac-field {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+.ac-rule .setting-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ac-rule-text {
+  min-height: 220px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.ac-rule-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.ac-rule .ac-band {
+  margin: 12px 0 0;
+}
+.ac-rule-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ac-notes .link-btn {
+  cursor: pointer;
+}

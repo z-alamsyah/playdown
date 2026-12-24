@@ -8,8 +8,8 @@
 //! A change is asked for by naming the item and the agent, never a path
 //! (`Intent`). `agentcfg_plan` works out the steps without touching anything,
 //! the tab shows them, and `agentcfg_apply` works them out again and carries
-//! them out only if the files are still as the plan saw them. Skills can be
-//! changed this way; rules and subagents are only shown.
+//! them out only if the files are still as the plan saw them. Skills and
+//! rules can be changed this way; subagents are only shown.
 //!
 //! Which agent reads which folder is written down once, in the maps at the
 //! top of `skills.rs`, `rules.rs` and `subagents.rs`. Agents change often, so
@@ -19,6 +19,7 @@
 mod md;
 mod ops;
 mod repo;
+mod rule_ops;
 mod rules;
 mod sections;
 mod skill_ops;
@@ -215,6 +216,8 @@ pub(crate) struct Place {
     /// Rule: the heading's line in the file.
     pub line: Option<usize>,
     pub note: Option<String>,
+    /// Rule: names the text this place holds, for a change that picks one.
+    pub mark: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -231,6 +234,8 @@ pub(crate) struct Note {
     pub kind: &'static str,
     pub agent: Option<&'static str>,
     pub text: String,
+    /// The tab can put this right: "link_agents_md".
+    pub fix: Option<&'static str>,
 }
 
 /// Read by an agent too, but not handled in this table.
@@ -380,9 +385,6 @@ pub fn agentcfg_scan(root: Option<String>) -> Scan {
 
 /// What the user asks for. It names the item and the agent, never a path:
 /// which files that means is worked out here, from the disk.
-// The prefix says which kind of item a change is about. Skills are the only
-// kind that can be changed so far, hence the lint.
-#[allow(clippy::enum_variant_names)]
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum Intent {
@@ -404,6 +406,52 @@ pub enum Intent {
     SkillAdopt {
         row: String,
     },
+    /// A click on a cell: this agent should (not) read the rule. `text` is
+    /// the mark of the text it gets (`Place::mark`); left out, it is the
+    /// main one.
+    RuleSet {
+        title: String,
+        agent: String,
+        on: bool,
+        text: Option<String>,
+    },
+    /// The texts differ: the one with this mark goes to every agent that
+    /// has the rule.
+    RuleKeep {
+        title: String,
+        text: String,
+    },
+    /// Add a rule for these agents, or give the rule they have a new text.
+    RulePut {
+        title: String,
+        body: String,
+        agents: Vec<String>,
+    },
+    RuleDelete {
+        title: String,
+    },
+    /// In a project: let Claude Code read AGENTS.md, with a `@AGENTS.md`
+    /// line in its own file.
+    RuleLinkAgentsMd,
+}
+
+impl Intent {
+    fn about_a_skill(&self) -> bool {
+        matches!(
+            self,
+            Intent::SkillSet { .. }
+                | Intent::SkillKeep { .. }
+                | Intent::SkillDelete { .. }
+                | Intent::SkillAdopt { .. }
+        )
+    }
+
+    fn draft(&self, l: &Layout) -> Result<ops::Draft, String> {
+        match self.about_a_skill() {
+            true => skill_ops::plan(l, self),
+            false => rule_ops::plan(l, self),
+        }
+    }
 }
 
 /// The table after a change, and a line to show.
@@ -411,6 +459,8 @@ pub enum Intent {
 pub struct Applied {
     scan: Scan,
     message: String,
+    /// Files that got a new text: tabs that show them read them again.
+    touched: Vec<String>,
 }
 
 /// The layout for a command that may change files. Unlike the scan, it
@@ -438,7 +488,7 @@ fn real_env() -> ops::Env<'static> {
 #[tauri::command(async)]
 pub fn agentcfg_plan(root: Option<String>, intent: Intent) -> Result<ops::Plan, String> {
     let (l, _) = layout(root)?;
-    Ok(ops::Plan::of(&l, &skill_ops::plan(&l, &intent)?))
+    Ok(ops::Plan::of(&l, &intent.draft(&l)?))
 }
 
 /// Carry a change out, if the files are still as the plan with this token
@@ -450,18 +500,37 @@ pub fn agentcfg_apply(
     token: String,
 ) -> Result<Applied, String> {
     let (l, sandbox) = layout(root)?;
-    let draft = skill_ops::plan(&l, &intent)?;
+    let draft = intent.draft(&l)?;
     if let Some(why) = &draft.blocked {
         return Err(why.clone());
     }
     if draft.token() != token {
         return Err(ops::CHANGED.into());
     }
+    let touched = ops::written(&draft.ops);
     ops::run(&l, &draft.ops, &real_env())?;
+    let message = match intent.about_a_skill() {
+        true => "Done. Some agents only notice in a new session.",
+        false => "Saved. Agents read rule files when a session starts.",
+    };
     Ok(Applied {
         scan: scan_now(&l, sandbox),
-        message: "Done. Some agents only notice in a new session.".into(),
+        message: message.into(),
+        touched,
     })
+}
+
+/// Two texts of a rule as two small files, for the compare view. `a` and
+/// `b` are their marks (`Place::mark`).
+#[tauri::command(async)]
+pub fn agentcfg_rule_diff(
+    root: Option<String>,
+    title: String,
+    a: String,
+    b: String,
+) -> Result<(String, String), String> {
+    let (l, _) = layout(root)?;
+    rule_ops::diff_files(&l, &title, &a, &b)
 }
 
 /// Fetch a repository and list the skills in it. Runs git, so it can take a
@@ -493,6 +562,7 @@ pub async fn agentcfg_repo_install(
         Ok(Applied {
             scan: scan_now(&l, sandbox),
             message,
+            touched: Vec::new(),
         })
     })
     .await
@@ -518,12 +588,18 @@ pub fn agentcfg_repo_cancel(session: Option<String>) {
 pub fn startup() {
     if let Ok((l, _)) = layout(None) {
         repo::clear(&l);
+        rule_ops::clear_diffs(&l);
     }
 }
 
-/// When the app quits: no git process and no fetched copy stays behind.
+/// When the app quits: no git process, no fetched copy and no compare file
+/// stays behind.
 pub fn shutdown() {
-    repo::shutdown(layout(None).ok().map(|(l, _)| l).as_ref());
+    let l = layout(None).ok().map(|(l, _)| l);
+    repo::shutdown(l.as_ref());
+    if let Some(l) = &l {
+        rule_ops::clear_diffs(l);
+    }
 }
 
 #[cfg(test)]

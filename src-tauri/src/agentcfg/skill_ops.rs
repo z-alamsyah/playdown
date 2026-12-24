@@ -46,6 +46,7 @@ pub(super) fn plan(l: &Layout, intent: &Intent) -> Result<Draft, String> {
             Ok(s.draft(None, None))
         }
         Intent::SkillAdopt { row } => adopt(l, row),
+        _ => Err("That is not a change to a skill.".into()),
     }
 }
 
@@ -157,6 +158,7 @@ impl<'a> State<'a> {
             warnings: Vec::new(),
             blocked: None,
             stamp: self.stamp,
+            ..Draft::default()
         }
     }
 
@@ -427,6 +429,7 @@ fn adopt(l: &Layout, row: &str) -> Result<Draft, String> {
         )],
         blocked: None,
         stamp: text,
+        ..Draft::default()
     })
 }
 
