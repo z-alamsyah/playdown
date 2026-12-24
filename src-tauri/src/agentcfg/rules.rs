@@ -3,8 +3,8 @@
 
 use super::sections::{self, norm_body, norm_title, trim_body};
 use super::{
-    bit, cell, clip, main_variant, read_text, renumber, show, Extra, Layout, Mask, Note, Place,
-    Row, AGENTS, ANTIGRAVITY, CLAUDE, CODEX, COPILOT, OPENCODE,
+    bit, cell, clip, main_variant, named, read_text, renumber, show, Extra, Layout, Mask, Note,
+    Place, Row, AGENTS, ANTIGRAVITY, CLAUDE, CODEX, COPILOT, OPENCODE,
 };
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -522,7 +522,7 @@ pub(super) fn table(
             Ok(None) => continue,
             Err(why) => {
                 unsure |= readers;
-                extras.push(unmanaged(path, why));
+                extras.push(unmanaged(l, path, why));
                 continue;
             }
         };
@@ -531,14 +531,14 @@ pub(super) fn table(
                 ANTIGRAVITY_AT,
                 format!(
                     "{} is larger than Antigravity's limit of 24,000 bytes for one rule file.",
-                    file_name(path)
+                    named(l, path)
                 ),
             ));
         }
         let parsed = sections::parse(&text);
         if let Some(why) = parsed.unmanaged {
             unsure |= readers;
-            extras.push(unmanaged(path, why));
+            extras.push(unmanaged(l, path, why));
             continue;
         }
         if parsed.outside > 0 {
@@ -547,7 +547,7 @@ pub(super) fn table(
                 agent: None,
                 text: format!(
                     "{}: {} line{} outside the ## sections (not shown as rules).",
-                    file_name(path),
+                    named(l, path),
                     parsed.outside,
                     if parsed.outside == 1 { "" } else { "s" }
                 ),
@@ -617,7 +617,7 @@ pub(super) fn scan(l: &Layout, notes: &mut Vec<Note>, extras: &mut Vec<Extra>) -
 
     let rows = entries
         .into_iter()
-        .map(|e| row(e, &files, unsure))
+        .map(|e| row(l, e, &files, unsure))
         .collect();
     Rules {
         rows,
@@ -635,22 +635,16 @@ pub(super) fn mark(norm: &str) -> String {
     format!("{:016x}", h.finish())
 }
 
-pub(super) fn file_name(path: &Path) -> String {
-    path.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default()
-}
-
-fn unmanaged(path: &Path, why: &str) -> Extra {
+fn unmanaged(l: &Layout, path: &Path, why: &str) -> Extra {
     Extra {
         kind: "rules",
         agent: None,
-        text: format!("{} is not managed here: {why}.", file_name(path)),
+        text: format!("{} is not managed here: {why}.", named(l, path)),
         path: show(path),
     }
 }
 
-fn row(e: Entry, files: &Files, unsure: Mask) -> Row {
+fn row(l: &Layout, e: Entry, files: &Files, unsure: Mask) -> Row {
     let holders: Vec<Mask> = e.versions.iter().map(|v| v.2).collect();
     let main = e.main();
     let cells = (0..AGENTS.len())
@@ -698,7 +692,7 @@ fn row(e: Entry, files: &Files, unsure: Mask) -> Row {
         source: None,
         read_only: e
             .twice_in
-            .map(|p| format!("This title appears twice in {}.", file_name(&p))),
+            .map(|p| format!("This title appears twice in {}.", named(l, &p))),
         body: Some(text),
     }
 }
@@ -766,7 +760,9 @@ mod tests {
         assert!(notes.is_empty());
         // "@RTK.md" and "# Global rules" are outside the sections.
         assert_eq!(extras.len(), 1);
-        assert!(extras[0].text.starts_with("CLAUDE.md: 2 lines outside"));
+        assert!(extras[0]
+            .text
+            .starts_with("~/.claude/CLAUDE.md: 2 lines outside"));
     }
 
     #[test]
@@ -846,19 +842,35 @@ mod tests {
         );
         assert!(extras.iter().any(|e| e
             .text
-            .contains("CLAUDE.md is not managed here: it uses underlined headings")));
-        assert!(extras.iter().any(|e| e
-            .text
-            .contains("copilot-instructions.md is not managed here: it is not UTF-8")));
+            .starts_with("~/.claude/CLAUDE.md is not managed here: it uses underlined headings")));
+        assert!(extras.iter().any(|e| e.text.starts_with(
+            "~/.copilot/copilot-instructions.md is not managed here: it is not UTF-8"
+        )));
         // A title that appears twice in one file is shown, not managed.
         let twice = find(&rules.rows, "Twice");
         assert!(twice
             .read_only
             .as_deref()
             .unwrap()
-            .contains("twice in AGENTS.md"));
+            .contains("twice in ~/.codex/AGENTS.md"));
         assert_eq!(twice.places.len(), 2);
         assert!(find(&rules.rows, "Style").read_only.is_none());
+    }
+
+    #[test]
+    fn two_project_files_with_one_name_are_told_apart() {
+        let tmp = Tmp::new("ru-names");
+        let root = tmp.0.join("proj");
+        put(&root.join("CLAUDE.md"), "intro\n\n## A\na\n");
+        put(&root.join(".claude/CLAUDE.md"), "intro\n\n## B\nb\n");
+        let (_, _, extras) = scan_of(&tmp.project());
+        let said: Vec<&str> = extras.iter().map(|e| e.text.as_str()).collect();
+        assert_eq!(said.len(), 2, "{said:?}");
+        assert!(said[0].starts_with("CLAUDE.md: 1 line outside"), "{said:?}");
+        assert!(
+            said[1].starts_with(".claude/CLAUDE.md: 1 line outside"),
+            "{said:?}"
+        );
     }
 
     #[test]
@@ -874,6 +886,10 @@ mod tests {
             &format!("## Big\n{}\n", "y".repeat(24_500)),
         );
         put(
+            &home.join(".gemini/config/GEMINI.md"),
+            &format!("## Other\n{}\n", "z".repeat(24_500)),
+        );
+        put(
             &home.join(".claude/rules/go.md"),
             "---\npaths: '**/*.go'\n---\ntext\n",
         );
@@ -887,7 +903,15 @@ mod tests {
 
         let (_, notes, extras) = scan_of(&tmp.global());
         assert!(has_note(&notes, "codex", "32 KiB"));
-        assert!(has_note(&notes, "antigravity", "GEMINI.md is larger"));
+        // Two files with one name: each note says which file it is about.
+        let big: Vec<&str> = notes
+            .iter()
+            .filter(|n| n.text.contains("Antigravity's limit"))
+            .map(|n| n.text.as_str())
+            .collect();
+        assert_eq!(big.len(), 2, "{big:?}");
+        assert!(big[0].starts_with("~/.gemini/GEMINI.md is larger"));
+        assert!(big[1].starts_with("~/.gemini/config/GEMINI.md is larger"));
         let of = |agent: &str| {
             extras
                 .iter()

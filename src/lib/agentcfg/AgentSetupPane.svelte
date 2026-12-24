@@ -113,7 +113,9 @@
 
     {#if notes.length}
       <ul class="ac-notes">
-        {#each notes as n (n.text)}
+        <!-- No keys on these lists: two entries may read the same, and a
+             key that comes twice stops the whole tab. -->
+        {#each notes as n}
           <li>
             {n.text}
             {#if n.fix === "link_agents_md"}
@@ -133,7 +135,7 @@
       <div class="ac-extras">
         <h3>Also read by the agents</h3>
         <ul>
-          {#each extras as e (e.path + e.text)}
+          {#each extras as e}
             <li>
               <span>{e.text}</span>
               {#if e.path.endsWith(".md")}

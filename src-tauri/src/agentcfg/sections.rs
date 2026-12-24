@@ -75,6 +75,28 @@ fn bom(text: &str) -> usize {
     }
 }
 
+/// Where the content starts: after the byte order mark and after a
+/// frontmatter block at the very top. A first `---` that is never closed is
+/// not frontmatter but an ordinary line, so the rules under it stay rules.
+pub(crate) fn front_end(text: &str) -> usize {
+    let start = bom(text);
+    let mut lines = text[start..].split_inclusive('\n');
+    let Some(first) = lines.next() else {
+        return start;
+    };
+    if first.trim_end() != "---" {
+        return start;
+    }
+    let mut pos = start + first.len();
+    for line in lines {
+        pos += line.len();
+        if matches!(line.trim_end(), "---" | "...") {
+            return pos;
+        }
+    }
+    start
+}
+
 /// `(fence character, length)` when the line opens a fenced code block.
 fn opens_fence(body: &str) -> Option<(u8, usize)> {
     let ch = *body.as_bytes().first()?;
@@ -243,9 +265,9 @@ pub(crate) fn parse(text: &str) -> Parsed {
         outside: 0,
         unmanaged: None,
     };
-    let mut pos = bom(text);
-    let mut line_no = 0;
-    let mut in_front = false;
+    // A frontmatter block at the very top is not content.
+    let mut pos = front_end(text);
+    let mut line_no = text[..pos].matches('\n').count();
     let mut raw: Option<Raw> = None;
     // Title, heading line, heading start and body start of the section
     // being read.
@@ -259,16 +281,6 @@ pub(crate) fn parse(text: &str) -> Parsed {
             .map_or(text.len(), |i| start + i + 1);
         line_no += 1;
         let line = text[start..pos].trim_end_matches(['\n', '\r']);
-
-        // A frontmatter block at the very top is not content.
-        if line_no == 1 && line.trim_end() == "---" {
-            in_front = true;
-            continue;
-        }
-        if in_front {
-            in_front = !matches!(line.trim_end(), "---" | "...");
-            continue;
-        }
 
         let was_text = std::mem::replace(&mut after_text, false);
         let (body, indent) = dedent(line);
@@ -566,6 +578,32 @@ mod tests {
         assert_eq!((p.outside, p.sections[0].line), (0, 4));
         // The "---" lines of the frontmatter are not underlines.
         assert!(p.unmanaged.is_none());
+    }
+
+    #[test]
+    fn a_first_line_of_dashes_that_never_closes_is_not_frontmatter() {
+        // Closed by "---" or by "...": not content.
+        assert_eq!(front_end("---\na: 1\n---\n## A\n"), 13);
+        assert_eq!(front_end("---\na: 1\n...\n## A\n"), 13);
+        let to_the_end = "\u{feff}---\r\na: 1\r\n---";
+        assert_eq!(front_end(to_the_end), to_the_end.len());
+        // Never closed, or not on the first line: the content starts at once.
+        assert_eq!(front_end("---\na: 1\n## A\n"), 0);
+        assert_eq!(front_end("\u{feff}---\n## A\n"), 3);
+        assert_eq!(front_end("\n---\na: 1\n---\n"), 0);
+        assert_eq!(front_end(""), 0);
+
+        let text = "---\n\n## One\na\n\n## Two\nb\n";
+        let p = parse(text);
+        assert_eq!(titles(text), ["One", "Two"]);
+        assert_eq!((p.outside, p.sections[0].line), (1, 3));
+        assert!(p.unmanaged.is_none());
+        // Such a file can be edited like any other.
+        let new = put_section(text, "Two", "c").unwrap();
+        assert_eq!(new, "---\n\n## One\na\n\n## Two\n\nc\n");
+        let new = put_section(text, "Three", "d").unwrap();
+        assert_eq!(titles(&new), ["One", "Two", "Three"]);
+        assert_eq!(remove_section(text, "One").unwrap(), "---\n\n## Two\nb\n");
     }
 
     #[test]

@@ -727,8 +727,8 @@ fn add_line(text: &str, line: &str) -> String {
         true => "\r\n",
         false => "\n",
     };
-    let (_, rest) = super::md::split(text);
-    let mut head = text[..text.len() - rest.len()].to_string();
+    let (head, rest) = text.split_at(sections::front_end(text));
+    let mut head = head.to_string();
     if !head.trim_start_matches('\u{feff}').is_empty() && !head.ends_with('\n') {
         head.push_str(nl);
     }
@@ -1279,6 +1279,11 @@ mod tests {
             "\u{feff}@AGENTS.md\r\n\r\na\r\n"
         );
         assert_eq!(add_line("\n# T\n", "@AGENTS.md"), "@AGENTS.md\n\n# T\n");
+        // A first "---" that is never closed is text, not frontmatter: the
+        // line goes above it, and the rules below stay rules.
+        let new = add_line("---\n\n## A\na\n", "@AGENTS.md");
+        assert_eq!(new, "@AGENTS.md\n\n---\n\n## A\na\n");
+        assert_eq!(sections::parse(&new).sections.len(), 1);
     }
 
     #[test]

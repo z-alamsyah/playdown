@@ -261,6 +261,29 @@ pub(crate) fn tilde(l: &Layout, p: &Path) -> String {
     }
 }
 
+/// For messages about a file of the scope on screen: as written from the
+/// project folder, or with `~` for the user's own files. Two files with one
+/// name (`CLAUDE.md` and `.claude/CLAUDE.md`) must not read the same.
+pub(crate) fn named(l: &Layout, p: &Path) -> String {
+    match l.root.as_deref().and_then(|r| p.strip_prefix(r).ok()) {
+        Some(rest) => rest.display().to_string(),
+        None => tilde(l, p),
+    }
+}
+
+/// The top folder of the repository `root` is inside of, unless `root` is
+/// that top folder. Agents started in `root` also read what is in the
+/// folders above it, and this feature reads `root` only.
+pub(crate) fn repo_above(root: &Path) -> Option<PathBuf> {
+    if root.join(".git").exists() {
+        return None;
+    }
+    root.ancestors()
+        .skip(1)
+        .find(|a| a.join(".git").exists())
+        .map(Path::to_path_buf)
+}
+
 pub(crate) fn clip(text: &str, max_chars: usize) -> String {
     text.chars().take(max_chars).collect()
 }
@@ -330,6 +353,19 @@ pub(crate) fn renumber(variant: usize, main: usize) -> usize {
 pub(crate) fn scan(l: &Layout, sandbox: Option<String>, found: &dyn Fn(&str) -> bool) -> Scan {
     let mut notes = Vec::new();
     let mut extras = Vec::new();
+    if let Some(top) = l.root.as_deref().and_then(repo_above) {
+        let top = tilde(l, &top);
+        for (kind, what) in [("skills", "skills"), ("rules", "rule files")] {
+            notes.push(Note {
+                kind,
+                agent: None,
+                text: format!(
+                    "This folder is inside the repository {top}. Agents can also read the {what} in the folders above it, and those are not shown here."
+                ),
+                fix: None,
+            });
+        }
+    }
     let skills = skills::scan(l, &mut notes);
     let rules = rules::scan(l, &mut notes, &mut extras);
     let subagents = subagents::scan(l);
@@ -725,6 +761,41 @@ mod tests {
             .map(|a| a.id)
             .collect();
         assert_eq!(present, ["codex", "antigravity"]);
+    }
+
+    #[test]
+    fn a_folder_inside_a_repository_says_that_more_is_read() {
+        let tmp = Tmp::new("inrepo");
+        let proj = tmp.0.join("proj");
+        std::fs::create_dir_all(&proj).unwrap();
+        let about_repo = |l: &Layout| -> Vec<&'static str> {
+            scan(l, None, &|_| false)
+                .notes
+                .iter()
+                .filter(|n| n.text.contains("inside the repository"))
+                .map(|n| n.kind)
+                .collect()
+        };
+        // No repository at all, and the user's own files: nothing to say.
+        assert_eq!(repo_above(&proj), None);
+        assert!(about_repo(&tmp.project()).is_empty());
+
+        // `.git` is a folder, or a file in a linked worktree.
+        put(&tmp.0.join(".git"), "gitdir: elsewhere\n");
+        assert_eq!(repo_above(&proj), Some(tmp.0.clone()));
+        assert_eq!(about_repo(&tmp.project()), ["skills", "rules"]);
+        assert!(about_repo(&tmp.global()).is_empty());
+        let s = scan(&tmp.project(), None, &|_| false);
+        assert!(
+            s.notes[0].text.contains(&show(&tmp.0)),
+            "{}",
+            s.notes[0].text
+        );
+
+        // The open folder is the top of a repository of its own.
+        std::fs::create_dir_all(proj.join(".git")).unwrap();
+        assert_eq!(repo_above(&proj), None);
+        assert!(about_repo(&tmp.project()).is_empty());
     }
 
     /// Reads the real home folder and prints a summary. Changes nothing:

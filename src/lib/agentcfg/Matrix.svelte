@@ -182,7 +182,7 @@
           {/if}
         {/if}
         <ul class="ac-places">
-          {#each row.places as p (p.path + ":" + (p.line ?? 0))}
+          {#each row.places as p}
             <li>
               <span class="ac-path" title={p.path}>{short(p.path)}{p.line ? `:${p.line}` : ""}</span>
               {#if p.broken}
