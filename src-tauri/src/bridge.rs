@@ -1355,10 +1355,8 @@ async fn serve_client(
                             }
                         }
                     }
-                    // Stop what runs in a session, like Ctrl+C at the computer
-                    // even when the program reads keys raw: SIGINT to the
-                    // terminal's foreground process group. For a chat-UI
-                    // session it is `ui_interrupt`.
+                    // Stop what runs in a session: Ctrl+C is typed, as at the
+                    // computer. For a chat-UI session it is `ui_interrupt`.
                     "interrupt" => {
                         let Some(id) = req["id"].as_str().filter(|i| !i.is_empty() && i.len() <= 64) else { continue };
                         if rpc_read_only(rpc_view_only, &req) {
