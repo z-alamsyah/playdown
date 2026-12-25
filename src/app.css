@@ -1945,6 +1945,9 @@ button.busy::before {
   inset: 0;
   /* extra bottom space so the last TUI row isn't clipped at fractional zoom */
   padding: 6px 4px 14px 10px;
+  /* xterm's fit reads this box's height as the room it has: with the padding
+     counted in, the last row and column ran past the pane's edge. */
+  box-sizing: content-box;
 }
 .term-view.hidden {
   visibility: hidden;
