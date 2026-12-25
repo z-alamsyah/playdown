@@ -4,6 +4,10 @@
   import { terminal } from "../stores/terminal.svelte";
   import { settings } from "../stores/settings.svelte";
   import { ui } from "../stores/ui.svelte";
+  import { keymap, prettyCombo } from "../stores/keymap.svelte";
+  import { drag } from "../stores/drag.svelte";
+  import { draggable } from "../actions/dnd";
+  import { MAX_PANES, boxStyle, dividerStyle, dropAt, dropBox, nextSplitDir, place, resized, splitDirLabel, type Divider, type Drop } from "../termSplit";
   import { shortHost } from "../stores/servers.svelte";
   import TerminalView from "./TerminalView.svelte";
   import { claudeUi, type TermClaude } from "../claude-ui/store.svelte";
@@ -71,6 +75,10 @@
     return () => (stale = true);
   });
 
+  /** A row on screen in a split can leave it and go on as a tab. */
+  const splitItems = (id: string) =>
+    terminal.splitIds?.includes(id) ? [{ label: "Hide from split", action: () => terminal.hidePane(id) }] : [];
+
   // Right-click on a row: rename, switch a Claude session's view, kill.
   async function rowMenu(e: MouseEvent, s: import("../stores/terminal.svelte").TermSession) {
     if (s.kind !== "claude-ui") {
@@ -80,6 +88,7 @@
       const c = await invoke<TermClaude | null>("term_claude", { id: s.id }).catch(() => null);
       ui.showMenu(x, y, [
         { label: "Rename…", action: () => promptRename(s.id, terminal.displayName(s)) },
+        ...splitItems(s.id),
         ...(c
           ? [
               {
@@ -98,6 +107,7 @@
     const sid = cs?.sessionId;
     ui.showMenu(e.clientX, e.clientY, [
       { label: "Rename…", action: () => promptRename(s.id, terminal.displayName(s)) },
+      ...splitItems(s.id),
       {
         label: cs?.canHandOff ? "Show as terminal" : "Show as terminal (when Claude is idle)",
         action: () => void claudeUi.handOff(s.id),
@@ -122,36 +132,28 @@
   // ---- split view ----------------------------------------------------------
   // Every TerminalView stays mounted in the one stage (moving it to another
   // parent would remount it and kill its PTY), so a split is pure placement:
-  // the two visible sessions get inline left/width (or top/height) and the
-  // rest stay hidden. Side by side or stacked is the user's pick (rotate
-  // button), defaulting to the panel's long side.
+  // the visible sessions get an inline position (termSplit.ts) and the rest
+  // stay hidden. Each pane has a slim header to tell them apart and to drag
+  // it by.
+  const HEAD = 22;
   let stage: HTMLDivElement;
-  const cols = $derived(settings.terminalSplitCols);
+  const layout = $derived(terminal.split ? place(terminal.split) : null);
 
   function paneLayout(id: string): string {
-    const ids = terminal.splitIds;
-    if (!ids) return "";
-    const i = ids.indexOf(id);
-    if (i < 0) return "";
-    const r = terminal.splitRatio * 100;
-    if (cols) {
-      return i === 0
-        ? `right:auto;width:calc(${r}% - 2px)`
-        : `left:calc(${r}% + 2px)`;
-    }
-    return i === 0
-      ? `bottom:auto;height:calc(${r}% - 2px)`
-      : `top:calc(${r}% + 2px)`;
+    const p = layout?.panes.find((p) => p.id === id);
+    return p ? boxStyle(p, HEAD) : "";
   }
 
-  function startSplitDrag(e: PointerEvent) {
+  /** A pointer's place on the stage, as shares of it. */
+  function onStage(e: PointerEvent): { x: number; y: number } {
+    const r = stage.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+  }
+
+  function startSplitDrag(e: PointerEvent, d: Divider) {
     e.preventDefault();
-    const rect = stage.getBoundingClientRect();
     const move = (ev: PointerEvent) => {
-      const f = cols
-        ? (ev.clientX - rect.left) / rect.width
-        : (ev.clientY - rect.top) / rect.height;
-      terminal.splitRatio = clamp(f, 0.2, 0.8);
+      if (terminal.split) terminal.split = resized(terminal.split, d, onStage(ev)[d.dir === "row" ? "x" : "y"]);
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
@@ -159,6 +161,22 @@
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+  }
+
+  // A terminal dragged by its tab or its pane's header, over the stage.
+  let drop = $state<Drop | null>(null);
+  const RIM = 14; // px along each side of the stage
+  const dropTree = $derived(terminal.split ?? terminal.activeId);
+  function findDrop(e: PointerEvent): Drop | null {
+    if (drag.data?.kind !== "term" || !dropTree) return null;
+    const { x, y } = onStage(e);
+    const to = dropAt(dropTree, x, y, { x: RIM / terminal.stageW, y: RIM / terminal.stageH });
+    return to?.id === drag.data.id ? null : to; // onto itself: nothing to do
+  }
+  function onDrop(e: PointerEvent) {
+    const to = findDrop(e);
+    drop = null;
+    if (to && drag.data?.kind === "term") terminal.dropPane(drag.data.id, to);
   }
 
   function startResize(e: PointerEvent) {
@@ -183,23 +201,28 @@
   }
 </script>
 
+{#snippet mark(s: import("../stores/terminal.svelte").TermSession)}
+  {#if s.status === "working"}
+    <svg class="tt-spin" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M8 1.5a6.5 6.5 0 1 1-4.6 1.9" />
+    </svg>
+  {:else}
+    <span class="tt-dot {s.status}"></span>
+  {/if}
+{/snippet}
+
 {#snippet tab(s: import("../stores/terminal.svelte").TermSession, i: number)}
   <button
     class="term-tab"
     class:on={s.id === terminal.activeId}
     class:shown={s.id !== terminal.activeId && terminal.isVisible(s.id)}
-    title="{i + 1}: {terminal.displayName(s)}{s.server ? ` on ${s.server}` : ""} — {s.status} (double-click to rename)"
+    title="{i + 1}: {terminal.displayName(s)}{s.server ? ` on ${s.server}` : ""} — {s.status} (double-click to rename, drag into the panel to split)"
+    use:draggable={() => ({ kind: "term", id: s.id, label: terminal.displayName(s) })}
     onclick={() => terminal.setActive(s.id)}
     ondblclick={() => promptRename(s.id, terminal.displayName(s))}
     oncontextmenu={(e) => rowMenu(e, s)}
   >
-    {#if s.status === "working"}
-      <svg class="tt-spin" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-        <path d="M8 1.5a6.5 6.5 0 1 1-4.6 1.9" />
-      </svg>
-    {:else}
-      <span class="tt-dot {s.status}"></span>
-    {/if}
+    {@render mark(s)}
     {#if s.server}<span class="tt-host">{shortHost(s.server)}</span>{/if}
     {#if s.kind === "claude-ui"}<span class="tt-kind" title="Claude chat UI">UI</span>{/if}
     <span class="tt-name">{i + 1}: {terminal.displayName(s)}</span>
@@ -222,11 +245,11 @@
   <button
     class="icon-btn"
     class:on={terminal.splitIds !== null}
-    title={terminal.splitIds ? "Unsplit terminal (⌘\\ in terminal)" : "Split terminal (⌘\\ in terminal)"}
-    onclick={() => terminal.toggleSplit()}
+    title={terminal.splitIds ? `Add a pane, up to ${MAX_PANES} (⌘\\ in terminal)` : "Split terminal (⌘\\ in terminal)"}
+    onclick={() => terminal.addPane()}
     aria-label="Split terminal"
   >
-    {#if cols}
+    {#if (terminal.split && typeof terminal.split !== "string" ? terminal.split.dir === "row" : settings.splitDir !== "rows")}
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="4" width="18" height="16" rx="2" /><line x1="12" y1="4" x2="12" y2="20" />
       </svg>
@@ -239,12 +262,22 @@
   {#if terminal.splitIds}
     <button
       class="icon-btn"
-      title={cols ? "Stack panes (top / bottom)" : "Panes side by side"}
-      onclick={() => settings.rotateTerminalSplit()}
-      aria-label="Rotate split"
+      title="Arrange: {splitDirLabel(nextSplitDir(settings.splitDir, terminal.splitIds.length), terminal.splitIds.length)}"
+      onclick={() => terminal.arrangeNext()}
+      aria-label="Arrange panes"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" />
+      </svg>
+    </button>
+    <button
+      class="icon-btn"
+      title="Unsplit: show only the focused pane ({prettyCombo(keymap.combo("unsplitTerminal"))} in terminal)"
+      onclick={() => terminal.unsplit()}
+      aria-label="Unsplit terminal"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
       </svg>
     </button>
   {/if}
@@ -312,7 +345,7 @@
     {/if}
 
     <!-- Persistent stage — kept mounted across dock toggles so PTYs survive. -->
-    <div class="terminal-stage" bind:this={stage}>
+    <div class="terminal-stage" bind:this={stage} bind:clientWidth={terminal.stageW} bind:clientHeight={terminal.stageH}>
       {#each terminal.sessions as s (s.id)}
         {#if s.kind === "claude-ui"}
           {#if ClaudeView}
@@ -327,17 +360,47 @@
           />
         {/if}
       {/each}
-      {#if terminal.splitIds}
-        <button
-          class="term-split-divider"
-          class:cols
-          style={cols
-            ? `left:calc(${terminal.splitRatio * 100}% - 2px)`
-            : `top:calc(${terminal.splitRatio * 100}% - 2px)`}
-          aria-label="Resize split"
-          onpointerdown={startSplitDrag}
-          ondblclick={() => (terminal.splitRatio = 0.5)}
-        ></button>
+      {#if layout}
+        {#each layout.panes as p (p.id)}
+          {@const i = terminal.sessions.findIndex((x) => x.id === p.id)}
+          {@const s = terminal.sessions[i]}
+          {#if s}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div
+              class="pane-head"
+              class:on={s.id === terminal.activeId}
+              style="{boxStyle(p)};bottom:auto;height:{HEAD}px"
+              title="Drag to move this terminal"
+              use:draggable={() => ({ kind: "term", id: s.id, label: terminal.displayName(s) })}
+              onpointerup={(e) => {
+                if (drag.data || e.button !== 0 || (e.target as HTMLElement).closest(".close")) return;
+                terminal.setActive(s.id);
+                terminal.requestFocus();
+              }}
+              oncontextmenu={(e) => rowMenu(e, s)}
+            >
+              {@render mark(s)}
+              <span class="tt-name">{i + 1}: {terminal.displayName(s)}</span>
+              <button class="close" title="Hide from split (the terminal goes on as a tab)" aria-label="Hide from split" onclick={() => terminal.hidePane(s.id)}>×</button>
+            </div>
+          {/if}
+        {/each}
+        {#each layout.dividers as d (d.path)}
+          <button
+            class="term-split-divider"
+            class:cols={d.dir === "row"}
+            style={dividerStyle(d)}
+            aria-label="Resize split"
+            onpointerdown={(e) => startSplitDrag(e, d)}
+            ondblclick={() => terminal.split && (terminal.split = resized(terminal.split, d, null))}
+          ></button>
+        {/each}
+      {/if}
+      {#if drag.data?.kind === "term"}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="term-drop" onpointermove={(e) => (drop = findDrop(e))} onpointerleave={() => (drop = null)} onpointerup={onDrop}>
+          {#if drop && dropTree}<div class="drop-overlay" style={boxStyle(dropBox(dropTree, drop))}></div>{/if}
+        </div>
       {/if}
       {#if terminal.sessions.length === 0}
         <div class="muted term-empty">No terminal sessions</div>

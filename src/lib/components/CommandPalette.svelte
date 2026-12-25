@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ACTIONS, keymap, prettyCombo, type Action } from "../stores/keymap.svelte";
+  import { nextSplitDir, splitDirLabel } from "../termSplit";
   import { settings } from "../stores/settings.svelte";
   import { workspace } from "../stores/workspace.svelte";
   import { terminal } from "../stores/terminal.svelte";
@@ -47,19 +48,20 @@
     });
     cmds.push({
       id: "splitTerminal",
-      label: terminal.splitIds ? "Unsplit terminal" : "Split terminal",
+      label: terminal.splitIds ? "Split terminal: add a pane" : "Split terminal",
       hint: "⌘\\ in terminal",
       run: () => {
         if (!settings.terminalOpen) void settings.setTerminalOpen(true);
-        terminal.toggleSplit();
+        terminal.addPane();
       },
     });
     if (terminal.splitIds) {
+      const panes = terminal.splitIds.length;
       cmds.push({
         id: "rotateTerminalSplit",
-        label: settings.terminalSplitCols ? "Stack terminal panes (top / bottom)" : "Terminal panes side by side",
+        label: splitDirLabel(nextSplitDir(settings.splitDir, panes), panes),
         hint: "",
-        run: () => void settings.rotateTerminalSplit(),
+        run: () => terminal.arrangeNext(),
       });
     }
     cmds.push({

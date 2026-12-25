@@ -222,7 +222,7 @@
       // ⌘\ splits what you're in: the terminal, or the editor (same key
       // VSCode uses for both). With no file open only the terminal is there.
       case "splitRight":
-        if (termFull || inTerminal()) terminal.toggleSplit();
+        if (termFull || inTerminal()) terminal.addPane();
         else groups.splitActive("right");
         break;
       case "nextTab": groups.nextTab(); break;
@@ -233,12 +233,13 @@
         if (!((termFull || inTerminal()) && terminal.focusPane(1))) groups.focusAdjacentGroup(1);
         break;
       case "focusPrevGroup":
-        if (!((termFull || inTerminal()) && terminal.focusPane(0))) groups.focusAdjacentGroup(-1);
+        if (!((termFull || inTerminal()) && terminal.focusPane(-1))) groups.focusAdjacentGroup(-1);
         break;
       case "switchTerminalPane":
         if (!settings.terminalOpen) settings.setTerminalOpen(true);
         if (!terminal.focusOtherPane()) ui.flash("The terminal isn't split - press ⌘\\ in the terminal to split it.", "ok");
         break;
+      case "unsplitTerminal": terminal.unsplit(); break;
       case "zoomIn": zoomIn(); break;
       case "zoomOut": zoomOut(); break;
       case "zoomReset": zoomReset(); break;
@@ -371,6 +372,8 @@
     // ⌘X/Ctrl+X stays "cut" in editors & inputs — only close a terminal when
     // the terminal itself is focused.
     if (action === "closeTerminal" && (!terminalFocused() || typingInClaudeUi())) return;
+    // In an editor these keys go to the matching bracket.
+    if (action === "unsplitTerminal" && !termFull && !inTerminal()) return;
     e.preventDefault();
     runAction(action);
   }

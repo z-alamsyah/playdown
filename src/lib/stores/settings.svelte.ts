@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Theme, Side, TitlebarColor, Dock } from "../types";
 import type { SessionState } from "./groups.svelte";
+import { isSplitDir, type SplitDir } from "../termSplit";
 
 const store = new LazyStore("settings.json");
 
@@ -79,9 +80,10 @@ class Settings {
   terminalHeight = $state(240);
   terminalWidth = $state(480);
   terminalSide = $state<Dock>("bottom");
-  /** Split terminal panes side by side ("cols") or stacked ("rows"); null
-   *  follows the dock - side by side at the bottom, stacked on the right. */
-  terminalSplitDir = $state<"cols" | "rows" | null>(null);
+  /** The ready-made layout last picked for split terminal panes (see
+   *  termSplit.ts), which a new split starts from; null follows the dock -
+   *  side by side at the bottom, stacked on the right. */
+  terminalSplitDir = $state<SplitDir | null>(null);
   annotationWidth = $state(280);
   sidebarWidth = $state(250);
   jsonSortKeys = $state(false);
@@ -226,7 +228,7 @@ class Settings {
       if (typeof terminalWidth === "number") this.terminalWidth = terminalWidth;
       if (terminalSide) this.terminalSide = terminalSide;
       const terminalSplitDir = await store.get<string>("terminalSplitDir");
-      if (terminalSplitDir === "cols" || terminalSplitDir === "rows") this.terminalSplitDir = terminalSplitDir;
+      if (isSplitDir(terminalSplitDir)) this.terminalSplitDir = terminalSplitDir;
       if (typeof terminalOpen === "boolean") this.terminalOpen = terminalOpen;
       if (theme) this.theme = theme;
       if (themeAuto === true) {
@@ -536,14 +538,14 @@ class Settings {
     void this.setTerminalSide(this.terminalSide === "bottom" ? "right" : "bottom");
   }
 
-  /** Are split terminal panes laid out side by side right now? */
-  get terminalSplitCols(): boolean {
-    return this.terminalSplitDir ? this.terminalSplitDir === "cols" : this.terminalSide === "bottom";
+  /** The layout a new terminal split starts from. */
+  get splitDir(): SplitDir {
+    return this.terminalSplitDir ?? (this.terminalSide === "bottom" ? "cols" : "rows");
   }
 
-  async rotateTerminalSplit() {
-    this.terminalSplitDir = this.terminalSplitCols ? "rows" : "cols";
-    await this.persist("terminalSplitDir", this.terminalSplitDir);
+  async setSplitDir(dir: SplitDir) {
+    this.terminalSplitDir = dir;
+    await this.persist("terminalSplitDir", dir);
   }
 
   async setTheme(theme: Theme) {

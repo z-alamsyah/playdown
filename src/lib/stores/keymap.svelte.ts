@@ -30,6 +30,7 @@ export type Action =
   | "closeTerminal"
   | "focusTerminal"
   | "switchTerminalPane"
+  | "unsplitTerminal"
   | "toggleAnnotate"
   | "browseSkills"
   | "browsePrs"
@@ -77,6 +78,7 @@ export const ACTIONS: ActionDef[] = [
   { id: "closeTerminal", label: "Close terminal session" },
   { id: "focusTerminal", label: "Focus terminal / editor" },
   { id: "switchTerminalPane", label: "Switch terminal pane (split)" },
+  { id: "unsplitTerminal", label: "Unsplit terminal (back to one pane)" },
   { id: "toggleAnnotate", label: "Toggle annotate mode" },
   { id: "browseSkills", label: "Browse skills, agents & commands" },
   { id: "browsePrs", label: "Pull requests (GitHub)" },
@@ -120,6 +122,7 @@ const DEFAULTS: Record<Action, string> = {
   closeTerminal: "Mod+X",
   focusTerminal: "Mod+J",
   switchTerminalPane: "Mod+Alt+J",
+  unsplitTerminal: "Mod+Shift+\\",
   toggleAnnotate: "Mod+Shift+A",
   // No default key: the obvious ones (Mod+Shift+K and friends) belong to the
   // editor. Set one in Settings, or use the command palette.
@@ -148,6 +151,7 @@ function normalizeKey(e: KeyboardEvent): string {
   }
   const k = e.key;
   if (k === " ") return "Space";
+  if (k === "|") return "\\"; // Shift+\ on a US keyboard
   if (k.length === 1) return k.toUpperCase();
   return k;
 }

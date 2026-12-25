@@ -8,6 +8,8 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { settings } from "./settings.svelte";
 import { workspace } from "./workspace.svelte";
+import { ui } from "./ui.svelte";
+import { MAX_PANES, arranged, inserted, nextSplitDir, paneIds, roomFor, swapped, without, type Drop, type PaneTree } from "../termSplit";
 import { notifyNative } from "../tauri/notify";
 import { isAgentCommand } from "./agentcmd";
 
@@ -106,49 +108,109 @@ class TerminalStore {
   }
 
   // ---- split view --------------------------------------------------------
-  /** Two sessions shown side by side, or null for a single pane. When split,
-   *  `activeId` is whichever of the two has keyboard focus. */
-  splitIds = $state<string[] | null>(null);
-  /** Share of the panel the first pane takes (0.2 - 0.8). */
-  splitRatio = $state(0.5);
+  /** The panes on screen together (two to MAX_PANES sessions, termSplit.ts),
+   *  or null for a single pane. When split, `activeId` is the one with
+   *  keyboard focus. */
+  split = $state.raw<PaneTree | null>(null);
+  /** Their sessions, from the top, left to right. */
+  splitIds = $derived(this.split ? paneIds(this.split) : null);
+  /** Room for the panes in px, for deciding where one more goes. */
+  stageW = $state(0);
+  stageH = $state(0);
 
-  /** Is this session on screen right now (either pane when split)? */
+  /** Is this session on screen right now (any pane when split)? */
   isVisible(id: string): boolean {
     return this.splitIds ? this.splitIds.includes(id) : id === this.activeId;
   }
 
-  /** Move keyboard focus to the other half of a split. False if not split. */
+  /** Move keyboard focus to the next pane of a split, and after the last one
+   *  to the first. False if not split. */
   focusOtherPane(): boolean {
     if (!this.splitIds) return false;
-    const other = this.splitIds.find((x) => x !== this.activeId) ?? this.splitIds[0];
-    this.activeId = other;
+    const at = this.splitIds.indexOf(this.activeId ?? "");
+    this.activeId = this.splitIds[(at + 1) % this.splitIds.length];
     this.requestFocus();
     return true;
   }
 
-  /** Focus one half of a split: 0 = left/top, 1 = right/bottom. */
-  focusPane(index: 0 | 1): boolean {
+  /** Move keyboard focus one pane on (1) or back (-1), stopping at the ends.
+   *  False if not split. */
+  focusPane(dir: 1 | -1): boolean {
     if (!this.splitIds) return false;
-    this.activeId = this.splitIds[index];
+    const at = this.splitIds.indexOf(this.activeId ?? "");
+    this.activeId = this.splitIds[at + dir] ?? this.activeId;
     this.requestFocus();
     return true;
   }
 
-  /** Toggle the split. Splitting shows the focused session next to another
-   *  tab (the one after it; a terminal or a chat-UI session), or a fresh
-   *  shell when it is the only tab; the new pane takes focus. Unsplitting
-   *  keeps the focused session. */
-  toggleSplit() {
-    if (this.splitIds) {
-      this.splitIds = null;
-      return;
-    }
+  private full(): boolean {
+    if ((this.splitIds?.length ?? 1) < MAX_PANES) return false;
+    ui.flash(`A split shows ${MAX_PANES} terminals at most.`, "ok");
+    return true;
+  }
+
+  /** Show one more session: the next tab that is not on screen (a terminal or
+   *  a chat-UI session), or a fresh shell when there is none. It goes where
+   *  there is the most room and takes the focus. */
+  addPane() {
     const cur = this.activeId ?? this.sessions[0]?.id;
-    if (!cur) return;
+    if (!cur || this.full()) return;
+    const tree = this.split ?? cur;
+    const shown = this.splitIds ?? [cur];
     const i = this.sessions.findIndex((s) => s.id === cur);
-    const other = this.sessions.length > 1 ? this.sessions[(i + 1) % this.sessions.length].id : this.create();
-    this.splitIds = [cur, other];
-    this.activeId = other;
+    const next = [...this.sessions.slice(i + 1), ...this.sessions.slice(0, i)].find((s) => !shown.includes(s.id));
+    const to = this.split
+      ? roomFor(tree, cur, { w: this.stageW, h: this.stageH })
+      : { id: cur, side: settings.splitDir === "rows" ? ("bottom" as const) : ("right" as const) };
+    // A new session starts in the focused pane; `tree` is from before that.
+    const id = next?.id ?? this.create();
+    this.split = inserted(tree, to.id, id, to.side);
+    this.activeId = id;
+  }
+
+  /** Put a session where it was dropped: next to a pane or along a side of the
+   *  stage, or, in the middle of a pane, in its place (they swap when both are
+   *  on screen). A tab that was not on screen joins the split. */
+  dropPane(id: string, to: Drop) {
+    const tree = this.split ?? this.activeId;
+    if (!tree || !this.sessions.some((s) => s.id === id)) return;
+    if (to.side === "center") {
+      if (to.id !== null && to.id !== id) {
+        if (this.split) this.split = swapped(this.split, to.id, id);
+        this.activeId = id;
+      }
+    } else {
+      const rest = without(tree, id);
+      if (rest === null || to.id === id) return; // next to itself
+      if (rest === tree && this.full()) return;
+      this.split = inserted(rest, to.id, id, to.side);
+      this.activeId = id;
+    }
+    this.requestFocus();
+  }
+
+  /** Lay the panes out anew, evenly, in the next ready-made layout. */
+  arrangeNext() {
+    if (!this.splitIds) return;
+    const dir = nextSplitDir(settings.splitDir, this.splitIds.length);
+    this.split = arranged(this.splitIds, dir);
+    void settings.setSplitDir(dir);
+  }
+
+  /** Back to one pane, the focused one. The other sessions go on as tabs. */
+  unsplit() {
+    this.split = null;
+  }
+
+  /** Take a session out of the split; it goes on as a tab. A pane next to it
+   *  in reading order takes the focus it had. */
+  hidePane(id: string) {
+    const at = this.splitIds?.indexOf(id) ?? -1;
+    if (!this.split || at < 0) return;
+    const left = without(this.split, id);
+    const ids = this.splitIds!.filter((x) => x !== id);
+    this.split = typeof left === "string" ? null : left;
+    if (this.activeId === id) this.activeId = ids[Math.min(at, ids.length - 1)] ?? null;
   }
 
   /** Where new terminals open while this window is connected to a server
@@ -362,11 +424,8 @@ class TerminalStore {
   /** Bring a session forward. When split: a session already on screen just
    *  takes focus; any other tab replaces the focused pane. */
   setActive(id: string) {
-    if (this.splitIds && !this.splitIds.includes(id)) {
-      const next = [...this.splitIds];
-      const at = next.indexOf(this.activeId ?? "");
-      next[at < 0 ? 0 : at] = id;
-      this.splitIds = next;
+    if (this.split && this.splitIds && !this.splitIds.includes(id)) {
+      this.split = swapped(this.split, this.splitIds.includes(this.activeId ?? "") ? this.activeId! : this.splitIds[0], id);
     }
     this.activeId = id;
     // Deliberately does NOT clear statuses: "done" stays green and "blocked"
@@ -530,13 +589,7 @@ class TerminalStore {
     const i = this.sessions.findIndex((s) => s.id === id);
     if (i < 0) return;
     this.sessions.splice(i, 1);
-    // Closing either half of a split goes back to one pane, showing the half
-    // that is left.
-    if (this.splitIds?.includes(id)) {
-      const left = this.splitIds.find((x) => x !== id) ?? null;
-      this.splitIds = null;
-      if (left) this.activeId = left;
-    }
+    this.hidePane(id); // the other panes of a split stay
     if (this.activeId === id) {
       this.activeId = this.sessions[Math.max(0, i - 1)]?.id ?? null;
     }

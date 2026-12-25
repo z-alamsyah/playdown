@@ -1954,7 +1954,7 @@ button.busy::before {
   pointer-events: none;
 }
 /* Split view: a full accent frame on the pane the keyboard goes to, a faint
-   one on the other. Inset rings sit in the pane's padding, so they never
+   one on the others. Inset rings sit in the pane's padding, so they never
    cover terminal cells or shift the layout. */
 .term-view.split-pane {
   border-radius: 4px;
@@ -1962,6 +1962,51 @@ button.busy::before {
 }
 .term-view.split-pane.focused {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* The header of a pane: which terminal it is, and the grip to move it by. */
+.pane-head {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--bg-elev);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pane-head.on {
+  color: var(--text);
+  font-weight: 600;
+}
+.pane-head .tt-name {
+  flex: 1;
+  white-space: nowrap;
+}
+.pane-head .close {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-faint);
+  font-size: 14px;
+  line-height: 18px;
+}
+.pane-head .close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+/* Over the stage while a terminal is dragged: keeps the pointer from the
+   terminals below, and shows where the drop lands. */
+.term-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: grabbing;
 }
 .term-split-divider {
   position: absolute;
