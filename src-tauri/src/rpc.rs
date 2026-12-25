@@ -24,11 +24,12 @@ pub enum Class {
 /// The allowlist. `None` = not callable remotely.
 pub fn class(cmd: &str) -> Option<Class> {
     match cmd {
-        "fs_watch" | "fs_unwatch" | "list_dir_tree" | "is_dir" | "read_file" | "fs_read_stamped" | "read_image_data_url"
+        "fs_watch" | "fs_unwatch" | "list_dir" | "list_dir_tree" | "is_dir" | "read_file" | "fs_read_stamped" | "read_image_data_url"
         | "search_in_files" | "is_git_repo" | "git_head_content" | "sys_sample" | "top_processes"
-        | "agent_meters" | "agent_usage" | "agent_providers" | "default_shell" => Some(Class::Read),
+        | "agent_meters" | "agent_usage" | "agent_providers" | "default_shell"
+        | "git_status" | "stat" | "limits" => Some(Class::Read),
         "write_file" | "fs_write_stamped" | "create_file" | "create_dir" | "rename_path"
-        | "delete_path" | "kill_process" | "workspace_open" | "import_file" => Some(Class::Write),
+        | "delete_path" | "kill_process" | "workspace_open" | "import_file" | "agent_login" => Some(Class::Write),
         _ => None,
     }
 }
@@ -92,6 +93,94 @@ fn upload_name(raw: &str) -> Result<String, String> {
     Ok(name.to_string())
 }
 
+// ---- one level of a folder (a device's folder browser) ---------------------
+
+/// Most entries `list_dir` returns (folders first, then by name).
+const LIST_DIR_MOST: usize = 5000;
+/// Most names read from one folder before sorting.
+const LIST_DIR_READ: usize = 50_000;
+/// `items` stops counting here.
+const ITEMS_MOST: usize = 10_000;
+
+fn ms_of(t: std::io::Result<std::time::SystemTime>) -> u64 {
+    t.ok()
+        .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// The entries of one folder: `[{ name, path, is_dir, size, mtime, items? }]`,
+/// folders first, then by name (case aside). `path` is the folder as asked
+/// plus the name. A link counts as what it leads to (a broken one as a file).
+/// `size` is bytes (0 for a folder), `mtime` ms since the epoch, `items` how
+/// many entries a folder holds (left out when it cannot be read). Hidden
+/// entries are included; names that are not UTF-8 are left out (they could
+/// not be asked for again).
+pub fn list_dir(path: &str) -> Result<Value, String> {
+    let dir = std::path::Path::new(path);
+    if !dir.is_absolute() {
+        return Err("the folder must be a full path".into());
+    }
+    let meta = std::fs::metadata(dir).map_err(|_| "no such folder".to_string())?;
+    if !meta.is_dir() {
+        return Err("not a folder".into());
+    }
+    let rd = std::fs::read_dir(dir).map_err(|e| e.to_string())?;
+    let mut entries: Vec<(String, std::path::PathBuf, bool)> = Vec::new();
+    for e in rd.flatten().take(LIST_DIR_READ) {
+        let Some(name) = e.file_name().to_str().map(str::to_string) else { continue };
+        let full = dir.join(&name);
+        let is_dir = match e.file_type() {
+            Ok(t) if t.is_symlink() => std::fs::metadata(&full).is_ok_and(|m| m.is_dir()),
+            Ok(t) => t.is_dir(),
+            Err(_) => false,
+        };
+        entries.push((name, full, is_dir));
+    }
+    entries.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase())).then_with(|| a.0.cmp(&b.0)));
+    entries.truncate(LIST_DIR_MOST);
+    let out: Vec<Value> = entries
+        .into_iter()
+        .map(|(name, full, is_dir)| {
+            let m = std::fs::metadata(&full).or_else(|_| std::fs::symlink_metadata(&full)).ok();
+            let mut v = json!({
+                "name": name,
+                "path": full.to_string_lossy(),
+                "is_dir": is_dir,
+                "size": if is_dir { 0 } else { m.as_ref().map_or(0, |m| m.len()) },
+                "mtime": m.as_ref().map_or(0, |m| ms_of(m.modified())),
+            });
+            if is_dir {
+                if let Ok(rd) = std::fs::read_dir(&full) {
+                    v["items"] = json!(rd.take(ITEMS_MOST).count());
+                }
+            }
+            v
+        })
+        .collect();
+    Ok(Value::Array(out))
+}
+
+/// What a device needs before it opens a path: `{ size, mtime, dir, text }`.
+/// `size` is bytes (0 for a folder), `mtime` ms since the epoch, `dir` whether
+/// it is a folder (a link counts as what it leads to), `text` whether the
+/// editor can show it: a file of at most 2 MB whose first 8 KB are UTF-8
+/// without a NUL byte (the desktop's own check, `is_text_file`).
+pub fn stat(path: &str) -> Result<Value, String> {
+    let p = std::path::Path::new(path);
+    if !p.is_absolute() {
+        return Err("the path must be a full path".into());
+    }
+    let m = std::fs::metadata(p).map_err(|_| "no such file or folder".to_string())?;
+    let dir = m.is_dir();
+    Ok(json!({
+        "size": if dir { 0 } else { m.len() },
+        "mtime": ms_of(m.modified()),
+        "dir": dir,
+        "text": !dir && crate::is_text_file(p.to_path_buf()),
+    }))
+}
+
 // ---- what a view-only device may read --------------------------------------
 
 /// The answer to a view-only device that asks about a path outside the open
@@ -132,10 +221,11 @@ pub fn in_open_folder(path: &str, roots: &[String]) -> bool {
 /// The paths a read command looks at, from its arguments.
 fn looked_at(cmd: &str, args: &Value) -> Result<Vec<String>, String> {
     Ok(match cmd {
-        "list_dir_tree" | "is_dir" | "read_file" | "fs_read_stamped" | "read_image_data_url" | "is_git_repo" | "fs_watch" => {
+        "list_dir" | "list_dir_tree" | "is_dir" | "read_file" | "fs_read_stamped" | "read_image_data_url" | "is_git_repo" | "fs_watch"
+        | "stat" => {
             vec![s(args, "path")?]
         }
-        "search_in_files" => vec![s(args, "root")?],
+        "search_in_files" | "git_status" => vec![s(args, "root")?],
         "git_head_content" => vec![s(args, "root")?, s(args, "path")?],
         _ => Vec::new(),
     })
@@ -197,8 +287,79 @@ impl AskedPath {
     }
 }
 
+/// Most folders one device watches at once (`fs_watch` with `keep: true`).
+pub const WATCH_PER_DEVICE: usize = 8;
+/// Most devices with watched folders on one companion connection.
+pub const WATCH_DEVICES: usize = 16;
+
+/// A watched folder's key: the path as asked, without a trailing `/`.
+pub fn watch_key(path: &str) -> String {
+    if path.len() > 1 { path.trim_end_matches('/').to_string() } else { path.to_string() }
+}
+
+/// The folders each device (`cid`) watches, oldest first. Generic over the
+/// watcher so the rules can be tested without one.
+///
+/// `fs_watch` without `keep` is the original rule: the device's one folder,
+/// replacing whatever it watched. With `keep: true` the folder is added to the
+/// device's others (a tablet with several folder tabs), up to
+/// `WATCH_PER_DEVICE`; asking again for a folder it watches starts that
+/// watcher afresh.
+pub struct Watches<W> {
+    by: std::collections::BTreeMap<u64, Vec<(String, W)>>,
+}
+
+impl<W> Default for Watches<W> {
+    fn default() -> Self {
+        Watches { by: Default::default() }
+    }
+}
+
+impl<W> Watches<W> {
+    /// May `cid` watch `key` now? The reason when not.
+    pub fn check(&self, cid: u64, key: &str, keep: bool) -> Result<(), String> {
+        match self.by.get(&cid) {
+            None if self.by.len() >= WATCH_DEVICES => Err("too many watched folders".into()),
+            Some(list) if keep && list.len() >= WATCH_PER_DEVICE && !list.iter().any(|(k, _)| k == key) => {
+                Err("too many watched folders".into())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Record a started watcher (after `check`).
+    pub fn insert(&mut self, cid: u64, key: String, keep: bool, w: W) {
+        let list = self.by.entry(cid).or_default();
+        if keep {
+            list.retain(|(k, _)| *k != key);
+        } else {
+            list.clear();
+        }
+        list.push((key, w));
+    }
+
+    /// Stop one folder of `cid` (`Some(key)`), or all of them (`None`).
+    pub fn remove(&mut self, cid: u64, key: Option<&str>) {
+        if let Some(list) = self.by.get_mut(&cid) {
+            match key {
+                Some(k) => list.retain(|(x, _)| x != k),
+                None => list.clear(),
+            }
+            if list.is_empty() {
+                self.by.remove(&cid);
+            }
+        }
+    }
+
+    /// The folders `cid` watches, oldest first.
+    pub fn paths(&self, cid: u64) -> Vec<String> {
+        self.by.get(&cid).map(|l| l.iter().map(|(k, _)| k.clone()).collect()).unwrap_or_default()
+    }
+}
+
 /// Watch `path` for one device (`cid`): changes arrive as
-/// `{"ev":"fs_change","cid":..,"paths":[..]}` lines on `tx`, a burst at a time.
+/// `{"ev":"fs_change","cid":..,"root":..,"paths":[..]}` lines on `tx`, a
+/// burst at a time; `root` is the watched folder as asked (`watch_key`).
 /// Dropping the returned watcher stops it, so nothing outlives the device.
 pub fn start_watch(cid: u64, path: &str, tx: tokio::sync::mpsc::Sender<String>) -> Result<notify::RecommendedWatcher, String> {
     use notify::{EventKind, RecursiveMode, Watcher};
@@ -206,6 +367,7 @@ pub fn start_watch(cid: u64, path: &str, tx: tokio::sync::mpsc::Sender<String>) 
     let pending: Arc<Mutex<std::collections::BTreeSet<String>>> = Default::default();
     let scheduled = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let asked = AskedPath::new(path);
+    let root = watch_key(path);
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         let Ok(ev) = res else { return };
         if !matches!(ev.kind, EventKind::Modify(_) | EventKind::Create(_) | EventKind::Remove(_)) {
@@ -224,13 +386,13 @@ pub fn start_watch(cid: u64, path: &str, tx: tokio::sync::mpsc::Sender<String>) 
         }
         // One message per burst: wait a moment, then send what piled up.
         if !scheduled.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            let (pending, scheduled, tx) = (pending.clone(), scheduled.clone(), tx.clone());
+            let (pending, scheduled, tx, root) = (pending.clone(), scheduled.clone(), tx.clone(), root.clone());
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(250));
                 scheduled.store(false, std::sync::atomic::Ordering::SeqCst);
                 let paths: Vec<String> = std::mem::take(&mut *pending.lock().unwrap()).into_iter().take(200).collect();
                 if !paths.is_empty() {
-                    let _ = tx.try_send(json!({ "ev": "fs_change", "cid": cid, "paths": paths }).to_string());
+                    let _ = tx.try_send(json!({ "ev": "fs_change", "cid": cid, "root": root, "paths": paths }).to_string());
                 }
             });
         }
@@ -254,6 +416,12 @@ pub async fn call(cmd: &str, args: Value, look_only: Option<&[String]>) -> Resul
         look_only_may(cmd, &args, roots)?;
     }
     match cmd {
+        "list_dir" => {
+            let path = s(&args, "path")?;
+            tauri::async_runtime::spawn_blocking(move || list_dir(&path))
+                .await
+                .map_err(|e| e.to_string())?
+        }
         "list_dir_tree" => ser(crate::list_dir_tree(s(&args, "path")?).await?),
         "is_dir" => ser(crate::is_dir(s(&args, "path")?)),
         "read_file" => ser(crate::read_file(s(&args, "path")?)?),
@@ -298,9 +466,23 @@ pub async fn call(cmd: &str, args: Value, look_only: Option<&[String]>) -> Resul
             ser(crate::agent_usage::agent_usage(cwds.into_iter().filter(seen).take(16).collect()).await)
         }
         "agent_providers" => ser(crate::agent_setup::agent_providers().await),
+        "git_status" => {
+            let root = s(&args, "root")?;
+            ser(tauri::async_runtime::spawn_blocking(move || crate::git::git_status(&root))
+                .await
+                .map_err(|e| e.to_string())??)
+        }
+        "stat" => {
+            let path = s(&args, "path")?;
+            tauri::async_runtime::spawn_blocking(move || stat(&path))
+                .await
+                .map_err(|e| e.to_string())?
+        }
+        "limits" => crate::limits::limits().await,
         "default_shell" => ser(crate::terminal::default_shell()),
-        // Handled by the bridge connection, which owns the per-device watchers.
-        "fs_watch" | "fs_unwatch" => Err("handled by the bridge".into()),
+        // Handled by the bridge connection, which owns the per-device watchers
+        // and opens windows and terminals.
+        "fs_watch" | "fs_unwatch" | "agent_login" => Err("handled by the bridge".into()),
         "write_file" => ser(crate::write_file(s(&args, "path")?, s(&args, "contents")?)?),
         "fs_write_stamped" => {
             let (path, contents) = (s(&args, "path")?, s(&args, "contents")?);
@@ -398,7 +580,7 @@ mod tests {
     #[test]
     fn every_write_is_refused_for_a_view_only_device() {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-        for w in ["write_file", "fs_write_stamped", "create_file", "create_dir", "rename_path", "delete_path", "kill_process", "import_file"] {
+        for w in ["write_file", "fs_write_stamped", "create_file", "create_dir", "rename_path", "delete_path", "kill_process", "import_file", "agent_login"] {
             assert_eq!(class(w), Some(Class::Write), "{w}");
             let r = rt.block_on(call(w, json!({ "path": "/tmp/never", "contents": "x" }), Some(&[])));
             assert_eq!(r.unwrap_err(), "this device is view-only", "{w}");
@@ -522,6 +704,157 @@ mod tests {
         assert!(look_only_may("fs_watch", &json!({ "path": p(&open) }), &roots).is_ok());
         assert!(look_only_may("fs_watch", &json!({}), &roots).unwrap_err().contains("missing argument"));
         assert!(look_only_may("sys_sample", &json!({}), &[]).is_ok());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_dir_gives_one_level_folders_first_with_size_time_and_items() {
+        let d = scratch("listdir");
+        std::fs::create_dir_all(d.join("src/a")).unwrap();
+        std::fs::write(d.join("src/x.ts"), "x").unwrap();
+        std::fs::create_dir_all(d.join("Docs")).unwrap();
+        std::fs::write(d.join("b.txt"), "hello").unwrap();
+        std::fs::write(d.join("A.md"), "").unwrap();
+        std::fs::write(d.join(".env"), "k=v").unwrap();
+        std::os::unix::fs::symlink(d.join("src"), d.join("link-to-src")).unwrap();
+        std::os::unix::fs::symlink(d.join("nowhere"), d.join("broken")).unwrap();
+        let root = d.to_str().unwrap().to_string();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let got = rt.block_on(call("list_dir", json!({ "path": root }), None)).unwrap();
+        let names: Vec<&str> = got.as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["Docs", "link-to-src", "src", ".env", "A.md", "b.txt", "broken"], "folders first, then by name");
+        let by = |n: &str| got.as_array().unwrap().iter().find(|e| e["name"] == n).unwrap().clone();
+        assert_eq!(by("src")["is_dir"], true);
+        assert_eq!(by("src")["items"], 2);
+        assert_eq!(by("src")["size"], 0);
+        assert_eq!(by("src")["path"], format!("{root}/src"));
+        assert_eq!(by("link-to-src")["is_dir"], true, "a link counts as what it leads to");
+        assert_eq!(by("b.txt")["size"], 5);
+        assert!(by("b.txt").get("items").is_none());
+        assert!(by("b.txt")["mtime"].as_u64().unwrap() > 1_600_000_000_000, "ms since the epoch");
+        assert_eq!(by("broken")["is_dir"], false);
+        // One level only.
+        assert!(!names.contains(&"x.ts"));
+        rt.block_on(async {
+            assert_eq!(call("list_dir", json!({ "path": "relative" }), None).await.unwrap_err(), "the folder must be a full path");
+            assert_eq!(call("list_dir", json!({ "path": format!("{root}/b.txt") }), None).await.unwrap_err(), "not a folder");
+            assert_eq!(call("list_dir", json!({ "path": format!("{root}/gone") }), None).await.unwrap_err(), "no such folder");
+            assert!(call("list_dir", json!({}), None).await.unwrap_err().contains("missing argument"));
+            // A look-only device: inside the open folders only.
+            let open = [format!("{root}/src")];
+            assert!(call("list_dir", json!({ "path": open[0] }), Some(&open)).await.is_ok());
+            assert_eq!(call("list_dir", json!({ "path": root }), Some(&open)).await.unwrap_err(), OUTSIDE);
+        });
+        assert_eq!(class("list_dir"), Some(Class::Read));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn new_reads_are_reads_and_held_to_the_open_folders() {
+        for r in ["git_status", "stat", "limits"] {
+            assert_eq!(class(r), Some(Class::Read), "{r}");
+        }
+        assert_eq!(class("agent_login"), Some(Class::Write));
+        let d = scratch("newreads");
+        let open = d.join("open");
+        std::fs::create_dir_all(&open).unwrap();
+        std::fs::write(d.join("secret.txt"), "x").unwrap();
+        let roots = [open.to_str().unwrap().to_string()];
+        let outside = d.join("secret.txt").to_str().unwrap().to_string();
+        assert_eq!(look_only_may("stat", &json!({ "path": outside }), &roots).unwrap_err(), OUTSIDE);
+        assert_eq!(look_only_may("git_status", &json!({ "root": d.to_str().unwrap() }), &roots).unwrap_err(), OUTSIDE);
+        assert!(look_only_may("git_status", &json!({ "root": roots[0] }), &roots).is_ok());
+        assert!(look_only_may("stat", &json!({ "path": format!("{}/a.txt", roots[0]) }), &roots).is_ok());
+        assert!(look_only_may("git_status", &json!({}), &roots).unwrap_err().contains("missing argument"));
+        assert!(look_only_may("limits", &json!({}), &[]).is_ok(), "no path: open to a view-only device");
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            assert_eq!(call("stat", json!({ "path": outside }), Some(&roots)).await.unwrap_err(), OUTSIDE);
+            assert_eq!(call("agent_login", json!({ "provider": "codex" }), None).await.unwrap_err(), "handled by the bridge");
+        });
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn stat_says_size_time_folder_and_whether_it_is_text() {
+        let d = scratch("stat");
+        std::fs::write(d.join("a.ts"), "export const a = 1;\n").unwrap();
+        std::fs::write(d.join("bin.dat"), [0u8, 1, 2, 3]).unwrap();
+        std::fs::write(d.join("big.txt"), "x".repeat((2 << 20) + 1)).unwrap();
+        std::fs::write(d.join("latin1.txt"), [b'c', b'a', b'f', 0xE9]).unwrap();
+        let p = |n: &str| d.join(n).to_str().unwrap().to_string();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let st = |path: String| rt.block_on(call("stat", json!({ "path": path }), None));
+        let a = st(p("a.ts")).unwrap();
+        assert_eq!((a["size"].as_u64(), a["dir"].as_bool(), a["text"].as_bool()), (Some(20), Some(false), Some(true)));
+        assert!(a["mtime"].as_u64().unwrap() > 1_600_000_000_000, "ms since the epoch");
+        assert_eq!(st(p("bin.dat")).unwrap()["text"], false, "a NUL byte");
+        assert_eq!(st(p("latin1.txt")).unwrap()["text"], false, "not UTF-8");
+        let big = st(p("big.txt")).unwrap();
+        assert_eq!((big["text"].as_bool(), big["size"].as_u64()), (Some(false), Some((2 << 20) + 1)), "over 2 MB");
+        let dir = st(d.to_str().unwrap().to_string()).unwrap();
+        assert_eq!((dir["dir"].as_bool(), dir["size"].as_u64(), dir["text"].as_bool()), (Some(true), Some(0), Some(false)));
+        assert_eq!(st(p("gone")).unwrap_err(), "no such file or folder");
+        assert_eq!(st("rel/a.ts".into()).unwrap_err(), "the path must be a full path");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_device_watches_one_folder_unless_it_keeps_several() {
+        let mut w: Watches<u32> = Watches::default();
+        // The original rule: a new folder replaces the device's folder.
+        w.insert(1, "/p/a".into(), false, 0);
+        w.insert(1, "/p/b".into(), false, 0);
+        assert_eq!(w.paths(1), ["/p/b"]);
+        // `keep`: several, each once, oldest first; asking again restarts it.
+        w.insert(1, "/p/c".into(), true, 0);
+        w.insert(1, "/p/b".into(), true, 0);
+        assert_eq!(w.paths(1), ["/p/c", "/p/b"]);
+        // One folder stops; then all.
+        w.remove(1, Some("/p/c"));
+        assert_eq!(w.paths(1), ["/p/b"]);
+        w.remove(1, Some("/p/never"));
+        assert_eq!(w.paths(1), ["/p/b"]);
+        w.remove(1, None);
+        assert!(w.paths(1).is_empty());
+        // The cap per device counts only for `keep`; a folder already watched is never refused.
+        for i in 0..WATCH_PER_DEVICE {
+            assert!(w.check(2, &format!("/q/{i}"), true).is_ok());
+            w.insert(2, format!("/q/{i}"), true, 0);
+        }
+        assert_eq!(w.check(2, "/q/extra", true).unwrap_err(), "too many watched folders");
+        assert!(w.check(2, "/q/3", true).is_ok());
+        assert!(w.check(2, "/q/extra", false).is_ok(), "replacing all is always allowed");
+        w.insert(2, "/q/extra".into(), false, 0);
+        assert_eq!(w.paths(2), ["/q/extra"]);
+        // The cap on devices.
+        let mut w: Watches<u32> = Watches::default();
+        for c in 0..WATCH_DEVICES as u64 {
+            w.insert(c, "/p".into(), false, 0);
+        }
+        assert_eq!(w.check(999, "/p", false).unwrap_err(), "too many watched folders");
+        assert!(w.check(3, "/p/x", true).is_ok(), "a device that watches already may add");
+        // Keys.
+        assert_eq!(watch_key("/p/a/"), "/p/a");
+        assert_eq!(watch_key("/"), "/");
+    }
+
+    #[test]
+    fn a_watch_reports_changes_under_its_own_folder() {
+        let d = scratch("watch");
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let (tx, mut rx) = tokio::sync::mpsc::channel::<String>(8);
+        let asked = format!("{}/", d.to_str().unwrap());
+        let _w = start_watch(7, &asked, tx).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        std::fs::write(d.join("new.txt"), "n").unwrap();
+        let line = rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv()).await }).expect("a change within 5 s").unwrap();
+        let v: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(v["ev"], "fs_change");
+        assert_eq!(v["cid"], 7);
+        assert_eq!(v["root"], watch_key(&asked), "the folder as asked, no trailing slash");
+        assert!(v["paths"].as_array().unwrap().iter().any(|p| p.as_str().unwrap().ends_with("/new.txt")));
         let _ = std::fs::remove_dir_all(&d);
     }
 

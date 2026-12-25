@@ -9,6 +9,7 @@ import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { settings } from "./settings.svelte";
 import { workspace } from "./workspace.svelte";
 import { notifyNative } from "../tauri/notify";
+import { isAgentCommand } from "./agentcmd";
 
 export interface TermSession {
   id: string;
@@ -44,6 +45,10 @@ export interface TermSession {
   /** Shown as the Claude chat UI instead of a terminal (src/lib/claude-ui).
    *  Its status comes from the Claude process, not from PTY output. */
   kind?: "claude-ui";
+  /** Chat rows, for phones (bridge `sessions`): the first waiting request and
+   *  the running workflow (claude-ui/rowinfo.ts). */
+  pv?: Record<string, unknown>;
+  wf?: Record<string, unknown>;
 }
 
 function uid(): string {
@@ -227,6 +232,8 @@ class TerminalStore {
     const s = this.sessions.find((x) => x.id === id);
     if (!s || !s.kind) return;
     s.kind = undefined;
+    s.pv = undefined;
+    s.wf = undefined;
     // `claude --resume` finds a conversation by folder: start where it ran.
     if (cwd) s.cwd = cwd;
     s.label = this.shellName;
@@ -299,12 +306,36 @@ class TerminalStore {
     this.syncBridge();
   }
 
+  /** A chat row's extras changed (claude-ui/store.svelte.ts): phones hear of it. */
+  setExtras(id: string, x: { pv: Record<string, unknown> | null; wf: Record<string, unknown> | null }) {
+    const s = this.sessions.find((r) => r.id === id);
+    if (!s || !s.kind) return;
+    const pv = x.pv ?? undefined;
+    const wf = x.wf ?? undefined;
+    if (JSON.stringify(s.pv) === JSON.stringify(pv) && JSON.stringify(s.wf) === JSON.stringify(wf)) return;
+    s.pv = pv;
+    s.wf = wf;
+    this.syncBridge();
+  }
+
+  /** When each row entered the status phones were last told (ms), for `since`. */
+  private statusAt = new Map<string, { status: TermStatus; at: number }>();
+
+  private sinceOf(s: TermSession, now: number): number {
+    const was = this.statusAt.get(s.id);
+    if (was?.status === s.status) return was.at;
+    this.statusAt.set(s.id, { status: s.status, at: now });
+    return now;
+  }
+
   /** Push the session list (names + statuses) to the Rust bridge, debounced.
    *  No-op when the bridge is off (the command just updates a snapshot). */
   private syncTimer: ReturnType<typeof setTimeout> | undefined;
   syncBridge() {
     clearTimeout(this.syncTimer);
     this.syncTimer = setTimeout(() => {
+      const now = Date.now();
+      for (const id of [...this.statusAt.keys()]) if (!this.sessions.some((s) => s.id === id)) this.statusAt.delete(id);
       void invoke("bridge_sync", {
         // This window's folder: the remote lists one project per window.
         root: workspace.root,
@@ -317,6 +348,12 @@ class TerminalStore {
           custom: s.custom ?? null,
           status: s.status,
           kind: s.kind ?? null,
+          // For phones: what a chat waits for, its workflow, since when the
+          // status holds, and whether a terminal runs the agent.
+          pv: s.kind && s.pv ? $state.snapshot(s.pv) : null,
+          wf: s.kind && s.wf ? $state.snapshot(s.wf) : null,
+          since: this.sinceOf(s, now),
+          agent: !s.kind && isAgentCommand(s.initialCommand, settings.agentCommand) ? true : null,
         })),
       }).catch(() => {});
     }, 50);
@@ -522,11 +559,14 @@ export const terminal = new TerminalStore();
 // "open" is handled by the main window only — the emit reaches every window,
 // and without the filter each one would spawn a tab. "close" is by unique id,
 // so exactly the window owning that session acts on it.
-void listen<{ agent: boolean; ws?: string }>("bridge://open", (e) => {
+void listen<{ agent: boolean; ws?: string; login?: string }>("bridge://open", (e) => {
   // The tab is for one window (project); the main window when none is named.
   if (getCurrentWebviewWindow().label !== (e.payload.ws ?? "main")) return;
   settings.setTerminalOpen(true);
-  terminal.create(e.payload.agent ? settings.agentCommand || "claude" : undefined);
+  // `login`: a device's `agent_login` (the command comes from the bridge's own
+  // fixed table); like Settings' Log in, on this computer, not a server.
+  if (e.payload.login) terminal.create(e.payload.login, true);
+  else terminal.create(e.payload.agent ? settings.agentCommand || "claude" : undefined);
 });
 void listen<string>("bridge://remote-size", (e) => {
   if (terminal.sessions.some((s) => s.id === e.payload)) terminal.remoteHeld[e.payload] = true;

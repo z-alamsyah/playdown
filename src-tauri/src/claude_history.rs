@@ -130,6 +130,23 @@ fn fill_from_head(
     *prompt = prompt.take().or(p);
 }
 
+/// The text of a user line, if it is something the person typed: not a meta
+/// line, not a command's markup (`<command-name>`, `<local-command-stdout>`…)
+/// and not Claude Code's "[Request interrupted…]" marker.
+fn typed_prompt(v: &serde_json::Value) -> Option<String> {
+    if v.get("isMeta").and_then(|b| b.as_bool()) == Some(true) {
+        return None;
+    }
+    let t = match v.pointer("/message/content") {
+        Some(serde_json::Value::String(s)) => Some(s.clone()),
+        Some(serde_json::Value::Array(a)) => a.iter().find_map(|b| {
+            (b.get("type")?.as_str()? == "text").then(|| b.get("text")?.as_str().map(|s| s.to_string()))?
+        }),
+        _ => None,
+    };
+    t.filter(|t| !t.trim().is_empty() && !t.starts_with('<') && !t.starts_with("[Request interrupted"))
+}
+
 /// First real user prompt, for sessions that never got a title.
 fn first_prompt(text: &str) -> Option<String> {
     for line in text.lines() {
@@ -139,18 +156,7 @@ fn first_prompt(text: &str) -> Option<String> {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
             continue;
         };
-        if v.get("isMeta").and_then(|b| b.as_bool()) == Some(true) {
-            continue;
-        }
-        let c = v.pointer("/message/content");
-        let t = match c {
-            Some(serde_json::Value::String(s)) => Some(s.clone()),
-            Some(serde_json::Value::Array(a)) => a.iter().find_map(|b| {
-                (b.get("type")?.as_str()? == "text").then(|| b.get("text")?.as_str().map(|s| s.to_string()))?
-            }),
-            _ => None,
-        };
-        if let Some(t) = t.filter(|t| !t.trim().is_empty() && !t.starts_with('<')) {
+        if let Some(t) = typed_prompt(&v) {
             return Some(t);
         }
     }
@@ -266,6 +272,293 @@ pub async fn claude_history_list(cwd: String) -> Vec<HistSession> {
     })
     .await
     .unwrap_or_default()
+}
+
+// ---- the list a device pages through (bridge `ui_history`) --------------------
+// Beyond the desktop picker's fields, a device shows the first prompt, how many
+// messages the person sent and the git branch, can search the messages, and
+// pages past the first 60. Counting needs the whole transcript, so it is read
+// once and then only what was appended since (a transcript only grows).
+
+/// What a whole read of a transcript gives, up to `upto` bytes.
+#[derive(Clone, Default)]
+struct Detail {
+    upto: u64,
+    first: Option<String>,
+    count: u64,
+    branch: Option<String>,
+}
+
+fn details() -> &'static Mutex<HashMap<PathBuf, Detail>> {
+    static C: OnceLock<Mutex<HashMap<PathBuf, Detail>>> = OnceLock::new();
+    C.get_or_init(Default::default)
+}
+
+/// The value of `"gitBranch":"…"` in a raw line (Claude Code stamps every
+/// message line with the branch it ran on). `Some("")` outside a repository.
+fn git_branch_of(line: &str) -> Option<&str> {
+    const KEY: &str = "\"gitBranch\":\"";
+    let at = line.rfind(KEY)? + KEY.len();
+    let rest = &line[at..];
+    let end = rest.find('"')?;
+    let v = &rest[..end];
+    (!v.contains('\\')).then_some(v)
+}
+
+/// One transcript line into `d`: the branch, and the prompts the person typed.
+fn read_line_into(line: &str, d: &mut Detail) {
+    if let Some(b) = git_branch_of(line) {
+        d.branch = (!b.is_empty()).then(|| b.to_string());
+    }
+    // Cheap checks before parsing: tool results, side chains and summaries are not typed.
+    if !line.contains("\"type\":\"user\"")
+        || line.contains("\"type\":\"tool_result\"")
+        || line.contains("\"isSidechain\":true")
+        || line.contains("\"isCompactSummary\":true")
+        || line.contains("\"isMeta\":true")
+    {
+        return;
+    }
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { return };
+    if v["type"] != "user" {
+        return;
+    }
+    if let Some(t) = typed_prompt(&v) {
+        d.count += 1;
+        if d.first.is_none() {
+            d.first = Some(one_line(&t, 160));
+        }
+    }
+}
+
+/// Read `path` from `d.upto` to `size`, whole lines only (a line still being
+/// written is read next time).
+fn read_on(path: &Path, size: u64, d: &mut Detail) {
+    let Ok(mut f) = File::open(path) else { return };
+    if f.seek(SeekFrom::Start(d.upto)).is_err() {
+        return;
+    }
+    let mut rest = f.take(size - d.upto);
+    let mut buf = vec![0u8; 1 << 20];
+    let mut carry: Vec<u8> = Vec::new();
+    loop {
+        let n = match rest.read(&mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => n,
+        };
+        carry.extend_from_slice(&buf[..n]);
+        let Some(last) = carry.iter().rposition(|b| *b == b'\n') else { continue };
+        for line in carry[..last].split(|b| *b == b'\n') {
+            read_line_into(&String::from_utf8_lossy(line), d);
+        }
+        d.upto += last as u64 + 1;
+        carry.drain(..=last);
+    }
+    // A last line without its newline counts once it is whole JSON.
+    if !carry.is_empty() {
+        let text = String::from_utf8_lossy(&carry);
+        if serde_json::from_str::<serde_json::Value>(&text).is_ok() {
+            read_line_into(&text, d);
+            d.upto += carry.len() as u64;
+        }
+    }
+}
+
+/// First prompt, message count and branch of one transcript, read on from
+/// where the last call stopped.
+fn detail_of(path: &Path, size: u64) -> Detail {
+    let cached = details().lock().unwrap().get(path).cloned();
+    let mut d = cached.filter(|d| d.upto <= size).unwrap_or_default();
+    if d.upto < size {
+        read_on(path, size, &mut d);
+        let mut c = details().lock().unwrap();
+        if c.len() > 2000 {
+            c.clear();
+        }
+        c.insert(path.to_path_buf(), d.clone());
+    }
+    d
+}
+
+/// `needle` (lowercase) in `hay`, ignoring case: ASCII case for an ASCII
+/// needle (no copy of the line), full lowercase otherwise.
+fn contains_ci(hay: &str, needle: &str) -> bool {
+    if needle.is_empty() {
+        return true;
+    }
+    if needle.is_ascii() {
+        let (h, n) = (hay.as_bytes(), needle.as_bytes());
+        h.len() >= n.len() && h.windows(n.len()).any(|w| w.eq_ignore_ascii_case(n))
+    } else {
+        hay.to_lowercase().contains(needle)
+    }
+}
+
+/// The words of a message line: what the person typed, or Claude's text
+/// blocks (not tool calls, results or thinking).
+fn message_text(v: &serde_json::Value) -> String {
+    match v["type"].as_str() {
+        Some("user") => typed_prompt(v).unwrap_or_default(),
+        Some("assistant") => v
+            .pointer("/message/content")
+            .and_then(|c| c.as_array())
+            .map(|a| a.iter().filter(|b| b["type"] == "text").filter_map(|b| b["text"].as_str()).collect::<Vec<_>>().join("\n"))
+            .unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// Does a message of this transcript say `needle`? `raw` is the needle as it
+/// is written inside JSON (lowercase): a line that does not hold it cannot
+/// match, so only those lines are parsed. Gives up at `deadline`.
+fn transcript_says(path: &Path, needle: &str, raw: &str, deadline: std::time::Instant) -> bool {
+    let Ok(f) = File::open(path) else { return false };
+    let mut r = std::io::BufReader::with_capacity(1 << 20, f);
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        match std::io::BufRead::read_until(&mut r, b'\n', &mut line) {
+            Ok(0) | Err(_) => return false,
+            Ok(_) => {}
+        }
+        let text = String::from_utf8_lossy(&line);
+        if !(text.contains("\"type\":\"user\"") || text.contains("\"type\":\"assistant\"")) || !contains_ci(&text, raw) {
+            continue;
+        }
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+            if contains_ci(&message_text(&v), needle) {
+                return true;
+            }
+        }
+        if std::time::Instant::now() > deadline {
+            return false;
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistRow {
+    pub id: String,
+    pub title: String,
+    pub last_prompt: String,
+    pub modified: u64,
+    pub size: u64,
+    pub first_prompt: Option<String>,
+    /// Prompts the person typed.
+    pub count: u64,
+    pub branch: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct HistPage {
+    pub rows: Vec<HistRow>,
+    /// Older sessions are left: ask again with `next`.
+    pub more: bool,
+    /// The last session looked at, `{ m, id }`: where the next page starts.
+    pub next: Option<serde_json::Value>,
+}
+
+/// How long one search may read transcripts before it hands back a page.
+const FIND_BUDGET: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Transcripts in these folders (`project_dirs`), newest first (ties by id),
+/// at most `MAX_LIST`.
+fn session_files(dirs: &[PathBuf]) -> Vec<(PathBuf, String, u64, u64)> {
+    let mut files: Vec<(PathBuf, String, u64, u64)> = vec![];
+    for dir in dirs {
+        let Ok(rd) = std::fs::read_dir(dir) else { continue };
+        for e in rd.flatten() {
+            let p = e.path();
+            let Some(stem) = p.file_stem().and_then(|s| s.to_str()) else { continue };
+            if p.extension().and_then(|x| x.to_str()) != Some("jsonl") || !is_session_id(stem) {
+                continue;
+            }
+            let Ok(m) = e.metadata() else { continue };
+            let modified = m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            if m.len() == 0 {
+                continue;
+            }
+            files.push((p.clone(), stem.to_string(), m.len(), modified));
+        }
+    }
+    files.sort_by(|a, b| b.3.cmp(&a.3).then_with(|| a.1.cmp(&b.1)));
+    files.dedup_by(|a, b| a.1 == b.1);
+    files.truncate(MAX_LIST);
+    files
+}
+
+/// One page of the list: sessions after `before` (`(m, id)` of the last row
+/// the device has; `id` may be absent, then strictly older than `m`), at
+/// most `limit`, those whose title, prompts or messages say `find` when
+/// given.
+fn history_page(dirs: &[PathBuf], find: Option<&str>, before: Option<(u64, Option<&str>)>, limit: usize, budget: std::time::Duration) -> HistPage {
+    let deadline = std::time::Instant::now() + budget;
+    let files = session_files(dirs);
+    let after = |m: u64, id: &str| match before {
+        None => true,
+        Some((bm, None)) => m < bm,
+        Some((bm, Some(bid))) => m < bm || (m == bm && id > bid),
+    };
+    let find = find.map(str::trim).filter(|f| !f.is_empty()).map(|f| {
+        let lower = f.to_lowercase();
+        // As it is spelled inside JSON: quotes and backslashes escaped.
+        let raw = serde_json::to_string(&lower).map(|s| s[1..s.len() - 1].to_string()).unwrap_or_else(|_| lower.clone());
+        (lower, raw)
+    });
+    let todo: Vec<_> = files.into_iter().filter(|f| after(f.3, &f.1)).collect();
+    let mut rows = Vec::new();
+    let mut looked = 0;
+    for (p, id, size, modified) in &todo {
+        if rows.len() >= limit || (find.is_some() && std::time::Instant::now() > deadline) {
+            break;
+        }
+        looked += 1;
+        let Some(h) = summarize(p, id, *size, *modified) else { continue };
+        let d = detail_of(p, *size);
+        if let Some((lower, raw)) = &find {
+            let said = [h.title.as_str(), h.last_prompt.as_str(), d.first.as_deref().unwrap_or("")]
+                .iter()
+                .any(|t| contains_ci(t, lower));
+            if !said && !transcript_says(p, lower, raw, deadline) {
+                continue;
+            }
+        }
+        rows.push(HistRow {
+            id: h.id,
+            title: h.title,
+            last_prompt: h.last_prompt,
+            modified: h.modified,
+            size: h.size,
+            first_prompt: d.first,
+            count: d.count,
+            branch: d.branch,
+        });
+    }
+    let more = looked < todo.len();
+    let next = (looked > 0).then(|| {
+        let (_, id, _, m) = &todo[looked - 1];
+        serde_json::json!({ "m": m, "id": id })
+    });
+    HistPage { rows, more, next }
+}
+
+/// The list for a device (bridge `ui_history`): `limit` (1 to 200, default
+/// 60) sessions after `before` / `bid`, searched for `find`.
+#[tauri::command]
+pub async fn claude_history_page(cwd: String, find: Option<String>, before: Option<u64>, bid: Option<String>, limit: Option<usize>) -> HistPage {
+    tauri::async_runtime::spawn_blocking(move || {
+        let limit = limit.unwrap_or(60).clamp(1, MAX_LIST);
+        let find = find.filter(|f| f.chars().count() <= 200);
+        history_page(&project_dirs(&cwd), find.as_deref(), before.map(|m| (m, bid.as_deref())), limit, FIND_BUDGET)
+    })
+    .await
+    .unwrap_or(HistPage { rows: vec![], more: false, next: None })
 }
 
 /// The tail of a session's transcript (at most `max_bytes`, default 6 MB).
@@ -602,6 +895,122 @@ mod tests {
 {"type":"user","message":{"content":"<command-name>/x</command-name>"}}
 {"type":"user","message":{"content":[{"type":"text","text":"real one"}]}}"#;
         assert_eq!(first_prompt(text).as_deref(), Some("real one"));
+    }
+
+    fn user(text: &str, branch: &str) -> String {
+        serde_json::json!({ "type": "user", "gitBranch": branch, "message": { "role": "user", "content": text } }).to_string()
+    }
+
+    fn assistant(text: &str) -> String {
+        serde_json::json!({ "type": "assistant", "gitBranch": "main", "message": { "content": [
+            { "type": "text", "text": text },
+            { "type": "tool_use", "id": "t1", "name": "Write", "input": { "content": "secret word zebra" } },
+        ] } })
+        .to_string()
+    }
+
+    #[test]
+    fn detail_counts_typed_prompts_and_reads_on_from_where_it_stopped() {
+        let d = std::env::temp_dir().join(format!("pd-hist-detail-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("s.jsonl");
+        let lines = [
+            r#"{"type":"user","isMeta":true,"message":{"content":"meta"}}"#.to_string(),
+            user("<command-name>/model</command-name>", "main"),
+            user("  fix the   login\nbutton ", "main"),
+            r#"{"type":"user","gitBranch":"main","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]}}"#.to_string(),
+            assistant("done"),
+            user("[Request interrupted by user]", "main"),
+            r#"{"type":"user","isSidechain":true,"message":{"content":"from a subagent"}}"#.to_string(),
+            user("and now the tests", "feat/login"),
+        ];
+        std::fs::write(&f, lines.join("\n") + "\n").unwrap();
+        let size = std::fs::metadata(&f).unwrap().len();
+        let a = detail_of(&f, size);
+        assert_eq!(a.count, 2, "typed prompts only");
+        assert_eq!(a.first.as_deref(), Some("fix the login button"));
+        assert_eq!(a.branch.as_deref(), Some("feat/login"), "the branch of the newest line");
+        assert_eq!(a.upto, size);
+        // Appended: only the new part is read; a half-written last line waits.
+        let mut more = std::fs::read_to_string(&f).unwrap();
+        more.push_str(&user("third", "feat/login"));
+        more.push('\n');
+        more.push_str("{\"type\":\"user\",\"mess");
+        std::fs::write(&f, &more).unwrap();
+        let size2 = std::fs::metadata(&f).unwrap().len();
+        let b = detail_of(&f, size2);
+        assert_eq!(b.count, 3);
+        assert!(b.upto < size2, "the partial line is read next time");
+        assert_eq!(b.first.as_deref(), Some("fix the login button"));
+        // Rewritten shorter (not a transcript any more, but never wrong): read again from the start.
+        std::fs::write(&f, user("only one", "") + "\n").unwrap();
+        let c = detail_of(&f, std::fs::metadata(&f).unwrap().len());
+        assert_eq!((c.count, c.first.as_deref(), c.branch.as_deref()), (1, Some("only one"), None));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_search_reads_what_was_said_not_json_keys_or_tool_input() {
+        let d = std::env::temp_dir().join(format!("pd-hist-find-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("s.jsonl");
+        std::fs::write(&f, [user("Why is the \"Build\" step red?", "main"), assistant("Because the Linker failed")].join("\n") + "\n").unwrap();
+        let far = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let says = |n: &str| {
+            let lower = n.to_lowercase();
+            let raw = serde_json::to_string(&lower).map(|s| s[1..s.len() - 1].to_string()).unwrap();
+            transcript_says(&f, &lower, &raw, far)
+        };
+        assert!(says("linker"), "Claude's text, any case");
+        assert!(says("\"build\" step"), "quotes in the needle match the escaped JSON");
+        assert!(!says("message"), "a JSON key is not something said");
+        assert!(!says("zebra"), "tool input is not searched");
+        assert!(!says("nothing like this"));
+        assert!(contains_ci("Ünïcødé TEXT", "ünïcødé"));
+        assert!(contains_ci("abc", ""));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn pages_go_past_sixty_newest_first_and_continue_from_next() {
+        // A folder of transcripts like ~/.claude/projects/<slug> (never the real one).
+        let dir = std::env::temp_dir().join(format!("pd-hist-page-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dirs = [dir.clone()];
+        // 70 sessions, the 3 newest share one second (ties go by id).
+        let now = std::time::SystemTime::now();
+        for n in 0..70u64 {
+            let id = format!("00000000-0000-4000-8000-{n:012}");
+            let p = dir.join(format!("{id}.jsonl"));
+            let text = if n == 5 { user("needle in here", "main") } else { user(&format!("prompt {n}"), "main") };
+            std::fs::write(&p, text + "\n").unwrap();
+            let age = if n >= 67 { 0 } else { 1000 - n };
+            std::fs::File::options().write(true).open(&p).unwrap().set_modified(now - std::time::Duration::from_secs(age)).unwrap();
+        }
+        let budget = std::time::Duration::from_secs(5);
+        let first = history_page(&dirs, None, None, 60, budget);
+        assert_eq!(first.rows.len(), 60);
+        assert!(first.more);
+        let ids: Vec<&str> = first.rows.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(&ids[..3], ["00000000-0000-4000-8000-000000000067", "00000000-0000-4000-8000-000000000068", "00000000-0000-4000-8000-000000000069"]);
+        assert_eq!(first.rows[0].count, 1);
+        assert_eq!(first.rows[0].branch.as_deref(), Some("main"));
+        assert_eq!(first.rows[0].first_prompt.as_deref(), Some("prompt 67"));
+        let next = first.next.clone().unwrap();
+        let second = history_page(&dirs, None, Some((next["m"].as_u64().unwrap(), next["id"].as_str())), 60, budget);
+        assert_eq!(second.rows.len(), 10);
+        assert!(!second.more);
+        let mut all: Vec<String> = first.rows.iter().chain(&second.rows).map(|r| r.id.clone()).collect();
+        all.dedup();
+        assert_eq!(all.len(), 70, "no row lost or repeated across pages");
+        // A tie at the page edge: (m, id) continues inside the same second.
+        let tie = history_page(&dirs, None, Some((first.rows[0].modified, Some(first.rows[0].id.as_str()))), 2, budget);
+        assert_eq!(tie.rows.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), &ids[1..3]);
+        let found = history_page(&dirs, Some("NEEDLE"), None, 60, budget);
+        assert_eq!(found.rows.len(), 1);
+        assert_eq!(found.rows[0].id, "00000000-0000-4000-8000-000000000005");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

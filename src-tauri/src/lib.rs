@@ -9,6 +9,7 @@ mod git;
 mod html_preview;
 mod meter_bridge;
 mod keep_awake;
+mod limits;
 mod meters;
 mod proc;
 mod remote;
@@ -946,6 +947,7 @@ pub fn run() {
             claude_session::claude_send,
             claude_session::claude_close,
             claude_history::claude_history_list,
+            claude_history::claude_history_page,
             claude_history::claude_history_read,
             claude_history::claude_session_title,
             claude_history::claude_subagents,
@@ -972,6 +974,9 @@ pub fn run() {
             bridge::bridge_ui_pic,
             bridge::bridge_ui_steps,
             bridge::bridge_ui_history,
+            bridge::bridge_ui_answer,
+            bridge::bridge_ui_page,
+            bridge::bridge_ui_ack,
             bridge::bridge_clients,
             bridge::bridge_disconnect,
             app_update::app_update_check,

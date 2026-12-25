@@ -318,6 +318,10 @@ pub fn claude_open(
     // As a shell would have it; hooks and MCP settings may use it.
     #[cfg(unix)]
     cmd.env("PWD", &cwd);
+    // `-p` sessions leave Claude Code's artifact tools (the claude-artifacts MCP:
+    // list, read, publish) out unless this is set. Not in the docs (as of 2.1.358):
+    // if artifacts stop showing up after a Claude Code update, look here first.
+    cmd.env("CLAUDE_CODE_ARTIFACT", "1");
     let emit: Emit = Arc::new(move |event, payload| {
         let _ = app.emit(event, payload);
     });

@@ -10,7 +10,7 @@ import { SaveConflict } from "../lib/tauri/fs";
 
 /** Commands the computer runs for us (mirror of rpc.rs / web.rs). */
 const REMOTE = new Set([
-  "list_dir_tree", "is_dir", "read_image_data_url", "search_in_files", "is_git_repo",
+  "list_dir", "list_dir_tree", "is_dir", "read_image_data_url", "search_in_files", "is_git_repo",
   "git_head_content", "sys_sample", "top_processes", "agent_meters", "agent_usage", "agent_providers", "default_shell",
   "create_file", "create_dir", "rename_path", "delete_path", "kill_process", "import_file",
 ]);

@@ -428,9 +428,413 @@ pub fn gh_pr_worktree(root: String, number: u32) -> Result<Worktree, String> {
     pr_worktree(&root, number)
 }
 
+/// The branch checked out in the repository that holds `dir` (the folder or
+/// one above it), read from `HEAD` without running git: cheap enough to ask
+/// every time the bridge lists the open folders. A detached HEAD gives its
+/// short commit id. `None` outside a repository. A worktree (`.git` is a file
+/// saying `gitdir: …`) reads its own `HEAD`.
+pub fn head_branch(dir: &Path) -> Option<String> {
+    let mut at = Some(dir);
+    for _ in 0..64 {
+        let d = at?;
+        let dot = d.join(".git");
+        let git_dir = if dot.is_dir() {
+            Some(dot)
+        } else if dot.is_file() {
+            let text = std::fs::read_to_string(&dot).ok()?;
+            let rel = text
+                .lines()
+                .find_map(|l| l.strip_prefix("gitdir:"))
+                .map(str::trim)?;
+            Some(d.join(rel))
+        } else {
+            None
+        };
+        if let Some(g) = git_dir {
+            let head = std::fs::read_to_string(g.join("HEAD")).ok()?;
+            let head = head.trim();
+            if let Some(r) = head.strip_prefix("ref:") {
+                let r = r.trim();
+                let name = r.strip_prefix("refs/heads/").unwrap_or(r);
+                return (!name.is_empty()).then(|| name.to_string());
+            }
+            let sha = head
+                .get(..7)
+                .filter(|s| s.chars().all(|c| c.is_ascii_hexdigit()))?;
+            return Some(sha.to_string());
+        }
+        at = d.parent();
+    }
+    None
+}
+
+// ---- the state of a folder's files, for a device's file list ---------------
+
+/// Most files `git_status` lists; `truncated` says when there were more.
+const STATUS_MOST: usize = 5000;
+
+/// One file of `git status --porcelain=v1`, as a device shows it: `M` changed
+/// (also a conflict or a type change), `A` new in the index (also the new name
+/// of a rename or copy), `D` deleted, `U` not tracked.
+fn status_mark(xy: &[u8]) -> Option<&'static str> {
+    let (x, y) = (*xy.first()?, *xy.get(1)?);
+    Some(match (x, y) {
+        (b'?', b'?') => "U",
+        (b'!', b'!') => return None,
+        (b'U', _) | (_, b'U') | (b'A', b'A') | (b'D', b'D') => "M",
+        (b'D', _) | (_, b'D') => "D",
+        (b'R' | b'C' | b'A', _) | (_, b'R' | b'C' | b'A') => "A",
+        _ => "M",
+    })
+}
+
+/// The `## …` line of `--branch`: (branch, upstream, ahead, behind). A branch
+/// with no commits yet is still that branch; a detached HEAD gives no branch.
+fn status_branch(line: &str) -> (Option<String>, Option<String>, u64, u64) {
+    let head = line.strip_prefix("## ").unwrap_or(line);
+    for unborn in ["No commits yet on ", "Initial commit on "] {
+        if let Some(b) = head.strip_prefix(unborn) {
+            return (Some(b.trim().to_string()), None, 0, 0);
+        }
+    }
+    if head.starts_with("HEAD (no branch)") {
+        return (None, None, 0, 0);
+    }
+    let (names, counts) = match head.find(" [") {
+        Some(i) => (&head[..i], head[i + 2..].trim_end_matches(']')),
+        None => (head, ""),
+    };
+    let (branch, upstream) = match names.split_once("...") {
+        Some((b, u)) => (b, Some(u.to_string())),
+        None => (names, None),
+    };
+    let count = |word: &str| {
+        counts
+            .split(", ")
+            .find_map(|c| c.strip_prefix(word))
+            .and_then(|n| n.trim().parse().ok())
+            .unwrap_or(0)
+    };
+    (
+        (!branch.is_empty()).then(|| branch.to_string()),
+        upstream,
+        count("ahead "),
+        count("behind "),
+    )
+}
+
+/// `git status --porcelain=v1 -z --branch` output -> the device's answer.
+/// `prefix` is where `root` sits in the repository (`git rev-parse
+/// --show-prefix`: "" at its top, "src/" below): git names files from the
+/// repository's top, the device by full path under the folder it asked for.
+fn parse_status(out: &[u8], root: &str, prefix: &str) -> serde_json::Value {
+    let root = if root.len() > 1 {
+        root.trim_end_matches('/')
+    } else {
+        root
+    };
+    let full = |rel: &str| {
+        rel.strip_prefix(prefix).map(|r| {
+            if root == "/" {
+                format!("/{r}")
+            } else {
+                format!("{root}/{r}")
+            }
+        })
+    };
+    let mut fields = out.split(|b| *b == 0).filter(|f| !f.is_empty());
+    let mut v = serde_json::json!({ "branch": null, "files": [] });
+    let mut files = Vec::new();
+    let mut truncated = false;
+    while let Some(f) = fields.next() {
+        let text = String::from_utf8_lossy(f);
+        if text.starts_with("## ") {
+            let (branch, upstream, ahead, behind) = status_branch(&text);
+            v["branch"] = serde_json::json!(branch);
+            if let Some(u) = upstream {
+                v["upstream"] = u.into();
+            }
+            if ahead > 0 {
+                v["ahead"] = ahead.into();
+            }
+            if behind > 0 {
+                v["behind"] = behind.into();
+            }
+            continue;
+        }
+        if f.len() < 4 || f[2] != b' ' {
+            continue;
+        }
+        let xy = &f[..2];
+        // A rename or copy: the name it had comes next, as its own field.
+        let from = if matches!(xy[0], b'R' | b'C') || matches!(xy[1], b'R' | b'C') {
+            fields
+                .next()
+                .map(|o| String::from_utf8_lossy(o).into_owned())
+        } else {
+            None
+        };
+        let (Some(mark), Some(path)) = (status_mark(xy), full(&text[3..])) else {
+            continue;
+        };
+        if files.len() >= STATUS_MOST {
+            truncated = true;
+            continue;
+        }
+        let mut e = serde_json::json!({ "path": path, "mark": mark });
+        if let Some(p) = from.as_deref().and_then(full) {
+            e["from"] = p.into();
+        }
+        files.push(e);
+    }
+    v["files"] = serde_json::Value::Array(files);
+    if truncated {
+        v["truncated"] = true.into();
+    }
+    v
+}
+
+/// The state of the files under `root` (a full path), for a device's file
+/// list: `{ branch, files: [{ path, mark, from? }], upstream?, ahead?,
+/// behind?, truncated? }` (see `parse_status`). `Ok(None)`: `root` is not in
+/// a git work tree. Never takes git's index lock (`--no-optional-locks`), so
+/// it cannot get in the way of the person's own git commands.
+pub fn git_status(root: &str) -> Result<Option<serde_json::Value>, String> {
+    let dir = Path::new(root);
+    if !dir.is_absolute() {
+        return Err("the folder must be a full path".into());
+    }
+    if !dir.is_dir() {
+        return Err("no such folder".into());
+    }
+    if find_tool("git").is_none() {
+        return Err("git was not found on this computer".into());
+    }
+    // Fails outside a work tree (and inside `.git` itself).
+    let Ok(prefix) = git_out(root, &["rev-parse", "--show-prefix"], QUICK) else {
+        return Ok(None);
+    };
+    let prefix = prefix.trim_end_matches(['\n', '\r']);
+    let o = run(
+        &mut git_command(
+            root,
+            &[
+                "--no-optional-locks",
+                "status",
+                "--porcelain=v1",
+                "-z",
+                "--branch",
+                "--untracked-files=all",
+                "--",
+                ".",
+            ],
+        )?,
+        QUICK,
+    )?;
+    if !o.status.success() {
+        return Err(failure_text(&o));
+    }
+    let mut v = parse_status(&o.stdout, root, prefix);
+    // Detached: the short commit id, as `workspaces` gives it.
+    if v["branch"].is_null() {
+        if let Some(b) = head_branch(dir) {
+            v["branch"] = b.into();
+            v["detached"] = true.into();
+        }
+    }
+    Ok(Some(v))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn status_output_becomes_marks_under_the_folder_asked_for() {
+        let out = b"## main...origin/main [ahead 2, behind 1]\0 M app/src/a.ts\0?? app/new.txt\0A  app/added.rs\0D  app/gone.md\0 D app/also-gone.md\0R  app/b.ts\0app/old-b.ts\0UU app/clash.ts\0AM app/am.ts\0 M other/x.ts\0!! app/ignored\0";
+        let v = parse_status(out, "/r/repo/app/", "app/");
+        assert_eq!(v["branch"], "main");
+        assert_eq!(v["upstream"], "origin/main");
+        assert_eq!(
+            (v["ahead"].as_u64(), v["behind"].as_u64()),
+            (Some(2), Some(1))
+        );
+        let got: Vec<(String, String)> = v["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| {
+                (
+                    f["path"].as_str().unwrap().into(),
+                    f["mark"].as_str().unwrap().into(),
+                )
+            })
+            .collect();
+        let want = [
+            ("/r/repo/app/src/a.ts", "M"),
+            ("/r/repo/app/new.txt", "U"),
+            ("/r/repo/app/added.rs", "A"),
+            ("/r/repo/app/gone.md", "D"),
+            ("/r/repo/app/also-gone.md", "D"),
+            ("/r/repo/app/b.ts", "A"),
+            ("/r/repo/app/clash.ts", "M"),
+            ("/r/repo/app/am.ts", "A"),
+        ];
+        assert_eq!(
+            got,
+            want.map(|(p, m)| (p.to_string(), m.to_string())),
+            "outside the folder and ignored files are left out"
+        );
+        assert_eq!(
+            v["files"][5]["from"], "/r/repo/app/old-b.ts",
+            "a rename names where it came from"
+        );
+        assert!(v.get("truncated").is_none());
+
+        assert_eq!(
+            status_branch("## No commits yet on trunk"),
+            (Some("trunk".into()), None, 0, 0)
+        );
+        assert_eq!(status_branch("## HEAD (no branch)"), (None, None, 0, 0));
+        assert_eq!(
+            status_branch("## feat/x"),
+            (Some("feat/x".into()), None, 0, 0)
+        );
+        assert_eq!(
+            status_branch("## main...origin/main [gone]"),
+            (Some("main".into()), Some("origin/main".into()), 0, 0)
+        );
+        // The repository's own top: no prefix.
+        let top = parse_status(b"## main\0?? n.txt\0", "/r/repo", "");
+        assert_eq!(top["files"][0]["path"], "/r/repo/n.txt");
+        assert!(top.get("upstream").is_none() && top.get("ahead").is_none());
+    }
+
+    #[test]
+    fn a_long_status_is_cut_and_says_so() {
+        let mut out = b"## main\0".to_vec();
+        for i in 0..(STATUS_MOST + 3) {
+            out.extend_from_slice(format!("?? f{i}\0").as_bytes());
+        }
+        let v = parse_status(&out, "/r", "");
+        assert_eq!(v["files"].as_array().unwrap().len(), STATUS_MOST);
+        assert_eq!(v["truncated"], true);
+    }
+
+    #[test]
+    fn git_status_reads_a_real_repository() {
+        if find_tool("git").is_none() {
+            return;
+        }
+        let base = std::env::temp_dir().join(format!("pd-gitstatus-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let repo = base.join("repo");
+        std::fs::create_dir_all(repo.join("sub")).unwrap();
+        let r = repo.to_str().unwrap();
+        let git = |args: &[&str]| assert!(git_succeeds(r, args), "git {args:?}");
+        git(&["init", "-q", "-b", "work"]);
+        git(&["config", "user.email", "t@example.invalid"]);
+        git(&["config", "user.name", "t"]);
+        std::fs::write(repo.join("sub/kept.txt"), "one").unwrap();
+        std::fs::write(repo.join("top.txt"), "one").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", "first"]);
+        std::fs::write(repo.join("sub/kept.txt"), "two").unwrap();
+        std::fs::write(repo.join("sub/new.txt"), "n").unwrap();
+        std::fs::write(repo.join("top.txt"), "two").unwrap();
+
+        let v = git_status(r).unwrap().unwrap();
+        assert_eq!(v["branch"], "work");
+        let marks: Vec<(String, String)> = v["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| {
+                (
+                    f["path"].as_str().unwrap().into(),
+                    f["mark"].as_str().unwrap().into(),
+                )
+            })
+            .collect();
+        assert!(
+            marks.contains(&(format!("{r}/sub/kept.txt"), "M".into())),
+            "{marks:?}"
+        );
+        assert!(
+            marks.contains(&(format!("{r}/sub/new.txt"), "U".into())),
+            "{marks:?}"
+        );
+        assert!(marks.contains(&(format!("{r}/top.txt"), "M".into())));
+        // A folder inside the repository: only its own files, by full path under it.
+        let sub = format!("{r}/sub");
+        let v = git_status(&sub).unwrap().unwrap();
+        let paths: Vec<&str> = v["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["path"].as_str().unwrap())
+            .collect();
+        assert_eq!(paths.len(), 2, "{paths:?}");
+        assert!(
+            paths.iter().all(|p| p.starts_with(&format!("{sub}/"))),
+            "{paths:?}"
+        );
+        // No index.lock is left (and none was needed).
+        assert!(!repo.join(".git/index.lock").exists());
+        // Outside a repository, and bad folders.
+        let plain = base.join("plain");
+        std::fs::create_dir_all(&plain).unwrap();
+        assert_eq!(git_status(plain.to_str().unwrap()).unwrap(), None);
+        assert_eq!(
+            git_status("relative/path").unwrap_err(),
+            "the folder must be a full path"
+        );
+        assert_eq!(
+            git_status(&format!("{r}/nope")).unwrap_err(),
+            "no such folder"
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn head_branch_reads_head_of_the_repo_above_without_git() {
+        let base = std::env::temp_dir().join(format!("pd-headbr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let repo = base.join("repo");
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(repo.join("src/deep")).unwrap();
+        std::fs::write(repo.join(".git/HEAD"), "ref: refs/heads/feat/projects\n").unwrap();
+        assert_eq!(head_branch(&repo).as_deref(), Some("feat/projects"));
+        assert_eq!(
+            head_branch(&repo.join("src/deep")).as_deref(),
+            Some("feat/projects"),
+            "a folder inside the repo"
+        );
+        std::fs::write(
+            repo.join(".git/HEAD"),
+            "0123456789abcdef0123456789abcdef01234567\n",
+        )
+        .unwrap();
+        assert_eq!(
+            head_branch(&repo).as_deref(),
+            Some("0123456"),
+            "detached: the short commit id"
+        );
+        std::fs::write(repo.join(".git/HEAD"), "garbage").unwrap();
+        assert_eq!(head_branch(&repo), None);
+        // A worktree: `.git` is a file naming its own git folder (relative here).
+        let wt = base.join("wt");
+        std::fs::create_dir_all(repo.join(".git/worktrees/wt")).unwrap();
+        std::fs::write(
+            repo.join(".git/worktrees/wt/HEAD"),
+            "ref: refs/heads/fix-login\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(&wt).unwrap();
+        std::fs::write(wt.join(".git"), "gitdir: ../repo/.git/worktrees/wt\n").unwrap();
+        assert_eq!(head_branch(&wt).as_deref(), Some("fix-login"));
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn parses_normal_detached_locked_prunable_and_bare() {

@@ -133,6 +133,10 @@ Each paired device can be renamed, set to look only, or removed, and stays paire
 the computer restarts. Over plain Wi-Fi an app's key is not encrypted, so pair over Tailscale where
 you can. Settings says when the installed playdown-remote is too old for this.
 
+When a phone leaves a terminal, the *In use on another device* cover goes away by itself (with a
+companion that tells Playdown so). Opening a full-screen program such as `vim` or `htop` on the
+phone redraws it there, instead of showing only the part that was still in the history.
+
 You get a mobile web terminal — sessions grouped by agent status (needs-you / working / done / idle) with a TUI-friendly key bar — and an optional **Telegram bot** (`--telegram <token>`) that pings you when an agent blocks or finishes, with inline Enter/Esc/1/2/3 keys to answer from the notification.
 
 The design is harness-agnostic on purpose: the bridge forwards raw PTY bytes and terminal-level signals, so any CLI agent — or plain `vim` — works unmodified. The socket contract is documented in [`BRIDGE_PROTOCOL.md`](BRIDGE_PROTOCOL.md); build your own companion on it. Requires Playdown ≥ 0.13.0 (macOS/Linux).

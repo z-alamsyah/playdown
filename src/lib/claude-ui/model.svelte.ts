@@ -5,6 +5,7 @@
 
 import { resultText, type ContentBlock, type Json, type Line } from "./protocol";
 import { isAgentTool } from "./tools";
+import { readModelUsage } from "./usage";
 import { agentRunning, applyProgress, applyToolCalls, newWorkflow, taskLine, type TaskLine, type WfState } from "./workflow";
 
 export interface TextRow { kind: "text"; key: string; text: string; streaming: boolean }
@@ -83,7 +84,9 @@ export const MAX_PICS = 8;
 
 export interface Turn {
   key: string;
-  user?: { text: string; images?: number; command?: string; pics?: Pic[] };
+  /** `cid`: the id a phone gave the message it sent (chat sync v2); the turn
+   *  showing up with it is the phone's confirmation. */
+  user?: { text: string; images?: number; command?: string; pics?: Pic[]; cid?: string };
   rows: Row[];
   done: boolean;
   result?: { costUsd?: number; durationMs?: number; isError?: boolean };
@@ -138,6 +141,14 @@ export class ChatModel {
   /** Tokens in context after the last top-level reply. */
   contextTokens = $state(0);
   costUsd = $state(0);
+  /** Context window of `contextFor` (tokens), from the latest result's
+   *  `modelUsage` (usage.ts); 0 until a turn of this process has ended. */
+  contextWindow = $state(0);
+  contextFor = $state<string | null>(null);
+  /** Input (cache included) and output tokens of every model, running totals
+   *  of the Claude process as its latest result states them. */
+  tokensIn = $state(0);
+  tokensOut = $state(0);
   /** The transcript started before what was loaded. */
   truncated = $state(false);
 
@@ -392,12 +403,14 @@ export class ChatModel {
 
   // ---- live ----------------------------------------------------------------
 
-  addUser(text: string, pics: Pic[] = []) {
+  addUser(text: string, pics: Pic[] = [], cid?: string) {
     // "/model x" is a command, not a message: it must not look like one of ours.
     const name = /^\/([\w:-]+)(\s|$)/.exec(text)?.[1];
     const command = name && (!this.commands.length || this.commands.some((c) => c.name === name)) ? `/${name}` : undefined;
     this.stopRequested = false;
-    this.turns.push({ key: nextKey(), user: { text, images: pics.length, command, pics: pics.slice(0, MAX_PICS) }, rows: [], done: false, at: Date.now() });
+    const user: Turn["user"] = { text, images: pics.length, command, pics: pics.slice(0, MAX_PICS) };
+    if (cid) user.cid = cid;
+    this.turns.push({ key: nextKey(), user, rows: [], done: false, at: Date.now() });
     this.busy = true;
   }
 
@@ -635,6 +648,15 @@ export class ChatModel {
     t.done = true;
     t.result = { costUsd: line.total_cost_usd, durationMs: line.duration_ms, isError: !!line.is_error };
     if (typeof line.total_cost_usd === "number") this.costUsd = line.total_cost_usd;
+    const mu = readModelUsage(line.modelUsage, this.model);
+    if (mu) {
+      this.tokensIn = mu.tin;
+      this.tokensOut = mu.tout;
+      if (mu.ctx) {
+        this.contextWindow = mu.ctx;
+        this.contextFor = mu.ctxModel;
+      }
+    }
     if (line.subtype && line.subtype !== "success") {
       // "[ede_diagnostic] ..." lines are the CLI's own debug output, not for people.
       const errs = Array.isArray(line.errors) ? line.errors.filter((e: unknown) => !String(e).startsWith("[ede_diagnostic]")).join("\n") : "";

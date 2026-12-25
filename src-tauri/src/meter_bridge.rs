@@ -140,6 +140,29 @@ fn read_meters(dir: &Path, ids: &[String]) -> Vec<TermMeter> {
         .collect()
 }
 
+/// The newest status-line report that holds a plan limit, of any terminal
+/// (a device asking `limits` knows no terminal ids).
+pub fn freshest_plan() -> Option<TermMeter> {
+    let dir = dir()?;
+    let ids: Vec<String> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|e| e.file_name().to_str()?.strip_suffix(".json").map(str::to_owned))
+        .filter(|id| valid_id(id))
+        .take(256)
+        .collect();
+    freshest_of(read_meters_all(dir, &ids))
+}
+
+/// Like `read_meters`, without its cap of 64 (ids come from the folder itself).
+fn read_meters_all(dir: &Path, ids: &[String]) -> Vec<TermMeter> {
+    ids.chunks(64).flat_map(|c| read_meters(dir, c)).collect()
+}
+
+fn freshest_of(all: Vec<TermMeter>) -> Option<TermMeter> {
+    all.into_iter().filter(|m| m.five_hour.is_some() || m.seven_day.is_some()).max_by_key(|m| m.updated_at)
+}
+
 /// Status line data for these terminals, where the bridge wrote any.
 #[tauri::command]
 pub async fn agent_meters(ids: Vec<String>) -> Vec<TermMeter> {

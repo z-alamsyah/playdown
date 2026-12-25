@@ -67,6 +67,62 @@ impl TerminalState {
         }
     }
 
+    /// Stop what runs in a session, as Ctrl+C would even when the program
+    /// reads its keys raw (a TUI): SIGINT to the terminal's foreground process
+    /// group. Where that group is not known (or on a server), the Ctrl+C byte
+    /// is typed instead.
+    pub fn interrupt(&self, id: &str) -> Result<(), String> {
+        let mut map = self.0.lock().unwrap();
+        let s = map.get_mut(id).ok_or_else(|| format!("no session {id}"))?;
+        match &mut s.kind {
+            Kind::Local { master, writer, .. } => {
+                #[cfg(unix)]
+                {
+                    // SAFETY: plain getters and a signal to a process group; never our own group.
+                    let own = unsafe { libc::getpgrp() };
+                    if let Some(pg) = master.process_group_leader().filter(|pg| *pg > 1 && *pg != own) {
+                        if unsafe { libc::killpg(pg, libc::SIGINT) } == 0 {
+                            return Ok(());
+                        }
+                    }
+                }
+                #[cfg(not(unix))]
+                let _ = &master;
+                writer.write_all(b"\x03").map_err(|e| e.to_string())?;
+                writer.flush().map_err(|e| e.to_string())
+            }
+            Kind::Remote(c) => {
+                c.input(id, b"\x03");
+                Ok(())
+            }
+        }
+    }
+
+    /// Ask what runs in a session to draw its screen again, as a window
+    /// resize would, without changing the size: SIGWINCH to the terminal's
+    /// foreground process group. `Ok(false)` when there is nobody to tell
+    /// (that group is not known, it is our own, or a server terminal).
+    pub fn redraw(&self, id: &str) -> Result<bool, String> {
+        let map = self.0.lock().unwrap();
+        let s = map.get(id).ok_or_else(|| format!("no session {id}"))?;
+        match &s.kind {
+            Kind::Local { master, .. } => {
+                #[cfg(unix)]
+                {
+                    // SAFETY: plain getters and a signal to a process group; never our own group.
+                    let own = unsafe { libc::getpgrp() };
+                    if let Some(pg) = master.process_group_leader().filter(|pg| *pg > 1 && *pg != own) {
+                        return Ok(unsafe { libc::killpg(pg, libc::SIGWINCH) } == 0);
+                    }
+                }
+                #[cfg(not(unix))]
+                let _ = &master;
+                Ok(false)
+            }
+            Kind::Remote(_) => Ok(false),
+        }
+    }
+
     /// Pid of a local terminal's shell (None for a server terminal or one
     /// that is closed).
     pub fn shell_pid(&self, id: &str) -> Option<i32> {
@@ -347,6 +403,100 @@ pub fn close_session(state: &TerminalState, hub: &crate::bridge::Hub, id: &str) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A program that reads its keys raw never sees Ctrl+C as a signal; the
+    /// `interrupt` op signals the foreground process group itself.
+    #[cfg(unix)]
+    #[test]
+    fn interrupt_signals_the_foreground_process_even_when_keys_are_raw() {
+        let pair = native_pty_system()
+            .openpty(PtySize { rows: 24, cols: 80, pixel_width: 0, pixel_height: 0 })
+            .unwrap();
+        let mut cmd = CommandBuilder::new("/bin/sh");
+        // Raw keys (no ISIG): a typed Ctrl+C would be just a byte. Exit 7 on SIGINT.
+        cmd.args(["-c", "stty raw -echo; trap 'exit 7' INT; echo ready; while :; do sleep 0.1; done"]);
+        let child = pair.slave.spawn_command(cmd).unwrap();
+        drop(pair.slave);
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        let writer = pair.master.take_writer().unwrap();
+        // Wait until the trap is set.
+        let mut seen = Vec::new();
+        let mut buf = [0u8; 256];
+        while !String::from_utf8_lossy(&seen).contains("ready") {
+            let n = reader.read(&mut buf).unwrap();
+            assert!(n > 0, "the shell ended early");
+            seen.extend_from_slice(&buf[..n]);
+        }
+        std::thread::spawn(move || while reader.read(&mut buf).is_ok_and(|n| n > 0) {});
+        let state = TerminalState::default();
+        state.0.lock().unwrap().insert(
+            "t1".into(),
+            Session { kind: Kind::Local { master: pair.master, writer, child }, window: "main".into() },
+        );
+        assert!(state.interrupt("nope").is_err());
+        state.interrupt("t1").unwrap();
+        let mut s = state.0.lock().unwrap().remove("t1").unwrap();
+        let Kind::Local { child, .. } = &mut s.kind else { unreachable!() };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let status = loop {
+            if let Some(st) = child.try_wait().unwrap() {
+                break st;
+            }
+            if std::time::Instant::now() > deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("SIGINT did not reach the program");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        };
+        assert_eq!(status.exit_code(), 7);
+    }
+
+    #[test]
+    fn redraw_signals_the_foreground_process_without_a_size_change() {
+        let pair = native_pty_system()
+            .openpty(PtySize { rows: 24, cols: 80, pixel_width: 0, pixel_height: 0 })
+            .unwrap();
+        let mut cmd = CommandBuilder::new("/bin/sh");
+        // Exit 9 on SIGWINCH, as a full-screen program would redraw.
+        cmd.args(["-c", "trap 'exit 9' WINCH; echo ready; while :; do sleep 0.1; done"]);
+        let child = pair.slave.spawn_command(cmd).unwrap();
+        drop(pair.slave);
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        let writer = pair.master.take_writer().unwrap();
+        let mut seen = Vec::new();
+        let mut buf = [0u8; 256];
+        while !String::from_utf8_lossy(&seen).contains("ready") {
+            let n = reader.read(&mut buf).unwrap();
+            assert!(n > 0, "the shell ended early");
+            seen.extend_from_slice(&buf[..n]);
+        }
+        std::thread::spawn(move || while reader.read(&mut buf).is_ok_and(|n| n > 0) {});
+        let state = TerminalState::default();
+        state.0.lock().unwrap().insert(
+            "t1".into(),
+            Session { kind: Kind::Local { master: pair.master, writer, child }, window: "main".into() },
+        );
+        assert!(state.redraw("nope").is_err());
+        assert!(state.redraw("t1").unwrap(), "the foreground group got the signal");
+        let mut s = state.0.lock().unwrap().remove("t1").unwrap();
+        let Kind::Local { child, master, .. } = &mut s.kind else { unreachable!() };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let status = loop {
+            if let Some(st) = child.try_wait().unwrap() {
+                break st;
+            }
+            if std::time::Instant::now() > deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("SIGWINCH did not reach the program");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        };
+        assert_eq!(status.exit_code(), 9);
+        let size = master.get_size().unwrap();
+        assert_eq!((size.cols, size.rows), (80, 24), "the size is left as it was");
+    }
 
     #[test]
     fn only_zsh_gets_the_shim() {

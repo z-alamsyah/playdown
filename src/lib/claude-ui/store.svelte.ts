@@ -25,6 +25,8 @@ function hooksFor(id: string): SessionHooks {
   return {
     status: (st) => terminal.setClaudeStatus(id, st),
     title: (t) => terminal.setTitle(id, t),
+    // The first waiting request and the running workflow, for phones (bridge `sessions`).
+    extras: (x) => terminal.setExtras(id, x),
   };
 }
 

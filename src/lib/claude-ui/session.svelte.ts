@@ -5,6 +5,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { untrack } from "svelte";
+import { rowExtras, type RowExtras } from "./rowinfo";
 import { ChatModel, type ToolRow } from "./model.svelte";
 import { agentRunning, applyDisk, wfRunning, type WfAgent, type WfDisk, type WfStep } from "./workflow";
 import {
@@ -29,12 +31,18 @@ export interface SessionHooks {
   status: (s: UiStatus) => void;
   /** A title worth showing in the list (first prompt, or the history title). */
   title: (t: string) => void;
+  /** What the row tells a phone besides its status: the first waiting request
+   *  and the running workflow (rowinfo.ts). Called whenever either changes. */
+  extras?: (x: RowExtras) => void;
 }
 
 export class ClaudeUiSession {
   readonly id: string;
   readonly cwd: string;
   readonly chat = new ChatModel();
+  /** When Playdown opened this chat (ms since the epoch): a phone's "running
+   *  for" (bridge `meta.t0`). A resumed chat counts from its opening here. */
+  readonly openedAt = Date.now();
   /** Process is running. */
   running = $state(false);
   starting = $state(false);
@@ -75,6 +83,26 @@ export class ClaudeUiSession {
     };
     this.resumeId = resumeId ?? null;
     this.fork = fork ?? null;
+    // Follows the waiting requests (reactive); stopped in dispose(). Workflow
+    // progress is also pushed after every line from Claude (onLine), as it is
+    // changed in place.
+    this.extras = hooks.extras ?? null;
+    if (this.extras) {
+      this.stopExtras = $effect.root(() => {
+        $effect(() => {
+          const x = rowExtras(this.pending, this.chat.wfTools, this.cwd);
+          untrack(() => this.tellExtras(x));
+        });
+      });
+    }
+  }
+
+  private extras: ((x: RowExtras) => void) | null = null;
+  private stopExtras: () => void = () => {};
+
+  /** The row's extras to the list (it ignores what did not change). */
+  private tellExtras(x?: RowExtras) {
+    if (this.extras && !this.disposed) this.extras(x ?? rowExtras(this.pending, this.chat.wfTools, this.cwd));
   }
 
   get sessionId(): string | null {
@@ -214,7 +242,8 @@ export class ClaudeUiSession {
     await invoke("claude_send", { id: this.id, line });
   }
 
-  async send(text: string, images: { mediaType: string; data: string }[] = []) {
+  /** `cid`: a phone's id for the message (remote.ts), kept on the turn. */
+  async send(text: string, images: { mediaType: string; data: string }[] = [], cid?: string) {
     const t = text.trim();
     if (!t && !images.length) return;
     if (!this.titled && !t.startsWith("/")) {
@@ -222,7 +251,7 @@ export class ClaudeUiSession {
       this.hooks.title(t.split("\n")[0].slice(0, 60));
     }
     this.trackCommand(t);
-    this.chat.addUser(t, images);
+    this.chat.addUser(t, images, cid);
     this.emitStatus();
     try {
       await this.start();
@@ -350,6 +379,7 @@ export class ClaudeUiSession {
       this.hooks.status(this.status === "idle" ? "done" : this.status);
       void this.refreshTitle();
     } else if (this.status !== before) this.emitStatus();
+    if (this.chat.wfTools.length) untrack(() => this.tellExtras());
   }
 
   private titling = false;
@@ -543,6 +573,7 @@ export class ClaudeUiSession {
   /** Stop the process (tab closed, or handed off to a terminal). */
   async dispose() {
     this.disposed = true;
+    this.stopExtras();
     this.awaitWake(false);
     this.stopWatching();
     // A start in flight may already have a process that `running` does not
