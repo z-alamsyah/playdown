@@ -321,7 +321,11 @@ pub fn claude_open(
     // `-p` sessions leave Claude Code's artifact tools (the claude-artifacts MCP:
     // list, read, publish) out unless this is set. Not in the docs (as of 2.1.358):
     // if artifacts stop showing up after a Claude Code update, look here first.
-    cmd.env("CLAUDE_CODE_ARTIFACT", "1");
+    // A value of the user's own (their shell, or the app's environment) stays.
+    let var = "CLAUDE_CODE_ARTIFACT";
+    if std::env::var_os(var).is_none() && !cmd.get_envs().any(|(k, _)| k == var) {
+        cmd.env(var, "1");
+    }
     let emit: Emit = Arc::new(move |event, payload| {
         let _ = app.emit(event, payload);
     });
