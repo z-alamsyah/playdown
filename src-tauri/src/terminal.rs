@@ -67,35 +67,12 @@ impl TerminalState {
         }
     }
 
-    /// Stop what runs in a session, as Ctrl+C would even when the program
-    /// reads its keys raw (a TUI): SIGINT to the terminal's foreground process
-    /// group. Where that group is not known (or on a server), the Ctrl+C byte
-    /// is typed instead.
+    /// Stop what runs in a session: Ctrl+C is typed, as at the keyboard. The
+    /// terminal turns it into SIGINT for an ordinary command; a program that
+    /// reads its keys raw gets the key and decides itself. Never a signal sent
+    /// from here: Claude Code stops its turn on the key, and quits on SIGINT.
     pub fn interrupt(&self, id: &str) -> Result<(), String> {
-        let mut map = self.0.lock().unwrap();
-        let s = map.get_mut(id).ok_or_else(|| format!("no session {id}"))?;
-        match &mut s.kind {
-            Kind::Local { master, writer, .. } => {
-                #[cfg(unix)]
-                {
-                    // SAFETY: plain getters and a signal to a process group; never our own group.
-                    let own = unsafe { libc::getpgrp() };
-                    if let Some(pg) = master.process_group_leader().filter(|pg| *pg > 1 && *pg != own) {
-                        if unsafe { libc::killpg(pg, libc::SIGINT) } == 0 {
-                            return Ok(());
-                        }
-                    }
-                }
-                #[cfg(not(unix))]
-                let _ = &master;
-                writer.write_all(b"\x03").map_err(|e| e.to_string())?;
-                writer.flush().map_err(|e| e.to_string())
-            }
-            Kind::Remote(c) => {
-                c.input(id, b"\x03");
-                Ok(())
-            }
-        }
+        self.write_bytes(id, b"\x03")
     }
 
     /// Ask what runs in a session to draw its screen again, as a window
@@ -404,22 +381,19 @@ pub fn close_session(state: &TerminalState, hub: &crate::bridge::Hub, id: &str) 
 mod tests {
     use super::*;
 
-    /// A program that reads its keys raw never sees Ctrl+C as a signal; the
-    /// `interrupt` op signals the foreground process group itself.
+    /// Runs `script` in a terminal of its own, waits for it to say "ready",
+    /// interrupts it, and gives its exit code.
     #[cfg(unix)]
-    #[test]
-    fn interrupt_signals_the_foreground_process_even_when_keys_are_raw() {
+    fn exit_code_after_interrupt(script: &str) -> u32 {
         let pair = native_pty_system()
             .openpty(PtySize { rows: 24, cols: 80, pixel_width: 0, pixel_height: 0 })
             .unwrap();
         let mut cmd = CommandBuilder::new("/bin/sh");
-        // Raw keys (no ISIG): a typed Ctrl+C would be just a byte. Exit 7 on SIGINT.
-        cmd.args(["-c", "stty raw -echo; trap 'exit 7' INT; echo ready; while :; do sleep 0.1; done"]);
+        cmd.args(["-c", script]);
         let child = pair.slave.spawn_command(cmd).unwrap();
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().unwrap();
         let writer = pair.master.take_writer().unwrap();
-        // Wait until the trap is set.
         let mut seen = Vec::new();
         let mut buf = [0u8; 256];
         while !String::from_utf8_lossy(&seen).contains("ready") {
@@ -438,18 +412,35 @@ mod tests {
         let mut s = state.0.lock().unwrap().remove("t1").unwrap();
         let Kind::Local { child, .. } = &mut s.kind else { unreachable!() };
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        let status = loop {
+        loop {
             if let Some(st) = child.try_wait().unwrap() {
-                break st;
+                return st.exit_code();
             }
             if std::time::Instant::now() > deadline {
                 let _ = child.kill();
                 let _ = child.wait();
-                panic!("SIGINT did not reach the program");
+                panic!("Ctrl+C did not reach the program");
             }
             std::thread::sleep(std::time::Duration::from_millis(20));
-        };
-        assert_eq!(status.exit_code(), 7);
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn interrupt_stops_an_ordinary_command() {
+        let code = exit_code_after_interrupt("trap 'exit 7' INT; echo ready; while :; do sleep 0.1; done");
+        assert_eq!(code, 7);
+    }
+
+    /// Claude Code reads its keys raw: the key stops its turn, a signal would
+    /// end the whole session.
+    #[cfg(unix)]
+    #[test]
+    fn interrupt_is_a_key_and_no_signal_for_a_program_that_reads_its_keys_raw() {
+        let code = exit_code_after_interrupt(
+            "trap 'exit 7' INT; stty raw -echo; echo ready; k=$(dd bs=1 count=1 2>/dev/null | od -An -tu1 | tr -d ' '); [ \"$k\" = 3 ] && exit 5; exit 6",
+        );
+        assert_eq!(code, 5);
     }
 
     #[test]

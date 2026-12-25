@@ -23,7 +23,7 @@ status) to companion processes — e.g. [`playdown-remote`](https://github.com/z
 | `open` | `agent`? (bool), `ws`? | ask Playdown to open a new terminal tab (runs the user's agent preset when `agent` is true) in window `ws` (a project; the main window when absent). A request to the UI — the next `sessions` event confirms it. |
 | `close` | `id` | ask Playdown to close that tab (kills the PTY, same as closing it in the UI) |
 | `rename` | `id`, `name` | ask Playdown to name that tab (one line, at most 80 characters; an empty name goes back to the automatic one). The next `sessions` event carries it as `custom`. Not for view-only devices. |
-| `interrupt` | `id`, `ro`? | stop what runs in that session, as Ctrl+C at the computer would, even in a program that reads its keys raw: SIGINT to the terminal's foreground process group (the Ctrl+C byte is typed instead where that group is not known, and on a server terminal). For a chat-UI session it is `ui_interrupt`. No reply; `{"ev":"error","msg":"interrupt failed"}` when there is no such session. Refused (`"this device is view-only"`) on a view-only connection or with `ro: true`. Not for view-only devices. |
+| `interrupt` | `id`, `ro`? | stop what runs in that session: Ctrl+C is typed into its terminal, as at the computer. An ordinary command gets SIGINT from the terminal; a program that reads its keys raw gets the key and decides itself (Claude Code stops its turn, and quits when it is pressed again while idle). No signal is sent directly: Claude Code would quit on it. For a chat-UI session it is `ui_interrupt`. No reply; `{"ev":"error","msg":"interrupt failed"}` when there is no such session. Refused (`"this device is view-only"`) on a view-only connection or with `ro: true`. Not for view-only devices. |
 
 ## Playdown → client
 
@@ -184,7 +184,7 @@ A read-only call is also held to the folders that are open in Playdown right now
 
 Playdown → companion: `{ "ev": "rpc_result", "rid", "cid", "ok": true, "result": ... }` or `{ ..., "ok": false, "error": "..." }`. The companion hands it only to the device with that `cid`.
 
-`list_dir` (`path`, a full path) returns one level of a folder: `[{ name, path, is_dir, size, mtime, items? }]`, folders first, then by name (case aside), at most 5000 entries. `path` is the folder as asked plus the name; `is_dir` follows a link (a broken one is a file); `size` is bytes (0 for a folder); `mtime` is ms since the epoch; `items` is how many entries a folder holds (counted up to 10000; absent when it cannot be read). Hidden entries are included. Errors: `"the folder must be a full path"`, `"no such folder"`, `"not a folder"`.
+`list_dir` (`path`, a full path) returns one level of a folder: `[{ name, path, is_dir, size, mtime, items? }]`, folders first, then by name (case aside), at most 5000 entries. `path` is the folder as asked plus the name; `is_dir` follows a link (a broken one is a file); `size` is bytes (0 for a folder); `mtime` is ms since the epoch; `items` is how many entries a folder holds (counted up to 10000; absent when it cannot be read, and on macOS for the folders in the home folder, in `~/Library` and in `/Volumes`, where looking would make macOS ask for access). Hidden entries are included. Errors: `"the folder must be a full path"`, `"no such folder"`, `"not a folder"`.
 
 `fs_read_stamped` returns `{ text, stamp }`; `fs_write_stamped` takes `expect` (the stamp from the read) and returns `{ stamp }`, or `{ conflict }` when the file changed since, without writing.
 

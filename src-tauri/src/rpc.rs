@@ -102,6 +102,22 @@ const LIST_DIR_READ: usize = 50_000;
 /// `items` stops counting here.
 const ITEMS_MOST: usize = 10_000;
 
+/// Whether the folders inside `dir` may be looked into for `items`. macOS asks
+/// the person at the computer before an app reads Desktop, Documents,
+/// Downloads, another disk or the data of other apps: that question belongs to
+/// opening such a folder, not to a list that shows its name.
+fn counts_items(dir: &std::path::Path, home: Option<&std::path::Path>) -> bool {
+    if !cfg!(target_os = "macos") {
+        return true;
+    }
+    let real = |p: &std::path::Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    let dir = real(dir);
+    if dir == std::path::Path::new("/Volumes") {
+        return false;
+    }
+    home.map(real).is_none_or(|h| dir != h && !dir.starts_with(h.join("Library")))
+}
+
 fn ms_of(t: std::io::Result<std::time::SystemTime>) -> u64 {
     t.ok()
         .and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok())
@@ -113,7 +129,8 @@ fn ms_of(t: std::io::Result<std::time::SystemTime>) -> u64 {
 /// folders first, then by name (case aside). `path` is the folder as asked
 /// plus the name. A link counts as what it leads to (a broken one as a file).
 /// `size` is bytes (0 for a folder), `mtime` ms since the epoch, `items` how
-/// many entries a folder holds (left out when it cannot be read). Hidden
+/// many entries a folder holds (left out when it cannot be read, and where
+/// looking would make macOS ask for access: `counts_items`). Hidden
 /// entries are included; names that are not UTF-8 are left out (they could
 /// not be asked for again).
 pub fn list_dir(path: &str) -> Result<Value, String> {
@@ -139,6 +156,7 @@ pub fn list_dir(path: &str) -> Result<Value, String> {
     }
     entries.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.to_lowercase().cmp(&b.0.to_lowercase())).then_with(|| a.0.cmp(&b.0)));
     entries.truncate(LIST_DIR_MOST);
+    let count = counts_items(dir, crate::proc::home().as_deref());
     let out: Vec<Value> = entries
         .into_iter()
         .map(|(name, full, is_dir)| {
@@ -150,7 +168,7 @@ pub fn list_dir(path: &str) -> Result<Value, String> {
                 "size": if is_dir { 0 } else { m.as_ref().map_or(0, |m| m.len()) },
                 "mtime": m.as_ref().map_or(0, |m| ms_of(m.modified())),
             });
-            if is_dir {
+            if is_dir && count {
                 if let Ok(rd) = std::fs::read_dir(&full) {
                     v["items"] = json!(rd.take(ITEMS_MOST).count());
                 }
@@ -705,6 +723,23 @@ mod tests {
         assert!(look_only_may("fs_watch", &json!({}), &roots).unwrap_err().contains("missing argument"));
         assert!(look_only_may("sys_sample", &json!({}), &[]).is_ok());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn folders_macos_asks_about_are_not_looked_into_for_their_count() {
+        let home = scratch("counthome");
+        std::fs::create_dir_all(home.join("Library/Containers")).unwrap();
+        std::fs::create_dir_all(home.join("code/app")).unwrap();
+        let ok = |p: std::path::PathBuf| counts_items(&p, Some(&home));
+        assert!(!ok(home.clone()), "Desktop, Documents and Downloads are in it");
+        assert!(!ok(home.join("code/..")), "by where it really is");
+        assert!(!ok(home.join("Library")));
+        assert!(!ok(home.join("Library/Containers")));
+        assert!(!ok("/Volumes".into()));
+        assert!(ok(home.join("code")));
+        assert!(ok(home.join("code/app")));
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[cfg(unix)]
