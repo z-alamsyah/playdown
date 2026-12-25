@@ -184,7 +184,7 @@ A read-only call is also held to the folders that are open in Playdown right now
 
 Playdown → companion: `{ "ev": "rpc_result", "rid", "cid", "ok": true, "result": ... }` or `{ ..., "ok": false, "error": "..." }`. The companion hands it only to the device with that `cid`.
 
-`list_dir` (`path`, a full path) returns one level of a folder: `[{ name, path, is_dir, size, mtime, items? }]`, folders first, then by name (case aside), at most 5000 entries. `path` is the folder as asked plus the name; `is_dir` follows a link (a broken one is a file); `size` is bytes (0 for a folder); `mtime` is ms since the epoch; `items` is how many entries a folder holds (counted up to 10000; absent when it cannot be read). Hidden entries are included. Errors: `"the folder must be a full path"`, `"no such folder"`, `"not a folder"`.
+`list_dir` (`path`, a full path) returns one level of a folder: `[{ name, path, is_dir, size, mtime, items? }]`, folders first, then by name (case aside), at most 5000 entries. `path` is the folder as asked plus the name; `is_dir` follows a link (a broken one is a file); `size` is bytes (0 for a folder); `mtime` is ms since the epoch; `items` is how many entries a folder holds (counted up to 10000; absent when it cannot be read, and on macOS for the folders in the home folder, in `~/Library` and in `/Volumes`, where looking would make macOS ask for access). Hidden entries are included. Errors: `"the folder must be a full path"`, `"no such folder"`, `"not a folder"`.
 
 `fs_read_stamped` returns `{ text, stamp }`; `fs_write_stamped` takes `expect` (the stamp from the read) and returns `{ stamp }`, or `{ conflict }` when the file changed since, without writing.
 
