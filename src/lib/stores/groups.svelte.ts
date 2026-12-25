@@ -329,6 +329,7 @@ class GroupsStore {
   /** Open the Agent setup table, or bring it to the front wherever it
    *  already is: one is enough. */
   openAgentSetup() {
+    this.usedLast = true;
     for (const g of this.groups) {
       const at = g.tabs.findIndex((t) => t.path === AGENT_SETUP_PATH);
       if (at >= 0) {

@@ -4,7 +4,12 @@
 //!
 //! Everything is worked out from the files on disk each time the tab asks.
 //! There is no copy of its own, no cache, no watcher and no background work.
-//! This first version only reads.
+//!
+//! A change is asked for by naming the item and the agent, never a path
+//! (`Intent`). `agentcfg_plan` works out the steps without touching anything,
+//! the tab shows them, and `agentcfg_apply` works them out again and carries
+//! them out only if the files are still as the plan saw them. Skills and
+//! rules can be changed this way; subagents are only shown.
 //!
 //! Which agent reads which folder is written down once, in the maps at the
 //! top of `skills.rs`, `rules.rs` and `subagents.rs`. Agents change often, so
@@ -12,13 +17,17 @@
 //! keeping up should mean editing those maps and nothing else.
 
 mod md;
+mod ops;
+mod repo;
+mod rule_ops;
 mod rules;
 mod sections;
+mod skill_ops;
 mod skills;
 mod subagents;
 mod toml_min;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// A set of agents: one bit per agent, in column order.
@@ -83,6 +92,8 @@ pub(crate) struct Layout {
     pub gemini: PathBuf,
     /// `~/.agents`, read by every agent except Claude Code.
     pub shared: PathBuf,
+    /// `~/.playdown`: where a skill came from, and fetched copies.
+    pub playdown: PathBuf,
     /// User-level CLAUDE.md files. A project under the home folder has them
     /// "above" it, and they must not count as project files.
     pub user_claude_md: Vec<PathBuf>,
@@ -111,6 +122,7 @@ impl Layout {
             copilot: env("COPILOT_HOME").unwrap_or_else(|| home.join(".copilot")),
             gemini: home.join(".gemini"),
             shared: home.join(".agents"),
+            playdown: home.join(".playdown"),
             claude,
             user_claude_md,
         }
@@ -204,11 +216,13 @@ pub(crate) struct Place {
     /// Rule: the heading's line in the file.
     pub line: Option<usize>,
     pub note: Option<String>,
+    /// Rule: names the text this place holds, for a change that picks one.
+    pub mark: Option<String>,
 }
 
 #[derive(Serialize)]
 pub(crate) struct Source {
-    /// "skills-cli" | "plugin" | "synced"
+    /// "repo" | "skills-cli" | "plugin" | "synced"
     pub kind: &'static str,
     pub label: String,
 }
@@ -220,6 +234,8 @@ pub(crate) struct Note {
     pub kind: &'static str,
     pub agent: Option<&'static str>,
     pub text: String,
+    /// The tab can put this right: "link_agents_md".
+    pub fix: Option<&'static str>,
 }
 
 /// Read by an agent too, but not handled in this table.
@@ -235,6 +251,37 @@ pub(crate) struct Extra {
 
 pub(crate) fn show(p: &Path) -> String {
     p.to_string_lossy().into_owned()
+}
+
+/// For messages: with `~` for the home folder, as the user writes it.
+pub(crate) fn tilde(l: &Layout, p: &Path) -> String {
+    match p.strip_prefix(&l.home) {
+        Ok(rest) => format!("~/{}", rest.display()),
+        Err(_) => show(p),
+    }
+}
+
+/// For messages about a file of the scope on screen: as written from the
+/// project folder, or with `~` for the user's own files. Two files with one
+/// name (`CLAUDE.md` and `.claude/CLAUDE.md`) must not read the same.
+pub(crate) fn named(l: &Layout, p: &Path) -> String {
+    match l.root.as_deref().and_then(|r| p.strip_prefix(r).ok()) {
+        Some(rest) => rest.display().to_string(),
+        None => tilde(l, p),
+    }
+}
+
+/// The top folder of the repository `root` is inside of, unless `root` is
+/// that top folder. Agents started in `root` also read what is in the
+/// folders above it, and this feature reads `root` only.
+pub(crate) fn repo_above(root: &Path) -> Option<PathBuf> {
+    if root.join(".git").exists() {
+        return None;
+    }
+    root.ancestors()
+        .skip(1)
+        .find(|a| a.join(".git").exists())
+        .map(Path::to_path_buf)
 }
 
 pub(crate) fn clip(text: &str, max_chars: usize) -> String {
@@ -306,6 +353,19 @@ pub(crate) fn renumber(variant: usize, main: usize) -> usize {
 pub(crate) fn scan(l: &Layout, sandbox: Option<String>, found: &dyn Fn(&str) -> bool) -> Scan {
     let mut notes = Vec::new();
     let mut extras = Vec::new();
+    if let Some(top) = l.root.as_deref().and_then(repo_above) {
+        let top = tilde(l, &top);
+        for (kind, what) in [("skills", "skills"), ("rules", "rule files")] {
+            notes.push(Note {
+                kind,
+                agent: None,
+                text: format!(
+                    "This folder is inside the repository {top}. Agents can also read the {what} in the folders above it, and those are not shown here."
+                ),
+                fix: None,
+            });
+        }
+    }
     let skills = skills::scan(l, &mut notes);
     let rules = rules::scan(l, &mut notes, &mut extras);
     let subagents = subagents::scan(l);
@@ -336,6 +396,10 @@ pub(crate) fn scan(l: &Layout, sandbox: Option<String>, found: &dyn Fn(&str) -> 
     }
 }
 
+fn scan_now(l: &Layout, sandbox: Option<String>) -> Scan {
+    scan(l, sandbox, &|tool| crate::proc::find_tool(tool).is_some())
+}
+
 /// `root` = the open project folder for the project's own files, or nothing
 /// for the user's. Reads only.
 #[tauri::command(async)]
@@ -350,9 +414,228 @@ pub fn agentcfg_scan(root: Option<String>) -> Scan {
             ..Scan::default()
         };
     };
-    scan(&layout, sandbox, &|tool| {
-        crate::proc::find_tool(tool).is_some()
+    scan_now(&layout, sandbox)
+}
+
+// ---- changes ---------------------------------------------------------------
+
+/// What the user asks for. It names the item and the agent, never a path:
+/// which files that means is worked out here, from the disk.
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum Intent {
+    /// A click on a cell: this agent should (not) read the skill.
+    SkillSet {
+        name: String,
+        agent: String,
+        on: bool,
+    },
+    /// The copies differ: version `keep` (as numbered in the row) wins.
+    SkillKeep {
+        name: String,
+        keep: usize,
+    },
+    SkillDelete {
+        name: String,
+    },
+    /// Copy a skill that Claude Code manages to the shared folder.
+    SkillAdopt {
+        row: String,
+    },
+    /// A click on a cell: this agent should (not) read the rule. `text` is
+    /// the mark of the text it gets (`Place::mark`); left out, it is the
+    /// main one.
+    RuleSet {
+        title: String,
+        agent: String,
+        on: bool,
+        text: Option<String>,
+    },
+    /// The texts differ: the one with this mark goes to every agent that
+    /// has the rule.
+    RuleKeep {
+        title: String,
+        text: String,
+    },
+    /// Add a rule for these agents, or give the rule they have a new text.
+    RulePut {
+        title: String,
+        body: String,
+        agents: Vec<String>,
+    },
+    RuleDelete {
+        title: String,
+    },
+    /// In a project: let Claude Code read AGENTS.md, with a `@AGENTS.md`
+    /// line in its own file.
+    RuleLinkAgentsMd,
+}
+
+impl Intent {
+    fn about_a_skill(&self) -> bool {
+        matches!(
+            self,
+            Intent::SkillSet { .. }
+                | Intent::SkillKeep { .. }
+                | Intent::SkillDelete { .. }
+                | Intent::SkillAdopt { .. }
+        )
+    }
+
+    fn draft(&self, l: &Layout) -> Result<ops::Draft, String> {
+        match self.about_a_skill() {
+            true => skill_ops::plan(l, self),
+            false => rule_ops::plan(l, self),
+        }
+    }
+}
+
+/// The table after a change, and a line to show.
+#[derive(Serialize)]
+pub struct Applied {
+    scan: Scan,
+    message: String,
+    /// Files that got a new text: tabs that show them read them again.
+    touched: Vec<String>,
+}
+
+/// The layout for a command that may change files. Unlike the scan, it
+/// refuses a project folder that is gone: falling back to the user's own
+/// folders would change the wrong files.
+fn layout(root: Option<String>) -> Result<(Layout, Option<String>), String> {
+    if cfg!(windows) {
+        return Err("Not available on Windows yet.".into());
+    }
+    let root = root.map(PathBuf::from);
+    if root.as_deref().is_some_and(|r| !r.is_dir()) {
+        return Err("The project folder is not there any more.".into());
+    }
+    current(root.as_deref()).ok_or_else(|| "The home folder was not found.".to_string())
+}
+
+fn real_env() -> ops::Env<'static> {
+    ops::Env {
+        trash: &ops::system_trash,
+        copy_moves: false,
+    }
+}
+
+/// The steps a change would take. Touches nothing.
+#[tauri::command(async)]
+pub fn agentcfg_plan(root: Option<String>, intent: Intent) -> Result<ops::Plan, String> {
+    let (l, _) = layout(root)?;
+    Ok(ops::Plan::of(&l, &intent.draft(&l)?))
+}
+
+/// Carry a change out, if the files are still as the plan with this token
+/// saw them.
+#[tauri::command(async)]
+pub fn agentcfg_apply(
+    root: Option<String>,
+    intent: Intent,
+    token: String,
+) -> Result<Applied, String> {
+    let (l, sandbox) = layout(root)?;
+    let draft = intent.draft(&l)?;
+    if let Some(why) = &draft.blocked {
+        return Err(why.clone());
+    }
+    if draft.token() != token {
+        return Err(ops::CHANGED.into());
+    }
+    let touched = ops::written(&draft.ops);
+    ops::run(&l, &draft.ops, &real_env())?;
+    let message = match intent.about_a_skill() {
+        true => "Done. Some agents only notice in a new session.",
+        false => "Saved. Agents read rule files when a session starts.",
+    };
+    Ok(Applied {
+        scan: scan_now(&l, sandbox),
+        message: message.into(),
+        touched,
     })
+}
+
+/// Two texts of a rule as two small files, for the compare view. `a` and
+/// `b` are their marks (`Place::mark`).
+#[tauri::command(async)]
+pub fn agentcfg_rule_diff(
+    root: Option<String>,
+    title: String,
+    a: String,
+    b: String,
+) -> Result<(String, String), String> {
+    let (l, _) = layout(root)?;
+    rule_ops::diff_files(&l, &title, &a, &b)
+}
+
+/// Fetch a repository and list the skills in it. Runs git, so it can take a
+/// while: `agentcfg_repo_cancel` stops it.
+#[tauri::command]
+pub async fn agentcfg_repo_fetch(
+    root: Option<String>,
+    source: String,
+) -> Result<repo::Listing, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (l, _) = layout(root)?;
+        repo::fetch(&l, &source)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Install the chosen skills from the copy that `agentcfg_repo_fetch` made.
+#[tauri::command]
+pub async fn agentcfg_repo_install(
+    root: Option<String>,
+    session: String,
+    picks: Vec<String>,
+    replace: bool,
+) -> Result<Applied, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (l, sandbox) = layout(root)?;
+        let message = repo::install(&l, &session, &picks, replace, &real_env())?;
+        Ok(Applied {
+            scan: scan_now(&l, sandbox),
+            message,
+            touched: Vec::new(),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Without a session: stop the fetch that is running. With one: remove the
+/// copy that fetch left, because its list was closed without an install.
+#[tauri::command(async)]
+pub fn agentcfg_repo_cancel(session: Option<String>) {
+    match session {
+        None => repo::stop_fetch(),
+        Some(session) => {
+            if let Ok((l, _)) = layout(None) {
+                repo::discard(&l, &session);
+            }
+        }
+    }
+}
+
+/// When the app starts: remove what a fetch left behind if the app was
+/// killed in the middle of one.
+pub fn startup() {
+    if let Ok((l, _)) = layout(None) {
+        repo::clear(&l);
+        rule_ops::clear_diffs(&l);
+    }
+}
+
+/// When the app quits: no git process, no fetched copy and no compare file
+/// stays behind.
+pub fn shutdown() {
+    let l = layout(None).ok().map(|(l, _)| l);
+    repo::shutdown(l.as_ref());
+    if let Some(l) = &l {
+        rule_ops::clear_diffs(l);
+    }
 }
 
 #[cfg(test)]
@@ -431,6 +714,7 @@ mod tests {
         assert_eq!(l.copilot, home.join(".copilot"));
         assert_eq!(l.gemini, home.join(".gemini"));
         assert_eq!(l.shared, home.join(".agents"));
+        assert_eq!(l.playdown, home.join(".playdown"));
         assert_eq!(l.user_claude_md, vec![home.join(".claude/CLAUDE.md")]);
 
         let env = |key: &str| match key {
@@ -477,6 +761,41 @@ mod tests {
             .map(|a| a.id)
             .collect();
         assert_eq!(present, ["codex", "antigravity"]);
+    }
+
+    #[test]
+    fn a_folder_inside_a_repository_says_that_more_is_read() {
+        let tmp = Tmp::new("inrepo");
+        let proj = tmp.0.join("proj");
+        std::fs::create_dir_all(&proj).unwrap();
+        let about_repo = |l: &Layout| -> Vec<&'static str> {
+            scan(l, None, &|_| false)
+                .notes
+                .iter()
+                .filter(|n| n.text.contains("inside the repository"))
+                .map(|n| n.kind)
+                .collect()
+        };
+        // No repository at all, and the user's own files: nothing to say.
+        assert_eq!(repo_above(&proj), None);
+        assert!(about_repo(&tmp.project()).is_empty());
+
+        // `.git` is a folder, or a file in a linked worktree.
+        put(&tmp.0.join(".git"), "gitdir: elsewhere\n");
+        assert_eq!(repo_above(&proj), Some(tmp.0.clone()));
+        assert_eq!(about_repo(&tmp.project()), ["skills", "rules"]);
+        assert!(about_repo(&tmp.global()).is_empty());
+        let s = scan(&tmp.project(), None, &|_| false);
+        assert!(
+            s.notes[0].text.contains(&show(&tmp.0)),
+            "{}",
+            s.notes[0].text
+        );
+
+        // The open folder is the top of a repository of its own.
+        std::fs::create_dir_all(proj.join(".git")).unwrap();
+        assert_eq!(repo_above(&proj), None);
+        assert!(about_repo(&tmp.project()).is_empty());
     }
 
     /// Reads the real home folder and prints a summary. Changes nothing:

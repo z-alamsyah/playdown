@@ -832,6 +832,8 @@ pub fn run() {
         .setup(|app| {
             setup_menu(app)?;
             meter_bridge::init(app.handle());
+            // One look for leftovers of a fetch, off the main thread.
+            tauri::async_runtime::spawn_blocking(agentcfg::startup);
             let hub = app.state::<bridge::Hub>().inner().clone();
             let servers = servers::Servers::new(std::sync::Arc::new(servers::TauriSink {
                 app: app.handle().clone(),
@@ -873,6 +875,12 @@ pub fn run() {
             agent_setup::agent_providers,
             agent_setup::claude_meter_connect,
             agentcfg::agentcfg_scan,
+            agentcfg::agentcfg_plan,
+            agentcfg::agentcfg_apply,
+            agentcfg::agentcfg_rule_diff,
+            agentcfg::agentcfg_repo_fetch,
+            agentcfg::agentcfg_repo_install,
+            agentcfg::agentcfg_repo_cancel,
             keep_awake::keep_awake_get,
             keep_awake::keep_awake_set,
             agent_usage::agent_usage,
@@ -993,6 +1001,7 @@ pub fn run() {
                 voice::shutdown();
                 quota::shutdown();
                 app_update::shutdown();
+                agentcfg::shutdown();
                 #[cfg(unix)]
                 shell_env::shutdown();
                 if let Some(f) = app.try_state::<std::sync::Arc<server_fs::ServerFs>>() {
