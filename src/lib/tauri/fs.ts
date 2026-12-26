@@ -183,12 +183,12 @@ export function readImageDataUrl(path: string): Promise<string> {
 export const importFile = (dir: string, name: string, dataBase64: string) =>
   invoke<string>("import_file", { dir, name, dataBase64 });
 
-/** Watch the explorer's folder; `fs-change` events report edits. A local
- *  folder replaces this window's server watch, and the other way round. */
+/** Watch a folder of the explorer; `fs-change` events report edits. It takes
+ *  the place of the one watched before on the same side (local or server). */
 export async function watchDir(path: string): Promise<void> {
   const r = splitRemote(path);
-  await invoke("server_watch", { host: r?.host ?? null, path: r?.path ?? null });
-  if (!r) await invoke<void>("watch_dir", { path });
+  if (r) await invoke("server_watch", r);
+  else await invoke<void>("watch_dir", { path });
 }
 
 /** Stop watching this window's server folder (the explorer closed it). */

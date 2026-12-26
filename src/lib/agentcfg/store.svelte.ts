@@ -90,9 +90,9 @@ class AgentCfg {
    *  files. A click is about that table, also while another scope loads. */
   private shown: string | null = null;
 
-  /** The open folder, when its files are on this computer. */
+  /** The open folder on this computer. */
   get projectRoot(): string | null {
-    return workspace.root && !workspace.host ? workspace.root : null;
+    return workspace.root;
   }
 
   /** The folder the table is about; null = the user's own files. */

@@ -265,7 +265,7 @@
     try {
       const startCwd = server
         ? (session?.cwd ?? "~")
-        : (session?.cwd ?? (workspace.host ? null : (workspace.root ?? null)));
+        : (session?.cwd ?? workspace.root);
       await invoke("term_open", {
         id,
         cwd: startCwd,

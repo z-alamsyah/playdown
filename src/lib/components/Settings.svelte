@@ -158,12 +158,11 @@
   const INSTALL_CMD =
     "curl -fsSL https://raw.githubusercontent.com/z-alamsyah/playdown-remote/main/install.sh | sh";
 
-  type Tab = "general" | "terminal" | "remote" | "devices" | "shortcuts";
+  type Tab = "general" | "terminal" | "remote" | "shortcuts";
   const TABS: { id: Tab; label: string }[] = [
     { id: "general", label: "General" },
     { id: "terminal", label: "Terminal & agents" },
     { id: "remote", label: "Remote" },
-    { id: "devices", label: "Devices" },
     { id: "shortcuts", label: "Shortcuts" },
   ];
   // Opened at a tab from elsewhere (Meters' "Connect in Settings")?
@@ -388,7 +387,7 @@
   }
 
   // Companions attached to the bridge (playdown-remote and friends), polled
-  // while the Remote tab is open so the list reflects reality.
+  // while their list is on screen so it reflects reality.
   type Client = {
     id: number;
     name: string;
@@ -405,8 +404,9 @@
       clients = [];
     }
   }
+  let advancedOpen = $state(false);
   $effect(() => {
-    if (tab !== "remote" || !settings.remoteAccess) return;
+    if (tab !== "remote" || !settings.remoteAccess || !advancedOpen) return;
     void refreshClients();
     const t = setInterval(refreshClients, 2000);
     return () => clearInterval(t);
@@ -430,8 +430,11 @@
   // A companion that just (re)started says its HTTPS state and its devices
   // when asked. One that cannot pair never reads what is written to it.
   $effect(() => {
-    if (tab === "devices" && canPair) void pairing.refresh();
+    if (tab === "remote" && canPair) void pairing.refresh();
   });
+  // The link that changes on every start: in the way once a device is paired.
+  let linkAsked = $state<boolean | null>(null);
+  const linkOpen = $derived(linkAsked ?? pairing.devices.length === 0);
   let httpsBusy = $state(false);
   let httpsError = $state("");
   async function setHttps(v: boolean) {
@@ -1133,29 +1136,6 @@
       {/if}
       {#if settings.remoteAccess && settings.companion}
         <div class="setting-row">
-          <span class="muted-inline">Scan from your phone</span>
-          <div class="seg">
-            {#each settings.companion.urls as u, i (u.url)}
-              <button class:on={qrTab === i} onclick={() => (qrTab = i)}>
-                {u.kind === "tailscale" ? "Tailscale" : "Wi-Fi"}
-              </button>
-            {/each}
-          </div>
-        </div>
-        {#if settings.companion.urls[qrTab]}
-          {@const cur = settings.companion.urls[qrTab]}
-          {#if cur.qr}<pre class="qr">{cur.qr}</pre>{/if}
-          <p class="muted small qr-url">
-            <code>{cur.url}</code>
-            <button class="btn-secondary" onclick={() => copyFor("url", cur.url)}>{copied === "url" ? "Copied" : "Copy"}</button>
-          </p>
-          <p class="muted small">
-            {cur.kind === "tailscale"
-              ? "Works from anywhere — both devices on Tailscale."
-              : "Phone must be on the same Wi-Fi."} New link on every start.
-          </p>
-        {/if}
-        <div class="setting-row">
           <span>
             playdown-remote
             <span class="muted-inline">
@@ -1175,92 +1155,29 @@
           {/if}
         </div>
         {#if companionUpdate?.newer}
-          <p class="muted small">Updating restarts the companion, so phones need the new QR or link.</p>
-        {/if}
-        <div class="setting-row">
-          <span>Companion arguments <span class="muted-inline">(optional, e.g. --telegram …)</span></span>
-          <input
-            class="setting-input"
-            value={settings.remoteArgs}
-            onchange={(e) => settings.setRemoteArgs((e.currentTarget as HTMLInputElement).value)}
-            placeholder="--view-only"
-            spellcheck="false"
-          />
-        </div>
-      {/if}
-      {#if settings.remoteAccess && settings.companion}
-        <p class="muted small">
-          To let a phone or tablet in without a new link each time, pair it in
-          <button class="link-btn" onclick={() => (tab = "devices")}>Devices</button>.
-        </p>
-      {/if}
-      {#if settings.remoteAccess}
-        <div class="section-head">
-          <h3>Connected</h3>
-          <button class="link-btn" onclick={refreshClients}>refresh</button>
-        </div>
-        {#if clients.length === 0}
-          <p class="muted small">Nothing attached to the bridge right now.</p>
-        {:else}
-          {#each clients as c (c.id)}
-            <div class="setting-row client-row">
-              <span>
-                <b>{c.name}</b>
-                <span class="muted-inline">
-                  {[
-                    c.version ? `v${c.version}` : null,
-                    `${c.viewers} device${c.viewers === 1 ? "" : "s"}`,
-                    `up ${connectedFor(c.since)}`,
-                    c.pid ? `pid ${c.pid}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              </span>
-              <button class="btn-secondary" onclick={() => disconnectClient(c.id)}>Disconnect</button>
-            </div>
-          {/each}
           <p class="muted small">
-            Disconnecting tells the companion to stop, so it exits instead of
-            reconnecting — no process left behind.
+            Updating restarts the companion. Paired devices come back by themselves; the one-time link changes.
           </p>
         {/if}
       {/if}
-      {#if settings.remoteAccess && settings.bridgeSocket}
-        <p class="muted small">Bridge socket: <code>{settings.bridgeSocket}</code> — protocol in <code>BRIDGE_PROTOCOL.md</code></p>
-      {/if}
     </section>
-    {/if}
 
-    {#if tab === "devices"}
+    {#if settings.remoteAccess && settings.companion}
     <section>
       <div class="section-head">
         <h3>Devices</h3>
-        {#if settings.remoteAccess && canPair}
+        {#if canPair}
           <button class="btn-primary" onclick={() => (pairOpen = true)}>Pair a device…</button>
         {/if}
       </div>
-      <p class="muted small">
-        A paired phone or tablet opens this computer without a new link: a browser on the HTTPS
-        address, the Playdown app over Tailscale or Wi-Fi. It is paired once and stays until you
-        remove it here.
-      </p>
-      {#if !settings.remoteAccess}
-        <p class="muted small">
-          Pairing needs Remote access.
-          <button class="link-btn" onclick={() => (tab = "remote")}>Turn it on in Remote</button>
-        </p>
-      {:else if !settings.companion}
-        <p class="muted small">
-          Pairing needs the playdown-remote companion running.
-          <button class="link-btn" onclick={() => (tab = "remote")}>See Remote</button>
-        </p>
-      {:else if !canPair}
-        <p class="muted small">
-          This playdown-remote cannot pair devices yet.
-          <button class="link-btn" onclick={() => (tab = "remote")}>Update it in Remote</button>
-        </p>
+      {#if !canPair}
+        <p class="muted small">This playdown-remote cannot pair devices yet: update it above.</p>
       {:else}
+        <p class="muted small">
+          A paired phone or tablet opens this computer without a new link: a browser on the HTTPS
+          address, the Playdown app over Tailscale or Wi-Fi. It stays paired, also after a restart of
+          this computer, until you remove it here.
+        </p>
         {#if canHttps}
           <div class="setting-row">
             <span>HTTPS via Tailscale <span class="muted-inline">(what a browser is paired on)</span></span>
@@ -1299,12 +1216,95 @@
           <h3>Paired</h3>
         </div>
         <PairedDevices canSetAccess={canApps} />
-        <p class="muted small">
-          A paired device keeps working after you restart this computer. The one-time link in Remote
-          still works on its own.
-        </p>
       {/if}
+      <details class="setting-more" open={linkOpen}>
+        <summary
+          onclick={(e) => {
+            e.preventDefault();
+            linkAsked = !linkOpen;
+          }}
+        >
+          One-time link and QR code <span class="muted-inline">(without pairing)</span>
+        </summary>
+        <div class="setting-row">
+          <span class="muted-inline">Scan from your phone</span>
+          <div class="seg">
+            {#each settings.companion.urls as u, i (u.url)}
+              <button class:on={qrTab === i} onclick={() => (qrTab = i)}>
+                {u.kind === "tailscale" ? "Tailscale" : "Wi-Fi"}
+              </button>
+            {/each}
+          </div>
+        </div>
+        {#if settings.companion.urls[qrTab]}
+          {@const cur = settings.companion.urls[qrTab]}
+          {#if cur.qr}<pre class="qr">{cur.qr}</pre>{/if}
+          <p class="muted small qr-url">
+            <code>{cur.url}</code>
+            <button class="btn-secondary" onclick={() => copyFor("url", cur.url)}>{copied === "url" ? "Copied" : "Copy"}</button>
+          </p>
+          <p class="muted small">
+            {cur.kind === "tailscale"
+              ? "Works from anywhere — both devices on Tailscale."
+              : "Phone must be on the same Wi-Fi."} New link on every start.
+          </p>
+        {/if}
+      </details>
     </section>
+    {/if}
+
+    {#if settings.remoteAccess}
+    <section>
+      <details class="setting-more" bind:open={advancedOpen}>
+        <summary>Advanced</summary>
+        {#if settings.companion}
+          <div class="setting-row">
+            <span>Companion arguments <span class="muted-inline">(optional, e.g. --telegram …)</span></span>
+            <input
+              class="setting-input"
+              value={settings.remoteArgs}
+              onchange={(e) => settings.setRemoteArgs((e.currentTarget as HTMLInputElement).value)}
+              placeholder="--view-only"
+              spellcheck="false"
+            />
+          </div>
+        {/if}
+        <div class="section-head">
+          <h3>Connected</h3>
+          <button class="link-btn" onclick={refreshClients}>refresh</button>
+        </div>
+        {#if clients.length === 0}
+          <p class="muted small">Nothing attached to the bridge right now.</p>
+        {:else}
+          {#each clients as c (c.id)}
+            <div class="setting-row client-row">
+              <span>
+                <b>{c.name}</b>
+                <span class="muted-inline">
+                  {[
+                    c.version ? `v${c.version}` : null,
+                    `${c.viewers} device${c.viewers === 1 ? "" : "s"}`,
+                    `up ${connectedFor(c.since)}`,
+                    c.pid ? `pid ${c.pid}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <button class="btn-secondary" onclick={() => disconnectClient(c.id)}>Disconnect</button>
+            </div>
+          {/each}
+          <p class="muted small">
+            Disconnecting tells the companion to stop, so it exits instead of
+            reconnecting — no process left behind.
+          </p>
+        {/if}
+        {#if settings.bridgeSocket}
+          <p class="muted small">Bridge socket: <code>{settings.bridgeSocket}</code> — protocol in <code>BRIDGE_PROTOCOL.md</code></p>
+        {/if}
+      </details>
+    </section>
+    {/if}
     {/if}
 
     {#if tab === "general"}

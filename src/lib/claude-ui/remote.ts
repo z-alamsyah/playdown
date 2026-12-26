@@ -486,7 +486,7 @@ async function sendHistory(m: Req) {
   const answer = (cwd: string, sessions: unknown[], extra: { more?: boolean; next?: unknown; error?: string } = {}) =>
     void invoke("bridge_ui_history", { cwd, sessions, ws, q, find, more: extra.more ?? null, next: extra.next ?? null, error: extra.error ?? null }).catch(() => {});
   if (named && !asked) return answer(isStr(m.cwd, 4096) ? m.cwd : "", [], { error: "the folder must be a full path" });
-  if (!asked && workspace.host) return answer(workspace.root ?? "", [], { error: "Claude UI sessions run on this computer. Use a terminal for server folders." });
+  if (!asked && !workspace.root && workspace.host) return answer("", [], { error: "Claude UI sessions run on this computer. Use a terminal for server folders." });
   const cwd = asked ?? workspace.root ?? (await homeDir().catch(() => null));
   if (!cwd) return answer("", [], { error: "no folder" });
   interface Row { id: string; title: string; lastPrompt?: string; modified: number; size: number; firstPrompt?: string | null; count?: number; branch?: string | null }

@@ -31,7 +31,7 @@
   import { keymap, IS_MAC, type Action } from "./lib/stores/keymap.svelte";
   import { ui } from "./lib/stores/ui.svelte";
   import { copyText } from "./lib/tauri/clipboard";
-  import { splitRemote } from "./lib/tauri/fs";
+  import { isRemote, splitRemote } from "./lib/tauri/fs";
   import { uploads } from "./lib/stores/uploads.svelte";
   import { applyZoom, zoomIn, zoomOut, zoomReset, zoomBy } from "./lib/tauri/zoom";
 
@@ -57,9 +57,12 @@
   $effect(() => {
     if (settings.terminalOpen) terminalMounted = true;
   });
+  $effect(() => {
+    if (settings.terminalWasOpen && workspace.folders.length) void settings.setTerminalOpen(true);
+  });
 
   const showWelcome = $derived(
-    !workspace.root && !groups.groups.some((g) => g.tabs.length),
+    !workspace.folders.length && !groups.groups.some((g) => g.tabs.length),
   );
   // No file open + terminal open → let the terminal fill the whole main area
   // instead of stranding an empty editor pane above it. Opening a file flips
@@ -76,9 +79,9 @@
     keymap.hydrate(settings.keymap);
     applyZoom();
 
-    if (settings.lastFolder) await workspace.setRoot(settings.lastFolder);
-    const restored = await groups.restore(settings.session);
-    if (!restored) groups.ensureInitial();
+    // Every launch begins on the start page: folders and tabs of the last run
+    // stay closed, the folders are one click away under Recent.
+    groups.ensureInitial();
 
     // CLI: `playdown <dir>` — open the launch folder, and respond to later invocations.
     try {
@@ -147,17 +150,23 @@
           console.error("drop handling failed:", p, err);
         }
       }
-      if (imported) void workspace.refresh();
+      if (imported) void workspace.local.refresh();
     });
 
     // Auto-reload files edited on disk (e.g. by an AI agent) + refresh the tree.
     const reloadOpen = (paths: string[] | null) => {
       for (const p of paths ?? []) if (groups.documents[p]) void groups.reloadFromDisk(p);
     };
+    // A burst keeps one path per computer: enough to know which tree to re-read.
+    const touched = new Map<boolean, string>();
     unlistenFs = await listen<string[]>("fs-change", (e) => {
       reloadOpen(e.payload);
+      for (const p of e.payload ?? []) touched.set(isRemote(p), p);
       clearTimeout(fsRefreshTimer);
-      fsRefreshTimer = setTimeout(() => void workspace.refresh(), 150);
+      fsRefreshTimer = setTimeout(() => {
+        void workspace.refresh([...touched.values()]);
+        touched.clear();
+      }, 150);
     });
     // A server file changed in place (nothing added, removed or moved): the
     // tree stays as it is.
@@ -180,16 +189,6 @@
     unlistenFsModified?.();
     clearTimeout(fsRefreshTimer);
     window.removeEventListener("wheel", onWheel);
-  });
-
-  // Persist the editor session (layout + open tabs) whenever it changes.
-  // Debounced so dragging split dividers doesn't flood the store.
-  let sessionTimer: ReturnType<typeof setTimeout> | undefined;
-  $effect(() => {
-    if (!settings.loaded) return;
-    const snap = groups.serialize();
-    clearTimeout(sessionTimer);
-    sessionTimer = setTimeout(() => void settings.setSession(snap), 300);
   });
 
   // Trackpad pinch emits a wheel event with ctrlKey set.
@@ -222,7 +221,7 @@
       // ⌘\ splits what you're in: the terminal, or the editor (same key
       // VSCode uses for both). With no file open only the terminal is there.
       case "splitRight":
-        if (termFull || inTerminal()) terminal.toggleSplit();
+        if (termFull || inTerminal()) terminal.addPane();
         else groups.splitActive("right");
         break;
       case "nextTab": groups.nextTab(); break;
@@ -233,12 +232,13 @@
         if (!((termFull || inTerminal()) && terminal.focusPane(1))) groups.focusAdjacentGroup(1);
         break;
       case "focusPrevGroup":
-        if (!((termFull || inTerminal()) && terminal.focusPane(0))) groups.focusAdjacentGroup(-1);
+        if (!((termFull || inTerminal()) && terminal.focusPane(-1))) groups.focusAdjacentGroup(-1);
         break;
       case "switchTerminalPane":
         if (!settings.terminalOpen) settings.setTerminalOpen(true);
         if (!terminal.focusOtherPane()) ui.flash("The terminal isn't split - press ⌘\\ in the terminal to split it.", "ok");
         break;
+      case "unsplitTerminal": terminal.unsplit(); break;
       case "zoomIn": zoomIn(); break;
       case "zoomOut": zoomOut(); break;
       case "zoomReset": zoomReset(); break;
@@ -371,6 +371,8 @@
     // ⌘X/Ctrl+X stays "cut" in editors & inputs — only close a terminal when
     // the terminal itself is focused.
     if (action === "closeTerminal" && (!terminalFocused() || typingInClaudeUi())) return;
+    // In an editor these keys go to the matching bracket.
+    if (action === "unsplitTerminal" && !termFull && !inTerminal()) return;
     e.preventDefault();
     runAction(action);
   }

@@ -5,7 +5,7 @@ terminals, Claude chats, meters, and alerts when a session needs you. It talks
 to the computer's `playdown-remote` companion; there is no cloud service.
 
 ## Pair
-On the computer: Settings ▸ Devices ▸ **Pair a device…** ▸ **In the Playdown
+On the computer: Settings ▸ Remote ▸ **Pair a device…** ▸ **In the Playdown
 app** → scan the QR (or type the address and code), check that both screens show
 the same 6 digits, then choose Approve (full access) or View only on the computer.
 
@@ -17,7 +17,7 @@ devices, browsers and apps together.
 Full access can edit and write files. **View only** devices read files only inside
 the folders open in Playdown, offer only those folders, and cannot type, save or
 change anything. The computer can switch a device between the two at any time in
-Settings ▸ Devices: the app reads the computer's answer on every connect
+Settings ▸ Remote: the app reads the computer's answer on every connect
 (`hello.view_only`) and the connection is closed once so the change takes effect.
 Removing a device is different: the app is told so and does not retry.
 

@@ -44,10 +44,10 @@ class Uploads {
     if (i >= 0) this.list.splice(i, 1);
     if (u.state === "done") {
       ui.flash(`Uploaded ${u.label}`, "ok", 2500);
-      void workspace.refresh();
+      void workspace.server.refresh();
     } else if (u.state === "failed") {
       ui.flash(`Upload of ${u.label} failed: ${u.error ?? "unknown error"}`);
-      void workspace.refresh();
+      void workspace.server.refresh();
     }
   }
 }

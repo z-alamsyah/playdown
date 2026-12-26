@@ -21,7 +21,7 @@ class Worktrees {
 
   /** Local git folders only: a server folder has no git support here. */
   get available(): boolean {
-    return !!workspace.root && workspace.isGitRepo && !workspace.host;
+    return !!workspace.root && workspace.isGitRepo;
   }
 
   async refresh() {

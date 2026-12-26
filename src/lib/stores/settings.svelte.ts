@@ -3,7 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Theme, Side, TitlebarColor, Dock } from "../types";
-import type { SessionState } from "./groups.svelte";
+import { isSplitDir, type SplitDir } from "../termSplit";
 
 const store = new LazyStore("settings.json");
 
@@ -26,7 +26,7 @@ function windowLabel(): string {
   }
   return winLabel;
 }
-const PER_WINDOW = new Set(["titlebarColor", "lastFolder", "session"]);
+const PER_WINDOW = new Set(["titlebarColor"]);
 function storeKey(key: string): string {
   const w = windowLabel();
   return PER_WINDOW.has(key) && w !== "main" ? `${key}__${w}` : key;
@@ -64,8 +64,6 @@ class Settings {
   theme = $state<Theme>("dark");
   /** Follow the clock instead of a fixed choice (see themeForTime). */
   themeAuto = $state(false);
-  lastFolder = $state<string | null>(null);
-  session = $state<SessionState | null>(null);
   sidebarSide = $state<Side>("left");
   sidebarVisible = $state(true);
   /** Views stacked in the sidebar, in SIDE_VIEWS order. */
@@ -76,12 +74,16 @@ class Settings {
   keymap = $state<Record<string, string>>({});
   titlebarColor = $state<TitlebarColor>("orange");
   terminalOpen = $state(false);
+  /** The panel was open when Playdown closed. It comes back with the first
+   *  folder (App.svelte), not over the start page. */
+  terminalWasOpen = $state(false);
   terminalHeight = $state(240);
   terminalWidth = $state(480);
   terminalSide = $state<Dock>("bottom");
-  /** Split terminal panes side by side ("cols") or stacked ("rows"); null
-   *  follows the dock - side by side at the bottom, stacked on the right. */
-  terminalSplitDir = $state<"cols" | "rows" | null>(null);
+  /** The ready-made layout last picked for split terminal panes (see
+   *  termSplit.ts), which a new split starts from; null follows the dock -
+   *  side by side at the bottom, stacked on the right. */
+  terminalSplitDir = $state<SplitDir | null>(null);
   annotationWidth = $state(280);
   sidebarWidth = $state(250);
   jsonSortKeys = $state(false);
@@ -120,7 +122,7 @@ class Settings {
   /** Extra CLI args for the supervised companion (e.g. --telegram …). */
   remoteArgs = $state("");
   /** The companion also answers on https://<machine>.<tailnet>.ts.net, set
-   *  up through Tailscale. Browsers are paired there (Settings ▸ Devices). */
+   *  up through Tailscale. Browsers are paired there (Settings ▸ Remote). */
   remoteHttps = $state(false);
   /** The person was told once what turning that on makes public. */
   remoteHttpsAck = $state(false);
@@ -147,8 +149,6 @@ class Settings {
         rawTheme === "github-dark" ? "dark" : rawTheme === "github-light" ? "light" : rawTheme
       ) as Theme | undefined;
       const themeAuto = await store.get<boolean>("themeAuto");
-      const lastFolder = await store.get<string>(storeKey("lastFolder"));
-      const session = await store.get<SessionState>(storeKey("session"));
       const sidebarSide = await store.get<Side>("sidebarSide");
       const sidebarVisible = await store.get<boolean>("sidebarVisible");
       const outlineVisible = await store.get<boolean>("outlineVisible");
@@ -226,15 +226,13 @@ class Settings {
       if (typeof terminalWidth === "number") this.terminalWidth = terminalWidth;
       if (terminalSide) this.terminalSide = terminalSide;
       const terminalSplitDir = await store.get<string>("terminalSplitDir");
-      if (terminalSplitDir === "cols" || terminalSplitDir === "rows") this.terminalSplitDir = terminalSplitDir;
-      if (typeof terminalOpen === "boolean") this.terminalOpen = terminalOpen;
+      if (isSplitDir(terminalSplitDir)) this.terminalSplitDir = terminalSplitDir;
+      this.terminalWasOpen = terminalOpen === true;
       if (theme) this.theme = theme;
       if (themeAuto === true) {
         this.themeAuto = true;
         this.theme = themeForTime();
       }
-      if (lastFolder) this.lastFolder = lastFolder;
-      if (session) this.session = session;
       if (sidebarSide) this.sidebarSide = sidebarSide;
       if (typeof sidebarVisible === "boolean") this.sidebarVisible = sidebarVisible;
       if (Array.isArray(sideViews)) {
@@ -299,6 +297,7 @@ class Settings {
 
   async setTerminalOpen(v: boolean) {
     this.terminalOpen = v;
+    this.terminalWasOpen = false;
     await this.persist("terminalOpen", v);
   }
 
@@ -536,14 +535,14 @@ class Settings {
     void this.setTerminalSide(this.terminalSide === "bottom" ? "right" : "bottom");
   }
 
-  /** Are split terminal panes laid out side by side right now? */
-  get terminalSplitCols(): boolean {
-    return this.terminalSplitDir ? this.terminalSplitDir === "cols" : this.terminalSide === "bottom";
+  /** The layout a new terminal split starts from. */
+  get splitDir(): SplitDir {
+    return this.terminalSplitDir ?? (this.terminalSide === "bottom" ? "cols" : "rows");
   }
 
-  async rotateTerminalSplit() {
-    this.terminalSplitDir = this.terminalSplitCols ? "rows" : "cols";
-    await this.persist("terminalSplitDir", this.terminalSplitDir);
+  async setSplitDir(dir: SplitDir) {
+    this.terminalSplitDir = dir;
+    await this.persist("terminalSplitDir", dir);
   }
 
   async setTheme(theme: Theme) {
@@ -572,16 +571,6 @@ class Settings {
     const next: Theme =
       this.theme === "dark" ? "dim" : this.theme === "dim" ? "light" : "dark";
     void this.setTheme(next);
-  }
-
-  async setLastFolder(path: string | null) {
-    this.lastFolder = path;
-    await this.persist("lastFolder", path);
-  }
-
-  async setSession(session: SessionState) {
-    this.session = session;
-    await this.persist("session", session);
   }
 
   async setSidebarSide(side: Side) {

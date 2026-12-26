@@ -1,10 +1,11 @@
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { device } from "./device";
 import { ui, type MenuItem } from "./stores/ui.svelte";
-import { workspace } from "./stores/workspace.svelte";
+import { workspace, type OpenFolder } from "./stores/workspace.svelte";
+import { uploads } from "./stores/uploads.svelte";
 import { groups } from "./stores/groups.svelte";
 import { copyText } from "./tauri/clipboard";
-import { deletePath, renamePath, importFile, isDir, splitRemote } from "./tauri/fs";
+import { deletePath, renamePath, importFile, isDir, isRemote, splitRemote } from "./tauri/fs";
 import { invoke } from "@tauri-apps/api/core";
 import { isHtml } from "./fileKind";
 import { REVEAL_LABEL, reveal } from "./reveal";
@@ -18,13 +19,13 @@ function baseName(p: string): string {
   return p.split(/[/\\]/).filter(Boolean).pop() ?? p;
 }
 
-/** The folder new files/folders should go into: the selected folder, the
- *  selected file's parent, or the workspace root. */
-export function selectedDir(): string | null {
-  if (ui.selectedPath) {
-    return ui.selectedIsDir ? ui.selectedPath : parentDir(ui.selectedPath);
-  }
-  return workspace.root;
+/** The folder new files/folders of `folder` should go into: the selected
+ *  folder, the selected file's parent, or its top when nothing in it is
+ *  selected. */
+export function selectedDir(folder: OpenFolder): string | null {
+  const p = ui.selectedPath;
+  if (p && folder.holds(p)) return ui.selectedIsDir ? p : parentDir(p);
+  return folder.root;
 }
 
 /** Drop paths that sit inside another selected folder: moving or deleting
@@ -34,11 +35,18 @@ export function topLevel(paths: string[]): string[] {
   return set.filter((p) => !set.some((o) => o !== p && p.startsWith(o + "/")));
 }
 
-/** Move files/folders into destDir (drag-and-drop), refreshing once. */
+/** Move files/folders into destDir (drag-and-drop), refreshing once. From this
+ *  computer to a server folder they are uploaded; the originals stay. */
 export async function moveEntries(srcs: string[], destDir: string) {
   const failed: string[] = [];
   let moved = 0;
-  for (const src of topLevel(srcs)) {
+  let list = topLevel(srcs);
+  const to = splitRemote(destDir);
+  if (to) {
+    void uploads.start(to.host, to.path, list.filter((p) => !isRemote(p)));
+    list = list.filter(isRemote);
+  }
+  for (const src of list) {
     const dest = destDir.replace(/[/\\]+$/, "") + "/" + baseName(src);
     if (dest === src) continue; // already there
     // Can't move a folder into itself or a descendant.
@@ -54,7 +62,7 @@ export async function moveEntries(srcs: string[], destDir: string) {
       failed.push(`${baseName(src)}: ${e}`);
     }
   }
-  if (moved || failed.length) await workspace.refresh();
+  if (moved || failed.length) await workspace.refresh([destDir]);
   if (failed.length) ui.flash(`Couldn't move ${failed.join("; ")}`);
   else if (moved > 1) ui.flash(`Moved ${moved} items to ${baseName(destDir)}`, "ok", 2500);
 }
@@ -62,8 +70,8 @@ export async function moveEntries(srcs: string[], destDir: string) {
 /** Destination folder for a sidebar drag at viewport point (x, y), or null
  *  when dropping there would do nothing. Hovering a folder row targets that
  *  folder; hovering a file row targets the folder that holds it (so a near
- *  miss still lands where the user aimed); empty tree space targets the
- *  workspace root. Rejects the moves `moveEntries` would refuse, so a highlight
+ *  miss still lands where the user aimed); empty tree space targets that
+ *  tree's own folder. Rejects the moves `moveEntries` would refuse, so a highlight
  *  never promises a move that won't happen. */
 export function resolveDropTarget(
   x: number,
@@ -78,16 +86,18 @@ export function resolveDropTarget(
     dir = row.classList.contains("dir")
       ? row.dataset.path
       : parentDir(row.dataset.path);
-  } else if (el.closest(".tree")) {
-    dir = workspace.root;
+  } else {
+    dir = el.closest<HTMLElement>(".explorer-root")?.dataset.root ?? null;
   }
   if (!dir) return null;
-  const label = () =>
-    dir === workspace.root ? workspace.rootName || "root" : baseName(dir!);
+  const label = () => workspace.folders.find((f) => f.root === dir)?.name || baseName(dir!);
   // A drag from Finder/Explorer has no source inside the tree: any folder goes.
   if (!srcPaths) return { dir, label: label() };
 
   const srcs = srcPaths.map((p) => p.replace(/[/\\]+$/, ""));
+  // A server's files stay on that server.
+  const host = splitRemote(dir)?.host;
+  if (srcs.some((src) => isRemote(src) && splitRemote(src)?.host !== host)) return null;
   // Same guards as moveEntries: no move into itself or a descendant, and
   // not when every item already sits in that folder.
   if (srcs.some((src) => dir === src || dir!.startsWith(src + "/"))) return null;
@@ -115,18 +125,23 @@ export async function importExternalFiles(files: FileList, dir: string) {
   await workspace.refresh();
 }
 
-/** Close the open folder → back to the welcome screen (confirms if unsaved). */
-export async function closeFolder() {
-  if (groups.anyDirty) {
+/** Close an open folder and its tabs (confirms if unsaved). The last one takes
+ *  every tab along: back to the start page. */
+export async function closeFolder(folder: OpenFolder = workspace.local) {
+  const root = folder.root;
+  if (!root) return;
+  const last = workspace.folders.length === 1;
+  if (last ? groups.anyDirty : Object.keys(groups.documents).some((p) => folder.holds(p) && groups.isDirtyPath(p))) {
     const ok = await confirm("Close the folder? Unsaved changes will be lost.", {
       title: "Close Folder",
       kind: "warning",
     });
     if (!ok) return;
   }
-  groups.reset();
+  if (last) groups.reset();
+  else groups.dropUnder(root);
   ui.clearSelection();
-  await workspace.clear();
+  workspace.close(folder);
 }
 
 /** Prompt to rename a file/folder by path; updates open tabs + tree. */
@@ -148,7 +163,7 @@ export function promptRename(path: string) {
         await renamePath(path, dest);
         groups.renamePath(path, dest);
         if (ui.selectedPath === path) ui.selectedPath = dest;
-        await workspace.refresh();
+        await workspace.refresh([dest]);
       } catch (e) {
         console.error("Rename failed:", e);
         ui.flash(`Couldn't rename ${current}: ${e}`);
@@ -160,8 +175,8 @@ export function promptRename(path: string) {
 /** Touch screens have no drag to move: ask for the folder instead, as a path
  *  inside the project ("" or "." is the project's top folder). */
 export function promptMove(paths: string[]) {
-  const root = workspace.root;
-  if (!root || !paths.length) return;
+  const root = paths.length ? workspace.folderOf(paths[0])?.root : null;
+  if (!root) return;
   const here = workspace.relativeOf(parentDir(paths[0]));
   ui.showPrompt({
     title: paths.length === 1 ? `Move ${baseName(paths[0])} to folder` : `Move ${paths.length} items to folder`,
@@ -214,9 +229,13 @@ export async function deleteEntries(paths: string[]) {
     list.length === 1
       ? `"${names[0]}"`
       : `${list.length} items (${names.slice(0, 4).join(", ")}${list.length > 4 ? ", ..." : ""})`;
-  const question = splitRemote(list[0])
-    ? `Move ${what} to the trash on the server (~/.playdown/trash)?`
-    : `Move ${what} to Trash?`;
+  const there = list.filter(isRemote).length;
+  const question =
+    there === 0
+      ? `Move ${what} to Trash?`
+      : there === list.length
+        ? `Move ${what} to the trash on the server (~/.playdown/trash)?`
+        : `Move ${what} to Trash? The ${there} on the server go to its own (~/.playdown/trash).`;
   const ok = await confirm(question, { title: "Delete", kind: "warning" });
   if (!ok) return;
   const failed: string[] = [];
@@ -230,7 +249,7 @@ export async function deleteEntries(paths: string[]) {
     }
   }
   ui.clearSelection();
-  await workspace.refresh();
+  await workspace.refresh(list);
   if (failed.length) ui.flash(`Couldn't delete ${failed.join("; ")}`);
   else if (list.length > 1) ui.flash(`Moved ${list.length} items to Trash`, "ok", 2500);
 }
@@ -336,7 +355,7 @@ export function nodeMenuItems(node: FileNode): MenuItem[] {
       });
     }
     compare.push({ label: "Select for Compare", action: () => (ui.compareLeft = node.path) });
-    if (workspace.isGitRepo) {
+    if (workspace.isGitRepo && !splitRemote(node.path)) {
       compare.push({ label: "Diff vs HEAD", action: () => groups.openGitDiff(node.path) });
     }
     if (compare.length) compare[0].separator = true;

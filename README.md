@@ -85,7 +85,7 @@ pnpm tauri build      # bundle for your OS
 **The editor:**
 
 - **One sidebar, stacked views** - Files, Servers, Meters and Outline share the sidebar: show any mix from the icon rail, fold each one by its header, `⌘B` collapses the whole sidebar to the rail.
-- 📂 **Folder tree** — open a folder (or drag one onto the window); all files including dotfiles, nested indent guides, drag-and-drop to move (the destination folder lights up under the pointer), Finder/file-manager drops to import. Select several with `⌘`-click (Ctrl-click off macOS) or Shift-click to drag them together, copy their paths (`⌘C`) or move them to Trash (`⌘⌫`, one confirmation)
+- 📂 **Folder tree** — open a folder (or drag one onto the window; every launch begins on the start page, with your recent folders on it); all files including dotfiles, nested indent guides, drag-and-drop to move (the destination folder lights up under the pointer), Finder/file-manager drops to import. Select several with `⌘`-click (Ctrl-click off macOS) or Shift-click to drag them together, copy their paths (`⌘C`) or move them to Trash (`⌘⌫`, one confirmation)
 - 🗂️ **Tabs & split panes** — drag tabs to reorder, move between groups, or split to any edge (VSCode-style, nested, resizable); `⌘\` splits right
 - ✏️ **Edit ⇄ Preview** — markdown (and HTML on macOS) opens rendered, `⌘E` flips to the source; edit left, live preview right, and `⌘F` finds inside the rendered view too
 - 🔎 **Quick Open** (`⌘P`), **global search** across file contents (`⌘⇧F`), **find/replace** in the editor (`⌘F`), **go to line** (`⌘G`)
@@ -121,7 +121,7 @@ To update the companion later, click **Check for update** next to its version in
 then **Update to vX.Y.Z**. Playdown only asks GitHub when you click. The update restarts the
 companion, so scan the new QR on your phone.
 
-Tired of scanning a new QR on every start? Pair the device once in **Settings → Devices → Pair a
+Tired of scanning a new QR on every start? Pair the device once in **Settings → Remote → Pair a
 device…**:
 
 - **A browser** is paired on an HTTPS address that the companion sets up through Tailscale. Turn
@@ -149,7 +149,7 @@ Run your agents on a bigger machine and keep the laptop cool:
 1. Command palette (`⌘⇧P`) → **Connect to server…**
 2. Pick a machine from your Tailscale list, or type `user@host` (any name your `~/.ssh/config` knows works too), and the folder to start in.
 3. Terminals you open in that window now run on the server. The status bar shows the server, and each tab carries its name. **New local terminal** in the palette still opens one on your computer.
-4. The explorer shows that folder on the server (untick **Show this folder in the explorer** to keep your local one). Open, edit and save files there; create, rename, move and delete files and folders; search them with `⌘⇧F`. Drag files or folders from Finder onto a server folder to upload them, with progress and a cancel button.
+4. The explorer shows that folder on the server under your local one, each with its own header (untick **Show this folder in the explorer** to leave it out). Open, edit and save files there; create, rename, move and delete files and folders; search them with `⌘⇧F`. Drag files or folders from Finder, or from your local folder, onto a server folder to upload them, with progress and a cancel button.
 
 How it works:
 
@@ -180,7 +180,8 @@ All shortcuts are rebindable in Settings (`⌘,`). Defaults:
 | `⌘S` | Save |
 | `⌘E` | Toggle edit / preview |
 | `⌘⇧A` | Toggle annotate mode |
-| `⌘\` | Split right |
+| `⌘\` | Split right; in the terminal, add a pane (up to 4). Drag a terminal's tab or a pane's header to an edge to place it there, or a line between panes to resize |
+| `⌘⇧\` | In the terminal: back to one pane |
 | `⌘B` | Collapse / expand the sidebar |
 | `⌘⇧O` | Show / hide Outline in the sidebar |
 | `⇧⌥F` | Format document (JSON) |

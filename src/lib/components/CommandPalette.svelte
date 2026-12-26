@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { ACTIONS, keymap, prettyCombo, type Action } from "../stores/keymap.svelte";
+  import { nextSplitDir, splitDirLabel } from "../termSplit";
   import { settings } from "../stores/settings.svelte";
   import { workspace } from "../stores/workspace.svelte";
   import { terminal } from "../stores/terminal.svelte";
   import { closeFolder } from "../fileActions";
+  import { splitRemote } from "../tauri/fs";
   import { servers, shortHost } from "../stores/servers.svelte";
   import { worktrees } from "../stores/worktrees.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -47,19 +49,20 @@
     });
     cmds.push({
       id: "splitTerminal",
-      label: terminal.splitIds ? "Unsplit terminal" : "Split terminal",
+      label: terminal.splitIds ? "Split terminal: add a pane" : "Split terminal",
       hint: "⌘\\ in terminal",
       run: () => {
         if (!settings.terminalOpen) void settings.setTerminalOpen(true);
-        terminal.toggleSplit();
+        terminal.addPane();
       },
     });
     if (terminal.splitIds) {
+      const panes = terminal.splitIds.length;
       cmds.push({
         id: "rotateTerminalSplit",
-        label: settings.terminalSplitCols ? "Stack terminal panes (top / bottom)" : "Terminal panes side by side",
+        label: splitDirLabel(nextSplitDir(settings.splitDir, panes), panes),
         hint: "",
-        run: () => void settings.rotateTerminalSplit(),
+        run: () => terminal.arrangeNext(),
       });
     }
     cmds.push({
@@ -85,6 +88,12 @@
           run: () => void servers.showFolder(host, servers.cwd),
         });
       }
+      cmds.push({
+        id: "openServerFolder",
+        label: `Open a folder on ${name}…`,
+        hint: "",
+        run: () => servers.askFolder(),
+      });
       cmds.push({
         id: "newLocalTerminal",
         label: "New local terminal (on this computer)",
@@ -131,7 +140,15 @@
       }
     }
     if (workspace.root) {
-      cmds.push({ id: "closeFolder", label: "Close folder", hint: "", run: () => void closeFolder() });
+      cmds.push({ id: "closeFolder", label: "Close folder", hint: workspace.root, run: () => void closeFolder() });
+    }
+    if (workspace.host) {
+      cmds.push({
+        id: "closeServerFolder",
+        label: `Close ${shortHost(workspace.host)}'s folder in the explorer`,
+        hint: splitRemote(workspace.server.root)?.path ?? "",
+        run: () => void closeFolder(workspace.server),
+      });
     }
     for (const p of settings.recentFolders) {
       if (p === workspace.root) continue;

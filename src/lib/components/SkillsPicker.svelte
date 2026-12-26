@@ -20,10 +20,7 @@
   onMount(async () => {
     inputEl?.focus();
     try {
-      // A server folder has no skills on this computer to look at.
-      entries = await invoke<SkillEntry[]>("list_skills", {
-        root: workspace.host ? null : workspace.root,
-      });
+      entries = await invoke<SkillEntry[]>("list_skills", { root: workspace.root });
     } catch {
       entries = [];
     }

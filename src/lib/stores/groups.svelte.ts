@@ -38,17 +38,6 @@ function baseName(path: string): string {
   return path.split(/[/\\]/).filter(Boolean).pop() ?? path;
 }
 
-export interface SessionState {
-  layout: LayoutNode | null;
-  groups: Array<{
-    id: string;
-    viewMode: ViewMode;
-    activeIndex: number;
-    tabPaths: string[];
-  }>;
-  activeGroupId: string;
-}
-
 /**
  * The editor model: a map of open documents (shared buffers keyed by path),
  * a list of editor groups, and a recursive split layout referencing them.
@@ -617,11 +606,14 @@ class GroupsStore {
     }
   }
 
-  /** Close any open tabs at `target` or (for folders) under it. */
+  /** Close any open tabs at `target` or (for folders) under it, diffs of
+   *  those files too. */
   closeUnder(target: string) {
     const base = target.replace(/[/\\]+$/, "");
-    const match = (p: string) =>
-      p === target || p === base || p.startsWith(base + "/") || p.startsWith(base + "\\");
+    const match = (tab: string) => {
+      const p = tab.replace(/^(git)?diff:\/\//, "").split("\u001f")[0];
+      return p === target || p === base || p.startsWith(base + "/") || p.startsWith(base + "\\");
+    };
     for (const id of this.groups.map((g) => g.id)) {
       let g = this.group(id);
       while (g) {
@@ -821,60 +813,6 @@ class GroupsStore {
     node.children.forEach((c, i) => {
       if (sizes[i] !== undefined) c.size = sizes[i];
     });
-  }
-
-  // ---- session persistence -------------------------------------------------
-  serialize(): SessionState {
-    return {
-      layout: $state.snapshot(this.layout) as LayoutNode | null,
-      groups: this.groups.map((g) => ({
-        id: g.id,
-        viewMode: g.viewMode,
-        activeIndex: g.activeIndex,
-        tabPaths: g.tabs.map((t) => t.path),
-      })),
-      activeGroupId: this.activeGroupId,
-    };
-  }
-
-  async restore(state: SessionState | null): Promise<boolean> {
-    if (!state || !state.layout || !state.groups?.length) return false;
-    try {
-      const groups: EditorGroup[] = [];
-      for (const g of state.groups) {
-        const tabs: Tab[] = [];
-        for (const path of g.tabPaths) {
-          try {
-            if (!isImage(path)) await this.ensureDoc(path);
-            tabs.push({ path, name: baseName(path) });
-          } catch {
-            /* file gone — skip */
-          }
-        }
-        groups.push({
-          id: g.id,
-          tabs,
-          activeIndex: Math.min(g.activeIndex, tabs.length - 1),
-          viewMode: g.viewMode,
-        });
-      }
-      // Prune layout leaves for groups that ended up empty.
-      const nonEmpty = new Set(groups.filter((g) => g.tabs.length).map((g) => g.id));
-      if (nonEmpty.size === 0) return false;
-      let layout: LayoutNode | null = state.layout;
-      for (const g of groups) {
-        if (!nonEmpty.has(g.id) && layout) layout = this.removeLeaf(layout, g.id);
-      }
-      this.groups = groups.filter((g) => nonEmpty.has(g.id));
-      this.layout = layout;
-      this.activeGroupId = nonEmpty.has(state.activeGroupId)
-        ? state.activeGroupId
-        : this.groups[0].id;
-      return true;
-    } catch (e) {
-      console.error("Failed to restore session:", e);
-      return false;
-    }
   }
 }
 

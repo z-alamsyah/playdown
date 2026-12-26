@@ -183,7 +183,7 @@
         <p class="muted center">
           {pairing.https?.state === "starting"
             ? "The HTTPS address is starting. The code shows here when it is up."
-            : "A browser is paired on the HTTPS address. Turn on HTTPS via Tailscale in Devices, then pair again."}
+            : "A browser is paired on the HTTPS address. Turn on HTTPS via Tailscale in Settings ▸ Remote, then pair again."}
         </p>
       {/if}
       {#each added as d (d.id)}

@@ -2,7 +2,8 @@
  *  enabled). `data` is null when nothing is being dragged. */
 export type DragData =
   | { kind: "tab"; groupId: string; index: number; label: string }
-  | { kind: "node"; path: string; label: string; paths?: string[] };
+  | { kind: "node"; path: string; label: string; paths?: string[] }
+  | { kind: "term"; id: string; label: string };
 
 class DragStore {
   data = $state<DragData | null>(null);
