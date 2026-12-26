@@ -3,7 +3,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Theme, Side, TitlebarColor, Dock } from "../types";
-import type { SessionState } from "./groups.svelte";
 import { isSplitDir, type SplitDir } from "../termSplit";
 
 const store = new LazyStore("settings.json");
@@ -27,7 +26,7 @@ function windowLabel(): string {
   }
   return winLabel;
 }
-const PER_WINDOW = new Set(["titlebarColor", "lastFolder", "session"]);
+const PER_WINDOW = new Set(["titlebarColor"]);
 function storeKey(key: string): string {
   const w = windowLabel();
   return PER_WINDOW.has(key) && w !== "main" ? `${key}__${w}` : key;
@@ -65,8 +64,6 @@ class Settings {
   theme = $state<Theme>("dark");
   /** Follow the clock instead of a fixed choice (see themeForTime). */
   themeAuto = $state(false);
-  lastFolder = $state<string | null>(null);
-  session = $state<SessionState | null>(null);
   sidebarSide = $state<Side>("left");
   sidebarVisible = $state(true);
   /** Views stacked in the sidebar, in SIDE_VIEWS order. */
@@ -77,6 +74,9 @@ class Settings {
   keymap = $state<Record<string, string>>({});
   titlebarColor = $state<TitlebarColor>("orange");
   terminalOpen = $state(false);
+  /** The panel was open when Playdown closed. It comes back with the first
+   *  folder (App.svelte), not over the start page. */
+  terminalWasOpen = $state(false);
   terminalHeight = $state(240);
   terminalWidth = $state(480);
   terminalSide = $state<Dock>("bottom");
@@ -149,8 +149,6 @@ class Settings {
         rawTheme === "github-dark" ? "dark" : rawTheme === "github-light" ? "light" : rawTheme
       ) as Theme | undefined;
       const themeAuto = await store.get<boolean>("themeAuto");
-      const lastFolder = await store.get<string>(storeKey("lastFolder"));
-      const session = await store.get<SessionState>(storeKey("session"));
       const sidebarSide = await store.get<Side>("sidebarSide");
       const sidebarVisible = await store.get<boolean>("sidebarVisible");
       const outlineVisible = await store.get<boolean>("outlineVisible");
@@ -229,14 +227,12 @@ class Settings {
       if (terminalSide) this.terminalSide = terminalSide;
       const terminalSplitDir = await store.get<string>("terminalSplitDir");
       if (isSplitDir(terminalSplitDir)) this.terminalSplitDir = terminalSplitDir;
-      if (typeof terminalOpen === "boolean") this.terminalOpen = terminalOpen;
+      this.terminalWasOpen = terminalOpen === true;
       if (theme) this.theme = theme;
       if (themeAuto === true) {
         this.themeAuto = true;
         this.theme = themeForTime();
       }
-      if (lastFolder) this.lastFolder = lastFolder;
-      if (session) this.session = session;
       if (sidebarSide) this.sidebarSide = sidebarSide;
       if (typeof sidebarVisible === "boolean") this.sidebarVisible = sidebarVisible;
       if (Array.isArray(sideViews)) {
@@ -301,6 +297,7 @@ class Settings {
 
   async setTerminalOpen(v: boolean) {
     this.terminalOpen = v;
+    this.terminalWasOpen = false;
     await this.persist("terminalOpen", v);
   }
 
@@ -574,16 +571,6 @@ class Settings {
     const next: Theme =
       this.theme === "dark" ? "dim" : this.theme === "dim" ? "light" : "dark";
     void this.setTheme(next);
-  }
-
-  async setLastFolder(path: string | null) {
-    this.lastFolder = path;
-    await this.persist("lastFolder", path);
-  }
-
-  async setSession(session: SessionState) {
-    this.session = session;
-    await this.persist("session", session);
   }
 
   async setSidebarSide(side: Side) {

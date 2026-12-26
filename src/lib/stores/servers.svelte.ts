@@ -225,7 +225,7 @@ class Servers {
     await invoke("server_disconnect", { host }).catch(() => {});
     for (const s of terminal.sessions.filter((x) => x.server === host)) terminal.close(s.id);
     groups.dropUnder(prefix);
-    if (workspace.host === host) await workspace.close(workspace.server);
+    if (workspace.host === host) workspace.close(workspace.server);
     terminal.defaultServer = null;
     this.host = null;
     this.info = null;

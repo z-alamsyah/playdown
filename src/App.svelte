@@ -57,6 +57,9 @@
   $effect(() => {
     if (settings.terminalOpen) terminalMounted = true;
   });
+  $effect(() => {
+    if (settings.terminalWasOpen && workspace.folders.length) void settings.setTerminalOpen(true);
+  });
 
   const showWelcome = $derived(
     !workspace.folders.length && !groups.groups.some((g) => g.tabs.length),
@@ -76,9 +79,9 @@
     keymap.hydrate(settings.keymap);
     applyZoom();
 
-    if (settings.lastFolder) await workspace.setRoot(settings.lastFolder);
-    const restored = await groups.restore(settings.session);
-    if (!restored) groups.ensureInitial();
+    // Every launch begins on the start page: folders and tabs of the last run
+    // stay closed, the folders are one click away under Recent.
+    groups.ensureInitial();
 
     // CLI: `playdown <dir>` — open the launch folder, and respond to later invocations.
     try {
@@ -186,16 +189,6 @@
     unlistenFsModified?.();
     clearTimeout(fsRefreshTimer);
     window.removeEventListener("wheel", onWheel);
-  });
-
-  // Persist the editor session (layout + open tabs) whenever it changes.
-  // Debounced so dragging split dividers doesn't flood the store.
-  let sessionTimer: ReturnType<typeof setTimeout> | undefined;
-  $effect(() => {
-    if (!settings.loaded) return;
-    const snap = groups.serialize();
-    clearTimeout(sessionTimer);
-    sessionTimer = setTimeout(() => void settings.setSession(snap), 300);
   });
 
   // Trackpad pinch emits a wheel event with ctrlKey set.

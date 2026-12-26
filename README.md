@@ -85,7 +85,7 @@ pnpm tauri build      # bundle for your OS
 **The editor:**
 
 - **One sidebar, stacked views** - Files, Servers, Meters and Outline share the sidebar: show any mix from the icon rail, fold each one by its header, `⌘B` collapses the whole sidebar to the rail.
-- 📂 **Folder tree** — open a folder (or drag one onto the window); all files including dotfiles, nested indent guides, drag-and-drop to move (the destination folder lights up under the pointer), Finder/file-manager drops to import. Select several with `⌘`-click (Ctrl-click off macOS) or Shift-click to drag them together, copy their paths (`⌘C`) or move them to Trash (`⌘⌫`, one confirmation)
+- 📂 **Folder tree** — open a folder (or drag one onto the window; every launch begins on the start page, with your recent folders on it); all files including dotfiles, nested indent guides, drag-and-drop to move (the destination folder lights up under the pointer), Finder/file-manager drops to import. Select several with `⌘`-click (Ctrl-click off macOS) or Shift-click to drag them together, copy their paths (`⌘C`) or move them to Trash (`⌘⌫`, one confirmation)
 - 🗂️ **Tabs & split panes** — drag tabs to reorder, move between groups, or split to any edge (VSCode-style, nested, resizable); `⌘\` splits right
 - ✏️ **Edit ⇄ Preview** — markdown (and HTML on macOS) opens rendered, `⌘E` flips to the source; edit left, live preview right, and `⌘F` finds inside the rendered view too
 - 🔎 **Quick Open** (`⌘P`), **global search** across file contents (`⌘⇧F`), **find/replace** in the editor (`⌘F`), **go to line** (`⌘G`)

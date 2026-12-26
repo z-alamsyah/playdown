@@ -115,7 +115,6 @@ class Workspace {
       if (f.root !== path) return; // another folder was opened meanwhile
       f.tree = t.nodes;
       f.truncated = t.truncated;
-      await settings.setLastFolder(path);
       void settings.addRecentFolder(path);
       void watchDir(path).catch(() => {}); // auto-reload open files on external edits
       const git = await invoke<boolean>("is_git_repo", { path }).catch(() => false);
@@ -130,8 +129,7 @@ class Workspace {
     }
   }
 
-  /** Show a server folder. It isn't remembered for the next launch: that would
-   *  need a login first. Throws when it can't be listed, leaving the server
+  /** Show a server folder. Throws when it can't be listed, leaving the server
    *  folder that was shown in place. */
   private async setServerRoot(path: string) {
     const f = this.server;
@@ -149,15 +147,11 @@ class Workspace {
     }
   }
 
-  /** Close one of the folders. The local one is forgotten for the next launch. */
-  async close(folder: OpenFolder) {
+  /** Close one of the folders. */
+  close(folder: OpenFolder) {
     folder.clear();
-    if (folder === this.server) {
-      void unwatchServer().catch(() => {});
-      return;
-    }
-    this.isGitRepo = false;
-    await settings.setLastFolder(null);
+    if (folder === this.server) void unwatchServer().catch(() => {});
+    else this.isGitRepo = false;
   }
 
   /** Re-read the trees; with `changed` paths, only on the computers they are

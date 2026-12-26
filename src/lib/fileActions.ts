@@ -141,7 +141,7 @@ export async function closeFolder(folder: OpenFolder = workspace.local) {
   if (last) groups.reset();
   else groups.dropUnder(root);
   ui.clearSelection();
-  await workspace.close(folder);
+  workspace.close(folder);
 }
 
 /** Prompt to rename a file/folder by path; updates open tabs + tree. */
