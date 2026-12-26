@@ -31,7 +31,7 @@
   import { keymap, IS_MAC, type Action } from "./lib/stores/keymap.svelte";
   import { ui } from "./lib/stores/ui.svelte";
   import { copyText } from "./lib/tauri/clipboard";
-  import { splitRemote } from "./lib/tauri/fs";
+  import { isRemote, splitRemote } from "./lib/tauri/fs";
   import { uploads } from "./lib/stores/uploads.svelte";
   import { applyZoom, zoomIn, zoomOut, zoomReset, zoomBy } from "./lib/tauri/zoom";
 
@@ -59,7 +59,7 @@
   });
 
   const showWelcome = $derived(
-    !workspace.root && !groups.groups.some((g) => g.tabs.length),
+    !workspace.folders.length && !groups.groups.some((g) => g.tabs.length),
   );
   // No file open + terminal open → let the terminal fill the whole main area
   // instead of stranding an empty editor pane above it. Opening a file flips
@@ -147,17 +147,23 @@
           console.error("drop handling failed:", p, err);
         }
       }
-      if (imported) void workspace.refresh();
+      if (imported) void workspace.local.refresh();
     });
 
     // Auto-reload files edited on disk (e.g. by an AI agent) + refresh the tree.
     const reloadOpen = (paths: string[] | null) => {
       for (const p of paths ?? []) if (groups.documents[p]) void groups.reloadFromDisk(p);
     };
+    // A burst keeps one path per computer: enough to know which tree to re-read.
+    const touched = new Map<boolean, string>();
     unlistenFs = await listen<string[]>("fs-change", (e) => {
       reloadOpen(e.payload);
+      for (const p of e.payload ?? []) touched.set(isRemote(p), p);
       clearTimeout(fsRefreshTimer);
-      fsRefreshTimer = setTimeout(() => void workspace.refresh(), 150);
+      fsRefreshTimer = setTimeout(() => {
+        void workspace.refresh([...touched.values()]);
+        touched.clear();
+      }, 150);
     });
     // A server file changed in place (nothing added, removed or moved): the
     // tree stays as it is.

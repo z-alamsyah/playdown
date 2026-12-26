@@ -2,7 +2,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { terminal } from "./terminal.svelte";
 import { workspace } from "./workspace.svelte";
 import { settings, type FolderAgent } from "./settings.svelte";
-import { splitRemote } from "../tauri/fs";
 
 export interface SysSample {
   cpu_busy: number | null;
@@ -166,9 +165,9 @@ export function agentFolders(): string[] {
   for (const s of terminal.sessions) {
     if (s.server) continue;
     const dir = s.cwd ?? workspace.root;
-    if (dir && !splitRemote(dir)) out.add(dir);
+    if (dir) out.add(dir);
   }
-  if (workspace.root && !splitRemote(workspace.root)) out.add(workspace.root);
+  if (workspace.root) out.add(workspace.root);
   return [...out];
 }
 

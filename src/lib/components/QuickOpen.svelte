@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { workspace } from "../stores/workspace.svelte";
   import { groups } from "../stores/groups.svelte";
+  import { shortHost } from "../stores/servers.svelte";
 
   let { onClose }: { onClose: () => void } = $props();
 
@@ -26,7 +27,10 @@
 
   const results = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    const files = workspace.files;
+    const files = [
+      ...workspace.local.files,
+      ...workspace.server.files.map((f) => ({ ...f, on: shortHost(workspace.host ?? "") })),
+    ];
     if (!q) return files.slice(0, 100);
     return files
       .map((f) => ({ f, s: fuzzyScore(q, f.rel.toLowerCase()) }))
@@ -92,6 +96,7 @@
         onmouseenter={() => (selected = i)}
       >
         <span class="qo-name">{f.name}</span>
+        {#if f.on}<span class="srv-badge">{f.on}</span>{/if}
         <span class="qo-rel">{f.rel}</span>
       </li>
     {/each}

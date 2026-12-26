@@ -149,7 +149,7 @@ Run your agents on a bigger machine and keep the laptop cool:
 1. Command palette (`⌘⇧P`) → **Connect to server…**
 2. Pick a machine from your Tailscale list, or type `user@host` (any name your `~/.ssh/config` knows works too), and the folder to start in.
 3. Terminals you open in that window now run on the server. The status bar shows the server, and each tab carries its name. **New local terminal** in the palette still opens one on your computer.
-4. The explorer shows that folder on the server (untick **Show this folder in the explorer** to keep your local one). Open, edit and save files there; create, rename, move and delete files and folders; search them with `⌘⇧F`. Drag files or folders from Finder onto a server folder to upload them, with progress and a cancel button.
+4. The explorer shows that folder on the server under your local one, each with its own header (untick **Show this folder in the explorer** to leave it out). Open, edit and save files there; create, rename, move and delete files and folders; search them with `⌘⇧F`. Drag files or folders from Finder, or from your local folder, onto a server folder to upload them, with progress and a cancel button.
 
 How it works:
 

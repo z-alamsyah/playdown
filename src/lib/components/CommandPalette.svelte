@@ -6,6 +6,7 @@
   import { workspace } from "../stores/workspace.svelte";
   import { terminal } from "../stores/terminal.svelte";
   import { closeFolder } from "../fileActions";
+  import { splitRemote } from "../tauri/fs";
   import { servers, shortHost } from "../stores/servers.svelte";
   import { worktrees } from "../stores/worktrees.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -88,6 +89,12 @@
         });
       }
       cmds.push({
+        id: "openServerFolder",
+        label: `Open a folder on ${name}…`,
+        hint: "",
+        run: () => servers.askFolder(),
+      });
+      cmds.push({
         id: "newLocalTerminal",
         label: "New local terminal (on this computer)",
         hint: "",
@@ -133,7 +140,15 @@
       }
     }
     if (workspace.root) {
-      cmds.push({ id: "closeFolder", label: "Close folder", hint: "", run: () => void closeFolder() });
+      cmds.push({ id: "closeFolder", label: "Close folder", hint: workspace.root, run: () => void closeFolder() });
+    }
+    if (workspace.host) {
+      cmds.push({
+        id: "closeServerFolder",
+        label: `Close ${shortHost(workspace.host)}'s folder in the explorer`,
+        hint: splitRemote(workspace.server.root)?.path ?? "",
+        run: () => void closeFolder(workspace.server),
+      });
     }
     for (const p of settings.recentFolders) {
       if (p === workspace.root) continue;

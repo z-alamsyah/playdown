@@ -2,12 +2,13 @@ import { workspace } from "./stores/workspace.svelte";
 import { settings } from "./stores/settings.svelte";
 import { ui } from "./stores/ui.svelte";
 
-const root = () => workspace.root?.replace(/[/\\]+$/, "");
+/** Is `path` one of the open folders itself? */
+const isRootOf = (path: string) =>
+  workspace.folders.some((f) => path.replace(/[/\\]+$/, "") === f.root!.replace(/[/\\]+$/, ""));
 
-/** Is `path` inside the folder open in the file explorer? */
+/** Is `path` inside a folder open in the file explorer? */
 export function inWorkspace(path: string): boolean {
-  const r = root();
-  return !!r && (path.startsWith(r + "/") || path.startsWith(r + "\\"));
+  return !!workspace.folderOf(path) && !isRootOf(path);
 }
 
 /** Show `path` in the file explorer: bring the Files view up, open the folders down to it,
@@ -15,7 +16,7 @@ export function inWorkspace(path: string): boolean {
  *  no row to show). The open folder itself has no row: its files are what there is to see.
  *  Does not take the keyboard focus. */
 export async function showInExplorer(path: string, isDir: boolean): Promise<boolean> {
-  const isRoot = !!path && path === root();
+  const isRoot = !!path && isRootOf(path);
   if (!isRoot && !inWorkspace(path)) return false;
   if (!settings.sidebarVisible || !settings.sideViews.includes("files")) settings.showSideView("files");
   if (settings.sideFolded.includes("files")) settings.toggleSideFold("files");

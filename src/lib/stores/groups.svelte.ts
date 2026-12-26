@@ -617,11 +617,14 @@ class GroupsStore {
     }
   }
 
-  /** Close any open tabs at `target` or (for folders) under it. */
+  /** Close any open tabs at `target` or (for folders) under it, diffs of
+   *  those files too. */
   closeUnder(target: string) {
     const base = target.replace(/[/\\]+$/, "");
-    const match = (p: string) =>
-      p === target || p === base || p.startsWith(base + "/") || p.startsWith(base + "\\");
+    const match = (tab: string) => {
+      const p = tab.replace(/^(git)?diff:\/\//, "").split("\u001f")[0];
+      return p === target || p === base || p.startsWith(base + "/") || p.startsWith(base + "\\");
+    };
     for (const id of this.groups.map((g) => g.id)) {
       let g = this.group(id);
       while (g) {

@@ -133,7 +133,7 @@
     const at = /(^|\s)@([^\s@]*)$/.exec(before);
     if (at) {
       const q = at[2].toLowerCase();
-      const items = workspace.files
+      const items = workspace.local.files
         .map((f) => ({ f, s: q ? fuzzyScore(q, f.rel.toLowerCase()) : 0 }))
         .filter((x) => x.s >= 0)
         .sort((a, b) => a.s - b.s)

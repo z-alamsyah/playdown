@@ -399,8 +399,9 @@ class TerminalStore {
       const now = Date.now();
       for (const id of [...this.statusAt.keys()]) if (!this.sessions.some((s) => s.id === id)) this.statusAt.delete(id);
       void invoke("bridge_sync", {
-        // This window's folder: the remote lists one project per window.
-        root: workspace.root,
+        // This window's folder on this computer: the remote lists one project
+        // per window. Empty once it is closed, so devices stop reading in it.
+        root: workspace.root ?? "",
         // Chat-UI sessions carry `kind`: the bridge shows them only to
         // companions that asked for them (capability "claude-ui").
         sessions: this.sessions.map((s) => ({

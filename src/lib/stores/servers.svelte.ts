@@ -104,6 +104,23 @@ class Servers {
     }
   }
 
+  /** Ask for a folder on the server and show it. */
+  askFolder() {
+    const host = this.host ?? workspace.host;
+    if (!host) return;
+    const now = splitRemote(workspace.server.root);
+    ui.showPrompt({
+      title: `Open a folder on ${shortHost(host)}`,
+      value: now?.host === host ? now.path : this.cwd,
+      placeholder: "e.g. ~/projects/shop",
+      confirmLabel: "Open",
+      onSubmit: (raw) => {
+        ui.closePrompt();
+        void this.showFolder(host, raw.trim() || "~");
+      },
+    });
+  }
+
   private async remember(host: string) {
     this.recent = [host, ...this.recent.filter((h) => h !== host)].slice(0, 8);
     await store.set("recentServers", $state.snapshot(this.recent));
@@ -187,8 +204,7 @@ class Servers {
 
   /** Let go of the current server: this window's terminals and files there
    *  close (sessions it adopted keep running on the server). New terminals
-   *  open on this computer again; the explorer goes back to the last local
-   *  folder. */
+   *  open on this computer again, and its folder leaves the explorer. */
   async disconnect() {
     const host = this.host;
     if (!host) return;
@@ -209,10 +225,7 @@ class Servers {
     await invoke("server_disconnect", { host }).catch(() => {});
     for (const s of terminal.sessions.filter((x) => x.server === host)) terminal.close(s.id);
     groups.dropUnder(prefix);
-    if (workspace.host === host) {
-      if (settings.lastFolder) await workspace.setRoot(settings.lastFolder);
-      else await workspace.clear();
-    }
+    if (workspace.host === host) await workspace.close(workspace.server);
     terminal.defaultServer = null;
     this.host = null;
     this.info = null;
@@ -267,6 +280,6 @@ void listen<StateEvent>("server-state", (e) => {
   }
   // Back after a drop: files may have changed meanwhile.
   if (ev.state === "connected" && workspace.host === ev.host) {
-    void workspace.refresh();
+    void workspace.server.refresh();
   }
 });

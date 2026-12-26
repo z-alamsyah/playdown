@@ -10,6 +10,8 @@ export interface FlatFile {
   name: string;
   path: string;
   rel: string;
+  /** The server it is on, short name; none = this computer. */
+  on?: string;
 }
 
 /** One git worktree of the open repository (see git.rs). */

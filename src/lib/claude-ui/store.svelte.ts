@@ -41,9 +41,9 @@ class ClaudeUiStore {
     return this.sessions.get(id);
   }
 
-  /** Claude UI sessions run on this computer, in the open folder. */
+  /** Claude UI sessions run on this computer, in its open folder. */
   async folder(): Promise<string | null> {
-    if (workspace.host) {
+    if (!workspace.root && workspace.host) {
       ui.flash("Claude UI sessions run on this computer. Use a terminal for server folders.");
       return null;
     }
