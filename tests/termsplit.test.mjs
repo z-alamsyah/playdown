@@ -19,13 +19,25 @@ function tiles(tree) {
     }
   }
 }
+const many = (n) => Array.from({ length: n }, (_, i) => String(i + 1));
+const user = { w: 845, h: 760 }; // the panel at the right
 for (const dir of ["cols", "line", "rows"]) {
-  for (const ids of [["1", "2"], ["1", "2", "3"], ["1", "2", "3", "4"]]) {
-    tiles(arranged(ids, dir));
-    assert.deepEqual(paneIds(arranged(ids, dir)), ids, `${dir} reads in order`);
+  for (let n = 1; n <= 20; n++) {
+    const tree = arranged(many(n), dir, user);
+    tiles(tree);
+    assert.deepEqual(paneIds(tree), many(n), `${dir} reads in order`);
   }
 }
-near(pane(arranged(["1", "2", "3", "4"], "line"), "3").w, 0.25);
+near(pane(arranged(many(4), "line", user), "3").w, 0.25);
+/** How many panes each line of the grid has. */
+const lines = (n, stage) => {
+  const tops = place(arranged(many(n), "cols", stage)).panes.map((p) => p.t.toFixed(3));
+  return [...new Set(tops)].map((t) => tops.filter((x) => x === t).length).join(" ");
+};
+assert.deepEqual([2, 3, 4].map((n) => lines(n, user)), ["2", "2 1", "2 2"]);
+const big = { w: 1800, h: 1000 };
+assert.deepEqual([5, 6, 7, 9, 10, 12].map((n) => lines(n, big)), ["3 2", "3 3", "3 2 2", "3 3 3", "4 3 3", "4 4 4"]);
+assert.deepEqual([5, 6, 8, 10].map((n) => lines(n, user)), ["2 2 1", "2 2 2", "2 2 2 2", "3 3 2 2"], "a narrow panel: two on a line while there is height");
 
 // Two panes look as they always did.
 const two = place(row("1", "2"));
@@ -47,6 +59,14 @@ assert.deepEqual(grow({ w: 845, h: 760 }, 4), row(col("1", "4"), col("2", "3")),
 assert.deepEqual(grow({ w: 2400, h: 260 }, 4), row(row("1", "4"), row("2", "3")), "a wide, low panel: four in a line");
 assert.deepEqual(grow({ w: 480, h: 900 }, 3, col("1", "2")), col("1", col("2", "3")), "a narrow panel: stacked");
 assert.deepEqual(grow({ w: 900, h: 240 }, 3), row("1", row("2", "3")), "too low to stack");
+// There is no limit, and no pane is left much bigger than the others.
+for (const stage of [user, big, { w: 2400, h: 260 }, { w: 480, h: 900 }]) {
+  for (const n of [5, 8, 13, 16, 40]) {
+    const sizes = place(grow(stage, n)).panes.map((p) => p.w * p.h);
+    assert.equal(sizes.length, n);
+    assert.ok(Math.max(...sizes) / Math.min(...sizes) < 2.001, `${n} panes on ${stage.w} x ${stage.h}`);
+  }
+}
 
 const grid = row(col("1", "4"), col("2", "3"));
 assert.deepEqual(paneIds(grid), ["1", "2", "4", "3"], "from the top, left to right");
@@ -59,13 +79,19 @@ near(pane(t, "1").h, 0.3);
 near(pane(t, "2").h, 0.5);
 tiles(t);
 // It stops before a pane is gone, also with panes on the far side.
-const line = arranged(["1", "2", "3", "4"], "line");
+const line = arranged(many(4), "line", user);
 near(resized(line, place(line).dividers[0], 0.99).at, 0.7);
 near(resized(line, place(line).dividers[0], 0).at, 0.1);
 near(resized(resized(line, place(line).dividers[0], 0.6), place(line).dividers[0], null).at, 0.25);
 const low = place(resized(line, place(line).dividers[0], 0.99)).dividers[1];
 near(low.box.w, 0.3);
 tiles(resized(resized(line, place(line).dividers[0], 0.99), low, 0));
+
+// With many on a line there is still something to move.
+const long = arranged(many(12), "line", user);
+near(resized(long, place(long).dividers[0], 0.3).at, 0.3);
+near(resized(long, place(long).dividers[0], 0).at, 0.5 / 12);
+tiles(resized(long, place(long).dividers[0], 0.99));
 
 // Taking one out gives its room to its neighbour; the rest keeps its size.
 assert.deepEqual(without(t, "4"), row("1", col("2", "3")));

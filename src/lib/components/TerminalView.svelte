@@ -1,3 +1,11 @@
+<script module lang="ts">
+  /** GPU renderers in use. A page may hold about 16 WebGL contexts, and the
+   *  oldest is taken away for one more; a split with many panes draws the
+   *  rest on a plain canvas. */
+  let gpus = 0;
+  const MAX_GPUS = 8;
+</script>
+
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
@@ -119,25 +127,43 @@
   // back to xterm's DOM renderer (they're invisible anyway); the GPU renderer
   // attaches on activation. WebGL is preferred because it GPU-scales the
   // texture and stays aligned at fractional zoom; canvas is the fallback.
+  let onGpu = false;
+  function leaveGpu() {
+    if (onGpu) gpus--;
+    onGpu = false;
+  }
   async function attachRenderer() {
-    if (renderer || !term) return;
+    // Hidden, closed or served while an addon was loading: nothing to do.
+    const unwanted = () => renderer || !term || !visible || destroyed;
+    if (unwanted()) return;
     try {
       const { WebglAddon } = await import("@xterm/addon-webgl");
-      const webgl = new WebglAddon();
-      webgl.onContextLoss(() => {
-        webgl.dispose();
-        if (renderer === webgl) renderer = undefined; // re-attached on next activation
-      });
-      term.loadAddon(webgl);
-      renderer = webgl;
-    } catch {
-      try {
-        const { CanvasAddon } = await import("@xterm/addon-canvas");
-        renderer = new CanvasAddon();
-        term.loadAddon(renderer);
-      } catch (e) {
-        console.error("terminal renderer addon failed:", e);
+      if (unwanted()) return;
+      if (gpus < MAX_GPUS) {
+        const webgl = new WebglAddon();
+        webgl.onContextLoss(() => {
+          webgl.dispose();
+          if (renderer !== webgl) return;
+          renderer = undefined; // re-attached on next activation
+          leaveGpu();
+        });
+        term.loadAddon(webgl);
+        renderer = webgl;
+        onGpu = true;
+        gpus++;
+        return;
       }
+    } catch {
+      /* no WebGL here */
+    }
+    try {
+      const { CanvasAddon } = await import("@xterm/addon-canvas");
+      if (unwanted()) return;
+      const canvas = new CanvasAddon();
+      term.loadAddon(canvas);
+      renderer = canvas;
+    } catch (e) {
+      console.error("terminal renderer addon failed:", e);
     }
   }
 
@@ -155,6 +181,7 @@
       /* already disposed (e.g. context loss) */
     }
     renderer = undefined;
+    leaveGpu();
   }
 
   // Decode base64 → bytes; xterm decodes UTF-8 statefully (handles
@@ -452,6 +479,7 @@
     if (onWinResize) window.removeEventListener("resize", onWinResize);
     if (onWinFocus) window.removeEventListener("focus", onWinFocus);
     void invoke("term_close", { id }).catch(() => {});
+    detachRenderer();
     term?.dispose();
   });
 </script>

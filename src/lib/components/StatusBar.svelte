@@ -37,12 +37,8 @@
     if (target) terminal.setActive(target.id);
   }
 
-  // Keep awake "while agents are working" follows the terminals.
-  $effect(() => {
-    void agentCounts.working;
-    void keepAwake.mode;
-    untrack(() => keepAwake.syncAgents());
-  });
+  // Keep awake "while agents are working" follows the terminals of all windows.
+  $effect(() => keepAwake.agents(agentCounts.working > 0));
 
   // Minutes left of a timed keep-awake session, refreshed twice a minute.
   let now = $state(Date.now());

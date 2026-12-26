@@ -864,6 +864,7 @@ pub fn run() {
                 if let Some(f) = app.try_state::<std::sync::Arc<server_fs::ServerFs>>() {
                     f.release_window(window.label());
                 }
+                keep_awake::window_closed(app, window.label());
                 app.state::<terminal::TerminalState>()
                     .release_window(window.label());
                 app.state::<claude_session::ClaudeState>()
@@ -884,6 +885,7 @@ pub fn run() {
             agentcfg::agentcfg_repo_cancel,
             keep_awake::keep_awake_get,
             keep_awake::keep_awake_set,
+            keep_awake::keep_awake_agents,
             agent_usage::agent_usage,
             meter_bridge::agent_meters,
             voice::voice_status,

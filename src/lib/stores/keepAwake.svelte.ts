@@ -1,25 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { terminal } from "./terminal.svelte";
 import { ui } from "./ui.svelte";
 import { IS_MAC } from "./keymap.svelte";
 
-interface KeepAwakeState {
-  supported: boolean;
-  on: boolean;
-  display: boolean;
-  until: number | null;
-}
-
-/** "agents": on while any terminal is working, off a while after the last
+/** "agents": on while an agent works in any window, off a while after the last
  *  one stops. Otherwise a fixed time (minutes) or until turned off. */
 export type AwakeMode = "off" | "agents" | "until-off" | number;
 
-/** After the last agent stops, stay awake this long (a follow-up prompt
- *  often comes right after). */
-const AGENT_GRACE_MS = 5 * 60_000;
+interface KeepAwakeState {
+  mode: AwakeMode;
+  held: boolean;
+  display: boolean;
+  /** Unix seconds. */
+  until: number | null;
+  rev: number;
+}
 
-/** Keep the Mac out of idle sleep during long runs (macOS, see keep_awake.rs). */
+/** Keep the Mac out of idle sleep during long runs (macOS). One choice for all
+ *  windows: it is kept in keep_awake.rs, this is what it last said. */
 class KeepAwake {
   mode = $state<AwakeMode>("off");
   /** The screen is kept on too. */
@@ -28,71 +26,57 @@ class KeepAwake {
   until = $state<number | null>(null);
   /** The assertion is held right now ("agents" mode holds it only while needed). */
   held = $state(false);
-  private graceTimer: ReturnType<typeof setTimeout> | undefined;
+  private rev = -1;
+  private working = false;
 
   get supported(): boolean {
     return IS_MAC;
   }
 
-  private async apply(on: boolean, minutes: number | null) {
+  show(s: KeepAwakeState) {
+    if (s.rev <= this.rev) return; // an older one, arriving late
+    this.rev = s.rev;
+    this.mode = s.mode;
+    this.display = s.display;
+    this.until = s.until ? s.until * 1000 : null;
+    this.held = s.held;
+  }
+
+  private async tell(command: string, args: Record<string, unknown>) {
     try {
-      const s = await invoke<KeepAwakeState>("keep_awake_set", { on, minutes, display: this.display });
-      this.held = s.on;
-      this.until = s.until ? s.until * 1000 : null;
+      await invoke(command, args); // the answer comes as an event, to every window
     } catch (e) {
-      this.mode = "off";
-      this.held = false;
       ui.flash(`Keep awake failed: ${String(e)}`);
     }
   }
 
-  async set(mode: AwakeMode) {
-    clearTimeout(this.graceTimer);
-    this.mode = mode;
-    if (mode === "off") await this.apply(false, null);
-    else if (mode === "until-off") await this.apply(true, null);
-    else if (typeof mode === "number") await this.apply(true, mode);
-    else {
-      // Drop a timed session first: from now on the agents decide.
-      if (this.held) await this.apply(false, null);
-      this.syncAgents();
-    }
+  set(mode: AwakeMode) {
+    return this.tell("keep_awake_set", { mode });
   }
 
-  async setDisplay(on: boolean) {
-    this.display = on;
-    // Re-take the assertion with the new screen choice, keeping the end time.
-    if (!this.held) return;
-    const left = this.until ? Math.max(1, Math.round((this.until - Date.now()) / 60_000)) : null;
-    await this.apply(true, left);
+  /** The end time stays. */
+  setDisplay(display: boolean) {
+    return this.tell("keep_awake_set", { display });
   }
 
   toggle() {
     void this.set(this.mode === "off" ? "until-off" : "off");
   }
 
-  /** "agents" mode: follow the terminals' working state. */
-  syncAgents() {
-    if (this.mode !== "agents") return;
-    const working = terminal.sessions.some((s) => s.status === "working");
-    if (working) {
-      clearTimeout(this.graceTimer);
-      this.graceTimer = undefined;
-      if (!this.held) void this.apply(true, null);
-    } else if (this.held && !this.graceTimer) {
-      this.graceTimer = setTimeout(() => {
-        this.graceTimer = undefined;
-        if (this.mode === "agents") void this.apply(false, null);
-      }, AGENT_GRACE_MS);
-    }
+  /** Whether an agent is working in this window, for "agents" mode. */
+  agents(working: boolean) {
+    if (!this.supported || working === this.working) return;
+    this.working = working;
+    void this.tell("keep_awake_agents", { working });
   }
 }
 
 export const keepAwake = new KeepAwake();
 
-// A timed session ended in the backend.
-void listen<KeepAwakeState>("keep-awake://changed", (e) => {
-  keepAwake.held = e.payload.on;
-  if (!e.payload.on && typeof keepAwake.mode === "number") keepAwake.mode = "off";
-  keepAwake.until = null;
-});
+if (keepAwake.supported) {
+  void listen<KeepAwakeState>("keep-awake://changed", (e) => keepAwake.show(e.payload));
+  // Another window may have it on already. A page that was loaded again has
+  // no agents until it says so.
+  void invoke("keep_awake_agents", { working: false }).catch(() => {});
+  void invoke<KeepAwakeState>("keep_awake_get").then((s) => keepAwake.show(s)).catch(() => {});
+}

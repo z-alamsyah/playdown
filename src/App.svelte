@@ -374,6 +374,8 @@
     // In an editor these keys go to the matching bracket.
     if (action === "unsplitTerminal" && !termFull && !inTerminal()) return;
     e.preventDefault();
+    // Held down, it would start one shell after the other.
+    if (action === "splitRight" && e.repeat) return;
     runAction(action);
   }
 </script>
