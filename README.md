@@ -121,7 +121,7 @@ To update the companion later, click **Check for update** next to its version in
 then **Update to vX.Y.Z**. Playdown only asks GitHub when you click. The update restarts the
 companion, so scan the new QR on your phone.
 
-Tired of scanning a new QR on every start? Pair the device once in **Settings → Devices → Pair a
+Tired of scanning a new QR on every start? Pair the device once in **Settings → Remote → Pair a
 device…**:
 
 - **A browser** is paired on an HTTPS address that the companion sets up through Tailscale. Turn

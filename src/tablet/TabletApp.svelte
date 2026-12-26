@@ -297,7 +297,7 @@
     if (content == null) return;
     const link = parsePairLink(content);
     if (!link) {
-      scanNote = "That QR code isn't a Playdown pairing code. On the computer: Settings ▸ Devices ▸ Pair a device.";
+      scanNote = "That QR code isn't a Playdown pairing code. On the computer: Settings ▸ Remote ▸ Pair a device.";
       return;
     }
     void startPair(link.addrs, link.code);
@@ -372,7 +372,7 @@
       <h1 class="md-title">Scan the QR code</h1>
     </div>
     <div class="scan-frame"></div>
-    <p class="scan-hint">On the computer: Playdown ▸ Settings ▸ Devices ▸ <b>Pair a device…</b> ▸ <b>In the Playdown app</b></p>
+    <p class="scan-hint">On the computer: Playdown ▸ Settings ▸ Remote ▸ <b>Pair a device…</b> ▸ <b>In the Playdown app</b></p>
   </div>
 {/if}
 {#if settingsOpen}<Settings onClose={closeSettings} />{/if}
@@ -382,7 +382,7 @@
     <div class="md md-scrim">
       <div class="md-dialog" role="alertdialog" aria-label="Removed from {computer.name}">
         <h2>Removed from {computer.name}</h2>
-        <p class="md-body">That computer no longer lists this device. Pair again from Settings ▸ Devices ▸ Pair a device.</p>
+        <p class="md-body">That computer no longer lists this device. Pair again from Settings ▸ Remote ▸ Pair a device.</p>
         <div class="md-actions">
           <button class="md-btn text md-state" onclick={leave}>Back to computers</button>
         </div>
@@ -413,7 +413,7 @@
         <div class="empty">
           <span class="md-avatar big"><Icon name="laptop" size={32} /></span>
           <p class="md-item-title">No computers yet</p>
-          <p class="md-body">On the computer open Playdown ▸ Settings ▸ Devices and choose “Pair a device…”, then “In the Playdown app”, then scan its QR code here.</p>
+          <p class="md-body">On the computer open Playdown ▸ Settings ▸ Remote and choose “Pair a device…”, then “In the Playdown app”, then scan its QR code here.</p>
         </div>
       {:else}
         <div class="grid">
@@ -453,7 +453,7 @@
     </div>
     <div class="body">
       {#if link.state === "refused" && link.error === "revoked"}
-        <div class="banner"><Icon name="error" /><span>This computer removed this device. Pair again from Settings ▸ Devices ▸ Pair a device.</span></div>
+        <div class="banner"><Icon name="error" /><span>This computer removed this device. Pair again from Settings ▸ Remote ▸ Pair a device.</span></div>
       {/if}
       <div class="cols">
       <div class="main-col">
@@ -530,7 +530,7 @@
       <h1 class="md-title">Add a computer</h1>
     </div>
     <div class="body">
-      <p class="md-body">On the computer: Playdown ▸ Settings ▸ Devices ▸ <b>Pair a device…</b> ▸ <b>In the Playdown app</b></p>
+      <p class="md-body">On the computer: Playdown ▸ Settings ▸ Remote ▸ <b>Pair a device…</b> ▸ <b>In the Playdown app</b></p>
       <button class="md-btn filled big md-state" onclick={scan}><Icon name="qr" />Scan QR code</button>
       {#if scanNote}<p class="err">{scanNote}</p>{/if}
       <button class="md-btn outlined big md-state" onclick={() => (manualOpen = !manualOpen)}><Icon name="keyboard" />Enter code manually</button>

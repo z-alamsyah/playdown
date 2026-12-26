@@ -122,7 +122,7 @@ class Settings {
   /** Extra CLI args for the supervised companion (e.g. --telegram …). */
   remoteArgs = $state("");
   /** The companion also answers on https://<machine>.<tailnet>.ts.net, set
-   *  up through Tailscale. Browsers are paired there (Settings ▸ Devices). */
+   *  up through Tailscale. Browsers are paired there (Settings ▸ Remote). */
   remoteHttps = $state(false);
   /** The person was told once what turning that on makes public. */
   remoteHttpsAck = $state(false);

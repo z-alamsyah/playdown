@@ -1578,7 +1578,19 @@ button.busy::before {
 .link-btn:hover {
   text-decoration: underline;
 }
-/* Settings ▸ Devices: the list of paired devices. */
+/* Settings ▸ Remote: what few people need stays folded. */
+.setting-more {
+  margin-top: 14px;
+}
+.setting-more > summary {
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.setting-more > summary:hover {
+  color: var(--text);
+}
+/* Settings ▸ Remote: the list of paired devices. */
 .section-head.dev-paired {
   margin-top: 16px;
 }

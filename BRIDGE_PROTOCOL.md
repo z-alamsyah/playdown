@@ -207,7 +207,7 @@ quota-axi is asked at most once a minute (its answer is kept in memory), and a c
 
 Pairing is not part of this protocol. The companion owns the pairing window and the device list, and a device talks to the companion only: this socket never carries a pairing code, a device's key, or the list.
 
-For `playdown-remote`, the companion Playdown starts itself, Settings ▸ Devices is the person's side of it. Playdown talks to that one process over its stdin and stdout, in JSON lines: `pair`, `decide`, `access`, `revoke`, `rename` one way, `pairing`, `request`, `devices` the other. Both are in the playdown-remote README: "Supervisor protocol" for those lines, and "For apps" for what a native app does to pair and to connect (`GET /info`, `POST /pair`, `GET /ws?dt=<token>`).
+For `playdown-remote`, the companion Playdown starts itself, Settings ▸ Remote is the person's side of it. Playdown talks to that one process over its stdin and stdout, in JSON lines: `pair`, `decide`, `access`, `revoke`, `rename` one way, `pairing`, `request`, `devices` the other. Both are in the playdown-remote README: "Supervisor protocol" for those lines, and "For apps" for what a native app does to pair and to connect (`GET /info`, `POST /pair`, `GET /ws?dt=<token>`).
 
 What a paired device may do reaches Playdown only through the companion: `view_only` in `hello` for the whole connection, and `ro` on each `rpc` call for one device.
 
