@@ -180,7 +180,7 @@ All shortcuts are rebindable in Settings (`⌘,`). Defaults:
 | `⌘S` | Save |
 | `⌘E` | Toggle edit / preview |
 | `⌘⇧A` | Toggle annotate mode |
-| `⌘\` | Split right; in the terminal, add a pane (up to 4). Drag a terminal's tab or a pane's header to an edge to place it there, or a line between panes to resize |
+| `⌘\` | Split right; in the terminal, add a pane, as many as you like. Drag a terminal's tab or a pane's header to an edge to place it there, or a line between panes to resize |
 | `⌘⇧\` | In the terminal: back to one pane |
 | `⌘B` | Collapse / expand the sidebar |
 | `⌘⇧O` | Show / hide Outline in the sidebar |

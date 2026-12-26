@@ -5,9 +5,6 @@
 
 import type { Direction, DropEdge } from "./types";
 
-/** Panes one split can show. */
-export const MAX_PANES = 4;
-
 /** A session id, or two sides with a divider between them. "row": side by
  *  side. `at`: the first side's share (0 - 1). Never changed in place. */
 export type PaneTree = string | PaneSplit;
@@ -85,6 +82,15 @@ export function dividerStyle({ dir, box, at }: Divider): string {
     : `top:calc(${pct(box.t + box.h * at)} - 2px);${edge("left", box.l)};${edge("right", 1 - box.l - box.w)}`;
 }
 
+/** The size from which a terminal reads well, in px: about 50 columns, and 9
+ *  rows under a pane's header. */
+const WIDE = 400;
+const TALL = 170;
+interface Size {
+  w: number;
+  h: number;
+}
+
 // ---- changes ---------------------------------------------------------------
 
 /** Every pane passed through `fn`: another session, a split, or null to take
@@ -115,14 +121,13 @@ export function inserted(tree: PaneTree, target: string | null, id: string, side
 
 /** Where one more pane goes: in the roomiest one (the focused one when they
  *  are alike), on the side that leaves both halves the easiest to read. */
-export function roomFor(tree: PaneTree, focused: string, stage: { w: number; h: number }): { id: string; side: "right" | "bottom" } {
-  const size = (p: Pane) => p.w * p.h + (p.id === focused ? 0.02 : 0);
+export function roomFor(tree: PaneTree, focused: string, stage: Size): { id: string; side: "right" | "bottom" } {
+  const size = (p: Pane) => p.w * p.h * (p.id === focused ? 1.05 : 1);
   const p = place(tree).panes.reduce((best, x) => (size(x) > size(best) ? x : best));
   const w = p.w * stage.w;
   const h = p.h * stage.h;
-  // About 50 columns, and 9 rows under a pane's header.
-  const wide = w / 2 >= 400;
-  const tall = h / 2 >= 170;
+  const wide = w / 2 >= WIDE;
+  const tall = h / 2 >= TALL;
   return { id: p.id, side: wide || (!tall && w > h) ? "right" : "bottom" };
 }
 
@@ -139,8 +144,9 @@ function atPath(tree: PaneTree, path: string, fn: (n: PaneSplit) => PaneSplit): 
   return { ...tree, [side]: atPath(tree[side], path.slice(1), fn) };
 }
 
-/** The least of the stage a pane keeps, in either direction. */
-const LEAST = 0.1;
+/** The least of the stage a pane keeps in direction `dir`: a tenth, or half an
+ *  even share when there are many, so that their dividers can still move. */
+const least = (tree: PaneTree, dir: Direction) => Math.min(0.1, 0.5 / across(tree, dir));
 
 /** Put a divider at `to` (a share of the stage), or in the middle (null). No
  *  pane is pushed away by it. */
@@ -150,8 +156,8 @@ export function resized(tree: PaneTree, d: Divider, to: number | null): PaneTree
     const a = across(n.a, d.dir);
     const b = across(n.b, d.dir);
     if (to === null) return { ...n, at: a / (a + b) };
-    const least = Math.min(LEAST / length, 1 / (a + b));
-    return { ...n, at: Math.max(least * a, Math.min(1 - least * b, (to - start) / length)) };
+    const min = Math.min(least(tree, d.dir) / length, 1 / (a + b));
+    return { ...n, at: Math.max(min * a, Math.min(1 - min * b, (to - start) / length)) };
   });
 }
 
@@ -194,8 +200,8 @@ export function dropBox(tree: PaneTree, { id, side }: Drop): Rect {
 
 // ---- ready-made layouts ----------------------------------------------------
 
-/** "cols": side by side, two on a line. "line": all of them on one line (the
- *  same as "cols" for two panes). "rows": on top of each other. */
+/** "cols": side by side, in a grid when there are more than two. "line": all of
+ *  them on one line. "rows": on top of each other. */
 export type SplitDir = "cols" | "line" | "rows";
 
 export const isSplitDir = (v: unknown): v is SplitDir => v === "cols" || v === "line" || v === "rows";
@@ -214,11 +220,23 @@ export function splitDirLabel(dir: SplitDir, panes: number): string {
   return panes > 2 ? "Terminal panes in a grid" : "Terminal panes side by side";
 }
 
-export function arranged(ids: string[], dir: SplitDir): PaneTree {
-  if (dir === "cols" && ids.length > 2) {
-    return split("column", arranged(ids.slice(0, 2), "cols"), arranged(ids.slice(2), "cols"));
+/** Next to each other in direction `dir`, all of the same size. */
+function evenly(dir: Direction, [first, ...rest]: PaneTree[]): PaneTree {
+  return rest.length ? split(dir, first, evenly(dir, rest), 1 / (rest.length + 1)) : first;
+}
+
+export function arranged(ids: string[], dir: SplitDir, stage: Size): PaneTree {
+  if (dir !== "cols") return evenly(dir === "rows" ? "column" : "row", ids);
+  // As square as it gets, but fewer on a line while they would be too narrow
+  // and there is height for one more line.
+  let across = Math.ceil(Math.sqrt(ids.length));
+  while (across > 2 && stage.w / across < WIDE && stage.h / Math.ceil(ids.length / (across - 1)) >= TALL) across--;
+  const lines: PaneTree[] = [];
+  let left = ids;
+  for (let n = Math.ceil(ids.length / across); n > 0; n--) {
+    const some = Math.ceil(left.length / n);
+    lines.push(evenly("row", left.slice(0, some)));
+    left = left.slice(some);
   }
-  const [first, ...rest] = ids;
-  if (!rest.length) return first;
-  return split(dir === "rows" ? "column" : "row", first, arranged(rest, dir), 1 / ids.length);
+  return evenly("column", lines);
 }

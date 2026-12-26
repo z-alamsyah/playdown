@@ -8,8 +8,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { settings } from "./settings.svelte";
 import { workspace } from "./workspace.svelte";
-import { ui } from "./ui.svelte";
-import { MAX_PANES, arranged, inserted, nextSplitDir, paneIds, roomFor, swapped, without, type Drop, type PaneTree } from "../termSplit";
+import { arranged, inserted, nextSplitDir, paneIds, roomFor, swapped, without, type Drop, type PaneTree } from "../termSplit";
 import { notifyNative } from "../tauri/notify";
 import { isAgentCommand } from "./agentcmd";
 
@@ -108,8 +107,8 @@ class TerminalStore {
   }
 
   // ---- split view --------------------------------------------------------
-  /** The panes on screen together (two to MAX_PANES sessions, termSplit.ts),
-   *  or null for a single pane. When split, `activeId` is the one with
+  /** The panes on screen together (two or more sessions, termSplit.ts), or
+   *  null for a single pane. When split, `activeId` is the one with
    *  keyboard focus. */
   split = $state.raw<PaneTree | null>(null);
   /** Their sessions, from the top, left to right. */
@@ -143,18 +142,12 @@ class TerminalStore {
     return true;
   }
 
-  private full(): boolean {
-    if ((this.splitIds?.length ?? 1) < MAX_PANES) return false;
-    ui.flash(`A split shows ${MAX_PANES} terminals at most.`, "ok");
-    return true;
-  }
-
   /** Show one more session: the next tab that is not on screen (a terminal or
    *  a chat-UI session), or a fresh shell when there is none. It goes where
    *  there is the most room and takes the focus. */
   addPane() {
     const cur = this.activeId ?? this.sessions[0]?.id;
-    if (!cur || this.full()) return;
+    if (!cur) return;
     const tree = this.split ?? cur;
     const shown = this.splitIds ?? [cur];
     const i = this.sessions.findIndex((s) => s.id === cur);
@@ -182,7 +175,6 @@ class TerminalStore {
     } else {
       const rest = without(tree, id);
       if (rest === null || to.id === id) return; // next to itself
-      if (rest === tree && this.full()) return;
       this.split = inserted(rest, to.id, id, to.side);
       this.activeId = id;
     }
@@ -193,7 +185,7 @@ class TerminalStore {
   arrangeNext() {
     if (!this.splitIds) return;
     const dir = nextSplitDir(settings.splitDir, this.splitIds.length);
-    this.split = arranged(this.splitIds, dir);
+    this.split = arranged(this.splitIds, dir, { w: this.stageW, h: this.stageH });
     void settings.setSplitDir(dir);
   }
 

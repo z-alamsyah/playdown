@@ -7,7 +7,7 @@
   import { keymap, prettyCombo } from "../stores/keymap.svelte";
   import { drag } from "../stores/drag.svelte";
   import { draggable } from "../actions/dnd";
-  import { MAX_PANES, boxStyle, dividerStyle, dropAt, dropBox, nextSplitDir, place, resized, splitDirLabel, type Divider, type Drop } from "../termSplit";
+  import { boxStyle, dividerStyle, dropAt, dropBox, nextSplitDir, place, resized, splitDirLabel, type Divider, type Drop } from "../termSplit";
   import { shortHost } from "../stores/servers.svelte";
   import TerminalView from "./TerminalView.svelte";
   import { claudeUi, type TermClaude } from "../claude-ui/store.svelte";
@@ -245,7 +245,7 @@
   <button
     class="icon-btn"
     class:on={terminal.splitIds !== null}
-    title={terminal.splitIds ? `Add a pane, up to ${MAX_PANES} (⌘\\ in terminal)` : "Split terminal (⌘\\ in terminal)"}
+    title={terminal.splitIds ? "Add a pane (⌘\\ in terminal)" : "Split terminal (⌘\\ in terminal)"}
     onclick={() => terminal.addPane()}
     aria-label="Split terminal"
   >
