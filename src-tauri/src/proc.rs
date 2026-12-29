@@ -371,6 +371,34 @@ mod tests {
         assert_eq!(last_lines("", 4), "");
     }
 
+    /// Links and files are opened by a library of the opener plugin. Up to
+    /// 5.3 it left one zombie behind for each of them, until the app quit.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn opening_a_link_leaves_no_zombie() {
+        for _ in 0..3 {
+            // Not there, so nothing comes up on the screen.
+            let _ = tauri_plugin_opener::open_url("/nonexistent/playdown-test", None::<&str>);
+        }
+        let me = std::process::id().to_string();
+        let zombies = || {
+            let out = Command::new("ps").args(["-axo", "ppid=,stat="]).output().unwrap();
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .filter(|l| {
+                    let mut f = l.split_whitespace();
+                    f.next() == Some(&me) && f.next().is_some_and(|s| s.starts_with('Z'))
+                })
+                .count()
+        };
+        // A child another test is about to reap may show for a moment.
+        let give_up = Instant::now() + Duration::from_secs(5);
+        while zombies() > 0 {
+            assert!(Instant::now() < give_up, "{} zombies left", zombies());
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
     #[test]
     fn a_stopped_job_ends_its_whole_group() {
         static JOB: Job = Job::new();
