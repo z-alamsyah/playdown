@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import type { ToolRow } from "./model.svelte";
   import type { ClaudeUiSession } from "./session.svelte";
+  import { keptState } from "./kept.svelte";
   import { agentFailed, agentLine, agentNumbers, agentRunning, fmtTokens, phaseView, shortDuration, wfRunning, type WfAgent } from "./workflow";
 
   // A Workflow call: its phases, its agents and what each is doing (see
@@ -10,12 +11,19 @@
 
   const MAX_SHOWN = 3;
 
-  let open = $state(true);
-  let phasesOpen = $state(false);
-  let everyAgent = $state(false);
-  /** Agent rows opened / closed by hand (by index); running agents start open. */
-  let toggled = $state<Record<number, boolean>>({});
-  let allShown = $state<Record<number, boolean>>({});
+  // svelte-ignore state_referenced_locally
+  const kept = keptState(tool, () => ({
+    open: true,
+    phasesOpen: false,
+    everyAgent: false,
+    /** Agent rows opened / closed by hand (by index); running agents start open. */
+    toggled: {} as Record<number, boolean>,
+    allShown: {} as Record<number, boolean>,
+  }));
+  const { toggled, allShown } = kept;
+  const open = $derived(kept.open);
+  const phasesOpen = $derived(kept.phasesOpen);
+  const everyAgent = $derived(kept.everyAgent);
   let now = $state(Date.now());
 
   const wf = $derived(tool.wf);
@@ -82,7 +90,7 @@
 {/snippet}
 
 <div class="cu-tool cu-wf" id="wf-{tool.id}" class:err={wf?.status === "failed"}>
-  <button class="cu-tool-head" onclick={() => (open = !open)} aria-expanded={open} title={String(tool.input?.scriptPath ?? "")}>
+  <button class="cu-tool-head" onclick={() => (kept.open = !open)} aria-expanded={open} title={String(tool.input?.scriptPath ?? "")}>
     <span class="cu-tool-state">{@render ring(running ? "run" : wf?.status === "failed" ? "err" : wf?.status === "completed" ? "ok" : "idle")}</span>
     <span class="cu-tool-verb">Workflow</span>
     <span class="cu-tool-detail">{[wf?.name, wf?.taskId].filter(Boolean).join(" · ") || "starting…"}</span>
@@ -100,7 +108,7 @@
     {#if view && view.phases.length}
       {@const cur = view.current >= 0 ? view.phases[view.current] : null}
       <div class="cu-wf-phases" class:open={phasesOpen}>
-        <button class="cu-wf-phline" onclick={() => (phasesOpen = !phasesOpen)} aria-expanded={phasesOpen}>
+        <button class="cu-wf-phline" onclick={() => (kept.phasesOpen = !phasesOpen)} aria-expanded={phasesOpen}>
           {@render ring(cur?.state === "now" ? "run" : cur?.state === "failed" ? "err" : cur ? "ok" : "idle")}
           <span class="cu-wf-phtext">
             <b>{view.current >= 0 ? `Phase ${view.current + 1} of ${view.phases.length}` : `${view.phases.length} phase${view.phases.length === 1 ? "" : "s"}`}</b>{cur ? ` · ${cur.title}` : ""}{view.next ? ` · next: ${view.next}` : ""}
@@ -121,7 +129,7 @@
     {#if agents.length}
       <div class="cu-wf-agents">
         {#if hidden > 0}
-          <button class="cu-wf-more" onclick={() => (everyAgent = true)}>Show {hidden} earlier agent{hidden === 1 ? "" : "s"}</button>
+          <button class="cu-wf-more" onclick={() => (kept.everyAgent = true)}>Show {hidden} earlier agent{hidden === 1 ? "" : "s"}</button>
         {/if}
         {#each shown as a (a.agentId ?? a.index)}
           {@const opened = isOpen(a)}

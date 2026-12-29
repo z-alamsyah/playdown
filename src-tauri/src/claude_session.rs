@@ -173,7 +173,7 @@ fn no_window(cmd: &mut Command) {
 const PATH_HINT: &str = "When you mention a file or folder on this computer, always write its full absolute path, for example /Users/name/project/src/app.ts, never a path relative to the working directory, so the chat can open it. If the file is in a git worktree, give the worktree path.";
 
 /// The stream-json arguments, the same ones the Agent SDK passes.
-fn claude_args(resume: Option<&str>, fork_at: Option<&str>, model: Option<&str>, mode: Option<&str>) -> Vec<String> {
+fn claude_args(resume: Option<&str>, fork_at: Option<&str>, model: Option<&str>, effort: Option<&str>, mode: Option<&str>) -> Vec<String> {
     let mut a: Vec<String> = [
         "-p",
         "--output-format",
@@ -211,6 +211,10 @@ fn claude_args(resume: Option<&str>, fork_at: Option<&str>, model: Option<&str>,
     if let Some(m) = model.filter(|s| is_plain_word(s)) {
         a.push("--model".into());
         a.push(m.into());
+    }
+    if let Some(e) = effort.filter(|s| is_plain_word(s)) {
+        a.push("--effort".into());
+        a.push(e.into());
     }
     if let Some(m) = mode.filter(|s| is_plain_word(s)) {
         a.push("--permission-mode".into());
@@ -307,12 +311,13 @@ pub fn claude_open(
     resume: Option<String>,
     fork_at: Option<String>,
     model: Option<String>,
+    effort: Option<String>,
     permission_mode: Option<String>,
 ) -> Result<(), String> {
     if !std::path::Path::new(&cwd).is_dir() {
         return Err(format!("Folder not found: {cwd}"));
     }
-    let args = claude_args(resume.as_deref(), fork_at.as_deref(), model.as_deref(), permission_mode.as_deref());
+    let args = claude_args(resume.as_deref(), fork_at.as_deref(), model.as_deref(), effort.as_deref(), permission_mode.as_deref());
     let mut cmd = build_command(&args);
     cmd.current_dir(&cwd);
     // As a shell would have it; hooks and MCP settings may use it.
@@ -492,7 +497,7 @@ mod tests {
 
     #[test]
     fn args_carry_the_stream_json_flags() {
-        let a = claude_args(None, None, None, None);
+        let a = claude_args(None, None, None, None, None);
         for f in ["-p", "--input-format", "--output-format", "--permission-prompt-tool=stdio"] {
             assert!(a.iter().any(|x| x == f), "missing {f}");
         }
@@ -501,7 +506,7 @@ mod tests {
 
     #[test]
     fn paths_are_asked_for_in_full() {
-        let a = claude_args(None, None, None, None);
+        let a = claude_args(None, None, None, None, None);
         let i = a.iter().position(|x| x == "--append-system-prompt").expect("flag");
         assert!(a[i + 1].contains("full absolute path"));
         // It goes through cmd on Windows: nothing in it may be special there.
@@ -510,7 +515,7 @@ mod tests {
 
     #[test]
     fn bypass_is_selectable_but_never_the_default() {
-        let a = claude_args(None, None, None, None);
+        let a = claude_args(None, None, None, None, None);
         assert!(a.iter().any(|x| x == "--allow-dangerously-skip-permissions"));
         assert!(!a.iter().any(|x| x == "--dangerously-skip-permissions"));
         assert!(!a.iter().any(|x| x == "--permission-mode"));
@@ -519,9 +524,9 @@ mod tests {
     #[test]
     fn resume_takes_only_a_session_id() {
         let id = "de9012c2-dbee-439e-b96c-52bf6e7efaf6";
-        let a = claude_args(Some(id), None, None, None);
+        let a = claude_args(Some(id), None, None, None, None);
         assert!(a.windows(2).any(|w| w[0] == "--resume" && w[1] == id));
-        let bad = claude_args(Some("x; rm -rf ~"), Some("y"), Some("opus; ls"), Some("$(id)"));
+        let bad = claude_args(Some("x; rm -rf ~"), Some("y"), Some("opus; ls"), Some("high; ls"), Some("$(id)"));
         assert!(!bad.iter().any(|x| x == "--resume" || x == "--model" || x == "--permission-mode"));
     }
 
@@ -529,12 +534,12 @@ mod tests {
     fn a_fork_needs_a_session_and_a_uuid() {
         let id = "de9012c2-dbee-439e-b96c-52bf6e7efaf6";
         let at = "f3260f77-33f5-4cde-88d7-0612fa243d6b";
-        let a = claude_args(Some(id), Some(at), None, None);
+        let a = claude_args(Some(id), Some(at), None, None, None);
         assert!(a.iter().any(|x| x == "--fork-session"));
         assert!(a.windows(2).any(|w| w[0] == "--resume-session-at" && w[1] == at));
         // not a uuid, or nothing to resume: no fork flags
-        assert!(!claude_args(Some(id), Some("x; ls"), None, None).iter().any(|x| x == "--fork-session"));
-        assert!(!claude_args(None, Some(at), None, None).iter().any(|x| x == "--resume-session-at"));
+        assert!(!claude_args(Some(id), Some("x; ls"), None, None, None).iter().any(|x| x == "--fork-session"));
+        assert!(!claude_args(None, Some(at), None, None, None).iter().any(|x| x == "--resume-session-at"));
     }
 
     /// The command gets a `claude` that prints what it was given.
@@ -562,8 +567,9 @@ mod tests {
 
     #[test]
     fn model_and_mode_pass_when_plain() {
-        let a = claude_args(None, None, Some("claude-opus-5-5[1m]"), Some("acceptEdits"));
+        let a = claude_args(None, None, Some("claude-opus-5-5[1m]"), Some("high"), Some("acceptEdits"));
         assert!(a.windows(2).any(|w| w[0] == "--model" && w[1] == "claude-opus-5-5[1m]"));
+        assert!(a.windows(2).any(|w| w[0] == "--effort" && w[1] == "high"));
         assert!(a.windows(2).any(|w| w[0] == "--permission-mode" && w[1] == "acceptEdits"));
     }
 

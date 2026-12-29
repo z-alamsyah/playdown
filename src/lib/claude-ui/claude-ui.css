@@ -28,6 +28,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-anchor: none; /* ClaudeView keeps the place itself when rows are added above */
 }
 /* Shown once you scroll up: back to the newest message, following again. */
 .cu-latest {
@@ -219,7 +220,7 @@
 .markdown-body.cu-md pre {
   font-size: 12px;
 }
-.cu-text.streaming .cu-md > *:last-child::after {
+.cu-text.streaming .cu-md:last-child > *:last-child::after {
   content: "▍";
   color: var(--text-faint);
   margin-left: 1px;

@@ -102,6 +102,23 @@ export interface DiffLine {
   text: string;
 }
 
+/** What the chat shows of a tool's structured result. The rest is dropped: an
+ *  Edit carries the whole file as it was, a Read the whole file once more. */
+export function shownMeta(m: Json, result = ""): Json | undefined {
+  const out: Json = {};
+  if (Array.isArray(m.structuredPatch) && m.structuredPatch.length) out.structuredPatch = m.structuredPatch;
+  if (typeof m.file?.numLines === "number") out.file = { numLines: m.file.numLines };
+  // Mostly the same text as the result: kept once.
+  if (typeof m.stdout === "string" || typeof m.stderr === "string") {
+    const text = [m.stdout, m.stderr].filter(Boolean).join("\n");
+    if (text.trimEnd() !== result.trimEnd()) {
+      out.stdout = m.stdout;
+      out.stderr = m.stderr;
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Diff of an Edit/Write/MultiEdit call: the CLI's structuredPatch when the
  *  result has one, else old → new from the input. */
 export function toolDiff(t: ToolRow): DiffLine[] | null {

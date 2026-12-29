@@ -3,6 +3,7 @@
   import type { ClaudeUiSession } from "./session.svelte";
   import { hiddenTool, fmtDuration } from "./tools";
   import Markdown from "./Markdown.svelte";
+  import StreamText from "./StreamText.svelte";
   import ToolCard from "./ToolCard.svelte";
   import WorkflowCard from "./WorkflowCard.svelte";
 
@@ -11,7 +12,7 @@
 
 {#each rows as r (r.key)}
   {#if r.kind === "text"}
-    <div class="cu-text" class:streaming={r.streaming}><Markdown text={r.text} /></div>
+    <div class="cu-text" class:streaming={r.streaming}>{#if r.streaming}<StreamText text={r.text} />{:else}<Markdown text={r.text} />{/if}</div>
   {:else if r.kind === "thinking"}
     <details class="cu-thinking">
       <summary>

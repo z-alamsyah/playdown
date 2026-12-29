@@ -4,6 +4,7 @@
   import { toolTitle, toolDiff, isAgentTool, relPath, bgPhase, BG_LABEL, agentStep, fmtTokens, fmtDuration } from "./tools";
   import { ticking } from "./ticking.svelte";
   import { shortDuration } from "./workflow";
+  import { keptState } from "./kept.svelte";
   import Markdown from "./Markdown.svelte";
   import Rows from "./Rows.svelte";
 
@@ -11,8 +12,9 @@
 
   const OPEN_BY_DEFAULT = new Set(["Edit", "MultiEdit", "Write", "TodoWrite", "ExitPlanMode", "AskUserQuestion"]);
   // svelte-ignore state_referenced_locally
-  let open = $state(OPEN_BY_DEFAULT.has(tool.name) && depth === 0);
-  let full = $state(false);
+  const view = keptState(tool, () => ({ open: OPEN_BY_DEFAULT.has(tool.name) && depth === 0, full: false }));
+  const open = $derived(view.open);
+  const full = $derived(view.full);
 
   const title = $derived(toolTitle(tool, session.cwd));
   const phase = $derived(tool.background ? bgPhase(tool) : null);
@@ -48,7 +50,7 @@
   }
 
   function toggle() {
-    open = !open;
+    view.open = !view.open;
   }
 
   // History: an open Agent card fetches its subagent's work once.
@@ -63,7 +65,7 @@
   {@const c = clamp(text)}
   <pre class="cu-out {cls}">{c.shown}</pre>
   {#if c.more}
-    <button class="cu-more" onclick={() => (full = true)}>Show {c.more} more line{c.more === 1 ? "" : "s"}</button>
+    <button class="cu-more" onclick={() => (view.full = true)}>Show {c.more} more line{c.more === 1 ? "" : "s"}</button>
   {/if}
 {/snippet}
 
@@ -113,7 +115,7 @@
           {/each}
         </div>
         {#if !full && diff.length > 60}
-          <button class="cu-more" onclick={() => (full = true)}>Show {diff.length - 60} more lines</button>
+          <button class="cu-more" onclick={() => (view.full = true)}>Show {diff.length - 60} more lines</button>
         {/if}
         {#if tool.isError && tool.result}{@render clamped(tool.result, "cu-errtext")}{/if}
       {:else if tool.name === "TodoWrite" && Array.isArray(i.todos)}
