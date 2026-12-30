@@ -17,18 +17,17 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   test('macOS tells what a process uses', () {
-    final a = useOfProcess(pid)!;
-    final until = Stopwatch()..start();
-    var n = 0;
-    while (until.elapsedMilliseconds < 200) {
-      n++;
-    }
-    final b = useOfProcess(pid)!;
-    expect(n, greaterThan(0));
-    // Ticks would be 40 times less; a busy Mac gives it only a part of the time.
-    expect(b.cpu - a.cpu, inInclusiveRange(.02, 1.5), reason: 'in seconds, not in ticks');
-    expect(b.memory, inInclusiveRange(10 << 20, 4 << 30));
-    expect(b.started, a.started);
+    /// Seconds of a core, as `ps` counts them: '1:02.34'.
+    double ps() => '${Process.runSync('ps', ['-o', 'time=', '-p', '$pid']).stdout}'
+        .trim()
+        .split(':')
+        .fold(0.0, (sum, part) => sum * 60 + double.parse(part));
+    // Between two looks of ps, so that a busy Mac changes nothing.
+    final before = ps(), a = useOfProcess(pid)!, after = ps();
+    expect(before, greaterThan(.1));
+    expect(a.cpu, inInclusiveRange(before - .05, after + .05));
+    expect(a.memory, inInclusiveRange(10 << 20, 4 << 30));
+    expect(useOfProcess(pid)!.started, a.started);
     expect(useOfProcess(999999), isNull);
   });
 

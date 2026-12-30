@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/devices/load_chart.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
@@ -61,6 +62,16 @@ void main() {
     expect(app.window.state.left, isFalse);
     expect(find.text('CPU 34%'), findsOneWidget);
     await app.shot('shell-bare');
+    await tester.tap(find.text('CPU 34%'));
+    await app.settle();
+    expect(find.text('MacBook load'), findsOneWidget);
+    expect(find.text('Weekly'), findsOneWidget);
+    await app.shot('shell-meters');
+    await tester.tap(find.text('Show details'));
+    await app.settle();
+    expect(app.window.state.popup, isNull);
+    expect(app.window.state.view, MainView.devices);
+    expect(find.byType(LoadChart), findsNWidgets(2));
   });
 
   testWindow('menus and popups', (tester) async {

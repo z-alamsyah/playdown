@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart' show Place;
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
+import 'package:playdown_desktop/devices/load_chart.dart';
 import 'package:playdown_desktop/kit/kit.dart' show IconBtn, Ring, Switcher;
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/commands.dart';
@@ -212,6 +214,27 @@ void main() {
     showDevice(app.window, app.deps, 'mac');
     await app.settle();
     expect(find.text('Rename'), findsOneWidget);
+  });
+
+  testWindow('the charts tell the value under the mouse', (tester) async {
+    final app = await page(tester, 'mac');
+    final mark = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is ChartMark);
+    ChartMark of(int i) => tester.widgetList<CustomPaint>(mark).elementAt(i).painter! as ChartMark;
+    expect(of(0).at.value, isNull);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(mark.first));
+    await app.settle();
+    final i = of(0).at.value!;
+    expect(i, closeTo(of(0).points.length / 2, 1));
+    expect(of(0).say(i).$1, '${(of(0).points[i] * 100).round()}%');
+    expect(of(0).say(i).$2, matches(r'^\d\d:\d\d$'));
+    await app.shot('chart-value');
+    await mouse.moveTo(tester.getTopRight(mark.last) + const Offset(-2, 20));
+    await app.settle();
+    expect(of(0).at.value, isNull);
+    expect(of(1).say(of(1).at.value!).$1, matches(r'^\d+% · [\d.]+ GB$'));
+    await app.shot('chart-value-end');
   });
 
   testWindow('this Mac: rings, a new name', (tester) async {

@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../activity/activity.dart' show LoadPopover;
 import '../data/caps.dart';
 import '../data/models.dart';
 import '../files/compare.dart' show comparisonOf;
@@ -100,9 +101,17 @@ class _Right extends StatelessWidget {
     return Row(
       children: [
         if ((!work || !right || settings.get(ToolSettings.meters)) && load != null && !narrow) ...[
-          _Item(children: [Text('CPU ${load.cpu}%')]),
-          _Item(children: [Text('RAM ${load.memPercent}%')]),
-          if (plan != null) _Item(children: [Text('Plan $plan% left')]),
+          Builder(
+            builder: (context) => _Item(
+              onTap: () => LoadPopover.open(context),
+              children: [
+                Text('CPU ${load.cpu}%'),
+                const SizedBox(width: 2),
+                Text('RAM ${load.memPercent}%'),
+                if (plan != null) ...[const SizedBox(width: 2), Text('Plan $plan% left')],
+              ],
+            ),
+          ),
           const _Line(),
         ],
         if (asks > 0)

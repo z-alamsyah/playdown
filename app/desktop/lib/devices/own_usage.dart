@@ -155,6 +155,7 @@ class _OwnUsageState extends State<OwnUsage> {
         points: [for (final x in line) x < 0 ? x : x / top],
         color: color,
         ticks: h.ticks,
+        range: widget.range,
         height: 130,
         top: words(top),
         words: (v) => words(v * top),
