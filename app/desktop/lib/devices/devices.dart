@@ -10,6 +10,7 @@ import '../state/work.dart';
 import 'device_list.dart';
 import 'device_page.dart';
 import 'device_state.dart';
+import 'own_usage.dart';
 
 export 'commands.dart';
 export 'device_state.dart' show showDevice;
@@ -24,6 +25,7 @@ class DevicesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final devices = context.watch<DevicesCubit>();
     final picked = context.select((SettingsCubit s) => s.get(DeviceSettings.selected));
+    final own = picked == DeviceSettings.playdown;
     final device = devices.find(picked) ?? devices.state.firstWhere((d) => d.isThis);
     return LayoutBuilder(
       builder: (context, box) => Row(
@@ -31,9 +33,9 @@ class DevicesPage extends StatelessWidget {
         children: [
           SizedBox(
             width: box.maxWidth < 900 ? 280 : Sz.leftDevices,
-            child: DeviceList(selected: device.id),
+            child: DeviceList(selected: own ? picked : device.id),
           ),
-          Expanded(child: DevicePage(device: device)),
+          Expanded(child: own ? const OwnPage() : DevicePage(device: device)),
         ],
       ),
     );

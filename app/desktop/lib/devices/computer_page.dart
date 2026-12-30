@@ -21,7 +21,6 @@ import '../state/work.dart';
 import 'copy_file.dart';
 import 'device_state.dart';
 import 'load_chart.dart';
-import 'own_usage.dart';
 import 'parts.dart';
 import 'processes.dart';
 import 'telegram.dart';
@@ -89,13 +88,7 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
         Row(
           children: [
             Expanded(child: Text('Load', style: Tx.strong)),
-            Seg(
-              small: true,
-              name: 'Time',
-              items: const [SegItem('1 h'), SegItem('24 h'), SegItem('7 d')],
-              index: range,
-              onPick: (i) => settings.set(DeviceSettings.range, i),
-            ),
+            const RangePick(),
           ],
         ),
         const SizedBox(height: 10),
@@ -119,7 +112,6 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
           color: PdColors.codeFunction,
           words: (v) => '${(v * load.memTotal).toStringAsFixed(1)} GB',
         ),
-        if (widget.device.isThis) ...[const SizedBox(height: 28), OwnUsage(range: range)],
       ],
     );
   }

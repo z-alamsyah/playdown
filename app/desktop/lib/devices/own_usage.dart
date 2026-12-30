@@ -1,5 +1,5 @@
-// "Playdown" on the page of this Mac: what the app and its engine use, now and
-// over time. The files behind it are for whoever wants to look closer.
+// The page of Playdown itself: what the app and its engine use, now and over
+// time. The files behind it are for whoever wants to look closer.
 
 import 'dart:async';
 import 'dart:math';
@@ -9,9 +9,70 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../kit/kit.dart';
 import '../state/own_use.dart';
+import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
+import 'device_state.dart';
 import 'load_chart.dart';
+import 'parts.dart';
+
+class OwnPage extends StatelessWidget {
+  const OwnPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final folder = context.read<OwnUseCubit>().folder;
+    return ColoredBox(
+      color: PdColors.bg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 72,
+            padding: const EdgeInsets.fromLTRB(20, 0, 24, 0),
+            child: Row(
+              spacing: 10,
+              children: [
+                const PlaydownMark(size: 36),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Semantics(header: true, child: Text('Playdown', style: Tx.page)),
+                      Text(
+                        'App and engine on this Mac',
+                        style: ui(12, color: Ink.muted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const RangePick(),
+                if (folder != null)
+                  Btn(
+                    'Show the data',
+                    onTap: () async {
+                      final window = context.window;
+                      if (!await context.read<NativeWindows>().reveal(folder)) window.toast('Nothing is written yet');
+                    },
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: OwnUsage(range: context.select((SettingsCubit s) => s.get(DeviceSettings.range))),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class OwnUsage extends StatefulWidget {
   const OwnUsage({super.key, required this.range});
@@ -71,7 +132,7 @@ class _OwnUsageState extends State<OwnUsage> {
 
   @override
   Widget build(BuildContext context) {
-    final now = context.watch<OwnUseCubit>().state, h = _history, folder = _own.folder;
+    final now = context.watch<OwnUseCubit>().state, h = _history;
     final app = now.app, engine = now.engine;
     Widget half(String name, Used? u, Color color) => Expanded(
       child: Row(
@@ -100,33 +161,39 @@ class _OwnUsageState extends State<OwnUsage> {
         second: part(b),
         secondColor: _engine,
         ticks: h.ticks,
-        height: 110,
+        height: 190,
         top: words(top),
         words: (v) => words(v * top),
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        BlockTitle(
-          'Playdown',
-          link: folder == null ? null : 'Show the data',
-          onLink: () async {
-            final window = context.window;
-            if (!await context.read<NativeWindows>().reveal(folder!)) window.toast('Nothing is written yet');
-          },
-        ),
-        Text('CPU of one core. Kept on this Mac only, for 30 days.', style: Tx.small),
-        const SizedBox(height: 12),
-        Row(spacing: 14, children: [half('App', app, _app), half('Engine', engine, _engine)]),
-        const SizedBox(height: 18),
-        chart('CPU', h.appCpu, h.engineCpu, const [.05, .1, .25, .5, 1, 2, 4], _cpu),
-        const SizedBox(height: 18),
-        chart('Memory', h.appMemory, h.engineMemory, [
-          for (final mb in const [64, 128, 192, 256, 384, 512, 1024]) mb * 1048576.0,
-        ], _mb),
-      ],
+    final cpu = chart('CPU', h.appCpu, h.engineCpu, const [.05, .1, .25, .5, 1, 2, 4], _cpu);
+    final memory = chart('Memory', h.appMemory, h.engineMemory, [
+      for (final mb in const [64, 128, 192, 256, 384, 512, 1024]) mb * 1048576.0,
+    ], _mb);
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(spacing: 14, children: [half('App', app, _app), half('Engine', engine, _engine)]),
+          const SizedBox(height: 28),
+          if (box.maxWidth < 780) ...[
+            cpu,
+            const SizedBox(height: 28),
+            memory,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 36,
+              children: [
+                Expanded(child: cpu),
+                Expanded(child: memory),
+              ],
+            ),
+          const SizedBox(height: 22),
+          Text('CPU is of one core. Kept on this Mac only, for 30 days.', style: Tx.small),
+        ],
+      ),
     );
   }
 }

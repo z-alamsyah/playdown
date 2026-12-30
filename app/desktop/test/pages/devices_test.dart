@@ -189,16 +189,32 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWindow('this Mac: rings, what Playdown uses, a new name', (tester) async {
+  testWindow('Playdown itself is the first of the list, with a page of its own', (tester) async {
     final app = await page(tester, 'mac');
-    expect(find.byType(Ring), findsNWidgets(4));
-    expect(find.text('Playdown'), findsWidgets);
+    expect(find.text('58 MB memory'), findsNothing);
+    final row = find.text('App 58 MB · Engine 14 MB');
+    expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(find.text('THIS MAC')).dy));
+    await tester.tap(row);
+    await app.settle();
+    expect(find.byType(Ring), findsNWidgets(2));
     expect(find.text('58 MB memory'), findsOneWidget);
-    await tester.drag(find.text('Load'), const Offset(0, -900));
+    expect(find.text('Rename'), findsNothing);
+    await tester.tap(find.text('7 d'));
+    await app.settle();
+    await tester.runAsync(() async {
+      final c = find.byType(Image).evaluate().first;
+      await precacheImage((c.widget as Image).image, c);
+    });
     await app.settle();
     await app.shot('own-usage');
-    await tester.drag(find.text('Playdown').last, const Offset(0, 900));
+    showDevice(app.window, app.deps, 'mac');
     await app.settle();
+    expect(find.text('Rename'), findsOneWidget);
+  });
+
+  testWindow('this Mac: rings, a new name', (tester) async {
+    final app = await page(tester, 'mac');
+    expect(find.byType(Ring), findsNWidgets(2));
     await tester.tap(find.text('Rename'));
     await app.settle();
     await tester.enterText(find.byType(EditableText).last, 'Studio');

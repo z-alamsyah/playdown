@@ -16,6 +16,9 @@ abstract final class DeviceSettings {
   /// The device whose page is open.
   static const selected = Setting<String>('devices.selected', 'mini');
 
+  /// [selected] while the page of Playdown itself is open.
+  static const playdown = '#playdown';
+
   static const remote = Setting<bool>('devices.remote', true);
   static const https = Setting<bool>('devices.https', false);
 

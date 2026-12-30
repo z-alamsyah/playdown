@@ -1,4 +1,4 @@
-// The left column of the Devices page: this Mac, the other computers, then
+// The left column of the Devices page: Playdown itself, this Mac, the other computers, then
 // what only shows them. One list, one button to pair.
 
 import 'package:flutter/widgets.dart';
@@ -7,10 +7,12 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/caps.dart';
 import '../data/models.dart';
 import '../kit/kit.dart';
+import '../state/own_use.dart';
 import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'device_state.dart';
+import 'parts.dart';
 import 'pairing.dart';
 
 class DeviceList extends StatelessWidget {
@@ -42,6 +44,7 @@ class DeviceList extends StatelessWidget {
           Expanded(
             child: ListView(
               children: [
+                _OwnRow(selected: selected == DeviceSettings.playdown),
                 const _Head('This Mac'),
                 for (final d in all)
                   if (d.isThis) row(d),
@@ -144,6 +147,74 @@ class DeviceStatus extends StatelessWidget {
       Text(text ?? device.status, style: ui(12, color: strong ? PdColors.text : Ink.muted)),
     ],
   );
+}
+
+/// Playdown itself, before all devices: what the app and its engine use.
+class _OwnRow extends StatefulWidget {
+  const _OwnRow({required this.selected});
+
+  final bool selected;
+
+  @override
+  State<_OwnRow> createState() => _OwnRowState();
+}
+
+class _OwnRowState extends State<_OwnRow> {
+  late final void Function() _stop;
+
+  @override
+  void initState() {
+    super.initState();
+    _stop = context.read<OwnUseCubit>().watch();
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = context.watch<OwnUseCubit>().state;
+    final parts = [
+      for (final (name, u) in [('App', now.app), ('Engine', now.engine)])
+        if (u != null) '$name ${(u.memory / (1 << 20)).round()} MB',
+    ];
+    return Tap(
+      onTap: () => context.read<SettingsCubit>().set(DeviceSettings.selected, DeviceSettings.playdown),
+      selected: widget.selected,
+      radius: 0,
+      builder: (context, s) => Container(
+        padding: const EdgeInsets.fromLTRB(11, 11, 14, 13),
+        decoration: BoxDecoration(
+          color: widget.selected ? PdColors.sc : (s.hovered ? Ink.hover : null),
+          border: Border(bottom: BorderSide(color: Ink.line)),
+        ),
+        child: Row(
+          spacing: 7,
+          children: [
+            const PlaydownMark(size: 24),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 2,
+                children: [
+                  Text('Playdown', style: ui(13.5, w: FontWeight.w600, line: 20)),
+                  Text(
+                    parts.isEmpty ? 'App and engine' : parts.join(' · '),
+                    style: ui(12, color: Ink.muted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _DeviceRow extends StatelessWidget {

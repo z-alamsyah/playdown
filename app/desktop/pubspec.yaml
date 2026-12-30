@@ -28,6 +28,7 @@ flutter:
   assets:
     - lib/files/assets/mermaid.min.js.gz
     - lib/kit/assets/material-icon-theme.LICENSE
+    - lib/kit/assets/playdown.png
 
 # Patched copies; what is patched is in docs/HASIL-desktop-0.md.
 dependency_overrides:

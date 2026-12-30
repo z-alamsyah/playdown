@@ -1,8 +1,11 @@
 // Rows the pages of the devices are made of.
 
 import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 
 import '../kit/kit.dart';
+import '../state/settings.dart';
+import 'device_state.dart';
 
 /// 'Access', with a link at the end, over its rows.
 class DeviceBlock extends StatelessWidget {
@@ -67,5 +70,35 @@ class DeviceLine extends StatelessWidget {
         ...children,
       ],
     ),
+  );
+}
+
+/// How far back the charts go, the same for all pages.
+class RangePick extends StatelessWidget {
+  const RangePick({super.key});
+
+  @override
+  Widget build(BuildContext context) => Seg(
+    small: true,
+    name: 'Time',
+    items: const [SegItem('1 h'), SegItem('24 h'), SegItem('7 d')],
+    index: context.select((SettingsCubit s) => s.get(DeviceSettings.range)),
+    onPick: (i) => context.read<SettingsCubit>().set(DeviceSettings.range, i),
+  );
+}
+
+/// The icon of the app.
+class PlaydownMark extends StatelessWidget {
+  const PlaydownMark({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'lib/kit/assets/playdown.png',
+    width: size,
+    height: size,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
   );
 }
