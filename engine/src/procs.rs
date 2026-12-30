@@ -545,10 +545,13 @@ mod tests {
         let me = std::process::id() as libc::pid_t;
         let mut child = Command::new("sleep").arg("31").spawn().unwrap();
         let pid = child.id() as libc::pid_t;
-        while short_name(pid).as_deref() != Some("sleep") {
+        // A new program has its name a moment before its words.
+        let (its, end) = (["sleep", "31"], Instant::now() + Duration::from_secs(10));
+        while args(pid).is_none_or(|words| words != its) && Instant::now() < end {
             std::thread::sleep(Duration::from_millis(5));
         }
-        assert_eq!(args(pid).unwrap(), ["sleep", "31"]);
+        assert_eq!(args(pid).unwrap(), its);
+        assert_eq!(short_name(pid).unwrap(), "sleep");
         let all = kin();
         let of = |pid| all.iter().find(|kin| kin.who.0 == pid).copied();
         let (mine, its) = (of(me).unwrap(), of(pid).unwrap());

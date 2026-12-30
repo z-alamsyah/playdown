@@ -3,13 +3,14 @@
 //! online. What it sends with a `node` goes there, what comes from there gets
 //! the `node`, and nothing in between looks inside.
 //!
-//! Once it asks for files there is a second connection, for these alone: typing
-//! does not wait for a large file on its way there or back.
+//! Once it asks for files there is a second connection, for these alone, and for
+//! messages with pictures: typing does not wait for something large on its way
+//! there or back.
 
 use crate::api::{For, Guest};
 use crate::files::Files;
 use crate::group::{Group, Through, Way, Why};
-use crate::outbox::Answer;
+use crate::outbox::{Answer, Turns};
 use crate::ws::{Heard as Request, Room};
 use axum::extract::ws::{Message, Utf8Bytes};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
@@ -36,8 +37,17 @@ struct Heard {
     node: String,
     /// Which connection.
     of: u64,
-    /// With the `rid` that it answers.
-    line: Option<(Answer, Option<Value>)>,
+    line: Option<(Answer, Said)>,
+}
+
+/// What a client waits for.
+#[derive(Debug, PartialEq)]
+enum Asked {
+    /// The `rid` of an `rpc`.
+    Rpc(Value),
+    /// Something for a chat, and what the client calls it. A `ping` follows it: when
+    /// that is answered it was taken.
+    Chat { id: Value, cid: Value },
 }
 
 /// One connection to a Member. Dropping it ends it.
@@ -45,8 +55,8 @@ struct Link {
     /// No other one has this number.
     id: u64,
     to: mpsc::Sender<Request>,
-    /// The `rid` of every `rpc` it has not answered.
-    asked: Vec<Value>,
+    /// What it has not answered.
+    asked: Vec<Asked>,
     /// When it was last of use.
     used: Instant,
     reads: JoinHandle<()>,
@@ -70,6 +80,24 @@ impl Links {
         let all = [Some(&mut self.main), self.files.as_mut()];
         all.into_iter().flatten().find(|link| link.id == id)
     }
+
+    /// Something for this chat is still on its way beside the files.
+    fn is_behind(&self, chat: &Value) -> bool {
+        let is = |asked: &Asked| matches!(asked, Asked::Chat { id, .. } if id == chat);
+        let mut files = self.files.iter().flat_map(|link| &link.asked);
+        files.any(is)
+    }
+
+    /// The first of those was taken.
+    fn chat_has_it(&mut self) {
+        if let Some(link) = &mut self.files {
+            let is = |asked: &Asked| matches!(asked, Asked::Chat { .. });
+            if let Some(at) = link.asked.iter().position(is) {
+                link.asked.remove(at);
+            }
+            link.used = Instant::now();
+        }
+    }
 }
 
 pub struct Nodes {
@@ -88,6 +116,7 @@ pub struct Nodes {
     broken: HashSet<String>,
     again: Instant,
     heard: (mpsc::Sender<Heard>, mpsc::Receiver<Heard>),
+    turns: Turns,
     /// What the client is still to get.
     ready: VecDeque<Answer>,
 }
@@ -106,6 +135,7 @@ impl Nodes {
             broken: HashSet::new(),
             again: Instant::now(),
             heard: mpsc::channel(WAITING),
+            turns: Turns::default(),
             ready: VecDeque::new(),
         }
     }
@@ -195,12 +225,12 @@ impl Nodes {
 
     fn open(&mut self, node: &str, way: &Way, files: bool) -> Link {
         self.made += 1;
-        let (to, mut from) = way.to.open(self.through.clone(), files);
+        let (to, mut from) = way.to.open(self.through.clone(), files, self.turns.clone());
         let (heard, node, of) = (self.heard.0.clone(), node.to_string(), self.made);
         let reads = tokio::spawn(async move {
             // That it is there, and that it ends, is said with `nodes`.
             let mut hello = !files;
-            while let Some(Answer { line, held }) = from.pass_on().await {
+            while let Some(Answer { line, held, turn }) = from.pass_on().await {
                 if std::mem::take(&mut hello) || Guest::is_goodbye(&line) {
                     continue;
                 }
@@ -212,14 +242,14 @@ impl Nodes {
                 } else {
                     with_node(line, &node)
                 };
-                let Some((line, rid)) = read else {
+                let Some((line, said)) = read else {
                     break;
                 };
-                if files && rid.is_none() {
+                if files && said == Said::More {
                     continue;
                 }
                 let node = node.clone();
-                let line = Some((Answer { line, held }, rid));
+                let line = Some((Answer { line, held, turn }, said));
                 if heard.send(Heard { node, of, line }).await.is_err() {
                     return;
                 }
@@ -244,10 +274,15 @@ impl Nodes {
         let Some(link) = links.with(of) else {
             return;
         };
-        if let Some((line, rid)) = line {
-            if let Some(rid) = rid {
-                link.asked.retain(|asked| *asked != rid);
-                link.used = Instant::now();
+        if let Some((line, said)) = line {
+            match said {
+                Said::Answer(rid) => {
+                    link.asked.retain(|asked| *asked != Asked::Rpc(rid.clone()));
+                    link.used = Instant::now();
+                }
+                // Not one that the client has sent.
+                Said::Pong if of != links.main.id => return links.chat_has_it(),
+                _ => {}
             }
             return self.ready.push_back(line);
         }
@@ -272,9 +307,14 @@ impl Nodes {
 
     /// A connection to `node` is over: nobody waits for an answer in vain.
     fn end(&mut self, node: &str, mut link: Link) {
-        for rid in std::mem::take(&mut link.asked) {
-            let no = no_rpc(node, &rid, Why::Offline);
-            self.ready.push_back(no.into());
+        for asked in std::mem::take(&mut link.asked) {
+            let req = match asked {
+                Asked::Rpc(rid) => json!({ "op": "rpc", "rid": rid }),
+                Asked::Chat { cid, .. } if !cid.is_string() => continue,
+                Asked::Chat { id, cid } => json!({ "op": "ui_send", "id": id, "cid": cid }),
+            };
+            self.ready
+                .push_back(refusal(node, &req, Why::Offline).into());
         }
     }
 
@@ -294,7 +334,10 @@ impl Nodes {
             let why = self.group.way(node).err().unwrap_or(Why::Offline);
             return Err(refusal(node, about, why));
         };
-        let files = about["op"] == "rpc" && about["cmd"].as_str().is_some_and(is_for_files);
+        let op = about["op"].as_str().unwrap_or_default();
+        let is_large = matches!(room, Room::Taken(_));
+        let chat = is_for_a_chat(op) && (is_large || links.is_behind(&about["id"]));
+        let files = chat || op == "rpc" && about["cmd"].as_str().is_some_and(is_for_files);
         let link = match &links.files {
             _ if !files => &links.main,
             Some(link) => link,
@@ -305,23 +348,53 @@ impl Nodes {
             }
         };
         let (id, to) = (link.id, link.to.clone());
-        // It may be waiting for this client to read before it reads on itself.
-        let place = loop {
-            tokio::select! {
-                place = to.reserve() => break place,
-                Some(heard) = self.heard.1.recv() => self.take(heard),
-            }
-        };
+        let offline = || refusal(node, about, Why::Offline);
+        let place = self.place(&to).await.ok_or_else(offline)?;
         let link = self.links.get_mut(node).and_then(|links| links.with(id));
-        let (Ok(place), Some(link)) = (place, link) else {
-            return Err(refusal(node, about, Why::Offline));
-        };
-        if about["op"] == "rpc" {
-            link.asked.push(about["rid"].clone());
+        let link = link.ok_or_else(offline)?;
+        if op == "rpc" {
+            link.asked.push(Asked::Rpc(about["rid"].clone()));
+        } else if chat {
+            let (id, cid) = (about["id"].clone(), about["cid"].clone());
+            link.asked.push(Asked::Chat { id, cid });
         }
         place.send((Ok(Message::Text(text)), room));
+        if chat {
+            if let Some(place) = self.place(&to).await {
+                let ping = Message::Text(r#"{"op":"ping"}"#.into());
+                place.send((Ok(ping), Room::Little));
+            }
+        }
         Ok(())
     }
+
+    /// Room for one more on the way to a Member. It may be waiting for this client to
+    /// read before it reads on itself.
+    async fn place<'a>(
+        &mut self,
+        to: &'a mpsc::Sender<Request>,
+    ) -> Option<mpsc::Permit<'a, Request>> {
+        loop {
+            tokio::select! {
+                place = to.reserve() => return place.ok(),
+                Some(heard) = self.heard.1.recv() => {
+                    self.take(heard);
+                    // What is behind it may be what the Member waits for.
+                    for line in &mut self.ready {
+                        (line.held, line.turn) = (None, None);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What a client does in a chat. Two of these stay in their order.
+fn is_for_a_chat(op: &str) -> bool {
+    matches!(
+        op,
+        "ui_send" | "ui_allow" | "ui_deny" | "ui_interrupt" | "ui_mode" | "ui_model" | "ui_effort"
+    )
 }
 
 /// Whether what it asks for, or the answer, can be large. What happens to a file
@@ -330,12 +403,20 @@ fn is_for_files(cmd: &str) -> bool {
     Files::knows(cmd) && !matches!(cmd, "fs_watch" | "fs_unwatch")
 }
 
-/// A message with `node` added, which counts also when there is one already. And
-/// the `rid`, if it is an `rpc_result`. `None`: it is no message, that is no
-/// object with something in it.
-fn with_node(mut line: String, node: &str) -> Option<(String, Option<Value>)> {
+/// What a message of a Member is.
+#[derive(Debug, PartialEq)]
+enum Said {
+    /// To the `rpc` with this `rid`.
+    Answer(Value),
+    Pong,
+    More,
+}
+
+/// A message with `node` added, which counts also when there is one already. `None`:
+/// it is no message, that is no object with something in it.
+fn with_node(mut line: String, node: &str) -> Option<(String, Said)> {
     let mut all = serde_json::Deserializer::from_str(&line);
-    let said = all.deserialize_map(Said).ok()?;
+    let said = all.deserialize_map(Read).ok()?;
     all.end().ok()?;
     line.truncate(line.rfind('}')?);
     line += &format!(",\"node\":{}}}", json!(node));
@@ -343,21 +424,21 @@ fn with_node(mut line: String, node: &str) -> Option<(String, Option<Value>)> {
 }
 
 /// Reads what [`with_node`] has to know, and keeps nothing else.
-struct Said;
+struct Read;
 
-impl<'de> Visitor<'de> for Said {
-    type Value = Option<Value>;
+impl<'de> Visitor<'de> for Read {
+    type Value = Said;
 
     fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str("a message")
     }
 
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Option<Value>, A::Error> {
-        let (mut some, mut answer, mut rid) = (false, false, Value::Null);
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Said, A::Error> {
+        let (mut some, mut ev, mut rid) = (false, Value::Null, Value::Null);
         while let Some(name) = map.next_key::<String>()? {
             some = true;
             match name.as_str() {
-                "ev" => answer = map.next_value::<Value>()? == "rpc_result",
+                "ev" => ev = map.next_value()?,
                 "rid" => rid = map.next_value()?,
                 _ => drop(map.next_value::<IgnoredAny>()?),
             }
@@ -365,7 +446,11 @@ impl<'de> Visitor<'de> for Said {
         if !some {
             return Err(serde::de::Error::custom("nothing is said"));
         }
-        Ok(answer.then_some(rid))
+        Ok(match ev.as_str() {
+            Some("rpc_result") => Said::Answer(rid),
+            Some("pong") => Said::Pong,
+            _ => Said::More,
+        })
     }
 }
 
@@ -422,7 +507,7 @@ mod tests {
     }
 
     impl Reach for Made {
-        fn open(&self, _: Through, files: bool) -> Line {
+        fn open(&self, _: Through, files: bool, _: Turns) -> Line {
             let ((to, its), (back, from)) = (mpsc::channel(1), outbox());
             self.0.lock().unwrap().push((its, back, files));
             (to, from)
@@ -541,11 +626,12 @@ mod tests {
     #[test]
     fn what_is_no_message_is_not_passed_on() {
         let with = |line: &str| with_node(line.into(), "ab");
-        let (line, rid) = with("{\"ev\":\"x\",\"rid\":3} \n").unwrap();
+        let (line, said) = with("{\"ev\":\"x\",\"rid\":3} \n").unwrap();
         assert_eq!(line, "{\"ev\":\"x\",\"rid\":3,\"node\":\"ab\"}");
-        assert_eq!(rid, None);
-        let (_, rid) = with(r#"{"a":[{"rid":1}],"rid":2,"ev":"rpc_result"}"#).unwrap();
-        assert_eq!(rid, Some(json!(2)));
+        assert_eq!(said, Said::More);
+        let (_, said) = with(r#"{"a":[{"rid":1}],"rid":2,"ev":"rpc_result"}"#).unwrap();
+        assert_eq!(said, Said::Answer(json!(2)));
+        assert_eq!(with(r#"{"ev":"pong"}"#).unwrap().1, Said::Pong);
         let (twice, _) = with("{\"node\":\"cd\"}").unwrap();
         let twice: Value = serde_json::from_str(&twice).unwrap();
         assert_eq!(twice["node"], "ab", "it cannot speak for another one");
@@ -624,6 +710,71 @@ mod tests {
         let waits = tokio::time::timeout(nothing, nodes.next()).await;
         assert!(waits.is_err() && !link(&mut nodes));
         assert!(files.1.send("late".to_string()).await.is_err());
+    }
+
+    /// A message with pictures is as large as a file. What the person does in that
+    /// chat next does not overtake it, and typing does not wait for it.
+    #[tokio::test]
+    async fn a_message_with_pictures_goes_beside_the_files() {
+        let (_group, mut nodes, made) = start("pictures");
+        next(&mut nodes).await;
+        let mut far = made.last();
+        say(&far, json!({ "ev": "hello" })).await;
+        let send = |chat: &str, cid| json!({ "op": "ui_send", "id": chat, "cid": cid });
+        let (one, two) = (send("c1", "m-1"), send("c1", "m-2"));
+        // Small, and the only one: with everything else.
+        ask(&mut nodes, &two).await.unwrap();
+        assert_eq!(heard(&mut far).await, two);
+        made.are(&[]);
+        let room = crate::ws::room(300 * 1024).await;
+        let (node, text) = (THERE, one.to_string().into());
+        // The Member takes in one at a time.
+        let its = tokio::spawn({
+            let made = made.clone();
+            async move {
+                while made.0.lock().unwrap().is_empty() {
+                    tokio::task::yield_now().await;
+                }
+                let mut files = made.last();
+                assert!(files.2);
+                let mut all = Vec::new();
+                for _ in 0..4 {
+                    all.push(heard(&mut files).await);
+                }
+                (files, all)
+            }
+        });
+        nodes.pass_on(node, &one, text, room).await.unwrap();
+        for op in [json!({ "op": "input", "id": "t1" }), send("c2", "m-3")] {
+            ask(&mut nodes, &op).await.unwrap();
+            assert_eq!(heard(&mut far).await, op);
+        }
+        ask(&mut nodes, &two).await.unwrap();
+        let (files, all) = its.await.unwrap();
+        let ping = json!({ "op": "ping" });
+        assert_eq!(all, [one, ping.clone(), two.clone(), ping]);
+
+        // Both were taken: the next one goes as ever. The client has sent no `ping`.
+        for _ in 0..2 {
+            say(&files, json!({ "ev": "pong" })).await;
+        }
+        say(&files, json!({ "ev": "rpc_result", "rid": 1 })).await;
+        assert_eq!(next(&mut nodes).await["rid"], 1);
+        ask(&mut nodes, &two).await.unwrap();
+        assert_eq!(heard(&mut far).await, two);
+
+        // Of one that it did not take before it broke the client hears.
+        let its = tokio::spawn(async move {
+            let mut files = files;
+            assert_eq!(heard(&mut files).await["cid"], "m-2");
+            heard(&mut files).await;
+        });
+        let room = crate::ws::room(300 * 1024).await;
+        let text = two.to_string().into();
+        nodes.pass_on(node, &two, text, room).await.unwrap();
+        its.await.unwrap();
+        let no = json!({ "ev": "ui_ack", "id": "c1", "cid": "m-2", "ok": false, "why": "offline", "node": THERE });
+        assert_eq!(next(&mut nodes).await, no);
     }
 
     /// Only this client's connection to it breaks: it cannot go on where it was.

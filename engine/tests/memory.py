@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 from check import Ws, free_port, tailscale, upgrade
 
 MB = 1 << 20
+DONE_WITHIN = 15.0      # what was asked for last may take so long, in seconds
 IDLE_FOR = 5.0          # how long it is left alone to see what it does then, in seconds
 IDLE_CPU = 0.5          # percent of a core
 
@@ -376,11 +377,11 @@ def join(master, member):
     return node
 
 
-class Chats(Client):
+class Chats(Terminals):
     """Chats of one engine, that go on with long conversations."""
 
-    def __init__(self, engine, turns, answer):
-        super().__init__(engine.connect())
+    def __init__(self, engine, turns, answer, many=6):
+        super().__init__(engine)
         # Claude Code is made up, and found as a real one is.
         programs = f"{engine.home}/programs"
         os.mkdir(programs)
@@ -389,17 +390,15 @@ class Chats(Client):
         with open(f"{engine.home}/.profile", "w", encoding="ascii") as f:
             f.write('export PATH="$HOME/programs:$PATH"\n')
         folder = f"{engine.home}/work"
-        os.mkdir(folder)
-        ws = self.ask("workspace_open", path=folder)["ws"]
         kept = f"{engine.home}/.claude/projects/" + "".join(c if c.isalnum() else "-" for c in folder)
         os.makedirs(kept)
         self.turns, self.ids = turns, []
-        for chat in range(6):
+        for chat in range(many):
             session = f"{chat:08d}-1111-4111-8111-{chat:012d}"
             with open(f"{kept}/{session}.jsonl", "w", encoding="ascii") as f:
                 for line in conversation(session, folder, turns, answer):
                     f.write(json.dumps(line) + "\n")
-            self.ids.append(self.ask("chat_open", ws=ws, resume=session)["id"])
+            self.ids.append(self.ask("chat_open", ws=self.folder, resume=session)["id"])
 
     def shown_by(self, engine, link, many):
         """Clients that show all of them, every other one with long texts, over the
@@ -522,26 +521,36 @@ def u8(engine):
     for phone in phones:
         phone.ask("nodes_watch", on=True)
     engine.before = engine.process.highest()
-    members = [Terminals(engine.another()) for _ in range(5)]
+    members = [Chats(engine.another(), 50, 20_000, 1) for _ in range(5)]
     terms = [(join(desktop, member), member.open()) for member in members]
+    # The chat of each is shown beside its terminal.
+    shown = [(node, member.ids[0]) for member, (node, _) in zip(members, terms)]
     for phone in phones:
         phone.until(lambda e: e["ev"] == "nodes" and sum(n["status"] == "online" for n in e["nodes"]) == 6)
         for node, term in terms:
             phone.say({"op": "attach", "id": term}, node)
+        for node, chat in shown:
+            phone.say({"op": "ui_attach", "id": chat, "v": 2, "have": []}, node)
     # Half of them never read, as in U3.
     for member, (_, term) in zip(members, terms):
         member.much(term, 12)
     all_read([phone.ws for phone in phones[:5]], terms, b"END\r\n")
+    for node, chat in shown:
+        phones[0].say({"op": "ui_send", "id": chat, "text": "write 200000"}, node)
+    all_of(lambda phone: answered(phone, [chat for _, chat in shown], 51), phones[:5])
     return desktop, phones, members
 
 
 def u9(engine):
-    """More as a Member, with a terminal open from the Master."""
-    terminals = Terminals(engine)
+    """More as a Member, with a terminal and a chat."""
+    terminals = Chats(engine, 100, 20_000, 1)
     term = terminals.open()
     terminals.say({"op": "attach", "id": term})
     terminals.much(term, 24, "BEFORE")
     ended(terminals.ws, [term], b"BEFORE\r\n")
+    terminals.say({"op": "ui_attach", "id": terminals.ids[0], "v": 2, "have": []})
+    terminals.all_say("write 200000")
+    answered(terminals, terminals.ids, 101)
     engine.before = engine.process.highest()
     master = engine.another()
     master.run("remote", "on")
@@ -552,6 +561,12 @@ def u9(engine):
     desktop.say({"op": "attach", "id": term}, node)
     terminals.much(term, 24)
     ended(desktop.ws, [(node, term)], b"END\r\n")
+    chat = terminals.ids[0]
+    desktop.say({"op": "ui_attach", "id": chat, "v": 2, "have": []}, node)
+    desktop.say({"op": "ui_send", "id": chat, "text": "write 200000"}, node)
+    answered(desktop, [chat], 102)
+    desktop.say({"op": "ui_page", "id": chat, "before": 100, "n": 50}, node)
+    desktop.until(lambda e: e["ev"] == "ui_page")
     return desktop, terminals
 
 
@@ -569,16 +584,23 @@ CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), 
               "U9": (u9, 3), "U11": (u11, 115)}
 
 
+def used(engine, seconds):
+    """Percent of a core in that time."""
+    before, start = engine.process.cpu(), time.time()
+    time.sleep(seconds)
+    return 100 * (engine.process.cpu() - before) / (time.time() - start)
+
+
 def measure(name, program, limit):
     condition = CONDITIONS[name][0]
     engine = Engine(program)
     try:
         # What it gives back stays connected while the engine is looked at.
         clients = condition(engine)
-        time.sleep(0.5)
-        before, start = engine.process.cpu(), time.time()
-        time.sleep(IDLE_FOR)
-        cpu = 100 * (engine.process.cpu() - before) / (time.time() - start)
+        end = time.time() + DONE_WITHIN
+        while used(engine, 1) > IDLE_CPU and time.time() < end:
+            pass
+        cpu = used(engine, IDLE_FOR)
         now, top = (is_ - engine.before for is_ in (engine.process.now(), engine.process.highest()))
         zombies = [child for child in engine.children() if "Z" in child[1]]
         del clients

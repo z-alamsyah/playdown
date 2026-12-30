@@ -4,6 +4,8 @@
 // Each test program takes what it needs of this.
 #![allow(dead_code)]
 
+pub mod chat;
+
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -355,6 +357,13 @@ impl Desktop {
     pub fn wait(&self, seconds: u64) {
         let limit = Some(Duration::from_secs(seconds));
         self.0.set_read_timeout(limit).unwrap();
+    }
+
+    /// Of an engine that is started, with a shell that has the made-up programs.
+    pub fn start(net: &Net) -> Desktop {
+        let started = net.command("start").env("SHELL", "/bin/sh").output();
+        assert!(started.unwrap().status.success());
+        Desktop::connect(&net.place)
     }
 
     pub fn connect(place: &Place) -> Desktop {

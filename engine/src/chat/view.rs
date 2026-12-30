@@ -14,6 +14,7 @@ use crate::remote::bridge::Hub;
 use crate::remote::shape::{diff, first_of};
 use crate::term::{now_ms, Took};
 use crate::ws::Room;
+use futures_util::FutureExt;
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;
@@ -259,13 +260,20 @@ impl Views {
             Ok(sending) => sending,
             Err(no) => return self.everyone(no),
         };
-        if sending.files.is_empty() {
+        // From here on it is in line, whoever waits before it.
+        let mut turn = Box::pin(chat.sending.clone().lock_owned());
+        let its = (&mut turn).now_or_never();
+        if sending.files.is_empty() && its.is_some() {
             let no = chat.with(|talk, now| ops::send(talk, &chat.id, sending, Vec::new(), now));
             return self.everyone(no);
         }
         let (hub, room) = (self.hub.clone(), room());
         // Also when the client is gone by then: it will ask what became of it.
         tokio::spawn(async move {
+            let _its = match its {
+                Some(its) => its,
+                None => turn.await,
+            };
             let uploads = hub.chats.uploads.clone();
             let saved = off_the_loop(move || {
                 let mut sending = sending;

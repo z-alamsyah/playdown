@@ -310,7 +310,7 @@ The exact content of a command is settled **before** its group is built, by addi
 
 | `GET /file`, `GET /files` | 502 for `offline` and `update`, 404 for `unknown`, with the reason as text for people. 404 is also a file that is not there |
 
-**Files have their own connection to a Member,** which the engine opens when they are asked for. Typing does not wait for a large file, and the answer to a command for files can come before or after anything else that was asked at the same time.
+**Files have their own connection to a Member,** which the engine opens when they are asked for. Typing does not wait for a large file, and the answer to a command for files can come before or after anything else that was asked at the same time. A `ui_send` with large files goes that way too. What the client sends for the same chat after it still arrives after it.
 
 **When the connection to a Member breaks:**
 

@@ -19,7 +19,7 @@ mod fetch;
 pub mod master;
 pub mod member;
 
-use crate::outbox::{Answer, Held, Outbox, Waiting};
+use crate::outbox::{Answer, Held, Outbox, Turn, Waiting};
 use crate::ws::{Heard, Room};
 use axum::extract::ws::Message as Line;
 use futures_util::{Sink, SinkExt, StreamExt};
@@ -40,6 +40,9 @@ const ANSWERS_WITHIN: Duration = Duration::from_secs(10);
 const PING_EVERY: Duration = Duration::from_secs(15);
 /// Without a word for this long the other one is gone.
 const GONE_AFTER: Duration = Duration::from_secs(45);
+
+/// A message that does not go on for so long is in nobody's way.
+const STALLED: Duration = Duration::from_secs(1);
 
 /// The largest message.
 const MOST: usize = 64 * 1024;
@@ -117,20 +120,21 @@ trait Source {
 impl Source for Waiting {
     type Room = Option<Held>;
     async fn next(&mut self) -> Option<(Utf8Bytes, Self::Room)> {
-        let Answer { line, held } = self.pass_on().await?;
+        let Answer { line, held, .. } = self.pass_on().await?;
         Some((line.into(), held))
     }
 }
 
-/// Only those to an `rpc`. The other line has the rest.
+/// Only those to an `rpc` or a `ping`. The other line has the rest.
 struct Answers(Waiting);
 
 impl Source for Answers {
     type Room = Option<Held>;
     async fn next(&mut self) -> Option<(Utf8Bytes, Self::Room)> {
         loop {
-            let Answer { line, held } = self.0.pass_on().await?;
-            if line.contains("\"ev\":\"rpc_result\"") {
+            let Answer { line, held, .. } = self.0.pass_on().await?;
+            let is = |ev: &str| line.contains(&format!("\"ev\":\"{ev}\""));
+            if is("rpc_result") || is("pong") {
                 return Some((line.into(), held));
             }
         }
@@ -156,29 +160,22 @@ trait Drain {
     /// Before one of this size comes in.
     async fn room(&self, bytes: usize) -> Option<Self::Room>;
     async fn take(&self, text: String, room: Self::Room) -> Option<()>;
+    /// It is on its way, and does not go on.
+    fn stalls(&self, _: &mut Self::Room) {}
 }
 
-/// Answers for a client here.
+/// Answers for a client here. Large ones share the room with those of this computer.
 impl Drain for Outbox {
-    type Room = Option<Held>;
-    async fn room(&self, _: usize) -> Option<Self::Room> {
-        Some(None)
-    }
-    async fn take(&self, line: String, held: Self::Room) -> Option<()> {
-        self.send(Answer { line, held }).await.ok()
-    }
-}
-
-/// These are as large as the files of this computer, and share their room.
-struct Files(Outbox);
-
-impl Drain for Files {
-    type Room = Option<Held>;
+    type Room = (Option<Turn>, Option<Held>);
     async fn room(&self, bytes: usize) -> Option<Self::Room> {
-        Some(crate::outbox::ROOM.wait(bytes as u64).await)
+        let turn = self.turn(bytes).await;
+        Some((turn, crate::outbox::ROOM.wait(bytes as u64).await))
     }
-    async fn take(&self, line: String, held: Self::Room) -> Option<()> {
-        self.0.take(line, held).await
+    async fn take(&self, line: String, (turn, held): Self::Room) -> Option<()> {
+        self.send(Answer { line, held, turn }).await.ok()
+    }
+    fn stalls(&self, (turn, _): &mut Self::Room) {
+        *turn = None;
     }
 }
 
@@ -215,7 +212,17 @@ async fn carry(wire: Wire, mut from: impl Source, to: impl Drain) {
     let back = async {
         let mut long: Option<(Vec<u8>, usize, _)> = None;
         loop {
-            let (all, room) = match (here.next().await?.ok()?, &mut long) {
+            let next = match &mut long {
+                Some((.., room)) => match tokio::time::timeout(STALLED, here.next()).await {
+                    Ok(next) => next,
+                    Err(_) => {
+                        to.stalls(room);
+                        here.next().await
+                    }
+                },
+                None => here.next().await,
+            };
+            let (all, room) = match (next?.ok()?, &mut long) {
                 (Message::Ping(_) | Message::Pong(_), _) => continue,
                 (Message::Text(text), None) => (text.to_string(), to.room(0).await?),
                 (Message::Binary(size), None) => {
@@ -357,6 +364,53 @@ mod tests {
         // What one side has sealed is of no use as the seal of the other one.
         assert_ne!(sealed("master", "1"), sealed("joins", "1"));
         assert_ne!(secret(), secret());
+    }
+
+    /// What two computers have for one client, both with something large.
+    #[tokio::test]
+    async fn what_is_large_waits_for_its_turn_and_for_nobody_who_stopped() {
+        let turns = crate::outbox::Turns::default();
+        let member = || async {
+            let (near, far) = tokio::io::duplex(1 << 20);
+            let (near, far) = tokio::join!(wire(near, Role::Client), wire(far, Role::Server));
+            let (says, asks) = mpsc::channel(1);
+            let (hears, from) = crate::outbox::passage(Some(turns.clone()));
+            tokio::spawn(carry(near, asks, hears));
+            (far, from, says)
+        };
+        let ((mut one, mut from_one, _a), (mut two, mut from_two, _b)) =
+            tokio::join!(member(), member());
+        let soon = Duration::from_millis(100);
+        let large = |of: &str| Utf8Bytes::from(of.repeat(200_000));
+        send(&mut one, large("1")).await.unwrap();
+        let first = from_one.pass_on().await.unwrap();
+        assert_eq!(first.line.len(), 200_000);
+        // The other one waits as long as the client has not got this. What is small
+        // does not.
+        send(&mut two, "small".into()).await.unwrap();
+        send(&mut two, large("2")).await.unwrap();
+        assert_eq!(&*from_two.pass_on().await.unwrap(), "small");
+        let waits = tokio::time::timeout(soon, from_two.pass_on()).await;
+        assert!(waits.is_err());
+        drop(first);
+        let second = from_two.pass_on().await.unwrap();
+        assert_eq!(second.line.len(), 200_000);
+        drop(second);
+
+        // One stops in the middle: it gives its turn away, and goes on later.
+        let size = Bytes::copy_from_slice(&200_000u32.to_be_bytes());
+        one.send(Message::Binary(size)).await.unwrap();
+        let half = || Message::Binary(vec![b'1'; 50_000].into());
+        one.send(half()).await.unwrap();
+        tokio::time::sleep(soon).await;
+        send(&mut two, large("2")).await.unwrap();
+        let since = std::time::Instant::now();
+        let second = from_two.pass_on().await.unwrap();
+        assert!(second.line.len() == 200_000 && since.elapsed() >= STALLED / 2);
+        for _ in 0..3 {
+            one.send(half()).await.unwrap();
+        }
+        assert_eq!(from_one.pass_on().await.unwrap().line.len(), 200_000);
     }
 
     /// Much more than there is room for on the way, in both directions at once.

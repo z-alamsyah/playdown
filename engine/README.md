@@ -82,7 +82,8 @@ playdown-engine group remove <id>           # on the Master
   computer.
 - A client that opens a terminal of a Member has a connection of its own to it,
   through the Master. One that is slow is in nobody's way. Files go over another
-  one, so typing does not wait for them. The Master keeps nothing of a file.
+  one, and so do messages with pictures: typing does not wait for them. The Master
+  keeps nothing of a file, nor of a chat.
 
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
 `PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
@@ -246,7 +247,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - **Keep awake** (`keep_awake_set`, on a Mac): always, for some minutes, or as long as
   an agent works and five minutes more. The choice is kept, minutes are not. With the
   lid closed the Mac sleeps all the same.
-- **Not there yet:** the chats of a Member, Telegram, the browser tab,
+- **Not there yet:** Telegram, the browser tab,
   voice, skills and rules, HTML previews, updates. `caps` says so, and what is asked
   for all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or

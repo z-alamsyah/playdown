@@ -8,6 +8,7 @@
 
 use crate::api::For;
 use crate::key::node_of;
+use crate::outbox::Turns;
 use crate::remote::bridge::Hub;
 use crate::remote::devices::{clean_name, clean_platform, now, write_private};
 use crate::remote::pairing::plain;
@@ -95,8 +96,9 @@ pub struct Way {
 
 pub trait Reach: Send + Sync {
     /// A connection to it, as its own clients have one. One for `files` is for
-    /// those commands only: what is large on it is in nobody's way.
-    fn open(&self, through: Through, files: bool) -> Line;
+    /// those commands only: what is large on it is in nobody's way. On the others
+    /// that waits for its turn among all that this client has.
+    fn open(&self, through: Through, files: bool, turns: Turns) -> Line;
 
     /// What it answers to a `GET /file` or `GET /files` (`web::fetched`). `None`:
     /// it does not answer.
@@ -931,7 +933,7 @@ mod tests {
     struct Nowhere;
 
     impl Reach for Nowhere {
-        fn open(&self, _: Through, _: bool) -> Line {
+        fn open(&self, _: Through, _: bool, _: Turns) -> Line {
             crate::remote::web::inside().0
         }
 

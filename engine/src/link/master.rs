@@ -4,7 +4,7 @@ use super::*;
 use crate::api::Api;
 use crate::group::{About, Fetched, Group, Online, Reach, Through};
 use crate::key::Key;
-use crate::outbox::passage;
+use crate::outbox::{passage, Turns};
 use crate::remote::web::{Line as Connection, ANSWER_WITHIN};
 use std::collections::HashMap;
 use std::future::Future;
@@ -276,14 +276,12 @@ impl Calls {
 
 impl Reach for Calls {
     /// It is there at once, and ends when the Member does not come for it.
-    fn open(&self, through: Through, files: bool) -> Connection {
+    fn open(&self, through: Through, files: bool, turns: Turns) -> Connection {
         let came = self.call(through, "files", files.into());
-        let ((to, says), (hears, from)) = (mpsc::channel(256), passage());
+        let ((to, says), (hears, from)) = (mpsc::channel(256), passage((!files).then_some(turns)));
         tokio::spawn(async move {
-            match came.await {
-                Some(wire) if files => carry(wire, says, Files(hears)).await,
-                Some(wire) => carry(wire, says, hears).await,
-                None => {}
+            if let Some(wire) = came.await {
+                carry(wire, says, hears).await;
             }
         });
         (to, from)
@@ -514,7 +512,7 @@ mod tests {
             desktop: false,
             by: "Phone".into(),
         };
-        let (to, mut from) = ways[&one.node()].to.open(through, false);
+        let (to, mut from) = ways[&one.node()].to.open(through, false, Turns::default());
         let open = hear_soon(&mut wire).await.unwrap()["open"].clone();
         assert_eq!(
             (&open["view_only"], &open["page"]),

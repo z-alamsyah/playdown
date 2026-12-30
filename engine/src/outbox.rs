@@ -13,6 +13,10 @@ use tokio::sync::{mpsc, OwnedSemaphorePermit, Semaphore};
 const MOST: usize = 1 << 20;
 /// The same on the way from another computer: there it waits as well.
 const PASSED_ON: usize = 32 * 1024;
+/// What one client is to get from the Members of a group and is larger than
+/// that: so much of it is here, or one that is larger still. The rest waits
+/// where it comes from, however many computers have something.
+const IN_TURN: usize = 256 * 1024;
 /// Below this the client is as good as up to date.
 const LITTLE: usize = 64 * 1024;
 
@@ -34,29 +38,37 @@ pub struct Outbox {
     to: mpsc::Sender<(Answer, OwnedSemaphorePermit)>,
     room: Arc<Semaphore>,
     most: usize,
+    turns: Option<Turns>,
 }
 
 /// The end that the client is served from.
 pub struct Waiting {
     from: mpsc::Receiver<(Answer, OwnedSemaphorePermit)>,
     /// Of the message that is on its way: here, and among the large answers.
-    held: Option<(OwnedSemaphorePermit, Option<Held>)>,
+    held: Option<(OwnedSemaphorePermit, Option<Held>, Option<Turn>)>,
 }
 
 pub fn outbox() -> (Outbox, Waiting) {
-    with_room(MOST)
+    with_room(MOST, None)
 }
 
-/// For what only passes through here. Whoever sent it waits instead.
-pub fn passage() -> (Outbox, Waiting) {
-    with_room(PASSED_ON)
+/// For what only passes through here. Whoever sent it waits instead. With `turns`
+/// this is also for the other computers that have something for the same client.
+pub fn passage(turns: Option<Turns>) -> (Outbox, Waiting) {
+    with_room(PASSED_ON, turns)
 }
 
-fn with_room(most: usize) -> (Outbox, Waiting) {
+fn with_room(most: usize, turns: Option<Turns>) -> (Outbox, Waiting) {
     let (to, from) = mpsc::channel(256);
     let room = Arc::new(Semaphore::new(most));
     let waiting = Waiting { from, held: None };
-    (Outbox { to, room, most }, waiting)
+    let out = Outbox {
+        to,
+        room,
+        most,
+        turns,
+    };
+    (out, waiting)
 }
 
 impl Outbox {
@@ -67,6 +79,14 @@ impl Outbox {
         let room = self.room.clone().acquire_many_owned(bytes);
         let room = room.await.map_err(|_| ())?;
         self.to.send((answer, room)).await.map_err(|_| ())
+    }
+
+    /// Before a message of this size is taken over from another computer.
+    pub async fn turn(&self, bytes: usize) -> Option<Turn> {
+        let turns = self.turns.as_ref().filter(|_| bytes > PASSED_ON)?;
+        let bytes = bytes.min(IN_TURN) as u32;
+        let turn = turns.0.clone().acquire_many_owned(bytes).await;
+        Some(Turn(turn.expect("never closed")))
     }
 
     /// Resolves when little waits. For what can be put together later just as
@@ -80,8 +100,8 @@ impl Waiting {
     /// Whoever asks for the next one has passed on the last.
     pub async fn recv(&mut self) -> Option<Message> {
         self.held = None;
-        let (Answer { line, held }, room) = self.from.recv().await?;
-        self.held = Some((room, held));
+        let (Answer { line, held, turn }, room) = self.from.recv().await?;
+        self.held = Some((room, held, turn));
         Some(Message::Text(line.into()))
     }
 
@@ -93,6 +113,19 @@ impl Waiting {
 
 /// Room among the large answers.
 pub struct Held(OwnedSemaphorePermit);
+
+/// Who is next with something large for one client: one for all its Members.
+#[derive(Clone)]
+pub struct Turns(Arc<Semaphore>);
+
+impl Default for Turns {
+    fn default() -> Turns {
+        Turns(Arc::new(Semaphore::new(IN_TURN)))
+    }
+}
+
+/// Whoever has it is next. It is over when the client has the message.
+pub struct Turn(#[allow(dead_code)] OwnedSemaphorePermit);
 
 /// The room that there is for large answers, whoever they are for, and whichever
 /// computer of the group they come from.
@@ -140,6 +173,8 @@ impl Large {
 pub struct Answer {
     pub line: String,
     pub held: Option<Held>,
+    /// Of one that came from another computer.
+    pub turn: Option<Turn>,
 }
 
 impl Answer {
@@ -151,13 +186,14 @@ impl Answer {
                 .filter(|_| line.len() as u64 >= SMALL)
                 .map(Held)
         });
-        Answer { line, held }
+        let turn = None;
+        Answer { line, held, turn }
     }
 }
 
 impl From<String> for Answer {
     fn from(line: String) -> Answer {
-        Answer { line, held: None }
+        Answer::new(line, None)
     }
 }
 

@@ -4,6 +4,7 @@
 
 mod common;
 
+use common::chat::{with_claude, Chat};
 use common::{b64, caps, network, unb64, until, Client, Desktop, Net};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -21,6 +22,21 @@ impl Computer {
         net.ok("start");
         let desktop = Desktop::connect(&net.place);
         Computer { net, desktop }
+    }
+
+    /// One with a made-up Claude Code, and a folder to work in.
+    fn with_claude(name: &str) -> Computer {
+        let net = Net::new(name, "127.0.0.1");
+        with_claude(&net.place);
+        std::fs::create_dir(net.place.person().join("work")).unwrap();
+        let mut computer = Computer {
+            desktop: Desktop::start(&net),
+            net,
+        };
+        let folder = computer.net.place.person().join("work");
+        let open = json!({ "path": folder });
+        computer.desktop.ask("workspace_open", open);
+        computer
     }
 
     /// One where devices and other computers can come in.
@@ -533,6 +549,155 @@ fn a_member_that_hangs_does_not_hold_up_the_others() {
     assert_eq!(std::fs::metadata(path).unwrap().len(), 15 << 20);
     let again = there(two, &node, "stat", json!({ "path": args["path"] }));
     assert_eq!(again["ok"], true, "it is still connected: {again}");
+}
+
+/// A client of the Master, and the chats that it shows of its only Member.
+struct Shows<'a> {
+    client: &'a mut Desktop,
+    node: Value,
+    rows: Vec<Value>,
+    chat: Chat,
+}
+
+impl Shows<'_> {
+    fn new(client: &mut Desktop) -> Shows<'_> {
+        client.ask("nodes_watch", json!({ "on": true }));
+        let node = nodes(client, "online")["node"].clone();
+        Shows {
+            client,
+            node,
+            rows: Vec::new(),
+            chat: Chat::default(),
+        }
+    }
+
+    fn say(&mut self, mut what: Value) {
+        what["node"] = self.node.clone();
+        self.client.say(what);
+    }
+
+    fn hear(&mut self) -> Value {
+        loop {
+            let event = self.client.next().expect("a message");
+            if event["node"] != self.node {
+                continue;
+            }
+            match event["ev"].as_str().unwrap() {
+                "sessions" => self.rows = event["sessions"].as_array().unwrap().clone(),
+                "ui" => self.chat.take(&event),
+                _ => {}
+            }
+            return event;
+        }
+    }
+
+    fn until(&mut self, what: &str, is: impl Fn(&Shows) -> bool) {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while !is(self) {
+            assert!(std::time::Instant::now() < end, "waited in vain: {what}");
+            self.hear();
+        }
+    }
+
+    fn ask(&mut self, cmd: &str, args: Value) -> Value {
+        self.say(json!({ "op": "rpc", "rid": cmd, "cmd": cmd, "args": args }));
+        loop {
+            let event = self.hear();
+            if event["ev"] == "rpc_result" {
+                assert_eq!((&event["rid"], &event["ok"]), (&json!(cmd), &json!(true)));
+                return event["result"].clone();
+            }
+        }
+    }
+
+    fn says(&mut self, id: &Value, text: &str) {
+        self.say(json!({ "op": "ui_send", "id": id, "text": text }));
+    }
+
+    fn has_said(&mut self, text: &str) {
+        self.until(text, |shows| {
+            shows.chat.last() == text && shows.chat.rests()
+        });
+    }
+}
+
+#[test]
+fn a_chat_of_a_member_goes_on_from_the_master() {
+    let (mut mini, mut server) = (
+        Computer::open("mini-chat"),
+        Computer::with_claude("srv-chat"),
+    );
+    join(&mut mini, &mut server);
+    let mut shows = Shows::new(&mut mini.desktop);
+    let id = shows.ask("chat_open", json!({}))["id"].clone();
+    shows.say(json!({ "op": "ui_attach", "id": id }));
+    shows.says(&id, "run echo $((40 + 2))");
+    let row = |shows: &Shows| shows.rows.iter().find(|row| row["id"] == id).cloned();
+    shows.until("a question", |shows| {
+        row(shows).is_some_and(|row| row["status"] == "blocked")
+    });
+    let ask = row(&shows).unwrap()["pv"]["r"].clone();
+    shows.say(json!({ "op": "ui_allow", "id": id, "req": ask }));
+    shows.has_said("It ran.");
+    assert_eq!(shows.chat.turns[&0]["rows"][0]["out"], "42");
+
+    // Pictures go another way than what is small. What comes after them waits, and
+    // is not there before them.
+    let files =
+        [json!({ "name": "a.png", "mime": "image/png", "data": b64(&"x".repeat(600_000)) })];
+    shows.say(
+        json!({ "op": "ui_send", "id": id, "cid": "m-1", "text": "Look", "files": files, "queue": true }),
+    );
+    shows.say(json!({ "op": "ui_send", "id": id, "cid": "m-2", "text": "Hello", "queue": true }));
+    shows.until("both", |shows| {
+        shows.chat.turns.len() == 3 && shows.chat.rests()
+    });
+    assert_eq!(shows.chat.last(), "You said: Hello");
+    let detail = shows.ask("session_detail", json!({ "id": id }));
+    let session = detail["claude"]["session_id"].clone();
+    assert_eq!(detail["kind"], "chat");
+    let whole = json!({ "id": id, "ix": 0, "path": [0], "part": "out" });
+    assert_eq!(shows.ask("ui_row", whole)["text"], "42");
+
+    // Its past is there after its engine was away.
+    drop(shows);
+    server.net.ok("stop");
+    mini.sees("offline");
+    server.desktop = Desktop::start(&server.net);
+    let mut shows = Shows::new(&mut mini.desktop);
+    let lost = shows.ask("sessions_lost", json!({}));
+    assert_eq!(lost["sessions"][0]["session_id"], session);
+    shows.ask("sessions_reopen", json!({ "ids": [id] }));
+    shows.say(json!({ "op": "ui_attach", "id": id }));
+    shows.until("its turns", |shows| shows.chat.turns.len() == 3);
+    assert_eq!(shows.chat.last(), "You said: Hello");
+    shows.says(&id, "And on");
+    shows.has_said("You said: And on");
+    shows.say(json!({ "op": "ui_history", "q": "Look" }));
+    let found = loop {
+        let event = shows.hear();
+        if event["ev"] == "ui_history" {
+            break event;
+        }
+    };
+    assert!(found.to_string().contains(session.as_str().unwrap()));
+    let args = json!({ "id": id, "range": "1h" });
+    assert!(shows.ask("usage_history", args).is_object());
+
+    // Who may only look sees it, and says nothing there.
+    let mut phone = mini.net.who_looks("&engine=1");
+    phone.ask("nodes_watch", json!({ "on": true }));
+    let node = loop {
+        let node = phone.event("nodes").unwrap()["nodes"][1].clone();
+        if node["status"] == "online" {
+            break node["node"].clone();
+        }
+    };
+    phone.say(json!({ "op": "ui_attach", "id": id, "node": node }));
+    assert_eq!(phone.event("ui").unwrap()["n"], 4);
+    phone.say(json!({ "op": "ui_send", "id": id, "cid": "p-1", "text": "No", "node": node }));
+    let no = phone.event("ui_ack").unwrap();
+    assert_eq!((&no["ok"], &no["why"]), (&json!(false), &json!("readonly")));
 }
 
 /// `GET /file` and `GET /files` of a phone, for another computer than the one it

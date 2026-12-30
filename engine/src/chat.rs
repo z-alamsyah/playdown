@@ -129,6 +129,8 @@ pub struct Chat {
     /// There is something to do.
     work: Notify,
     state: watch::Sender<State>,
+    /// Whose message is next: the files of one are written first.
+    sending: Arc<tokio::sync::Mutex<()>>,
     /// Small pictures are being made for it.
     drawing: AtomicBool,
     /// The list of sessions.
@@ -152,6 +154,7 @@ impl Chat {
             }),
             work: Notify::new(),
             state: watch::Sender::new(State::Open),
+            sending: Arc::default(),
             drawing: AtomicBool::new(false),
             changed,
         }
