@@ -1,5 +1,6 @@
 // Measures the app and its engine, and keeps it on this Mac: a line a minute in
-// one file a day, for 30 days. Nothing of it is ever sent anywhere.
+// one file a day, for 30 days. Nothing of it is ever sent anywhere. While the
+// app is closed the icon in the menu bar goes on (macos/MenuBar/Usage.swift).
 //
 //   ~/Library/Application Support/app.playdown.playdownDesktop/usage/2026-12-31.csv
 
@@ -65,7 +66,7 @@ class LiveOwnUse extends OwnUseCubit {
 
   static const _head =
       'time,app_cpu_percent,app_cpu_peak,app_mb,app_mb_peak,'
-      'engine_cpu_percent,engine_cpu_peak,engine_mb,engine_mb_peak,swap_mb,version';
+      'engine_cpu_percent,engine_cpu_peak,engine_mb,engine_mb_peak,swap_mb,version,mode';
   static const _days = 30;
 
   final String _home;
@@ -147,6 +148,7 @@ class LiveOwnUse extends OwnUseCubit {
         ...app, ...engine,
         swap == null ? '' : (swap / (1 << 20)).round(),
         appVersion,
+        'app',
       ].join(',');
       file.writeAsStringSync('${isNew ? '$_head\n' : ''}$line\n', mode: FileMode.append);
     } on FileSystemException {
@@ -184,6 +186,8 @@ class LiveOwnUse extends OwnUseCubit {
   }
 
   Future<void> _begin() async {
+    // Files that the menu bar began have not cleaned up.
+    if (_to?.existsSync() ?? false) _clean();
     final before = await _read(spans[0]);
     if (isClosed || before.isEmpty) return;
     _swap.insertAll(0, [
@@ -199,23 +203,33 @@ class LiveOwnUse extends OwnUseCubit {
   Future<OwnHistory> history(int range) async {
     final span = spans[range], rows = await _read(span), from = _now().millisecondsSinceEpoch ~/ 1000 - span;
     // The average of what a slot has, and the slots between two minutes filled.
-    List<double> line(int field, double unit) {
+    List<double> of(double? Function(List<String>) value) {
       final sum = List.filled(_wide, 0.0), n = List.filled(_wide, 0);
       for (final (t, f) in rows) {
-        final v = double.tryParse(f[field]);
+        final v = value(f);
         if (v == null) continue;
         final i = ((t - from) * _wide / span).floor().clamp(0, _wide - 1);
-        sum[i] += v * unit;
+        sum[i] += v;
         n[i]++;
       }
-      return filled(sum, n, (2 * 60 * _wide / span).ceil());
+      return filled(sum, n, (3 * 60 * _wide / span).ceil());
     }
+
+    List<double> line(int field, double unit) => of(
+      (f) => switch (double.tryParse(f[field])) {
+        final v? => v * unit,
+        _ => null,
+      },
+    );
+    // Lines from before there was a mode are all of the app.
+    final closed = of((f) => f.length > 11 && f[11] == 'background' ? 1 : 0);
 
     return OwnHistory(
       appCpu: line(1, .01),
       appMemory: line(3, 1048576),
       engineCpu: line(5, .01),
       engineMemory: line(7, 1048576),
+      background: rangesOf(closed),
       ticks: ticksOf(range),
     );
   }

@@ -6,7 +6,7 @@
 //   playdown-menubar <path of engine.sock> [<settings of the app>] [--login]
 //
 // While the app is closed it also tells what the app would: that an agent needs
-// an answer or is done. --login: the engine is only just being started.
+// an answer or is done, and writes down what Playdown uses. --login: the engine is only just being started.
 
 import Cocoa
 import UserNotifications
@@ -25,6 +25,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
   /// The status of each session, to see it change.
   private var was: [String: String] = [:]
   private let wire = Wire()
+  private var usage: Usage?
   private var item: NSStatusItem?
   private var node: String?
   private var sessions = 0, working = 0, asking = 0
@@ -36,6 +37,11 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
     wire.onClosed = { [weak self] in self?.again() }
     UNUserNotificationCenter.current().delegate = self
     connect()
+    guard let settings = settings else { return }
+    let version = Bundle(url: Self.app)?.infoDictionary?["CFBundleShortVersionString"] as? String
+    usage = Usage(
+      beside: settings, engine: { [weak self] in self?.wire.peer }, appIsOpen: { [weak self] in self?.appIsOpen ?? true },
+      version: version ?? "")
   }
 
   // MARK: the engine

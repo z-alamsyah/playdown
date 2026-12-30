@@ -11,6 +11,6 @@ cp "$here/Info.plist" "$app/Info.plist"
 # Xcode's own settings of the SDK and the compiler are for the app.
 env -i PATH="$PATH" HOME="$HOME" TMPDIR="$TMPDIR" DEVELOPER_DIR="$DEVELOPER_DIR" \
   xcrun --sdk macosx swiftc -Osize -wmo -module-name MenuBar -target arm64-apple-macos12.0 \
-  "$here/main.swift" "$here/Wire.swift" -o "$app/MacOS/playdown-menubar"
+  "$here/main.swift" "$here/Usage.swift" "$here/Wire.swift" -o "$app/MacOS/playdown-menubar"
 strip -x "$app/MacOS/playdown-menubar"
 codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --options runtime "$1/Helpers/PlaydownMenuBar.app"

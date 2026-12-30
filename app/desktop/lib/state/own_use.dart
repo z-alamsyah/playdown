@@ -1,6 +1,8 @@
 // What Playdown itself uses of this Mac: the app and its engine, each for
 // itself. This one is the sample; the measured one is lib/engine/own_use.dart.
 
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
@@ -28,11 +30,30 @@ class OwnHistory {
     this.engineCpu = const [],
     this.appMemory = const [],
     this.engineMemory = const [],
+    this.background = const [],
     this.ticks = const [],
   });
 
   final List<double> appCpu, engineCpu, appMemory, engineMemory;
+
+  /// From and to, 0 to 1 of the time: the app was closed, and only its icon in
+  /// the menu bar and the engine went on. The app's values are the icon's then.
+  final List<(double, double)> background;
   final List<String> ticks;
+}
+
+/// Where [line] is more than half, as parts of its length.
+List<(double, double)> rangesOf(List<double> line) {
+  final out = <(double, double)>[], last = line.length - 1;
+  for (var i = 0; i <= last; i++) {
+    if (line[i] <= .5) continue;
+    final from = i;
+    while (i < last && line[i + 1] > .5) {
+      i++;
+    }
+    out.add((max(0, from - .5) / last, min(last, i + .5) / last));
+  }
+  return out;
 }
 
 class OwnUseCubit extends AppCubit<OwnUse> {
@@ -52,13 +73,16 @@ class OwnUseCubit extends AppCubit<OwnUse> {
   /// While somebody looks at the values now; what it returns ends that.
   void Function() watch() => () {};
 
+  static bool _closed(int i) => i >= 20 && i < 38;
+
   /// [range] 0: an hour, 1: a day, 2: a week.
   Future<OwnHistory> history(int range) => SynchronousFuture(
     OwnHistory(
-      appCpu: [for (var i = 0; i < 60; i++) .02 + (i * 7 % 11) / 200],
+      appCpu: [for (var i = 0; i < 60; i++) _closed(i) ? .001 : .02 + (i * 7 % 11) / 200],
       engineCpu: [for (var i = 0; i < 60; i++) .01 + (i * 5 % 7) / 400],
-      appMemory: [for (var i = 0; i < 60; i++) (54.0 + i % 9) * (1 << 20)],
+      appMemory: [for (var i = 0; i < 60; i++) (_closed(i) ? 25.0 : 54.0 + i % 9) * (1 << 20)],
       engineMemory: [for (var i = 0; i < 60; i++) (13.0 + i % 4) * (1 << 20)],
+      background: rangesOf([for (var i = 0; i < 60; i++) _closed(i) ? 1 : 0]),
       ticks: const ['09:42', '09:57', '10:12', '10:27', 'now'],
     ),
   );

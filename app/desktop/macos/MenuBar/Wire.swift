@@ -47,6 +47,13 @@ final class Wire {
     return true
   }
 
+  /// The process at the other end.
+  var peer: pid_t? {
+    var pid: pid_t = 0, size = socklen_t(MemoryLayout<pid_t>.size)
+    guard source != nil, getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &pid, &size) == 0 else { return nil }
+    return pid
+  }
+
   func send(_ json: [String: Any]) {
     guard open, let data = try? JSONSerialization.data(withJSONObject: json) else { return }
     frame(1, [UInt8](data))

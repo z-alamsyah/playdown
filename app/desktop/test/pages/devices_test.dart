@@ -191,13 +191,15 @@ void main() {
 
   testWindow('Playdown itself is the first of the list, with a page of its own', (tester) async {
     final app = await page(tester, 'mac');
-    expect(find.text('58 MB memory'), findsNothing);
-    final row = find.text('App 58 MB · Engine 14 MB');
+    expect(find.text('58 MB'), findsNothing);
+    expect(find.text('CPU 3.0%'), findsOneWidget);
+    final row = find.text('RAM 58 MB');
     expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(find.text('THIS MAC')).dy));
     await tester.tap(row);
     await app.settle();
-    expect(find.byType(Ring), findsNWidgets(2));
-    expect(find.text('58 MB memory'), findsOneWidget);
+    expect(find.byType(Ring), findsNWidgets(4), reason: 'CPU and memory, of the engine and of the app');
+    expect(find.text('58 MB'), findsOneWidget);
+    expect(find.textContaining('In background'), findsOneWidget);
     expect(find.text('Rename'), findsNothing);
     await tester.tap(find.text('7 d'));
     await app.settle();

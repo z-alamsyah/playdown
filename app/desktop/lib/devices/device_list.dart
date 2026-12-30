@@ -12,6 +12,7 @@ import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'device_state.dart';
+import 'own_usage.dart' show cpuWords, memoryWords;
 import 'parts.dart';
 import 'pairing.dart';
 
@@ -176,11 +177,7 @@ class _OwnRowState extends State<_OwnRow> {
 
   @override
   Widget build(BuildContext context) {
-    final now = context.watch<OwnUseCubit>().state;
-    final parts = [
-      for (final (name, u) in [('App', now.app), ('Engine', now.engine)])
-        if (u != null) '$name ${(u.memory / (1 << 20)).round()} MB',
-    ];
+    final now = context.watch<OwnUseCubit>().state, grey = ui(12, color: Ink.muted);
     return Tap(
       onTap: () => context.read<SettingsCubit>().set(DeviceSettings.selected, DeviceSettings.playdown),
       selected: widget.selected,
@@ -201,12 +198,21 @@ class _OwnRowState extends State<_OwnRow> {
                 spacing: 2,
                 children: [
                   Text('Playdown', style: ui(13.5, w: FontWeight.w600, line: 20)),
-                  Text(
-                    parts.isEmpty ? 'App and engine' : parts.join(' · '),
-                    style: ui(12, color: Ink.muted),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  for (final (name, u) in [('Engine', now.engine), ('App', now.app)])
+                    Row(
+                      children: [
+                        SizedBox(width: 54, child: Text(name, style: grey)),
+                        SizedBox(width: 74, child: Text('CPU ${u == null ? '–' : cpuWords(u.cpu)}', style: grey)),
+                        Expanded(
+                          child: Text(
+                            'RAM ${u == null ? '–' : memoryWords(u.memory.toDouble())}',
+                            style: grey,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

@@ -77,7 +77,13 @@ class Ring extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: Center(
-            child: Text(words, style: ui(13, w: FontWeight.w600)),
+            child: SizedBox(
+              width: size - 16,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(words, style: ui(13, w: FontWeight.w600)),
+              ),
+            ),
           ),
         ),
       ),

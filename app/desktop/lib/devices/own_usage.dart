@@ -16,6 +16,9 @@ import 'device_state.dart';
 import 'load_chart.dart';
 import 'parts.dart';
 
+String cpuWords(double cores) => '${(cores * 100).toStringAsFixed(cores < .095 ? 1 : 0)}%';
+String memoryWords(double bytes) => '${(bytes / (1 << 20)).round()} MB';
+
 class OwnPage extends StatelessWidget {
   const OwnPage({super.key});
 
@@ -90,8 +93,6 @@ class _OwnUsageState extends State<OwnUsage> {
   late final Timer _again;
   OwnHistory _history = const OwnHistory();
 
-  static const _app = PdColors.primary, _engine = PdColors.ok;
-
   @override
   void initState() {
     super.initState();
@@ -121,77 +122,91 @@ class _OwnUsageState extends State<OwnUsage> {
     });
   }
 
-  static String _cpu(double cores) => '${(cores * 100).toStringAsFixed(cores < .095 ? 1 : 0)}%';
-  static String _mb(double bytes) => '${(bytes / (1 << 20)).round()} MB';
-
-  /// A round number that [a] and [b] fit under, with room for its own words.
-  static double _top(List<double> a, List<double> b, List<double> steps) {
-    final most = [...a, ...b].fold(0.0, max);
+  /// A round number that all of [line] fits under, with room for its own words.
+  static double _top(List<double> line, List<double> steps) {
+    final most = line.fold(0.0, max);
     return steps.firstWhere((s) => s >= most * 1.2, orElse: () => most * 1.2);
   }
+
+  static const _cpuSteps = [.05, .1, .25, .5, 1.0, 2.0, 4.0];
+  static final _memorySteps = [
+    for (final mb in const [32, 64, 128, 192, 256, 384, 512, 1024]) mb * 1048576.0,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final now = context.watch<OwnUseCubit>().state, h = _history;
-    final app = now.app, engine = now.engine;
-    Widget half(String name, Used? u, Color color) => Expanded(
-      child: Row(
-        spacing: 11,
-        children: [
-          Ring(u?.cpu ?? 0, words: u == null ? '–' : _cpu(u.cpu), color: color, name: '$name now'),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: Tx.strong),
-                Text(u == null ? 'Not measured yet' : '${_mb(u.memory.toDouble())} memory', style: Tx.small),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    Widget chart(String name, List<double> a, List<double> b, List<double> steps, String Function(double) words) {
-      final top = _top(a, b, steps);
-      List<double> part(List<double> v) => [for (final x in v) x < 0 ? x : x / top];
+    Widget chart(
+      String name,
+      String unit,
+      double? now,
+      List<double> line,
+      Color color,
+      List<double> steps,
+      String Function(double) words, {
+      double? full,
+    }) {
+      final top = _top([...line, now ?? 0], steps);
       return LoadChart(
         name: name,
-        points: part(a),
-        color: _app,
-        second: part(b),
-        secondColor: _engine,
+        now: ((now ?? 0) / (full ?? top)).clamp(0.0, 1.0),
+        nowWords: now == null ? '–' : words(now),
+        unit: unit,
+        points: [for (final x in line) x < 0 ? x : x / top],
+        color: color,
         ticks: h.ticks,
-        height: 190,
+        height: 130,
         top: words(top),
         words: (v) => words(v * top),
+        bands: h.background,
       );
     }
 
-    final cpu = chart('CPU', h.appCpu, h.engineCpu, const [.05, .1, .25, .5, 1, 2, 4], _cpu);
-    final memory = chart('Memory', h.appMemory, h.engineMemory, [
-      for (final mb in const [64, 128, 192, 256, 384, 512, 1024]) mb * 1048576.0,
-    ], _mb);
+    Widget part(String name, Used? u, List<double> cpu, List<double> memory, bool wide) {
+      final charts = [
+        chart('CPU', 'of one core', u?.cpu, cpu, PdColors.primary, _cpuSteps, cpuWords, full: 1),
+        chart('Memory', 'now', u?.memory.toDouble(), memory, PdColors.codeFunction, _memorySteps, memoryWords),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(name, style: Tx.title)),
+          const SizedBox(height: 12),
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 36,
+              children: [for (final c in charts) Expanded(child: c)],
+            )
+          else ...[
+            charts.first,
+            const SizedBox(height: 22),
+            charts.last,
+          ],
+          const SizedBox(height: 28),
+        ],
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, box) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(spacing: 14, children: [half('App', app, _app), half('Engine', engine, _engine)]),
-          const SizedBox(height: 28),
-          if (box.maxWidth < 780) ...[
-            cpu,
-            const SizedBox(height: 28),
-            memory,
-          ] else
+          part('Engine', now.engine, h.engineCpu, h.engineMemory, box.maxWidth >= 700),
+          part('App', now.app, h.appCpu, h.appMemory, box.maxWidth >= 700),
+          if (h.background.isNotEmpty) ...[
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 36,
+              spacing: 8,
               children: [
-                Expanded(child: cpu),
-                Expanded(child: memory),
+                Container(width: 14, height: 14, color: backgroundTint),
+                Expanded(
+                  child: Text('In background: only the engine and the menu bar icon were running', style: Tx.small),
+                ),
               ],
             ),
-          const SizedBox(height: 22),
-          Text('CPU is of one core. Kept on this Mac only, for 30 days.', style: Tx.small),
+            const SizedBox(height: 6),
+          ],
+          Text('Kept on this Mac only, for 30 days.', style: Tx.small),
         ],
       ),
     );

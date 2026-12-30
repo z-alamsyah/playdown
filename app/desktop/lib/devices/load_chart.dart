@@ -6,6 +6,9 @@ import 'package:flutter/widgets.dart';
 
 import '../kit/kit.dart';
 
+/// Of the times in the background.
+Color get backgroundTint => PdColors.text.withValues(alpha: .11);
+
 class LoadChart extends StatelessWidget {
   const LoadChart({
     super.key,
@@ -16,10 +19,10 @@ class LoadChart extends StatelessWidget {
     required this.ticks,
     required this.color,
     required this.words,
-    this.second,
-    this.secondColor,
     this.height = 150,
     this.top,
+    this.nowWords,
+    this.bands = const [],
   });
 
   /// 'CPU', '5.4 of 8 cores'
@@ -38,9 +41,11 @@ class LoadChart extends StatelessWidget {
   /// 0 to 1 in words: '41%', '7.1 GB'.
   final String Function(double v) words;
 
-  /// Another line, measured at the same times. Average and peak are of both.
-  final List<double>? second;
-  final Color? secondColor;
+  /// In the ring, when it is not a percentage.
+  final String? nowWords;
+
+  /// Times that stand out: when Playdown ran in the background. From 0 to 1.
+  final List<(double, double)> bands;
   final double height;
 
   /// What the upper edge stands for, when it is not all of the computer.
@@ -49,8 +54,8 @@ class LoadChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final real = [
-      for (final (i, p) in points.indexed)
-        if (p >= 0) p + max(0, second?[i] ?? 0),
+      for (final p in points)
+        if (p >= 0) p,
     ];
     final average = real.isEmpty ? null : real.reduce((a, b) => a + b) / real.length;
     final peak = real.isEmpty ? null : real.reduce(max);
@@ -60,7 +65,7 @@ class LoadChart extends StatelessWidget {
         Row(
           spacing: 11,
           children: [
-            if (now != null) Ring(now!, words: '${(now! * 100).round()}%', color: color, name: '$name now'),
+            if (now != null) Ring(now!, words: nowWords ?? '${(now! * 100).round()}%', color: color, name: '$name now'),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -86,7 +91,7 @@ class LoadChart extends StatelessWidget {
             height: height,
             child: real.isEmpty
                 ? Center(child: Text('No history yet.', style: Tx.rowMuted))
-                : CustomPaint(painter: _ChartPainter(points, color, second, secondColor ?? color, top, Ink.theme)),
+                : CustomPaint(painter: _ChartPainter(points, color, bands, top, Ink.theme)),
           ),
         ),
         const SizedBox(height: 5),
@@ -100,25 +105,27 @@ class LoadChart extends StatelessWidget {
 }
 
 class _ChartPainter extends CustomPainter {
-  const _ChartPainter(this.points, this.color, this.second, this.secondColor, this.top, this.theme);
+  const _ChartPainter(this.points, this.color, this.bands, this.top, this.theme);
 
   final List<double> points;
-  final List<double>? second;
-  final Color color, secondColor;
+  final Color color;
+  final List<(double, double)> bands;
   final String? top;
   final Object theme;
 
   @override
   void paint(Canvas canvas, Size size) {
     final h = size.height - 1;
+    for (final (from, to) in bands) {
+      canvas.drawRect(Rect.fromLTRB(from * size.width, 0, to * size.width, h), Paint()..color = backgroundTint);
+    }
     final grid = Paint()..color = PdColors.border;
     for (final y in [.5, h / 2, h]) {
       for (var x = 0.0; x < size.width; x += 6) {
         canvas.drawLine(Offset(x, y), Offset(min(x + 3, size.width), y), grid);
       }
     }
-    _line(canvas, size, points, color, gaps: true);
-    if (second case final other?) _line(canvas, size, other, secondColor, gaps: false);
+    _line(canvas, size);
     if (top case final words?) {
       final text = _words(words);
       text.paint(canvas, Offset(size.width - text.width - 2, 3));
@@ -134,8 +141,8 @@ class _ChartPainter extends CustomPainter {
     textDirection: TextDirection.ltr,
   )..layout();
 
-  /// One line for each stretch without a gap. [gaps]: says where they are.
-  void _line(Canvas canvas, Size size, List<double> points, Color color, {required bool gaps}) {
+  /// One line for each stretch without a gap.
+  void _line(Canvas canvas, Size size) {
     final h = size.height - 1, step = size.width / (points.length - 1);
     for (var i = 0; i < points.length;) {
       final from = i, off = points[i] < 0;
@@ -143,7 +150,6 @@ class _ChartPainter extends CustomPainter {
         i++;
       }
       final last = i - 1;
-      if (off && !gaps) continue;
       if (off) {
         final band = Rect.fromLTRB(max(0, (from - 1) * step), 0, min(size.width, last * step), h);
         canvas.drawRect(band, Paint()..color = PdColors.elev);
@@ -176,5 +182,5 @@ class _ChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChartPainter old) =>
-      old.points != points || old.second != second || old.color != color || old.top != top || old.theme != theme;
+      old.points != points || old.bands != bands || old.color != color || old.top != top || old.theme != theme;
 }

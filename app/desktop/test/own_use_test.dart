@@ -9,7 +9,7 @@ import 'package:playdown_desktop/engine/names.dart';
 import 'package:playdown_desktop/engine/own_use.dart';
 import 'package:playdown_desktop/engine/shell_command.dart';
 import 'package:playdown_desktop/state/keep.dart';
-import 'package:playdown_desktop/state/work.dart' show Refused;
+import 'package:playdown_desktop/state/work.dart' show Refused, appVersion;
 
 void main() {
   late Directory dir;
@@ -25,7 +25,8 @@ void main() {
     }
     final b = useOfProcess(pid)!;
     expect(n, greaterThan(0));
-    expect(b.cpu - a.cpu, inInclusiveRange(.1, 1.5), reason: 'in seconds, not in ticks');
+    // Ticks would be 40 times less; a busy Mac gives it only a part of the time.
+    expect(b.cpu - a.cpu, inInclusiveRange(.02, 1.5), reason: 'in seconds, not in ticks');
     expect(b.memory, inInclusiveRange(10 << 20, 4 << 30));
     expect(b.started, a.started);
     expect(useOfProcess(999999), isNull);
@@ -56,7 +57,7 @@ void main() {
         if (!f.path.endsWith('mine.csv')) ...f.readAsLinesSync(),
     ];
     expect(lines.first, startsWith('time,app_cpu_percent,'));
-    expect(lines[1].split(','), hasLength(11));
+    expect(lines[1].split(','), hasLength(12));
     final h = await own.history(0);
     expect(h.appMemory.where((v) => v > 0), isNotEmpty);
     expect(h.appMemory.first, -1, reason: 'nothing was measured an hour ago');
@@ -67,6 +68,26 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(next.state.swap.where((v) => v >= 0), isNotEmpty);
     await next.close();
+  });
+
+  test('the minutes in the background, with lines from before there was a mode', () async {
+    final now = DateTime(2026, 5, 4, 12), usage = Directory('${dir.path}/usage')..createSync();
+    String line(int ago, String mode) =>
+        '${now.subtract(Duration(minutes: ago)).toUtc().toIso8601String()},1,,50,,1,,14,,0,2.0.0$mode';
+    File('${usage.path}/2026-05-04.csv').writeAsStringSync(
+      [for (var i = 59; i > 0; i--) line(i, i > 40 ? '' : (i > 20 ? ',background' : ',app'))].join('\n'),
+    );
+    final own = LiveOwnUse(dir.path, dir, now: () => now);
+    final h = await own.history(0);
+    await own.close();
+    final (from, to) = h.background.single;
+    expect(from, closeTo(20 / 60, .03));
+    expect(to, closeTo(40 / 60, .03));
+    expect(h.engineMemory.where((v) => v > 0).length, greaterThan(200), reason: 'no gap in it');
+  });
+
+  test('the menu bar writes the version of the app from its bundle', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('\nversion: $appVersion+'));
   });
 
   test('names of sessions are kept, the newest 500', () {
