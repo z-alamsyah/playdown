@@ -1,0 +1,76 @@
+# Settings > Remote: switched on, pairing opened, closed, and switched off.
+# needs: demo
+# group: remote settings
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+
+# Everything as it is now, in the lines that later tell of changes.
+desktop → {"op":"rpc","rid":1,"cmd":"remote_state","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "lines": [
+          {"event": "network", "state": "off"},
+          {"event": "urls", "urls": []},
+          {"event": "https", "state": "off"},
+          {"event": "pairing", "open": false, "reason": "closed"},
+          {"event": "devices", "devices": [], "saved": true}
+        ]
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"remote_pair","args":{"open":true}}
+desktop ← {"ev": "rpc_result", "error": "remote access is not on", "ok": false, "rid": 2}
+
+desktop → {"op":"rpc","rid":3,"cmd":"settings_set","args":{"key":"remoteAccess","value":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {"ev": "settings", "key": "remoteAccess", "value": true}
+desktop ← {"ev": "remote", "line": {"event": "network", "state": "ready", "url": "${url:text}"}}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "urls",
+        "urls": [{"kind": "tailscale", "qr": "${page_qr:text}", "url": "${url}#t=${run:text}"}]
+      }
+    }
+
+# For browsers: an HTTPS address, which takes a moment.
+desktop → {"op":"rpc","rid":4,"cmd":"settings_set","args":{"key":"remoteHttps","value":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "settings", "key": "remoteHttps", "value": true}
+desktop ← {"ev": "remote", "line": {"event": "https", "state": "starting"}}
+desktop ← {"ev": "remote", "line": {"event": "https", "state": "ready", "url": "${https:text}"}}
+
+desktop → {"op":"rpc","rid":5,"cmd":"remote_pair","args":{"open":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "pairing",
+        "app": {
+          "addrs": "${app_addrs:addrs}",
+          "code": "${code:code}",
+          "link": "playdown://pair?c=${code}&a=${ways:text}&n=${computer}",
+          "name": "${computer}",
+          "qr": "${app_qr:text}"
+        },
+        "code": "${digits:digits}",
+        "expires": "${expires:time}",
+        "open": true,
+        "qr": "${browser_qr:text}",
+        "url": "${https}#pair=${digits}"
+      }
+    }
+desktop → {"op":"rpc","rid":6,"cmd":"remote_pair","args":{"open":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 6}
+desktop ← {"ev": "remote", "line": {"event": "pairing", "open": false, "reason": "closed"}}
+
+desktop → {"op":"rpc","rid":7,"cmd":"settings_set","args":{"key":"remoteAccess","value":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 7}
+desktop ← {"ev": "settings", "key": "remoteAccess", "value": false}
+desktop ← {"ev": "remote", "line": {"event": "https", "state": "off"}}
+desktop ← {"ev": "remote", "line": {"event": "network", "state": "off"}}
+desktop ← {"ev": "remote", "line": {"event": "urls", "urls": []}}

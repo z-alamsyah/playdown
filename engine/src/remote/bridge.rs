@@ -9,12 +9,13 @@
 //! (`rpc_result`, and the `fs_change` of a folder it watches). It goes to the
 //! connection that asked and to no other.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc, Notify};
+use crate::api::{For, News};
 
 pub struct Hub {
     /// JSON lines to forward to Playdown (input/attach/sessions requests).
@@ -44,6 +45,11 @@ pub struct Hub {
     /// device"); it is told `detach` (S-C8) when the last connection here
     /// that shows the terminal lets go of it, as BRIDGE_PROTOCOL.md asks.
     pub(crate) viewing: Mutex<HashMap<String, HashSet<u64>>>,
+    /// Engine only: the events of clients that asked for more (`api.rs`).
+    pub(crate) news: broadcast::Sender<News>,
+    /// Engine only: the `term_owner` line of each terminal that a device
+    /// holds, for a client that comes later.
+    pub(crate) held: Mutex<BTreeMap<String, String>>,
 }
 
 /// One app connection that may ask Playdown for something. Held for as long
@@ -186,6 +192,7 @@ impl Hub {
         if !up {
             *self.last_sessions.lock().unwrap() = None;
             *self.last_workspaces.lock().unwrap() = None;
+            self.held.lock().unwrap().clear();
         }
         let _ = self.events.send(format!("{{\"ev\":\"playdown\",\"up\":{up}}}"));
     }
@@ -195,6 +202,27 @@ impl Hub {
     pub fn subscribe(&self) -> (bool, broadcast::Receiver<String>) {
         let connected = self.connected.lock().unwrap();
         (*connected, self.events.subscribe())
+    }
+
+    /// An event for the clients that asked for more, and may have it.
+    pub(crate) fn tell(&self, to: For, event: serde_json::Value) {
+        let _ = self.news.send(News { to, line: event.to_string() });
+    }
+
+    /// `{"ev":"term_owner","id","by"}`: which device a terminal has its size
+    /// from. Only for clients that asked for more.
+    fn owner(&self, line: String) {
+        let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else { return };
+        let Some(id) = event["id"].as_str() else { return };
+        {
+            let mut held = self.held.lock().unwrap();
+            if event["by"].is_string() {
+                held.insert(id.to_string(), line.clone());
+            } else {
+                held.remove(id);
+            }
+        }
+        let _ = self.news.send(News { to: For::Full, line });
     }
 
     /// Hand an answer to the connection that asked. Gone by now: dropped.
@@ -348,6 +376,8 @@ fn new_hub() -> (Arc<Hub>, mpsc::Receiver<String>) {
         ui_changed: Notify::new(),
         askers: Mutex::new(HashMap::new()),
         viewing: Mutex::new(HashMap::new()),
+        news: broadcast::channel(64).0,
+        held: Mutex::new(BTreeMap::new()),
     });
     (hub, to_rx)
 }
@@ -417,6 +447,10 @@ pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
                                             }
                                             continue;
                                         }
+                                        if line.starts_with("{\"ev\":\"term_owner\"") {
+                                            hub2.owner(line);
+                                            continue;
+                                        }
                                         if line.contains("\"ev\":\"sessions\"") {
                                             *hub2.last_sessions.lock().unwrap() = Some(line.clone());
                                         }
@@ -467,6 +501,8 @@ mod tests {
         Hub {
             to_bridge: mpsc::channel(1).0,
             events: broadcast::channel(4).0,
+            news: broadcast::channel(4).0,
+            held: Default::default(),
             last_sessions: Mutex::new(None),
             last_workspaces: Mutex::new(None),
             connected: Mutex::new(false),

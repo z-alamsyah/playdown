@@ -85,6 +85,17 @@ pub fn trim(path: &Path, most: u64) -> std::io::Result<()> {
     file.write_all(&newest[from..])
 }
 
+/// The last lines of the log. The file stays small, so all of it is read.
+pub fn last(path: &Path, lines: usize) -> std::io::Result<String> {
+    let bytes = match std::fs::read(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        read => read?,
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    let all: Vec<&str> = text.lines().collect();
+    Ok(all[all.len().saturating_sub(lines)..].join("\n"))
+}
+
 /// `2026-12-30T09:05:07Z`.
 fn stamp(at: SystemTime) -> String {
     let secs = at.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
@@ -148,6 +159,10 @@ mod tests {
             "{:?}",
             lines[0]
         );
+        assert_eq!(last(&path, 2).unwrap(), "line 199\nline 200");
+        assert_eq!(last(&path, 0).unwrap(), "");
+        assert_eq!(last(&path, 9_999).unwrap(), text.trim_end());
         std::fs::remove_file(&path).unwrap();
+        assert_eq!(last(&path, 5).unwrap(), "", "no log yet");
     }
 }

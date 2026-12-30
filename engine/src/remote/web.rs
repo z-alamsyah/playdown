@@ -6,6 +6,7 @@
 //! requests that came through the HTTPS address (Tailscale Serve on this
 //! computer).
 
+use crate::api::{Api, For, Guest, Reply};
 use crate::remote::bridge::Hub;
 use crate::remote::control::{Asked, Control, Decision, Paired};
 use crate::remote::devices::{Access, DeviceInfo, Kind, Standing};
@@ -242,7 +243,7 @@ fn chat_of(line: &str) -> Option<&str> {
 }
 
 /// How long an app that asks to be let in waits for a person's answer.
-const ANSWER_WITHIN: std::time::Duration = std::time::Duration::from_secs(120);
+pub(crate) const ANSWER_WITHIN: std::time::Duration = std::time::Duration::from_secs(120);
 /// 400 days, the longest a browser keeps a cookie. Renewed on every visit.
 const COOKIE_AGE: u64 = 34_560_000;
 
@@ -273,6 +274,8 @@ pub(crate) struct AppState {
     lists: Arc<tokio::sync::Semaphore>,
     /// The home folder, as `hello` names it.
     home: Option<String>,
+    /// Engine only: what a client gets that asks for more (`api.rs`).
+    pub(crate) api: Option<Arc<Api>>,
 }
 
 impl AppState {
@@ -287,7 +290,12 @@ impl AppState {
             web: Arc::new(web),
             lists: Arc::new(tokio::sync::Semaphore::new(listing::MOST)),
             home,
+            api: None,
         }
+    }
+
+    pub(crate) fn control(&self) -> Arc<Control> {
+        self.ctl.clone()
     }
 }
 
@@ -729,12 +737,13 @@ async fn ws_upgrade(
     State(st): State<AppState>,
 ) -> Response {
     let unseen = unseen_way(&peer, &headers);
+    let more = asks_for_more(&q);
     // The link of this run: a token, good on every address.
     if let Some(given) = q.get("token") {
         if !same_secret(given, &st.token) {
             return (StatusCode::UNAUTHORIZED, "bad token").into_response();
         }
-        return ws.on_upgrade(move |socket| client(socket, st, Who::Link, "", unseen));
+        return ws.on_upgrade(move |socket| client(socket, st, Who::Link, "", unseen, more));
     }
     // A paired app: the token it was given when a person let it in. Good on
     // every address. A cookie device's secret is not accepted here: it never
@@ -742,14 +751,14 @@ async fn ws_upgrade(
     if let Some(given) = q.get("dt") {
         let via = way_in(&peer, &headers);
         return match app_of(&st, given) {
-            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), via, unseen)),
+            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), via, unseen, more)),
             None => (StatusCode::UNAUTHORIZED, "not paired").into_response(),
         };
     }
     // A paired device: its cookie, through the HTTPS address, from our page.
     if same_origin(&headers) {
         if let Some((_, device)) = device_of(&peer, &headers, &st) {
-            return ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), "https", unseen));
+            return ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), "https", unseen, more));
         }
     }
     (StatusCode::UNAUTHORIZED, "bad token").into_response()
@@ -858,9 +867,12 @@ async fn tunnel_upgrade(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, St
     }
 }
 
-pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'static str, unseen: bool) {
+///
+/// `more`: it asked for what is new in the engine ([`asks_for_more`]).
+pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'static str, unseen: bool, more: bool) {
     // The page, on the link of this run or as a paired device: it only looks,
     // and only into the folders open in Playdown (`RPC_PAGE`).
+    let owner = matches!(who, Who::Owner);
     let (device, page) = match who {
         Who::Link => (None, true),
         Who::Device(d) => {
@@ -917,7 +929,10 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
     // read in the same step (see `Hub::subscribe`), so `playdown` in `hello`
     // and the `{"ev":"playdown"}` lines after it always agree.
     let (playdown, mut events) = st.hub.subscribe();
-    let hello = serde_json::json!({
+    let mut guest = st.api.as_ref().filter(|_| more).map(|api| {
+        api.guest(if owner { For::Socket } else if page || view_only { For::All } else { For::Full })
+    });
+    let mut hello = serde_json::json!({
         "ev": "hello",
         "tailscale": tailscale,
         // What the page was made with may be out of date by now: a paired
@@ -941,6 +956,9 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
         // Why the page's Web tab does not work on this connection, or null.
         "web": web_refusal(looks_only(&st, device.as_ref()), unseen),
     });
+    if let Some(guest) = &guest {
+        hello["engine"] = guest.hello();
+    }
     if tx.send_text(hello.to_string()).await.is_err() {
         return;
     }
@@ -961,6 +979,11 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
     if let Some(snap) = snap {
         quiet.line(&snap);
         if tx.send_text(snap).await.is_err() {
+            return;
+        }
+    }
+    if let Some(guest) = &guest {
+        if tx.send_all(guest.held()).await.is_err() {
             return;
         }
     }
@@ -993,8 +1016,17 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
             // Silent for too long: gone without a goodbye. Leaving here runs
             // the guards above, so the viewer count, the watches and the
             // device's "online" are let go now, not when the network notices.
-            _ = idle.tick() => {
+            // Not on the engine's own socket: there the system says at once
+            // when the other side is gone, and a program that a person has
+            // paused must not lose the sessions it holds.
+            _ = idle.tick(), if !owner => {
                 if idle_expired(last_heard, std::time::Instant::now(), limit) { break; }
+            }
+            news = news_of(&mut guest), if guest.is_some() => {
+                // Some went by unseen: it comes back and asks again.
+                let Some(line) = news else { break };
+                let goodbye = Guest::is_goodbye(&line);
+                if tx.send_text(line).await.is_err() || goodbye { break; }
             }
             // What Playdown answered to this device, and to no other.
             answer = answers.recv() => {
@@ -1128,7 +1160,26 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
                     // One of Playdown's file or meter commands. The answer
                     // comes back as `rpc_result` with the same `rid`.
                     "rpc" => {
-                        let why = rpc_refusal(req["cmd"].as_str().unwrap_or(""), text.len(), page, view_only)
+                        let cmd = req["cmd"].as_str().unwrap_or("");
+                        let reply = guest.as_ref().map_or(Reply::Unknown, |guest| guest.ask(cmd, &req["args"]));
+                        let why = match reply {
+                            Reply::Is(answer) => {
+                                if tx.send_text(rpc_answer(&req["rid"], answer)).await.is_err() { break; }
+                                continue;
+                            }
+                            // The engine ends, whether or not this one still hears it.
+                            Reply::Last(answer) => {
+                                let sent = tx.send_text(rpc_answer(&req["rid"], Ok(answer))).await;
+                                if let Some(api) = &st.api {
+                                    api.end();
+                                }
+                                if sent.is_err() { break; }
+                                continue;
+                            }
+                            Reply::PassOn => (text.len() > MAX_RPC).then_some("request too large"),
+                            Reply::Unknown => rpc_refusal(cmd, text.len(), page, view_only),
+                        };
+                        let why = why
                             // Said now: a request that waits for Playdown would never be answered.
                             .or_else(|| (!*st.hub.connected.lock().unwrap()).then_some("Playdown is not running"));
                         if let Some(why) = why {
@@ -1286,6 +1337,24 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
             }
         }
     }
+}
+
+/// A client that knows the engine puts `engine=1` in the address of `/ws`. Any
+/// other gets exactly what `playdown-remote` 0.12.1 sends.
+pub(crate) fn asks_for_more(q: &HashMap<String, String>) -> bool {
+    q.get("engine").is_some_and(|v| v == "1")
+}
+
+fn rpc_answer(rid: &serde_json::Value, answer: Result<serde_json::Value, String>) -> String {
+    match answer {
+        Ok(result) => json!({ "ev": "rpc_result", "rid": rid, "ok": true, "result": result }),
+        Err(why) => json!({ "ev": "rpc_result", "rid": rid, "ok": false, "error": why }),
+    }
+    .to_string()
+}
+
+async fn news_of(guest: &mut Option<Guest>) -> Option<String> {
+    guest.as_mut()?.news().await
 }
 
 /// The home folder of the person this companion runs as: `$HOME`, when it

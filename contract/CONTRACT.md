@@ -96,6 +96,8 @@ An `op` that is not known, and text that is not JSON, gets no answer; the connec
 | Chats | `ui`, `ui_page`, `ui_ack`, `ui_answer`, `ui_history`, `ui_pic`, `ui_steps` |
 | Commands | `rpc_result`, `fs_change` |
 
+`rpc_result` may carry a `cid`: the number Playdown gives to the connection that asked. It means nothing to a client.
+
 In short:
 
 ```json
@@ -112,7 +114,7 @@ In short:
 3. Terminal output and chats only after `attach` or `ui_attach`
 4. After a connection is lost: connect again, then attach again
 
-A client that says nothing for 45 seconds is cut off (later if it gave `every`). Before the connection of a device is closed on purpose it gets `bye` with `why`: `revoked`, `unpaired` or `access`.
+A client that says nothing for 45 seconds is cut off (later if it gave `every`). Not on the engine's own socket: there the system tells at once when the other side is gone, and a Desktop that is paused must not lose what it holds. Before the connection of a device is closed on purpose it gets `bye` with `why`: `revoked`, `unpaired` or `access`.
 
 Examples: `frozen/connection/`.
 
@@ -167,14 +169,23 @@ Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never ge
 **A client asks for it with `engine=1` in the address of `/ws`:** `ws://localhost/ws?engine=1` for Desktop, or `ws://100.x.y.z:7423/ws?dt=<token>&engine=1` for a later phone app. Only that connection gets `engine` in `hello`, and the events of K6:
 
 ```json
-{ "ev": "hello", "proto": 12, "engine": { "version": "0.3.0", "api": 1, "node": "k3v9", "caps": ["terminal", "hold"] } }
+{ "ev": "hello", "proto": 12, "engine": { "version": "0.3.0", "api": 1, "node": "8bc910cfbfea8dd9", "caps": ["hold", "terminal"] } }
 ```
 
 - `caps` names the groups that are there **and that this connection may use**. Desktop **hides** what belongs to a group that is not named. That way the demo mode, and an engine that is not finished, can be used.
 - `api` goes up only for a change that is not compatible. Desktop supports the current number and the one before it.
-- `node` is the ID of the computer connected to (K6.5).
+- `node` is the ID of the computer connected to (K6.5): 16 hexadecimal digits, the same after every start.
 - `playdown-remote` 0.12.1 ignores `engine=1` and answers `hello` without `engine`. Desktop takes it for an engine without any group. That is for development only.
 - Without `engine=1` a command of K6 is answered like one that is not known (K5).
+- A command that was done and has nothing to say is answered `"result": null`.
+- What a command changes comes to everyone as an event, also to who asked. To them the answer comes first when the engine answers it itself; for `terminal` either may come first.
+
+| Asked for | Answer: `ok: false` with `error` |
+|---|---|
+| A command of a group that is not in `caps` because it is not there | `not available remotely` |
+| A command of K6.2, from a look-only device or the browser page | `this device is view-only` |
+| A command of K6.3, from anywhere but the unix socket | `only on the computer itself` |
+| `args` that are missing or of the wrong kind | `bad arguments` |
 
 ### K6.1 For every client, look-only too
 
@@ -242,17 +253,18 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 
 | `ev` | What it has | Sent to |
 |---|---|---|
+| `engine` | `{stops: true}`: the engine ends on purpose, and closes the connection. A connection that breaks without it means a crash | Everyone |
 | `usage` | A new CPU and RAM sample | Clients that use `usage_watch` |
 | `nodes` | The computers: `{node, name, platform, status, self}`. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
-| `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device" | Clients with full access |
-| `settings` | A setting changed, without secrets | Clients with full access |
-| `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol". `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
+| `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
+| `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
+| `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", and `network`. With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
 | `group` | `{state}`: the list changed. `{request: {req, name, platform, confirm}}` and `{request_end}`: a computer asks to join. `{join: {state, confirm}}`: how it went, on the computer that joins | The unix socket only |
 
 - `join.state`: `waiting`, `approved`, `denied`, `timeout`, `code` (wrong or expired), `fingerprint` (not the Master that was meant), `removed`.
 - **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
 
-The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). `limits`, `hold`, `engine`, `terminal`, `settings` and `remote` come first.
+The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). It is settled for `engine`, `hold`, `limits`, `remote`, `settings` and `terminal`: K6.6, with examples in `engine/`. The others may still change.
 
 ### K6.5 Other computers of the group
 
@@ -266,6 +278,68 @@ The exact content of a command is settled **before** its group is built, by addi
 
 Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of today never see one.
 
+### K6.6 The groups that are settled
+
+**`engine`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `engine_status` | | `{version, mode, started, memory, sessions}`; `mode` as in K7, `started` in Unix seconds, `memory` in bytes (the engine alone), `sessions` how many |
+| `engine_log` | `{lines?}`, 100 when not given, 5,000 at most | `{text}` |
+| `engine_mode` | `{keep?, login?}`, at least one | `null`. Changes the settings of these names. `login` on an engine that cannot do it yet: `start at login is not there yet` |
+| `engine_stop` | `{force?}` | `{stops: true}`, and it ends. `{busy: [id]}` when something is at work and `force` is not given |
+
+**`hold`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `engine_hold` | | `null`. This connection holds the engine |
+| `engine_quit` | `{force?}` | `{stops: true}`: it ends now. `{stops: false}`: it goes on, as it is in Engine mode or someone else holds it. `{busy: [id]}`: nothing was changed, and this connection still holds it |
+
+At work is a session with the status `working` or `blocked`. `engine_quit` from a connection that does not hold the engine: `this connection does not hold the engine`.
+
+**`limits`:** `client_limits` `{size}`; `short` or `long`; `null`. In the demo mode the texts are the same in both.
+
+**`settings`:** `settings_get` answers all of them, `{key: value}`. `settings_set` `{key, value}` answers `null`. A value that is the same as before is no change, so no event.
+
+| Key | Value | When nobody chose | Changed by |
+|---|---|---|---|
+| `agentCommand` | What a new agent terminal runs, one line. Empty: as when nobody chose | `"claude"` | Full access |
+| `agentFolders` | `{claude: [folder], codex: [folder]}`: other accounts, for the meters | Both empty | Full access |
+| `meterProviders` | `[name]` | `[]` | Full access |
+| `shellIntegration` | `true`, `false` | `true` | Full access |
+| `remoteAccess`, `remoteHttps` | `true`, `false` | `false` | The unix socket |
+| `telegramToken` | Text. Secret: shown as `true` (there is one) or `false` | `false` | The unix socket |
+| `telegramChat` | A number as text, may begin with `-` | `""` | The unix socket |
+| `keep`, `login` | `true`, `false` | `false` | `engine_mode` only |
+
+Errors: `no such setting`, `not a value for this setting`, `engine_mode changes this one`. What only concerns a window, such as the theme, Desktop keeps itself.
+
+**`terminal`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `term_open` | `{ws?, cwd?, agent?}`. Without `ws` the first workspace, without `cwd` its folder. `agent: true` runs `agentCommand` in it | `{id}`. It can be attached to at once |
+| `session_move` | `{id, position}`: its place among the sessions of its workspace, from 0. Past the end is the last | `null` |
+| `workspace_close` | `{ws}`. Ends its sessions, without asking. Its files stay | `null` |
+
+Errors: `no such workspace`, `no such folder`, `no such session`.
+
+**`remote`:** `args` are those of the "Supervisor protocol", without `cmd`.
+
+| `cmd` | `args` | Error |
+|---|---|---|
+| `remote_state` | | |
+| `remote_pair` | `{open}` | `remote access is not on` |
+| `remote_decide` | `{pid, approve, access}` | `nobody is waiting for that answer` |
+| `remote_access` | `{id, access}` | `no such device` |
+| `remote_rename` | `{id, name}` | `no such device` |
+| `remote_revoke` | `{id}` | `no such device` |
+
+- `remote_state` answers `{lines}`: how everything is now, as the same lines that later come with `remote` events: `network`, `urls`, `https`, `pairing`, `request` when someone is asking, `devices`. The others answer `null`.
+- **Remote access is switched on** with the settings `remoteAccess` and `remoteHttps`, not here. How that goes comes as lines: `{"event":"network","state":"off"}`, `"ready"` with `url`, or `"error"` with `error` and `hint`. The line `https` has the same form, and also `"starting"`.
+- `decide` without `access` lets a device in look-only.
+
 ## K7. Running the engine
 
 Desktop knows one program and one socket. The demo mode and the real engine are the same program:
@@ -274,7 +348,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 |---|---|
 | `playdown-engine start --hold` | **What Desktop uses.** Starts the engine in its default mode if it is not running, and ends when the socket is ready, with exit code 0. Without `engine_hold` within 60 seconds the engine stops |
 | `playdown-engine start` | For a person at a terminal. The same, but in Engine mode |
-| `playdown-engine start --demo` | The demo mode. In development builds only |
+| `playdown-engine start --demo` | The demo mode. In development builds only. With `--hold` it also ends with the Desktop that holds it |
 | `playdown-engine start --demo --shell` | The demo mode with a real shell in its terminals |
 | `playdown-engine start --demo --scenario <name>` | The demo mode in trouble (below) |
 | `playdown-engine logs --lines <n>` | The last lines of the log, read from the file. Works while the engine is not running |
@@ -282,7 +356,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | `playdown-engine stop` | Stops cleanly |
 | `playdown-engine --version` | The version |
 
-`start` does not change the mode of an engine that runs already; `playdown-engine mode on` and `engine_mode` do. `engine/README.md` says which of these are there today.
+`start` does not change the mode of an engine that runs already; `playdown-engine mode on` and `engine_mode` do. An engine that a person started with `start` stays in Engine mode until it is stopped, whatever `keep` says. `engine/README.md` says which of these are there today.
 
 | Variable | Meaning |
 |---|---|
@@ -306,6 +380,9 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 
 - It leaves with `engine_quit`: the default mode stops, Engine mode goes on.
 - The holder's connection breaks without a goodbye: Desktop is taken to have crashed. The default mode waits 60 seconds, then stops.
+- When several hold it, the last goodbye counts.
+- `keep` is a setting: once it is on, `start --hold` starts in Engine mode too. Switched off while nobody holds the engine, the 60 seconds begin.
+- Every end on purpose is said first, with the event `engine` (K6.4).
 
 ## K8. Checking it
 
@@ -320,7 +397,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 - The examples of K3 to K5 are **recorded**, not written from memory: connections, pairing and HTTP from `playdown-remote` 0.12.1, chats and `rpc` from Playdown v0.41.1. Only made-up projects are recorded, as this repository is public.
 - They are **frozen** in `contract/frozen/`. The check refuses a change to one.
 - On a connection without `engine=1` the fields have to be **exactly the same**. One more is a failure.
-- The examples of K6 are written by hand, as there is nothing yet to record. The demo mode and the engine both have to pass them.
+- The examples of K6 and K7 are written by hand (`engine/`, `socket/`), as there is nothing yet to record. The demo mode and the engine both have to pass them.
 - What changes with every run (IDs, times, `h`, versions) is held against its shape, not its value.
 - An example that a program cannot have is left out, and said so.
 - Besides this, the real app 1.2.1 and the real browser page are tried with the engine at every joint point.

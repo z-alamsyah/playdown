@@ -1,0 +1,22 @@
+# A phone takes a terminal, which then has the size of its screen. Desktop shows
+# "In use on another device" until it is let go.
+# needs: demo
+# group: terminal
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+demo → owner t1 Pixel 8
+desktop ← {"ev": "term_owner", "by": "Pixel 8", "id": "t1"}
+
+# Who comes later is told right after the lists.
+second → WS /ws?engine=1
+second ← 101
+second ← hello
+second ← {"ev": "sessions", "sessions": "${sessions:list}"}
+second ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+second ← {"ev": "term_owner", "by": "Pixel 8", "id": "t1"}
+
+demo → owner t1
+desktop ← {"ev": "term_owner", "by": null, "id": "t1"}
+second ← {"ev": "term_owner", "by": null, "id": "t1"}

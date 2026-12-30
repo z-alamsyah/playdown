@@ -1,0 +1,22 @@
+# The engine is stopped from the menu bar, whoever holds it.
+# needs: demo
+# group: engine hold
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"engine_hold","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+
+menubar → WS /ws?engine=1
+menubar ← 101
+menubar ← hello
+demo → status t1 working
+menubar → {"op":"rpc","rid":1,"cmd":"engine_stop","args":{}}
+menubar ← {"ev": "rpc_result", "ok": true, "result": {"busy": "${busy:list}"}, "rid": 1}
+menubar → {"op":"rpc","rid":2,"cmd":"engine_stop","args":{"force":true}}
+menubar ← {"ev": "rpc_result", "ok": true, "result": {"stops": true}, "rid": 2}
+menubar ← {"ev": "engine", "stops": true}
+menubar ← closed
+desktop ← {"ev": "engine", "stops": true}
+desktop ← closed

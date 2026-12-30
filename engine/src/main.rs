@@ -2,18 +2,24 @@
 //! It will own the sessions; Playdown Desktop, phones and browsers only show
 //! them. This file is the command line; `engine.rs` is the running engine.
 
+mod api;
 #[cfg(feature = "demo")]
 mod demo;
 mod engine;
 mod home;
+mod life;
 mod local;
 mod lock;
 mod log;
+mod memory;
+#[cfg(feature = "demo")]
+mod pretend;
 // As in the `playdown-remote` repo, so a fix there still applies here.
 #[rustfmt::skip]
 // Parts of it are not started yet (see its own notes).
 #[allow(dead_code)]
 mod remote;
+mod settings;
 
 use home::Home;
 use lock::Seen;
@@ -33,6 +39,8 @@ COMMANDS:
   logs [--lines N]  The last lines of its log (100), also while it is off
 
 OPTIONS:
+  --hold            With start: for Playdown Desktop. The engine ends with the
+                    Desktop that holds it, or after a minute without one
   --demo            With start: made-up projects, terminals and chats, no port
                     (development builds only). With the others: the demo engine
   --version         Show the version
@@ -50,7 +58,9 @@ const STOPPED_WITHIN: Duration = Duration::from_secs(10);
 
 #[derive(Debug, PartialEq)]
 enum Task {
-    Start,
+    Start {
+        hold: bool,
+    },
     Stop,
     Status {
         json: bool,
@@ -59,7 +69,9 @@ enum Task {
         lines: usize,
     },
     /// The engine itself, in this process. `start` runs it; not for people.
-    Run,
+    Run {
+        hold: bool,
+    },
     Help,
     Version,
 }
@@ -73,17 +85,18 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
     let mut task = match args.next() {
         None => return Ok((Task::Help, false)),
         Some("--version" | "-V") => return Ok((Task::Version, false)),
-        Some("start") => Task::Start,
+        Some("start") => Task::Start { hold: false },
         Some("stop") => Task::Stop,
         Some("status") => Task::Status { json: false },
         Some("logs") => Task::Logs { lines: 100 },
-        Some("run") => Task::Run,
+        Some("run") => Task::Run { hold: false },
         Some(other) => return Err(format!("unknown command: {other}")),
     };
     let mut demo = false;
     while let Some(arg) = args.next() {
         match (arg, &mut task) {
             ("--demo", _) => demo = true,
+            ("--hold", Task::Start { hold } | Task::Run { hold }) => *hold = true,
             ("--json", Task::Status { json }) => *json = true,
             ("--lines", Task::Logs { lines }) => {
                 let n = args.next().unwrap_or_default();
@@ -120,8 +133,8 @@ fn main() {
             say(&format!("playdown-engine {}", env!("CARGO_PKG_VERSION")));
             Ok(())
         }
-        Task::Run => engine::run(demo),
-        Task::Start => Home::find(demo).and_then(|home| start(&home, demo)),
+        Task::Run { hold } => engine::run(demo, hold),
+        Task::Start { hold } => Home::find(demo).and_then(|home| start(&home, demo, hold)),
         Task::Stop => Home::find(demo).and_then(|home| stop(&home)),
         Task::Status { json } => Home::find(demo).map(|home| status(&home, json)),
         Task::Logs { lines } => Home::find(demo).and_then(|home| logs(&home, lines)),
@@ -141,7 +154,7 @@ fn complain(text: &str) {
     let _ = writeln!(std::io::stderr(), "{text}");
 }
 
-fn start(home: &Home, demo: bool) -> Result<(), String> {
+fn start(home: &Home, demo: bool, hold: bool) -> Result<(), String> {
     home.create()?;
     if !matches!(lock::look(&home.lock()), Seen::Off) {
         return already_on(home);
@@ -154,6 +167,9 @@ fn start(home: &Home, demo: bool) -> Result<(), String> {
     command.arg("run");
     if demo {
         command.arg("--demo");
+    }
+    if hold {
+        command.arg("--hold");
     }
     command
         // The folder as it was found, whatever this process was started in.
@@ -319,18 +335,12 @@ fn stop(home: &Home) -> Result<(), String> {
 }
 
 fn logs(home: &Home, lines: usize) -> Result<(), String> {
-    let text = match std::fs::read(home.log()) {
-        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            complain("there is no log yet");
-            return Ok(());
-        }
-        Err(e) => return Err(format!("cannot read {}: {e}", home.log().display())),
-    };
-    let all: Vec<&str> = text.lines().collect();
-    let last = &all[all.len().saturating_sub(lines)..];
-    if !last.is_empty() {
-        say(&last.join("\n"));
+    let text = log::last(&home.log(), lines)
+        .map_err(|e| format!("cannot read {}: {e}", home.log().display()))?;
+    if !text.is_empty() {
+        say(&text);
+    } else if !home.log().exists() {
+        complain("there is no log yet");
     }
     Ok(())
 }
@@ -350,7 +360,11 @@ mod tests {
 
     #[test]
     fn commands_are_read_with_their_options() {
-        assert_eq!(parsed("start"), Ok((Task::Start, false)));
+        assert_eq!(parsed("start"), Ok((Task::Start { hold: false }, false)));
+        assert_eq!(
+            parsed("start --hold"),
+            Ok((Task::Start { hold: true }, false))
+        );
         assert_eq!(parsed("stop"), Ok((Task::Stop, false)));
         assert_eq!(parsed("status"), Ok((Task::Status { json: false }, false)));
         assert_eq!(
@@ -367,13 +381,14 @@ mod tests {
         assert_eq!(parsed("start --help"), Ok((Task::Help, false)));
     }
 
-    /// A word that is not known is never skipped: `start --hold` that silently
-    /// did something else would be worse than an error.
+    /// A word that is not known is never skipped: a `start --hold` misspelt
+    /// that silently did something else would be worse than an error.
     #[test]
     fn what_is_not_known_is_refused() {
         for line in [
             "begin",
-            "start --hold",
+            "start --held",
+            "stop --hold",
             "stop --json",
             "logs --lines",
             "logs --lines many",

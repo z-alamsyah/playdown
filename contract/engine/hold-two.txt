@@ -1,0 +1,21 @@
+# Two hold the engine. The first goodbye does not end it, whatever is at work.
+# needs: socket
+# group: hold
+# start: --hold
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"engine_hold","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+second → WS /ws?engine=1
+second ← 101
+second ← hello
+second → {"op":"rpc","rid":1,"cmd":"engine_hold","args":{}}
+second ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+
+desktop → {"op":"rpc","rid":2,"cmd":"engine_quit","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"stops": false}, "rid": 2}
+second ← nothing
+second → {"op":"ping"}
+second ← {"ev": "pong"}

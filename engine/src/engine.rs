@@ -1,18 +1,21 @@
 //! The running engine: takes the lock, opens the socket, says that it is ready
 //! and serves until it is told to stop.
 
+use crate::api::{Api, Parts};
 use crate::home::Home;
-use crate::lock::{Lock, Running};
+use crate::life::Life;
+use crate::lock::Lock;
 use crate::remote::bridge::{self, Hub};
 use crate::remote::control::Control;
 use crate::remote::devices::Devices;
 use crate::remote::https;
 use crate::remote::web::AppState;
 use crate::remote::webtab::WebTab;
+use crate::settings::Settings;
 use crate::{local, log};
 use rand::RngCore;
 use std::io::Write;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::signal::unix::{signal, SignalKind};
 
@@ -23,6 +26,8 @@ pub const BUSY: &str = "busy";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mode {
+    /// Lives as long as Playdown Desktop holds it (`life.rs`).
+    Default,
     /// Runs until it is told to stop.
     Engine,
     /// Made-up content, no port.
@@ -32,14 +37,16 @@ pub enum Mode {
 impl Mode {
     pub fn name(self) -> &'static str {
         match self {
+            Mode::Default => "default",
             Mode::Engine => "engine",
             Mode::Demo => "demo",
         }
     }
 }
 
-/// Be the engine, until it is told to stop.
-pub fn run(demo: bool) -> Result<(), String> {
+/// Be the engine, until it is told to stop. `for_desktop`: or until Playdown
+/// Desktop lets go of it.
+pub fn run(demo: bool, for_desktop: bool) -> Result<(), String> {
     let ran = Home::find(demo).and_then(|home| {
         home.create()?;
         let lock = Lock::take(&home.lock())
@@ -49,7 +56,12 @@ pub fn run(demo: bool) -> Result<(), String> {
             return Ok(());
         };
         log::init(home.log());
-        hold(home, lock, if demo { Mode::Demo } else { Mode::Engine })
+        let mode = match (demo, for_desktop) {
+            (true, _) => Mode::Demo,
+            (_, true) => Mode::Default,
+            _ => Mode::Engine,
+        };
+        hold(home, lock, mode, for_desktop)
     });
     if let Err(why) = &ran {
         tell(why);
@@ -64,29 +76,56 @@ fn tell(word: &str) {
     let _ = out.flush();
 }
 
-fn hold(home: Home, mut lock: Lock, mode: Mode) -> Result<(), String> {
+fn hold(home: Home, lock: Lock, mode: Mode, for_desktop: bool) -> Result<(), String> {
+    let lock = Arc::new(Mutex::new(lock));
     let cores = std::thread::available_parallelism().map_or(2, usize::from);
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(cores.clamp(2, 4))
         .enable_all()
         .build()
         .map_err(|e| format!("cannot start: {e}"))?;
-    let served = runtime.block_on(serve(&home, &mut lock, mode));
+    let served = runtime.block_on(serve(&home, &lock, mode, for_desktop));
     // Whoever looks from here on finds no engine they could still use.
-    lock.clear();
+    lock.lock().unwrap().clear();
     runtime.shutdown_timeout(Duration::from_secs(1));
     served
 }
 
-async fn serve(home: &Home, lock: &mut Lock, mode: Mode) -> Result<(), String> {
+async fn serve(
+    home: &Home,
+    lock: &Arc<Mutex<Lock>>,
+    mode: Mode,
+    for_desktop: bool,
+) -> Result<(), String> {
     // Before anything is started, so nothing is left behind by a stop that
     // comes early.
     let no = |e: std::io::Error| format!("cannot listen for signals: {e}");
     let mut stop = signal(SignalKind::terminate()).map_err(no)?;
     let mut interrupt = signal(SignalKind::interrupt()).map_err(no)?;
 
+    let node = home
+        .node()
+        .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
+    let settings = Settings::load(home.settings());
     let source = Source::start(home, mode).await?;
-    let state = state(home, &source);
+    let mut state = state(home, &source);
+    let life = Life::new(for_desktop, settings.is_on("keep"));
+    let control = state.control();
+    let api = Api::new(Parts {
+        mode,
+        groups: source.groups,
+        node,
+        log: home.log(),
+        lock: lock.clone(),
+        hub: source.hub.clone(),
+        control,
+        settings,
+        life,
+    });
+    api.control.start();
+    state.api = Some(api.clone());
+    #[cfg(feature = "demo")]
+    let pretending = (mode == Mode::Demo).then(|| crate::pretend::pretend(api.clone()));
     let sock = home.sock();
     let listener = match local::bind(&sock) {
         Ok(listener) => listener,
@@ -95,20 +134,16 @@ async fn serve(home: &Home, lock: &mut Lock, mode: Mode) -> Result<(), String> {
             return Err(format!("cannot open {}: {e}", sock.display()));
         }
     };
-    let me = Running {
-        pid: std::process::id(),
-        version: env!("CARGO_PKG_VERSION").into(),
-        mode: mode.name().into(),
-    };
-    let ready = lock
-        .write(&me)
+    let ready = api
+        .sign()
         .map_err(|e| format!("cannot write {}: {e}", home.lock().display()));
     let ended = match ready {
         Err(why) => Err(why),
         Ok(()) => {
             log::line(&format!(
                 "[engine] {} started, {} mode",
-                me.version, me.mode
+                env!("CARGO_PKG_VERSION"),
+                api.mode().name()
             ));
             tell(READY);
             let mut look = tokio::time::interval(log::LOOK_EVERY);
@@ -118,10 +153,15 @@ async fn serve(home: &Home, lock: &mut Lock, mode: Mode) -> Result<(), String> {
                 tokio::select! {
                     _ = stop.recv() => break Ok(()),
                     _ = interrupt.recv() => break Ok(()),
+                    _ = api.ended() => break Ok(()),
+                    _ = api.life.over() => {
+                        log::line("[engine] no Playdown Desktop holds it any more");
+                        break Ok(());
+                    }
                     ended = &mut serving => break Err(format!("the socket closed: {ended:?}")),
                     _ = look.tick() => {
                         log::tidy();
-                        if !lock.is_at(&home.lock()) {
+                        if !lock.lock().unwrap().is_at(&home.lock()) {
                             break Err("its folder was removed".into());
                         }
                     }
@@ -129,8 +169,15 @@ async fn serve(home: &Home, lock: &mut Lock, mode: Mode) -> Result<(), String> {
             }
         }
     };
+    // Nobody new comes in any more; whoever is there hears that this is no
+    // crash.
+    api.say_goodbye().await;
+    #[cfg(feature = "demo")]
+    if let Some(pretending) = pretending {
+        pretending.abort();
+    }
     // Not what another engine has in a new folder of that name.
-    let ours = lock.is_at(&home.lock());
+    let ours = lock.lock().unwrap().is_at(&home.lock());
     if ours {
         let _ = std::fs::remove_file(&sock);
     }
@@ -145,6 +192,8 @@ async fn serve(home: &Home, lock: &mut Lock, mode: Mode) -> Result<(), String> {
 /// Where the sessions come from. None of the engine's own yet.
 struct Source {
     hub: Arc<Hub>,
+    /// What there is of CONTRACT.md K6 with these sessions.
+    groups: &'static [&'static str],
     /// The home folder that clients are told.
     person: Option<String>,
     #[cfg(feature = "demo")]
@@ -160,12 +209,14 @@ impl Source {
                 let demo = crate::demo::Demo::start(home).await?;
                 Ok(Source {
                     hub: demo.hub.clone(),
+                    groups: crate::demo::GROUPS,
                     person: Some(demo.dir.display().to_string()),
                     demo: Some(demo),
                 })
             }
             _ => Ok(Source {
                 hub: bridge::without_sessions(),
+                groups: &["engine", "hold", "settings"],
                 person: std::env::var("HOME").ok().filter(|h| h.starts_with('/')),
                 #[cfg(feature = "demo")]
                 demo: None,
@@ -189,7 +240,7 @@ fn state(home: &Home, source: &Source) -> AppState {
     let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     // Port 0: none is open.
     let control = Control::new(
-        false,
+        true,
         false,
         token.clone(),
         0,

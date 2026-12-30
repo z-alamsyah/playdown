@@ -89,6 +89,9 @@ every half second):
                             per output event
     flood <id> [kb]         kb (default 80) KB of output at once: the 64 KB
                             ring wraps
+    owner <id> [device]     terminal <id> has its size from that device from now
+                            on (`term_owner`, only for Playdown 2.0's engine),
+                            or from the computer again
     tui <id> on|off         a full-screen program starts (alternate screen,
                             mouse, bracketed paste, app cursor keys, hidden
                             cursor) or ends in that terminal (t4 runs one)
@@ -132,6 +135,8 @@ START_S = int(time.time())
 ROOTS = {"main": f"{DIR}/proj", "win-1": f"{DIR}/proj2", "win-2": f"{DIR}/proj3"}
 if os.environ.get("FAKE_ONE_WINDOW"):
     ROOTS = {"main": f"{DIR}/proj"}
+# The first project, also after its window was closed (workspace_close).
+SHOP = ROOTS["main"]
 for root in ROOTS.values():
     os.makedirs(root, exist_ok=True)
     readme = os.path.join(root, "README.md")
@@ -156,6 +161,9 @@ SESS = [{"id": "t1", "label": "Terminal 1", "status": "idle", "ws": "main"},
 SESS = [s for s in SESS if s["ws"] in ROOTS]
 # The terminals' screens (Term objects, made below with the fixtures).
 TERMS = {}
+# The order someone gave the tabs, and the device a terminal has its size from.
+ORDER = []
+OWNERS = {}
 # Ids for new terminals and chats: never one that was used before.
 next_id = {"t": 5, "c": 3, "p": 2}
 # The branch of each window's folder (S-D2), as Playdown reads it from git.
@@ -480,7 +488,7 @@ class Chat:
     def meta(self):
         m = {"st": self.status(), "busy": self.busy, "starting": False, "mode": self.mode, "model": self.model,
              "modelName": "Sonnet 5.5" if self.model == "sonnet" else self.model, "effort": self.effort, "ultra": self.ultra,
-             "tok": 41200, "cost": self.cost, "cwd": ROOTS.get(self.ws, ROOTS["main"]),
+             "tok": 41200, "cost": self.cost, "cwd": ROOTS.get(self.ws, SHOP),
              "models": [{"v": "default", "t": "Default", "s": "recommended"}, {"v": "sonnet", "t": "Sonnet 5.5", "s": "fast"},
                         {"v": "opus", "t": "Opus 5.5", "s": "most capable"}],
              "levels": [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["max", "Max"]] if OLD else
@@ -573,6 +581,8 @@ SINCE = {"t1": ("idle", START_S * 1000 - 2 * 3600_000), "t2": ("working", START_
 
 def all_sessions():
     rows = [dict(s) for s in SESS] + [c.session() for c in CHATS.values() if c.ws in ROOTS]
+    # As someone arranged them (`session_move`); a new one comes last.
+    rows.sort(key=lambda r: ORDER.index(r["id"]) if r["id"] in ORDER else len(ORDER))
     for r in rows:
         was = SINCE.get(r["id"])
         if not was or was[0] != r["status"]:
@@ -921,6 +931,8 @@ async def poll_cmd():
                 await set_pending(words[1], words[2])
             elif words[:1] == ["wf"] and len(words) == 3:
                 await set_workflow(words[1], words[2])
+            elif words[:1] == ["owner"] and len(words) >= 2 and words[1] in TERMS:
+                await term_owner(words[1], " ".join(words[2:]) or None)
             elif words[:1] in (["tail"], ["bel"], ["split"], ["flood"], ["tui"]):
                 await term_cmd(words)
             elif words[:1] == ["bg"] and len(words) == 3 and words[2] in ("on", "off"):
@@ -1433,7 +1445,7 @@ def history_answer(m, conn):
     """The `ui_history` event for request `m`, or None when Playdown would
     not answer (a window it does not have, or the history switch is off)."""
     if not EXTRAS:
-        return {"ev": "ui_history", "cwd": ROOTS["main"], "sessions": [
+        return {"ev": "ui_history", "cwd": SHOP, "sessions": [
             {"id": "11111111-1111-1111-1111-111111111111", "t": "Refactor the parser", "p": "split lexer and parser", "m": 1797980000, "sz": 12345, "rid": None},
             {"id": CHATS["c1"].sid, "t": "Fix the discount bug", "p": "find out why", "m": 1797985000, "sz": 999, "rid": "c1" if "c1" in CHATS else None}]}
     ws, cwd = m.get("ws"), m.get("cwd")
@@ -1449,8 +1461,10 @@ def history_answer(m, conn):
         if ws not in ROOTS:
             return None
         folder = ROOTS[ws]
+    elif "main" in ROOTS:
+        ws, folder = "main", SHOP
     else:
-        ws, folder = "main", ROOTS["main"]
+        return None
     rows = history_rows(folder)[:HISTORY_MOST]
     find = m.get("find")
     if isinstance(find, str) and find.strip():
@@ -2400,6 +2414,8 @@ async def ui_open(m):
     session's title, with a few turns of its past. `terminal: true` with
     `resume` opens it in an agent terminal instead."""
     ws = m.get("ws") if m.get("ws") in ROOTS else "main"
+    if ws not in ROOTS:
+        return  # every window is closed
     title = m.get("title") if isinstance(m.get("title"), str) and 0 < len(m["title"]) <= 120 else None
     resume = m.get("resume") if isinstance(m.get("resume"), str) and UUID.fullmatch(m["resume"]) else None
     await asyncio.sleep(0.5)  # Playdown takes a moment to start Claude
@@ -2426,6 +2442,68 @@ async def ui_open(m):
         CHATS[cid] = Chat(cid, title or "New chat", f"00000000-0000-4000-8000-{n:012d}", ws, 0)
         print("UI_OPEN new", cid, ws, repr(title), flush=True)
     await lists_changed()
+
+
+async def term_owner(tid, by):
+    if OWNERS.get(tid) != by:
+        OWNERS[tid] = by
+        if by is None:
+            del OWNERS[tid]
+        await to_all({"ev": "term_owner", "id": tid, "by": by})
+
+
+async def desktop_rpc(cmd, a):
+    """What only Playdown Desktop asks for (CONTRACT.md K6, group `terminal`).
+    Returns the answer, and whether the lists have changed."""
+    if cmd == "term_open":
+        ws, cwd, agent = a.get("ws") or next(iter(ROOTS), None), a.get("cwd"), a.get("agent") or False
+        if ws not in ROOTS:
+            raise RpcError("no such workspace")
+        if not isinstance(agent, bool) or not isinstance(cwd, (str, type(None))):
+            raise RpcError("bad arguments")
+        cwd = cwd or ROOTS[ws]
+        if not os.path.isabs(cwd) or not os.path.isdir(cwd):
+            raise RpcError("no such folder")
+        if ONLY_OWN and not (os.path.realpath(cwd) + os.sep).startswith(os.path.realpath(DIR) + os.sep):
+            raise RpcError(NOT_OWN)
+        sid = new_id("t")
+        n = sum(1 for x in SESS if x["ws"] == ws) + 1
+        row = {"id": sid, "label": f"Terminal {n}", "status": "idle", "ws": ws}
+        if agent:
+            row.update({"title": "claude", "agent": True})
+        SESS.append(row)
+        TERMS[sid] = Term(sid, (f"claude (agent terminal {sid} in {cwd})\r\n> " if agent else f"new terminal {sid} in {cwd}\r\n$ ").encode())
+        await asyncio.sleep(0.3)  # a moment, like a real tab
+        return {"id": sid}
+    if cmd == "session_move":
+        rows, at = all_sessions(), a.get("position")
+        row = next((r for r in rows if r["id"] == a.get("id")), None)
+        if row is None:
+            raise RpcError("no such session")
+        if not isinstance(at, int) or isinstance(at, bool) or at < 0:
+            raise RpcError("bad arguments")
+        beside = [r["id"] for r in rows if r["ws"] == row["ws"] and r is not row]
+        beside.insert(at, row["id"])
+        # The places of this workspace in the list stay; who has them changes.
+        left = iter(beside)
+        ORDER[:] = [next(left) if r["ws"] == row["ws"] else r["id"] for r in rows]
+        return None
+    if cmd == "workspace_close":
+        ws = a.get("ws")
+        if not isinstance(ws, str) or ws not in ROOTS:
+            raise RpcError("no such workspace")
+        for x in [x for x in SESS if x["ws"] == ws]:
+            SESS.remove(x)
+            t = TERMS.pop(x["id"], None)
+            if t and t.tail:
+                t.tail.cancel()
+            await term_owner(x["id"], None)
+        for c in [c for c in CHATS.values() if c.ws == ws]:
+            del CHATS[c.id]
+            for conn in CONNS:
+                conn.watching.discard(c.id)
+        del ROOTS[ws]
+        return None
 
 
 async def serve(r, w):
@@ -2495,6 +2573,8 @@ async def serve2(conn, r, w):
                 for c in CONNS:
                     c.watching.discard(gone.id)
             SINCE.pop(m.get("id"), None)
+            if m.get("id") in OWNERS:
+                await term_owner(m["id"], None)
             await lists_changed()
         elif op == "rename":
             # As Playdown: one line, at most 80 characters; empty goes back
@@ -2687,6 +2767,17 @@ async def serve2(conn, r, w):
             except RpcError as e:
                 res = {"ok": False, "error": str(e)}
             send({"ev": "rpc_result", "rid": m.get("rid"), "cid": m.get("cid"), **res})
+        elif op == "rpc" and m.get("cmd") in ("term_open", "session_move", "workspace_close"):
+            print("RPC", m["cmd"], dumps(m.get("args") or {})[:200], flush=True)
+            try:
+                if m.get("ro") or conn.view_only:
+                    raise RpcError("this device is view-only")
+                res = {"ok": True, "result": await desktop_rpc(m["cmd"], m.get("args") or {})}
+            except RpcError as e:
+                res = {"ok": False, "error": str(e)}
+            send({"ev": "rpc_result", "rid": m.get("rid"), "cid": m.get("cid"), **res})
+            if res["ok"]:
+                await lists_changed()
         elif op == "rpc" and m.get("cmd") == "agent_login" and W5:
             try:
                 check("agent_login", m.get("args") or {}, m.get("ro") or conn.view_only)

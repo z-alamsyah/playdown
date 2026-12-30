@@ -4,9 +4,10 @@ The part of Playdown 2.0 that keeps running without a window. It will own the
 sessions (terminals, chats, folders, meters); Playdown Desktop, phones and
 browsers only show them.
 
-**Now:** the skeleton. It starts, stops, keeps a log, answers on its own socket,
-and has a demo mode with made-up content for building Playdown Desktop. It has
-no sessions of its own yet, and opens no port.
+**Now:** the skeleton. It starts, stops, keeps a log and the settings, answers on
+its own socket, lives as long as Playdown Desktop needs it, and has a demo mode
+with made-up content for building Playdown Desktop. It has no sessions of its own
+yet, and opens no port.
 
 One binary, no telemetry. macOS and Linux.
 
@@ -15,7 +16,12 @@ playdown-engine start             # in the background; returns when it is ready
 playdown-engine status --json     # {"running","pid","version","sock","mode"}
 playdown-engine logs --lines 50   # also while it is off
 playdown-engine stop
+playdown-engine start --hold      # as Playdown Desktop starts it, see below
 ```
+
+Started with `start` it runs until it is stopped (Engine mode). Started with
+`start --hold` it ends with the Desktop that holds it, or after a minute without
+one: [`contract/CONTRACT.md`](../contract/CONTRACT.md), K7.
 
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
 `PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
@@ -26,6 +32,8 @@ the Playdown you use now.
 | `engine.sock` | The socket for Playdown Desktop and the command line (`0600`) |
 | `engine.lock` | Held while the engine runs: one engine per folder |
 | `engine.log` | What went wrong, 1 MB at most. Never chat, terminal text, tokens or codes |
+| `settings.json` | The settings that someone changed (`0600`: it can have the Telegram token) |
+| `node` | The ID of this computer |
 | `devices.json` | Paired devices, once there are any |
 | `demo/`, `demo.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
 
@@ -36,16 +44,33 @@ export PLAYDOWN_ENGINE_HOME=~/.playdown-demo
 cargo run --manifest-path engine/Cargo.toml --features demo -- start --demo
 ```
 
-Then connect to `ws://localhost/ws` over the unix socket
+Then connect to `ws://localhost/ws?engine=1` over the unix socket
 `~/.playdown-demo/engine.sock`; `GET /info` answers there too. No token. The
-messages are those of the phone app (proto 12): [`contract/`](../contract/) says
-which, with examples that the demo is checked against.
+messages are those of the phone app (proto 12), and with `engine=1` also what is
+new for Desktop. [`contract/`](../contract/) says which, with examples that the
+demo is checked against.
+
+Desktop starts the engine itself, with `start --hold`. To have it start the demo,
+give it a small script as `PLAYDOWN_ENGINE_BIN`:
+
+```bash
+#!/bin/sh
+exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
+```
+
+`--demo` belongs to each command (`start --hold --demo`, `status --json --demo`);
+`status` then says `demo` as the mode.
 
 - Three projects, four terminals and two chats, one of them streaming. Files can
   be edited, sessions opened and closed. Restarting the demo resets the sessions;
   for fresh files, stop it and delete `~/.playdown-demo`.
 - It never runs `claude`, never opens a port, and its file commands stop at the
   edge of `~/.playdown-demo/demo`.
+- **Pairing** can be tried whole: switch on `remoteAccess`, open pairing, and after
+  5 seconds a made-up phone asks to be let in. It opens no port: the addresses,
+  `100.64.0.7` and `demo-mac.example.ts.net`, belong to nobody.
+- **"In use on another device":** `echo "owner t1 Pixel 8" > ~/.playdown-demo/demo/cmd`,
+  and `owner t1` to let go.
 - It needs `python3` (the one that comes with Xcode's command line tools will do).
 - To act on it from outside, write a command into `~/.playdown-demo/demo/cmd`:
   `echo "pend c1 question" > ~/.playdown-demo/demo/cmd` has a chat ask something.
@@ -53,8 +78,9 @@ which, with examples that the demo is checked against.
   the `FAKE_...` variables that can be set before `start`.
 - Not in a release: only a build with `--features demo` has it.
 
-Not there yet: `start --hold`, `hello.engine` and the commands only Desktop uses,
-pairing, `--scenario` and `--shell`.
+`hello.engine.caps` names the groups of commands that are there. Not there yet:
+the group of computers, Session Detail and the other groups of CONTRACT.md K6,
+`--scenario` and `--shell`, and start at login (the demo only keeps the setting).
 
 ## Develop
 
@@ -70,8 +96,12 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/main.rs` | The command line |
 | `src/engine.rs` | The running engine: lock, socket, ready, stop |
 | `src/local.rs` | The socket. The same connection code as for a phone |
+| `src/api.rs` | What a client with `engine=1` gets: commands, events, who may use them |
+| `src/life.rs` | How long the engine lives: held by Desktop, or Engine mode |
+| `src/settings.rs` | The settings it keeps for every client |
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
-| `src/demo.rs` | Demo mode (`--features demo`) |
+| `src/memory.rs` | How much memory the engine uses |
+| `src/demo.rs`, `src/pretend.rs` | Demo mode (`--features demo`): its content, its remote access |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
 `start` runs `playdown-engine run` in a session of its own and waits for one line
@@ -90,7 +120,8 @@ git -C ../playdown-remote format-patch -1 --stdout <commit> -- src \
 For that the files keep their names, and `cargo fmt` leaves them alone. What is
 different here: `main.rs` became `mod.rs` without the program in it, paths start
 with `crate::remote::`, addresses are read with `if-addrs` (`local-ip-address`
-leaks memory), and a connection can be the owner's (`Who::Owner`).
+leaks memory), and a connection can be the owner's (`Who::Owner`). What was added
+for `engine=1` is marked "Engine only" (`web.rs`, `bridge.rs`, `control.rs`).
 
 `tests/fake_bridge.py` and `tests/ws_check.py` come from there too. What was
 added also works with `playdown-remote` itself.

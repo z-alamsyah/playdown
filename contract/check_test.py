@@ -3,7 +3,7 @@
 import json, os, socket, tempfile, threading, unittest
 
 import check
-from check import Differs, Example, Talk, match
+from check import Differs, Example, NotThere, Talk, match
 
 check.SOON, check.QUIET = 0.5, 0.2
 
@@ -110,6 +110,36 @@ class Conversations(unittest.TestCase):
         self.refuses(Scripted(frames(HELLO, lists), stay=False), text)      # closed instead
         self.refuses(Scripted(frames({**HELLO, "engine": {}}, pong)), text)
 
+    def test_the_list_of_devices_may_come_at_any_time(self):
+        def devices(*names):
+            return {"ev": "remote", "line": {"event": "devices", "devices": list(names)}}
+        other = {"ev": "remote", "line": {"event": "urls", "urls": []}}
+        pong, start = {"ev": "pong"}, OPEN + "phone ← hello\n"
+        talk(Scripted(frames(HELLO, devices("a"), pong)), start + 'phone ← {"ev":"pong"}\n')
+        self.refuses(Scripted(frames(HELLO, other, pong)), start + 'phone ← {"ev":"pong"}\n')
+        # Asked for, it is waited for until it is as it should be.
+        want = start + 'phone ← {"ev":"remote","line":{"event":"devices","devices":["a","b"]}}\n'
+        talk(Scripted(frames(HELLO, devices(), devices("a"), devices("a", "b"))), want)
+        self.refuses(Scripted(frames(HELLO, devices(), devices("b"))), want)
+        self.refuses(Scripted(frames(HELLO, other, devices("a", "b"))), want)
+
+    def test_playdowns_own_number_in_an_answer_means_nothing(self):
+        answer = {"ev": "rpc_result", "rid": 1, "ok": True, "result": None}
+        text = OPEN + "phone ← hello\n" + "phone ← " + json.dumps(answer) + "\n"
+        talk(Scripted(frames(HELLO, answer)), text)
+        talk(Scripted(frames(HELLO, {**answer, "cid": 7})), text)
+        self.refuses(Scripted(frames(HELLO, {**answer, "more": 7})), text)
+
+    def test_the_made_up_playdown_is_told_what_to_do(self):
+        class Acts(Scripted):
+            told = []
+
+            def act(self, line):
+                self.told.append(line)
+        target = Acts(frames(HELLO))
+        talk(target, OPEN + "demo → owner t1 Pixel 8\nphone ← hello\n")
+        self.assertEqual(target.told, ["owner t1 Pixel 8"])
+
     def test_hello_is_the_very_first(self):
         self.refuses(Scripted(frames({"ev": "sessions", "sessions": []}, HELLO)), OPEN + 'phone ← {"ev":"hello","proto":12}\n')
 
@@ -131,6 +161,29 @@ class Conversations(unittest.TestCase):
         talk(Scripted(http(404, "no such file", plain), stay=False), asked + 'phone ← 404 "no such file"\n')
         self.refuses(Scripted(http(404, "gone", plain), stay=False), asked + 'phone ← 404 "no such file"\n')
         self.refuses(Scripted(http(404, "gone", plain), stay=False), asked + "phone ← 404\n")
+
+
+class Programs(unittest.TestCase):
+    """What is said about an example that a program cannot have."""
+
+    class Kind:
+        has, known, home = {"socket"}, {}, None
+
+        def __init__(self, program, folder, example):
+            if example.groups - {"hold"}:
+                raise NotThere("has no group x")
+
+        def stop(self):
+            pass
+
+    def result(self, text):
+        return check.one(self.Kind, "", example(text), False)[0]
+
+    def test_it_is_left_out(self):
+        self.assertEqual(self.result("# needs: port\n"), "SKIP")
+        self.assertEqual(self.result("# needs: socket\n# group: hold\n"), "PASS")
+        self.assertEqual(self.result("# needs: socket\n# group: hold voice\n"), "SKIP")
+        self.assertEqual(example("# start: --hold --x\n").start, ["--hold", "--x"])
 
 
 class Files(unittest.TestCase):

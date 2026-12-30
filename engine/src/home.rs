@@ -1,5 +1,6 @@
 //! The engine's folder and what is in it.
 
+use crate::remote::devices::write_private;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
@@ -78,6 +79,20 @@ impl Home {
         Ok(())
     }
 
+    /// This computer's ID in a group: made up once, and then the same for good.
+    pub fn node(&self) -> std::io::Result<String> {
+        let path = self.dir.join("node");
+        let is_one = |id: &str| id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit());
+        match std::fs::read_to_string(&path) {
+            Ok(text) if is_one(text.trim()) => return Ok(text.trim().to_string()),
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        let id = format!("{:016x}", rand::random::<u64>());
+        write_private(&path, &format!("{id}\n"))?;
+        Ok(id)
+    }
+
     pub fn dir(&self) -> &Path {
         &self.dir
     }
@@ -92,6 +107,9 @@ impl Home {
     }
     pub fn devices(&self) -> PathBuf {
         self.dir.join("devices.json")
+    }
+    pub fn settings(&self) -> PathBuf {
+        self.dir.join("settings.json")
     }
     pub fn web_profile(&self) -> PathBuf {
         self.dir.join("web-profile")
@@ -141,6 +159,19 @@ mod tests {
         }
         assert!(choose(Some("/Users/me/engine"), false).is_ok());
         assert!(Home::choose(None, None, false).is_err());
+    }
+
+    #[test]
+    fn a_computer_keeps_its_id() {
+        let dir = std::env::temp_dir().join(format!("pde-node-{}", std::process::id()));
+        let home = choose(dir.to_str(), false).unwrap();
+        home.create().unwrap();
+        let id = home.node().unwrap();
+        assert_eq!(id.len(), 16);
+        assert_eq!(home.node().unwrap(), id);
+        std::fs::write(dir.join("node"), "half").unwrap();
+        assert_eq!(home.node().unwrap().len(), 16);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

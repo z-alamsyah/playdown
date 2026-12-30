@@ -260,6 +260,10 @@ pub struct Control {
     https: Mutex<https::State>,
     request: Mutex<Option<Pending>>,
     next_pid: AtomicU64,
+    /// Engine only: who gets the events, instead of stdout.
+    to: std::sync::OnceLock<Box<dyn Fn(Value) + Send + Sync>>,
+    /// Engine only: the addresses of the demo mode, which opens no port.
+    made_up: Mutex<Vec<(String, &'static str)>>,
 }
 
 impl Control {
@@ -281,11 +285,41 @@ impl Control {
             https: Mutex::new(https),
             request: Mutex::new(None),
             next_pid: AtomicU64::new(0),
+            to: std::sync::OnceLock::new(),
+            made_up: Mutex::default(),
         })
     }
 
+    /// From here on every event goes to `to`.
+    pub fn send_to(&self, to: impl Fn(Value) + Send + Sync + 'static) {
+        let _ = self.to.set(Box::new(to));
+    }
+
+    #[cfg(feature = "demo")]
+    pub fn make_up(&self, addrs: Vec<(String, &'static str)>) {
+        *self.made_up.lock().unwrap() = addrs;
+    }
+
+    fn addrs(&self) -> Vec<(String, &'static str)> {
+        let made_up = self.made_up.lock().unwrap().clone();
+        if made_up.is_empty() { crate::remote::app_addrs(self.port) } else { made_up }
+    }
+
+    /// The links of this run: the `urls` line.
+    pub fn urls(&self) -> Value {
+        let urls: Vec<Value> = self
+            .addrs()
+            .into_iter()
+            .map(|(addr, kind)| {
+                let url = format!("http://{addr}/#t={}", self.token);
+                json!({ "url": url, "kind": kind, "qr": crate::remote::qr_art(&url) })
+            })
+            .collect();
+        json!({ "event": "urls", "urls": urls })
+    }
+
     fn invite(&self) -> Invite {
-        Invite { addrs: crate::remote::app_addrs(self.port), name: crate::remote::computer_name() }
+        Invite { addrs: self.addrs(), name: crate::remote::computer_name() }
     }
 
     /// Not println!: it panics when the pipe to a supervisor is gone.
@@ -294,7 +328,10 @@ impl Control {
     }
 
     fn event(&self, event: Value) {
-        self.say(&event_line(&event));
+        match self.to.get() {
+            Some(to) => to(event),
+            None => self.say(&event_line(&event)),
+        }
     }
 
     fn https_url(&self) -> Option<String> {
@@ -311,7 +348,7 @@ impl Control {
     /// `wss://`). Six at most. An app keeps these over the ones it was paired
     /// with, which go stale when the network hands out a new address.
     pub fn reach(&self) -> Value {
-        let mut addrs: Vec<(String, &str)> = crate::remote::app_addrs(self.port);
+        let mut addrs: Vec<(String, &str)> = self.addrs();
         if let Some(host) = self.https_url().as_deref().and_then(https_host) {
             if addrs.len() == 6 {
                 addrs.pop();
@@ -533,11 +570,12 @@ impl Control {
         Asked::Wait { pid, answer }
     }
 
-    /// The person's answer to the app that is asking.
-    fn decide(&self, pid: Option<u64>, approve: bool, access: Access) {
+    /// The person's answer to the app that is asking. `false`: none is.
+    pub fn decide(&self, pid: Option<u64>, approve: bool, access: Access) -> bool {
         let mut slot = self.request.lock().unwrap();
         let waiting = slot.as_mut().filter(|p| pid.is_none_or(|n| n == p.pid)).and_then(|p| p.answer.take());
         drop(slot);
+        let was_waiting = waiting.is_some();
         match waiting {
             Some(answer) => {
                 let _ = answer.send(if approve { Decision::Approve(access) } else { Decision::Deny });
@@ -545,6 +583,7 @@ impl Control {
             None if !self.json => self.say("  No app is asking to be let in."),
             None => {}
         }
+        was_waiting
     }
 
     /// The window an app was asking in is gone: it gets its answer now.
@@ -586,24 +625,26 @@ impl Control {
         Ok((device, token))
     }
 
+    /// Everything as it is now, in the lines that also tell of changes.
+    pub fn state(&self) -> Vec<Value> {
+        let https = self.https.lock().unwrap().clone();
+        let pairing = match self.pairing.status(devices::now()) {
+            Some(open) => pairing_open_event(&open, self.https_url().as_deref(), &self.invite()),
+            None => pairing_closed_event("closed"),
+        };
+        let asking = self.request.lock().unwrap().as_ref().filter(|p| p.answer.is_some()).map(|p| p.event.clone());
+        let devices = devices_event(&self.devices.snapshot(), self.devices.unsaved().as_deref());
+        [Some(https.to_event()), Some(pairing), asking, Some(devices)].into_iter().flatten().collect()
+    }
+
     pub fn run(self: &Arc<Self>, command: Command) {
         match command {
-            Command::State => {
-                let https = self.https.lock().unwrap().clone();
-                self.event(https.to_event());
-                match self.pairing.status(devices::now()) {
-                    Some(open) => self.event(pairing_open_event(&open, self.https_url().as_deref(), &self.invite())),
-                    None => self.event(pairing_closed_event("closed")),
-                }
-                let asking = self.request.lock().unwrap().as_ref().filter(|p| p.answer.is_some()).map(|p| p.event.clone());
-                if let Some(event) = asking {
-                    self.event(event);
-                }
-                self.event(devices_event(&self.devices.snapshot(), self.devices.unsaved().as_deref()));
-            }
+            Command::State => self.state().into_iter().for_each(|event| self.event(event)),
             Command::Pair(true) => self.open_pairing(),
             Command::Pair(false) => self.close_pairing(),
-            Command::Decide { pid, approve, access } => self.decide(pid, approve, access),
+            Command::Decide { pid, approve, access } => {
+                self.decide(pid, approve, access);
+            }
             Command::Access { id, access } => {
                 self.devices.set_access(&id, access);
             }
@@ -664,8 +705,8 @@ impl Control {
                 }
             }
         });
-        if !self.json && !self.typed {
-            return; // nobody is there to ask anything
+        if self.to.get().is_some() || (!self.json && !self.typed) {
+            return; // nobody asks for anything on stdin
         }
         if self.typed {
             // A job in the background (`playdown-remote &`, or Ctrl+Z and

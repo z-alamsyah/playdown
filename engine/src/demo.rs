@@ -21,6 +21,9 @@ use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
+/// What the demo has of CONTRACT.md K6.
+pub const GROUPS: &[&str] = &["engine", "hold", "limits", "remote", "settings", "terminal"];
+
 const FAKE: &str = include_str!("../tests/fake_bridge.py");
 
 /// The fake writes down what it was asked, for the tests to read.

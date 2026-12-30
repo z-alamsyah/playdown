@@ -7,7 +7,8 @@
 
 Every example gets a program of its own, in a temporary folder; ~/.playdown*,
 Tailscale and the running Playdown are not touched. An example the program
-cannot have (it has no port, say) is left out, and said so (SKIP).
+cannot have (it has no port, or not that group of commands) is left out, and
+said so (SKIP).
 
 With --record the answers of the program are written into the examples named,
 in place of what stands there. That is how the frozen ones were made, from
@@ -27,6 +28,18 @@ QUIET = 1.0                             # how long "nothing" is listened for
 # Events that Playdown sends when something happens there, not as an answer.
 # An example passes over them; anything else it does not name is a failure.
 BY_ITSELF = {"sessions", "workspaces", "output", "ui", "fs_change"}
+DEVICES = "remote devices"              # one of these too: a device comes or goes
+
+
+def kind_of(message):
+    """Its `ev`, and for a line about pairing and devices also which one."""
+    ev = message.get("ev")
+    return f"remote {message['line'].get('event')}" if ev == "remote" else ev
+
+
+def comes_by_itself(message):
+    return message.get("ev") in BY_ITSELF or kind_of(message) == DEVICES
+
 
 # ---- what a changing value looks like: "${name:kind}" ------------------------
 
@@ -61,6 +74,10 @@ HOLE = re.compile(r"\$\{([a-z_]+)(?::([a-z]+)(\?)?)?\}")
 
 class Differs(Exception):
     pass
+
+
+class NotThere(Exception):
+    """The program does not have what the example is about."""
 
 
 def fits(kind, value):
@@ -169,7 +186,10 @@ class Example:
         self.path = path
         self.name = os.path.relpath(path, HERE)[:-len(".txt")]
         self.head, self.steps, self.needs, self.files = [], [], set(), {}
-        for number, line in enumerate(open(path, encoding="utf-8").read().splitlines(), 1):
+        self.groups, self.start = set(), []
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        for number, line in enumerate(lines, 1):
             step = LINE.fullmatch(line)
             if step:
                 self.steps.append(Step(number, step[1], step[2] == "→", step[3]))
@@ -178,6 +198,10 @@ class Example:
             elif line == "" or line.startswith("#"):
                 if line.startswith("# needs: "):
                     self.needs = set(line[len("# needs: "):].split())
+                elif line.startswith("# group: "):
+                    self.groups = set(line[len("# group: "):].split())
+                elif line.startswith("# start: "):
+                    self.start = line[len("# start: "):].split()
                 elif line.startswith("# file: "):
                     name, text = line[len("# file: "):].split(" ", 1)
                     self.files[name] = json.loads(text)
@@ -384,14 +408,39 @@ class Remote:
 class Engine:
     """playdown-engine in its demo mode: through its own socket, where whoever
     comes is the computer's owner. No port, so nobody pairs."""
-    has = {"socket"}
+    has = {"socket", "demo"}
 
     def __init__(self, program, folder, example):
         self.program, self.sock, self.home = program, f"{folder}/engine.sock", f"{folder}/demo"
         self.env = {"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": folder}
-        self.run("start", "--demo")
+        self.run("start", "--demo", *example.start)
         self.pid = json.loads(self.run("status", "--json"))["pid"]
         self.known = {"computer": socket.gethostname().split(".")[0], "home": self.home}
+        if example.groups:
+            lacks = example.groups - self.groups()
+            if lacks:
+                self.stop()
+                raise NotThere(f"has no group {' and '.join(sorted(lacks))}")
+
+    def groups(self):
+        """What `hello` says is there, for a client that asks (K6)."""
+        sock = self.connect()
+        sock.sendall(b"GET /ws?engine=1 HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+                     b"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + base64.b64encode(os.urandom(16)) + b"\r\n\r\n")
+        if not read_head(sock).startswith("HTTP/1.1 101"):
+            raise Differs("no connection with engine=1")
+        hello = json.loads(Ws(sock).recv(time.time() + SOON) or "{}")
+        sock.close()
+        return set(hello.get("engine", {}).get("caps", []))
+
+    def act(self, line):
+        """Have something happen in the made-up Playdown, and wait until it
+        has taken the line (engine/tests/fake_bridge.py has the list)."""
+        path = f"{self.home}/cmd"
+        with open(path + ".new", "w", encoding="utf-8") as f:
+            f.write(line)
+        os.rename(path + ".new", path)
+        until(lambda: not os.path.exists(path), "the demo to act")
 
     def run(self, *args):
         done = subprocess.run([self.program, *args], env=self.env, capture_output=True, text=True, timeout=30)
@@ -413,10 +462,15 @@ class Engine:
             self.run("stop")
         except Differs as e:
             print(e, file=sys.stderr)
-        try:
-            os.kill(self.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            return
+        # One that ends by itself (`engine_quit`) may need a moment more.
+        end = time.time() + 2
+        while time.time() < end:
+            try:
+                os.kill(self.pid, 0)
+            except ProcessLookupError:
+                return
+            time.sleep(0.02)
+        os.kill(self.pid, signal.SIGKILL)
         raise Differs(f"the engine (pid {self.pid}) was still there after stop")
 
 
@@ -426,6 +480,16 @@ def until(done, what):
         if time.time() > end:
             raise Differs(f"waited in vain for {what}")
         time.sleep(0.02)
+
+
+def read_head(sock):
+    head = b""
+    while not head.endswith(b"\r\n\r\n"):
+        byte = sock.recv(1)
+        if not byte:
+            raise EOFError
+        head += byte
+    return head.decode()
 
 
 def read_http(sock):
@@ -460,6 +524,8 @@ class Talk:
             try:
                 if step.who == "computer":
                     self.computer(step)
+                elif step.who == "demo":
+                    self.target.act(step.text)
                 elif step.sent:
                     self.send(step)
                 else:
@@ -535,19 +601,34 @@ class Talk:
             if got != want.encode():
                 raise Differs(f"{got!r} instead of {want!r}")
             return
-        want = json.loads(step.text)
-        end = time.time() + SOON
+        # What `hello` has to say is in the examples about it.
+        want = {"ev": "hello"} if step.text == "hello" else json.loads(step.text)
+        end, near = time.time() + SOON, None
         while True:
             got = ws.recv(end)
             if got is None:
-                raise Differs(f"waited in vain for {want['ev']}")
+                raise near or Differs(f"waited in vain for {kind_of(want)}")
             got = json.loads(got)
             first, ws.first = ws.first, False
-            if got.get("ev") == want["ev"]:
-                break
-            if first or got.get("ev") not in BY_ITSELF:
-                raise Differs(f"{short(got)} instead of {want['ev']}")
-        self.compare(step, want, got)
+            if got.get("ev") == "rpc_result" and "cid" not in want:
+                # Playdown's own number for the connection that asked. It means
+                # nothing to a client (CONTRACT.md, K4.2).
+                got.pop("cid", None)
+            if kind_of(got) == kind_of(want):
+                if kind_of(want) != DEVICES:
+                    break
+                # Said again whenever one comes, goes or is changed: the list
+                # that is meant may be a later one.
+                known = dict(self.known)
+                try:
+                    match(want, got, known)
+                    break
+                except Differs as e:
+                    near = e
+            elif first or not comes_by_itself(got):
+                raise Differs(f"{short(got)} instead of {kind_of(want)}")
+        if step.text != "hello":
+            self.compare(step, want, got)
 
     def no_more(self, step):
         ws = self.ws[step.who]
@@ -564,7 +645,7 @@ class Talk:
                 if step.text == "closed":
                     raise Differs("the connection is still open")
                 return
-            if isinstance(got, bytes) or json.loads(got).get("ev") not in BY_ITSELF:
+            if isinstance(got, bytes) or not comes_by_itself(json.loads(got)):
                 raise Differs(f"{short(got)} instead of {step.text}")
 
     def status(self, step):
@@ -573,12 +654,7 @@ class Talk:
         want_status, _, tail = first.partition(" ")
         want_headers, want_body = http_parts(f"{tail}\n{rest}".strip("\n"))
         if is_ws:
-            head = b""
-            while not head.endswith(b"\r\n\r\n"):
-                byte = sock.recv(1)
-                if not byte:
-                    raise EOFError
-                head += byte
+            head = read_head(sock)
             status = int(head.split()[1])
             if status == 101:
                 if want_status != "101" and not self.record:
@@ -586,7 +662,7 @@ class Talk:
                 step.text = "101"
                 self.ws[step.who] = Ws(sock)
                 return
-            headers = {k.lower(): v for k, v in (l.split(": ", 1) for l in head.decode().split("\r\n")[1:] if l)}
+            headers = {k.lower(): v for k, v in (l.split(": ", 1) for l in head.split("\r\n")[1:] if l)}
             body = b""
             while len(body) < int(headers.get("content-length", 0)):
                 body += sock.recv(65536)
@@ -709,6 +785,9 @@ def one(kind, program, example, record):
         finally:
             if target:
                 target.stop()
+    except NotThere as e:
+        shutil.rmtree(folder)
+        return "SKIP", str(e)
     except Differs as e:
         return "FAIL", f"{e}\n     its folder: {folder}"
     if record:

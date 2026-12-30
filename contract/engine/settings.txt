@@ -1,0 +1,51 @@
+# The settings that the engine keeps for every client.
+# needs: socket
+# group: settings
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"settings_get","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "agentCommand": "claude",
+        "agentFolders": {"claude": [], "codex": []},
+        "keep": false,
+        "login": false,
+        "meterProviders": [],
+        "remoteAccess": false,
+        "remoteHttps": false,
+        "shellIntegration": true,
+        "telegramChat": "",
+        "telegramToken": false
+      },
+      "rid": 1
+    }
+
+# A change goes to everyone, also to who made it.
+second → WS /ws?engine=1
+second ← 101
+second ← hello
+desktop → {"op":"rpc","rid":2,"cmd":"settings_set","args":{"key":"agentCommand","value":" claude --verbose "}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {"ev": "settings", "key": "agentCommand", "value": "claude --verbose"}
+second ← {"ev": "settings", "key": "agentCommand", "value": "claude --verbose"}
+
+# The same value again is no change.
+desktop → {"op":"rpc","rid":3,"cmd":"settings_set","args":{"key":"agentCommand","value":"claude --verbose"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← nothing
+
+# A secret is only ever said to be there.
+desktop → {"op":"rpc","rid":4,"cmd":"settings_set","args":{"key":"telegramToken","value":"123:made-up"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "settings", "key": "telegramToken", "value": true}
+
+desktop → {"op":"rpc","rid":5,"cmd":"settings_set","args":{"key":"shellIntegration","value":"yes"}}
+desktop ← {"ev": "rpc_result", "error": "not a value for this setting", "ok": false, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"settings_set","args":{"key":"theme","value":"dark"}}
+desktop ← {"ev": "rpc_result", "error": "no such setting", "ok": false, "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"settings_set","args":{"key":"agentCommand"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 7}

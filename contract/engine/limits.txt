@@ -1,0 +1,13 @@
+# A client with a large screen asks for longer texts, before its first chat.
+# needs: socket
+# group: limits
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"client_limits","args":{"size":"long"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"client_limits","args":{"size":"short"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"client_limits","args":{"size":"huge"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 3}

@@ -284,11 +284,191 @@ fn a_start_that_fails_says_why() {
 #[test]
 fn a_word_it_does_not_know_is_an_error() {
     let place = Place::new("words");
-    for line in ["begin", "start --hold", "logs --lines x"] {
+    for line in ["begin", "start --held", "logs --lines x"] {
         assert_eq!(place.run(line).status.code(), Some(2), "{line}");
     }
     assert!(place.ok("--version").starts_with("playdown-engine "));
     assert!(place.ok("--help").contains("USAGE"));
+}
+
+/// Playdown Desktop on the engine's socket: a WebSocket by hand, so no package
+/// is needed for it. Dropping it is a Desktop that crashed.
+struct Desktop(UnixStream);
+
+impl Desktop {
+    fn connect(place: &Place) -> Desktop {
+        let mut stream = UnixStream::connect(place.0.join("engine.sock")).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        write!(
+            stream,
+            "GET /ws?engine=1 HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n\
+             Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n\
+             Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n"
+        )
+        .unwrap();
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            let mut byte = [0];
+            stream.read_exact(&mut byte).unwrap();
+            head.push(byte[0]);
+        }
+        assert!(head.starts_with(b"HTTP/1.1 101"));
+        let mut desktop = Desktop(stream);
+        let hello = desktop.event("hello").unwrap();
+        assert_eq!(
+            hello["engine"]["caps"],
+            serde_json::json!(["engine", "hold", "settings"])
+        );
+        desktop
+    }
+
+    /// The next message; `None` when the connection was closed.
+    fn next(&mut self) -> Option<serde_json::Value> {
+        loop {
+            let mut head = [0; 2];
+            self.0.read_exact(&mut head).ok()?;
+            let size = match head[1] {
+                126 => {
+                    let mut size = [0; 2];
+                    self.0.read_exact(&mut size).ok()?;
+                    u16::from_be_bytes(size) as usize
+                }
+                127 => panic!("a message of more than 64 KB"),
+                size => size as usize,
+            };
+            let mut data = vec![0; size];
+            self.0.read_exact(&mut data).ok()?;
+            match head[0] & 0x0f {
+                1 => return serde_json::from_slice(&data).ok(),
+                8 => return None,
+                _ => {}
+            }
+        }
+    }
+
+    fn event(&mut self, ev: &str) -> Option<serde_json::Value> {
+        loop {
+            let next = self.next()?;
+            if next["ev"] == ev {
+                return Some(next);
+            }
+        }
+    }
+
+    /// A command, and what it came to.
+    fn ask(&mut self, cmd: &str, args: serde_json::Value) -> serde_json::Value {
+        let text = serde_json::json!({ "op": "rpc", "rid": cmd, "cmd": cmd, "args": args });
+        let text = text.to_string().into_bytes();
+        assert!(text.len() < 126, "too long for this small client");
+        // A mask of zeros leaves the text as it is.
+        let mut frame = vec![0x81, 0x80 | text.len() as u8, 0, 0, 0, 0];
+        frame.extend(text);
+        self.0.write_all(&frame).unwrap();
+        let answer = self.event("rpc_result").expect("an answer");
+        assert_eq!((&answer["rid"], &answer["ok"]), (&cmd.into(), &true.into()));
+        answer["result"].clone()
+    }
+}
+
+/// In its default mode the engine is there for Playdown Desktop.
+mod hold {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_last_goodbye_ends_it_and_everyone_hears_that_it_is_no_crash() {
+        let place = Place::new("hold-quit");
+        place.ok("start --hold");
+        assert_eq!(place.status()["mode"], "default");
+        let pid = place.pid();
+        let (mut one, mut two) = (Desktop::connect(&place), Desktop::connect(&place));
+        let mut watching = Desktop::connect(&place);
+        assert!(one.ask("engine_hold", json!({})).is_null());
+        assert!(two.ask("engine_hold", json!({})).is_null());
+        assert_eq!(one.ask("engine_quit", json!({})), json!({ "stops": false }));
+        assert!(alive(pid), "the other one holds it");
+        assert_eq!(two.ask("engine_quit", json!({})), json!({ "stops": true }));
+        for client in [&mut one, &mut two, &mut watching] {
+            assert_eq!(
+                client.event("engine"),
+                Some(json!({ "ev": "engine", "stops": true }))
+            );
+            assert_eq!(client.next(), None, "closed");
+        }
+        assert!(gone_within(pid, Duration::from_secs(3)));
+        assert!(!place.0.join("engine.sock").exists());
+    }
+
+    /// Chosen by a person, so it is still so after the next start.
+    #[test]
+    fn engine_mode_goes_on_without_desktop() {
+        let place = Place::new("hold-keep");
+        place.ok("start --hold");
+        let pid = place.pid();
+        let mut desktop = Desktop::connect(&place);
+        desktop.ask("engine_hold", json!({}));
+        assert!(desktop
+            .ask("engine_mode", json!({ "keep": true }))
+            .is_null());
+        assert_eq!(
+            desktop.event("settings"),
+            Some(json!({ "ev": "settings", "key": "keep", "value": true }))
+        );
+        assert_eq!(place.status()["mode"], "engine");
+        assert_eq!(
+            desktop.ask("engine_quit", json!({})),
+            json!({ "stops": false })
+        );
+        assert!(alive(pid));
+        place.ok("stop");
+        place.ok("start --hold");
+        assert_eq!(place.status()["mode"], "engine");
+    }
+
+    /// A minute in real life; the development build can be told less.
+    #[cfg(feature = "demo")]
+    #[test]
+    fn without_a_desktop_it_ends_by_itself() {
+        const ALONE: Duration = Duration::from_millis(700);
+        let start = |name: &str, line: &str| {
+            let place = Place::new(name);
+            let started = place
+                .command(line)
+                .env("PLAYDOWN_ENGINE_ALONE_MS", ALONE.as_millis().to_string())
+                .output()
+                .unwrap();
+            assert!(started.status.success());
+            place
+        };
+        // Desktop never came.
+        let never = start("hold-never", "start --hold");
+        // It came, and crashed.
+        let crashed = start("hold-crash", "start --hold");
+        let mut desktop = Desktop::connect(&crashed);
+        desktop.ask("engine_hold", json!({}));
+        // It only looks: that holds nothing.
+        let looking = start("hold-look", "start --hold");
+        let mut look = Desktop::connect(&looking);
+        // Started by a person.
+        let by_hand = start("hold-hand", "start");
+        let pids = [&never, &crashed, &looking, &by_hand].map(Place::pid);
+
+        assert!(gone_within(pids[0], Duration::from_secs(5)));
+        assert!(never.ok("logs").contains("no Playdown Desktop holds it"));
+        assert_eq!(never.status()["running"], false);
+        assert!(gone_within(pids[2], Duration::from_secs(5)));
+        assert!(look.event("engine").is_some(), "it said so");
+
+        std::thread::sleep(ALONE);
+        assert!(alive(pids[1]), "it is held");
+        drop(desktop);
+        let since = Instant::now();
+        assert!(gone_within(pids[1], Duration::from_secs(5)));
+        assert!(since.elapsed() >= ALONE, "no time to come back");
+        assert!(alive(pids[3]));
+    }
 }
 
 #[cfg(feature = "demo")]

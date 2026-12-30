@@ -8,8 +8,9 @@
 | `frozen/http/` | The addresses besides `/ws` |
 | `frozen/pairing/` | Letting an app or a browser in, and out again |
 | `socket/` | What only the engine's own socket has |
+| `engine/` | What is new for Playdown Desktop, on a connection with `engine=1` (K6, K7) |
 
-`frozen/` was recorded from `playdown-remote` 0.12.1 and is **not changed**: the phone app and the browser page that people have rely on it. When the check fails, the program is wrong, not the example.
+`socket/` and `engine/` were written by hand, as nothing was released yet that has it. `frozen/` was recorded from `playdown-remote` 0.12.1 and is **not changed**: the phone app and the browser page that people have rely on it. When the check fails, the program is wrong, not the example.
 
 ## Checking
 
@@ -24,7 +25,7 @@ python3 contract/check_test.py                              # the checker itself
 
 Add the path of an example to run just that one. All it needs is Python 3.9. Every example gets a program and a temporary folder of its own; `~/.playdown`, Tailscale and a running Playdown are not touched. When one fails, its folder stays, with the logs.
 
-`SKIP` says what the program lacks. The demo mode opens no port, so it passes over everything about pairing and HTTP: those are checked once the engine has a port.
+`SKIP` says what the program lacks. The demo mode opens no port, so it passes over `frozen/pairing/` and `frozen/http/`: those are checked once the engine has a port. `playdown-remote` has nothing of `engine/`.
 
 ## Reading an example
 
@@ -54,11 +55,12 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 | `404 "..."` | Status, and a plain text |
 | `200` with `(any)` | There is a body, and it may change |
 | `{...}` | The next message. `sessions`, `workspaces`, `output`, `ui` and `fs_change` come by themselves and are passed over, except right after `101`; any other one is a failure |
+| `hello` | The greeting; what it says is in the examples about it |
 | `nothing` | Nothing comes for a second |
 | `closed` | The connection is closed |
 
-- **Who:** any name is a client. `browser` comes over the HTTPS address: what a browser and Tailscale add (`Host`, `Origin`, the cookie, `X-Forwarded-Proto`) is added. `computer` is the computer's side, in the lines of the "Supervisor protocol"; what it says may have more fields than the example.
-- **Fields** have to be exactly those of the example. Of the headers, only `content-type`, `cache-control`, `set-cookie`, `etag`, `accept-ranges` and `content-range` are looked at.
+- **Who:** any name is a client. `browser` comes over the HTTPS address: what a browser and Tailscale add (`Host`, `Origin`, the cookie, `X-Forwarded-Proto`) is added. `computer` is the computer's side, in the lines of the "Supervisor protocol"; what it says may have more fields than the example. `demo` is the made-up Playdown behind the demo mode: `demo → status t1 working` has something happen there ([`fake_bridge.py`](../engine/tests/fake_bridge.py) lists what it understands).
+- **Fields** have to be exactly those of the example, except `cid` in `rpc_result` (CONTRACT.md, K4.2). Of the headers, only `content-type`, `cache-control`, `set-cookie`, `etag`, `accept-ranges` and `content-range` are looked at.
 - **`${name:kind}`** stands for a value that changes. The first time it takes any value of that kind, after that `${name}` is the same value again. A `?` after the kind allows `null`.
 
 | Kind | |
@@ -72,7 +74,10 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 
 Known from the start: `${home}` (the home folder), `${computer}` (its name), `${full}` and `${view}` (the tokens of two apps that are paired already, one of them look-only), `${run}` (the token of the link), `${site}` (the HTTPS address), `${echo}` (a program that sends back what it gets), and after `POST /pair` `${confirm}` (the 6 digits, made as an app makes them).
 
-- **`# needs:`** `port`, `https` or `socket`.
+- **The list of devices** (`remote` with `devices`) also comes by itself. Where an example names it, the one that is as described is waited for.
+- **`# needs:`** `port`, `https`, `socket` or `demo`. `demo`: only the made-up Playdown can do it, such as a phone that asks to be let in.
+- **`# group: hold settings`** leaves the example out when the program's `hello.engine.caps` does not name these.
+- **`# start: --hold`** is added when the engine is started.
 - **`# file: <name> <text>`** puts a file in the home folder first.
 
 ## Adding one
