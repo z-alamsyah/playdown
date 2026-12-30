@@ -91,7 +91,8 @@ class NoTabs extends StatelessWidget {
           runSpacing: 8,
           children: [
             Btn('New agent', icon: Ic.plus, keys: '⌘N', kind: BtnKind.primary, onTap: () => context.run('agent.new')),
-            if (context.can(Cap.chat)) Btn('History', icon: Ic.history, onTap: () => window.show(MainView.sessions)),
+            if (context.can(Cap.chat))
+              Btn('Past sessions', icon: Ic.history, onTap: () => window.show(MainView.sessions)),
             if (context.can(Cap.files, place?.node))
               Btn('Find file', icon: Ic.search, keys: '⌘P', onTap: () => context.run('go.file'))
             else

@@ -12,7 +12,6 @@ abstract final class Sz {
   static const double leftWide = 288; // .lc.w (Sessions)
   static const double leftDevices = 320; // .lc.x
   static const double right = 272; // .rc
-  static const double history = 384; // .hc
   static const double dockHeight = 180;
   static const double dockWidth = 385;
 

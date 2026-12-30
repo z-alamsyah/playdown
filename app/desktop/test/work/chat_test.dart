@@ -74,32 +74,6 @@ void main() {
     expect(plainText('## A `b` [the plan](docs/plan.md) **c**'), 'A b the plan c');
   });
 
-  testWindow('history: search, resume, fork, open as terminal', (t) async {
-    final app = await pumpWindow(t);
-    await t.tap(find.text('History').first);
-    await app.settle();
-    await app.shot('chat-history');
-    expect(find.text('Open as terminal'), findsOneWidget);
-    await _keys(t, LogicalKeyboardKey.arrowDown);
-    await app.settle();
-    await t.enterText(_field('Search past sessions in web-app'), 'pnpm');
-    await app.settle();
-    expect(find.text('Upgrade to pnpm 9'), findsOneWidget);
-    expect(find.text('Add CSV export to orders'), findsNothing);
-    await _keys(t, LogicalKeyboardKey.enter);
-    await app.settle();
-    expect(app.window.state.popup, isNull);
-    final open = app.window.state.session!;
-    expect(app.read<SessionsCubit>().find(open)!.name, 'Upgrade to pnpm 9');
-
-    expect(app.run('chat.history'), isTrue);
-    await app.settle();
-    await _keys(t, LogicalKeyboardKey.enter, held: LogicalKeyboardKey.metaLeft);
-    await app.settle();
-    expect(app.read<SessionsCubit>().state.first.kind, SessionKind.terminal);
-    await app.shot('chat-history-terminal');
-  });
-
   testWindow('as a terminal: refused while it works, else the same session', (t) async {
     final app = await pumpWindow(t);
     app.window.openTab(const ChatTab(fixPaging));
@@ -240,8 +214,6 @@ void main() {
 
   testWindow('light', (t) async {
     final app = await pumpWindow(t, theme: ThemePick.light);
-    await t.tap(find.text('History').first);
-    await app.settle();
     await app.shot('chat-light');
   });
 }

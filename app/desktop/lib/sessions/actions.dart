@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../data/sample/data.dart' show thisNode;
 import '../kit/kit.dart';
@@ -25,6 +26,21 @@ List<Session> knownSessions(BuildContext context) {
   return [
     for (final s in context.watch<SessionsCubit>().state)
       if (nodes.contains(s.ref.node)) s,
+  ];
+}
+
+/// Conversations that have ended, the newest first.
+List<HistoryEntry> pastSessions(BuildContext context) {
+  if (!context.can(Cap.chat)) return const [];
+  final nodes = {for (final d in context.watch<DevicesCubit>().state) d.id};
+  final sessions = context.watch<SessionsCubit>();
+  return [
+    for (final h in [
+      ...context.select((SettingsCubit s) => s.get(endedSessions)),
+      ...context.watch<HistoryCubit>().state,
+    ])
+      if (nodes.contains(h.place.node) && (h.open == null || sessions.find(SessionRef(h.place.node, h.open!)) == null))
+        h,
   ];
 }
 
@@ -50,7 +66,7 @@ Future<void> renameSession(WindowCubit window, SessionsCubit sessions, SessionRe
   if (name != null) sessions.rename(ref, name);
 }
 
-/// Asks, ends it, and keeps its conversation in History.
+/// Asks, ends it, and keeps its conversation as a past session.
 Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
   final sessions = deps.read<SessionsCubit>(), s = sessions.find(ref);
   if (s == null) return;
@@ -68,7 +84,7 @@ Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
         Text(
           s.kind == SessionKind.terminal
               ? 'What runs in the terminal stops.'
-              : 'Claude stops working. The conversation stays in History.',
+              : 'Claude stops working. The conversation stays under Past.',
         ),
       ],
     ),

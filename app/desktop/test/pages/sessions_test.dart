@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/sessions/actions.dart';
+import 'package:playdown_desktop/sessions/past_row.dart';
 import 'package:playdown_desktop/sessions/session_row.dart';
 import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
@@ -58,7 +59,7 @@ void main() {
     await tester.tap(find.text('End session'));
     await app.settle();
     expect(app.read<SessionsCubit>().find(fixPaging), isNull);
-    // It is in History now, and goes on from there.
+    // It is a past one now, and goes on from there.
     expect(find.text('Paging fixed'), findsOneWidget);
     await tester.tap(find.text('Paging fixed'));
     await app.settle();
@@ -67,6 +68,34 @@ void main() {
     expect(app.window.state.view, MainView.work);
     expect(app.read<SessionsCubit>().state.any((s) => s.name == 'Paging fixed'), isTrue);
     expect(app.read<SettingsCubit>().get(endedSessions), isEmpty);
+  });
+
+  testWindow('past sessions are in the same list', (tester) async {
+    final app = await page(tester);
+    expect(find.text('History'), findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Past')).first);
+    await app.settle();
+    expect(find.byType(SessionRow), findsNothing);
+    expect(find.byType(PastRow), findsNWidgets(12));
+    await tester.enterText(find.byType(EditableText).first, 'pnpm');
+    await app.settle();
+    expect(find.byType(PastRow), findsOneWidget);
+    await tester.tap(find.text('Upgrade to pnpm 9'));
+    await app.settle();
+    await app.shot('sessions-past');
+    await tester.tap(find.text('Open as terminal'));
+    await app.settle();
+    expect(app.read<SessionsCubit>().state.first.kind, SessionKind.terminal);
+    // A fork leaves the old one where it was.
+    app.window.show(MainView.sessions);
+    await app.settle();
+    await tester.scrollUntilVisible(find.text('Fix flaky paging test'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Fix flaky paging test'));
+    await app.settle();
+    await tester.tap(find.text('Fork'));
+    await app.settle();
+    expect(app.window.state.view, MainView.work);
+    expect(app.read<HistoryCubit>().state.any((h) => h.name == 'Fix flaky paging test'), isTrue);
   });
 
   testWindow('opens in a tab or a new window', (tester) async {

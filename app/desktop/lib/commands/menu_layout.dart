@@ -25,7 +25,7 @@ const menuLayout = <String, List<List<String>>>{
   ],
   'Session': [
     ['agent.new', 'agent.newInTerminal', 'session.resume'],
-    ['chat.asTerminal', 'chat.history', 'chat.details', 'session.rename', 'session.end'],
+    ['chat.asTerminal', 'chat.details', 'session.rename', 'session.end'],
     ['agent.skills', 'agent.setup', 'chat.voice', 'app.awake'],
   ],
   'Terminal': [

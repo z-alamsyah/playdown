@@ -1,15 +1,15 @@
 // Area 3: the Sessions page and starting an agent. Owner: the sessions agent.
 
 import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 
-import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'actions.dart';
 import 'filter_column.dart';
-import 'history.dart';
 import 'new_agent.dart';
+import 'past_row.dart';
 import 'session_row.dart';
 
 export 'actions.dart' show endSession, openInNewWindow, sessionMenu;
@@ -35,32 +35,32 @@ class SessionsPage extends StatefulWidget {
   State<SessionsPage> createState() => _SessionsPageState();
 }
 
-class _SessionsPageState extends State<SessionsPage> {
+class _SessionsPageState extends State<SessionsPage> with Listens {
   SessionFilter _filter = const SessionFilter();
   String _query = '';
   Object? _picked;
-  bool _history = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Each folder is asked for its past ones, again when a session has ended.
+    void look() => context.read<HistoryCubit>().look();
+    listen((PlacesCubit p) => p.state.length, (_, _) => look(), now: true);
+    listen((SessionsCubit s) => s.state.length, (was, n) => n < (was ?? 0) ? look() : null);
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final history = context.can(Cap.chat), roomy = !history || box.maxWidth >= 1160;
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: box.maxWidth < 960 ? 200 : Sz.leftWide,
-            child: FilterColumn(filter: _filter, onPick: (f) => setState(() => _filter = f)),
-          ),
-          Expanded(
-            child: !roomy && _history
-                ? HistoryColumn(onClose: () => setState(() => _history = false))
-                : _list(context, roomy),
-          ),
-          if (roomy && history) const SizedBox(width: Sz.history, child: HistoryColumn()),
-        ],
-      );
-    },
+    builder: (context, box) => Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: box.maxWidth < 960 ? 200 : Sz.leftWide,
+          child: FilterColumn(filter: _filter, onPick: (f) => setState(() => _filter = f)),
+        ),
+        Expanded(child: _list(context, box.maxWidth >= 960)),
+      ],
+    ),
   );
 
   Widget _list(BuildContext context, bool roomy) {
@@ -68,6 +68,11 @@ class _SessionsPageState extends State<SessionsPage> {
     final shown = [
       for (final s in all)
         if (_filter.has(s) && s.name.toLowerCase().contains(q)) s,
+    ];
+    final past = pastSessions(context);
+    final ended = [
+      for (final h in past)
+        if (_filter.hasPast(h) && h.name.toLowerCase().contains(q)) h,
     ];
     final computers = {for (final s in all) s.ref.node}.length;
     return ColoredBox(
@@ -84,16 +89,12 @@ class _SessionsPageState extends State<SessionsPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    '${all.length} on ${computers > 1 ? '$computers computers' : 'this Mac'}',
+                    '${all.length} open on ${computers > 1 ? '$computers computers' : 'this Mac'}',
                     style: Tx.rowMuted,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (!roomy) ...[
-                  Btn('History', icon: Ic.history, onTap: () => setState(() => _history = true)),
-                  const SizedBox(width: 8),
-                ],
                 SizedBox(
                   width: roomy ? 220 : 150,
                   child: Field(
@@ -121,10 +122,23 @@ class _SessionsPageState extends State<SessionsPage> {
                         onSelect: () => setState(() => _picked = s.ref),
                       ),
                   ],
-                if (shown.isEmpty)
+                if (ended.isNotEmpty) ...[
+                  SectionLabel('Past', count: ended.length),
+                  for (final h in ended)
+                    PastRow(
+                      h,
+                      key: ValueKey(h.id),
+                      selected: _picked == h.id,
+                      onSelect: () => setState(() => _picked = h.id),
+                    ),
+                ],
+                if (shown.isEmpty && ended.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(all.isEmpty ? 'No sessions yet.' : 'No sessions match.', style: Tx.rowMuted),
+                    child: Text(
+                      all.isEmpty && past.isEmpty ? 'No sessions yet.' : 'No sessions match.',
+                      style: Tx.rowMuted,
+                    ),
                   ),
               ],
             ),

@@ -154,7 +154,7 @@ class Session {
 /// A session that has ended and can go on.
 @immutable
 class HistoryEntry {
-  const HistoryEntry(this.id, this.name, this.day, this.place, this.messages, {this.open});
+  const HistoryEntry(this.id, this.name, this.day, this.place, this.messages, {this.open, this.at = 0});
 
   final String id, name;
 
@@ -162,6 +162,9 @@ class HistoryEntry {
   final String day;
   final Place place;
   final int messages;
+
+  /// When something was last said, in seconds of the epoch: the newest first.
+  final int at;
 
   /// The session it is open in now, by its id.
   final String? open;

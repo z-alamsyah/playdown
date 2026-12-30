@@ -153,12 +153,13 @@ class LiveHistory extends HistoryCubit {
           place,
           s['c'] as int? ?? 0,
           open: s['rid'] as String?,
+          at: s['m'] as int? ?? 0,
         ),
     ];
     _show();
   }
 
-  void _show() => emit([for (final all in _of.values) ...all]);
+  void _show() => emit([for (final all in _of.values) ...all]..sort((a, b) => b.at.compareTo(a.at)));
 
   /// It runs again; it is in the engine's list as open the next time.
   @override

@@ -90,7 +90,7 @@ void main() {
     final app = await pumpWindow(t, setups: _few);
     app.window.show(MainView.sessions);
     await app.settle();
-    expect(find.text('History'), findsNothing);
+    expect(find.text('Past'), findsNothing);
     await app.shot('few-sessions');
     showDevice(app.window, app.deps, 'mac');
     await app.settle();

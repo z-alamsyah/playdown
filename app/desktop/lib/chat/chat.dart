@@ -13,7 +13,6 @@ import '../state/window.dart';
 import '../state/work.dart';
 import 'agent_terminal.dart';
 import 'find.dart';
-import 'history.dart';
 import 'phone_chat.dart';
 
 export 'commands.dart';
@@ -125,7 +124,6 @@ class _ToolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final window = context.window;
     final details = context.win((w) => w.details == session && w.right);
-    final history = context.win((w) => w.popup?.id == 'history' ? w.popup?.anchor : null);
     return LayoutBuilder(
       builder: (context, box) {
         final bare = box.maxWidth < 370;
@@ -160,19 +158,6 @@ class _ToolRow extends StatelessWidget {
                 keys: '⌘F',
                 on: view.find,
                 onTap: () => window.changeChat(session, (v) => v.copyWith(find: !v.find)),
-              ),
-              Anchor(
-                historyAnchor(session),
-                child: ToolBtn(
-                  'History',
-                  Ic.history,
-                  bare: bare,
-                  on: history != null && history == window.anchorOf(historyAnchor(session)),
-                  onTap: () {
-                    final place = context.read<SessionsCubit>().find(session)?.place;
-                    if (place != null) openHistory(window, session, place);
-                  },
-                ),
               ),
               // The terminal has no more to tell than what it shows.
               if (!view.asTerminal)

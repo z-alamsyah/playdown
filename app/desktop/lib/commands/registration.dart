@@ -36,7 +36,6 @@ const _needs = {
   'agent.newInTerminal': Cap.chat,
   'session.resume': Cap.chat,
   'chat.asTerminal': Cap.chat,
-  'chat.history': Cap.chat,
   'agent.skills': Cap.chat,
   'agent.setup': Cap.setup,
   'chat.voice': Cap.voice,

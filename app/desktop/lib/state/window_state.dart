@@ -76,12 +76,12 @@ class FileView {
 /// The switches over one chat.
 @immutable
 class ChatView {
-  const ChatView({this.asTerminal = false, this.find = false, this.history = false});
+  const ChatView({this.asTerminal = false, this.find = false});
 
-  final bool asTerminal, find, history;
+  final bool asTerminal, find;
 
-  ChatView copyWith({bool? asTerminal, bool? find, bool? history}) =>
-      ChatView(asTerminal: asTerminal ?? this.asTerminal, find: find ?? this.find, history: history ?? this.history);
+  ChatView copyWith({bool? asTerminal, bool? find}) =>
+      ChatView(asTerminal: asTerminal ?? this.asTerminal, find: find ?? this.find);
 }
 
 /// What is open for one folder. A window keeps one per folder it showed, so
