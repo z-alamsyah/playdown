@@ -1,0 +1,251 @@
+# Claude asks: a command, a change, a question, a plan.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"Go"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Go"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-opus-5-5","permissionMode":"default"}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Bash","input":{"command":"npm test","description":"Run the tests"}}]}}
+claude → {"type":"control_request","request_id":"req-1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"npm test","description":"Run the tests"},"display_name":"Bash","description":"Run the tests","tool_use_id":"toolu_1","permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"npm test:*"},{"toolName":"WebSearch"}],"behavior":"allow","destination":"localSettings"}]}}
+chat ← {
+      "meta": {"st":"blocked","busy":true,"model":"claude-opus-5-5","modelName":"Opus 5.5","sid":"5e550001-0000-4000-8000-000000000001"},
+      "pending": [
+        {
+          "r": "req-1",
+          "n": "Bash",
+          "v": "Bash",
+          "d": "Run the tests",
+          "cmd": "npm test",
+          "always": "Yes, and don't ask again for Bash(npm test:*), WebSearch"
+        }
+      ],
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Go",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"run","cmd":"npm test"}]
+        }
+      ]
+    }
+row ← {"status":"blocked","pv":{"r":"req-1","n":"Bash","v":"Bash","d":"Run the tests","cmd":"npm test"},"title":"Go"}
+phone → {"op":"ui_allow","id":"c1","req":"req-1","always":true}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-1",
+        "response": {
+          "behavior": "allow",
+          "updatedInput": {"command":"npm test","description":"Run the tests"},
+          "updatedPermissions": [
+            {
+              "type": "addRules",
+              "rules": [{"toolName":"Bash","ruleContent":"npm test:*"},{"toolName":"WebSearch"}],
+              "behavior": "allow",
+              "destination": "localSettings"
+            }
+          ]
+        }
+      }
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-1","ok":true}
+chat ← {"meta":{"st":"working"},"pending":[]}
+row ← {"status":"working","title":"Go"}
+phone → {"op":"ui_allow","id":"c1","req":"req-1"}
+phone ← {"ev":"ui_answer","id":"c1","req":"req-1","ok":false,"why":"stale"}
+phone → {"op":"ui_deny","id":"c1","req":"req-1"}
+phone ← {"ev":"ui_answer","id":"c1","req":"req-1","ok":false,"why":"stale"}
+phone → {"op":"ui_allow","id":"c1"}
+
+# Two at once: the list shows the first.
+claude → {"type":"control_request","request_id":"req-2","request":{"subtype":"can_use_tool","tool_name":"Edit","input":{"file_path":"/work/shop/src/total.ts","old_string":"a","new_string":"b"},"permission_suggestions":[{"type":"setMode","mode":"acceptEdits","destination":"session"}]}}
+claude → {"type":"control_request","request_id":"req-3","request":{"subtype":"can_use_tool","tool_name":"Read","input":{"file_path":"/etc/hosts"},"blocked_path":"/etc/hosts","permission_suggestions":[{"type":"addDirectories","directories":["/etc","/work/shop"],"destination":"session"}]}}
+claude → {"type":"control_request","request_id":"req-4","request":{"subtype":"can_use_tool","tool_name":"mcp__tickets__close","input":{"id":"SHOP-1"},"permission_suggestions":[{"type":"other"}]}}
+chat ← {
+      "meta": {"st":"blocked"},
+      "pending": [
+        {"r":"req-2","n":"Edit","v":"Edit","d":"src/total.ts","diff":[["-","a"],["+","b"]],"always":"Yes, allow all edits this session"},
+        {"r":"req-3","n":"Read","v":"Read","d":"/etc/hosts","always":"Yes, and allow access to /etc, /work/shop"},
+        {"r":"req-4","n":"mcp__tickets__close","v":"close","d":"tickets","always":"Yes, and don't ask again"}
+      ]
+    }
+row ← {"status":"blocked","pv":{"r":"req-2","n":"Edit","v":"Edit","d":"src/total.ts"},"title":"Go"}
+phone → {"op":"ui_deny","id":"c1","req":"req-3","message":" Not that file "}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-3",
+        "response": {"behavior":"deny","message":"The user said: Not that file","interrupt":false}
+      }
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-3","ok":true}
+row ← {"status":"blocked","pv":{"r":"req-2","n":"Edit","v":"Edit","d":"src/total.ts"},"title":"Go"}
+phone → {"op":"ui_deny","id":"c1","req":"req-2"}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-2",
+        "response": {"behavior":"deny","message":"The user declined this action.","interrupt":false}
+      }
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-2","ok":true}
+row ← {"status":"blocked","pv":{"r":"req-4","n":"mcp__tickets__close","v":"close","d":"tickets"},"title":"Go"}
+phone → {"op":"ui_allow","id":"c1","req":"req-4","always":false}
+claude ← {
+      "type": "control_response",
+      "response": {"subtype":"success","request_id":"req-4","response":{"behavior":"allow","updatedInput":{"id":"SHOP-1"}}}
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-4","ok":true}
+chat ← {"meta":{"st":"working"},"pending":[]}
+
+# A question, with answers.
+claude → {"type":"control_request","request_id":"req-5","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which tax?","header":"Tax","multiSelect":false,"options":[{"label":"VAT","description":"Added on top"},{"label":"None"}]},{"question":"Where?","header":"Place","multiSelect":true,"options":[{"label":"Cart","description":"In the cart"},{"label":"Invoice","description":"On the invoice"}]}]}}}
+chat ← {
+      "meta": {"st":"blocked"},
+      "pending": [
+        {
+          "r": "req-5",
+          "n": "AskUserQuestion",
+          "q": [
+            {"q":"Which tax?","h":"Tax","m":false,"o":[{"l":"VAT","d":"Added on top"},{"l":"None","d":""}]},
+            {"q":"Where?","h":"Place","m":true,"o":[{"l":"Cart","d":"In the cart"},{"l":"Invoice","d":"On the invoice"}]}
+          ]
+        }
+      ]
+    }
+row ← {
+      "status": "blocked",
+      "pv": {
+        "r": "req-5",
+        "n": "AskUserQuestion",
+        "q": [{"q":"Which tax?","h":"Tax","m":false,"o":[{"l":"VAT","d":"Added on top"},{"l":"None","d":""}]}]
+      },
+      "title": "Go"
+    }
+phone → {"op":"ui_allow","id":"c1","req":"req-5","answers":{"Which tax?":"VAT","Where?":"Cart, Invoice","bad":3}}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-5",
+        "response": {
+          "behavior": "allow",
+          "updatedInput": {
+            "questions": [
+              {
+                "question": "Which tax?",
+                "header": "Tax",
+                "multiSelect": false,
+                "options": [{"label":"VAT","description":"Added on top"},{"label":"None"}]
+              },
+              {
+                "question": "Where?",
+                "header": "Place",
+                "multiSelect": true,
+                "options": [{"label":"Cart","description":"In the cart"},{"label":"Invoice","description":"On the invoice"}]
+              }
+            ],
+            "answers": {"Which tax?":"VAT","Where?":"Cart, Invoice"}
+          }
+        }
+      }
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-5","ok":true}
+
+# A plan: approved with another mode, or sent back.
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000002","timestamp":"2026-01-05T09:01:02.000Z","parent_tool_use_id":null,"message":{"id":"msg_2","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_2","name":"ExitPlanMode","input":{"plan":"# Plan\n1. Fix it"}}]}}
+claude → {"type":"control_request","request_id":"req-6","request":{"subtype":"can_use_tool","tool_name":"ExitPlanMode","input":{"plan":"# Plan\n1. Fix it"}}}
+chat ← {
+      "pending": [{"r":"req-6","n":"ExitPlanMode","plan":"# Plan\n1. Fix it"}],
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603662000,
+          "u": "Go",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"run","cmd":"npm test"},
+            {"t":"tool","n":"ExitPlanMode","v":"Plan","d":"# Plan","s":"run","plan":"# Plan\n1. Fix it"}
+          ]
+        }
+      ]
+    }
+row ← {"status":"blocked","pv":{"r":"req-6","n":"ExitPlanMode","plan":true},"title":"Go"}
+phone → {"op":"ui_deny","id":"c1","req":"req-6","message":"Also test it"}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-6",
+        "response": {"behavior":"deny","message":"The user said: Also test it","interrupt":false}
+      }
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-6","ok":true}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_2","content":"The user said: Also test it","is_error":true}]}}
+claude → {"type":"control_request","request_id":"req-7","request":{"subtype":"can_use_tool","tool_name":"ExitPlanMode","input":{"plan":"# Plan\n1. Fix it\n2. Test it"}}}
+phone → {"op":"ui_allow","id":"c1","req":"req-7","mode":"acceptEdits"}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-7",
+        "response": {
+          "behavior": "allow",
+          "updatedInput": {"plan":"# Plan\n1. Fix it\n2. Test it"},
+          "updatedPermissions": [{"type":"setMode","mode":"acceptEdits","destination":"session"}]
+        }
+      }
+    }
+phone ← {"ev":"ui_answer","id":"c1","req":"req-7","ok":true}
+chat ← {
+      "meta": {"st":"working","mode":"acceptEdits"},
+      "pending": [],
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603662000,
+          "u": "Go",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"run","cmd":"npm test"},
+            {"t":"tool","n":"ExitPlanMode","v":"Plan","d":"# Plan","s":"err","plan":"# Plan\n1. Fix it"}
+          ]
+        }
+      ]
+    }
+
+# What the chat does not know is refused, so that Claude does not wait for it.
+claude → {"type":"control_request","request_id":"req-8","request":{"subtype":"mcp_message","server_name":"x"}}
+claude ← {"type":"control_response","response":{"subtype":"error","request_id":"req-8","error":"mcp_message is not supported by Playdown"}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000}
+chat ← {
+      "meta": {"st":"idle","busy":false},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603662000,
+          "u": "Go",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"ok","cmd":"npm test"},
+            {"t":"tool","n":"ExitPlanMode","v":"Plan","d":"# Plan","s":"err","plan":"# Plan\n1. Fix it"}
+          ],
+          "ms": 2000
+        }
+      ]
+    }
+row ← {"status":"done","title":"Go"}

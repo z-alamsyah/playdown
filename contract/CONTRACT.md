@@ -124,6 +124,8 @@ Examples: `frozen/connection/`.
 
 A client never computes `h`, it only compares. The engine may make it in any way, as long as the same turn has the same `h` while the engine lives.
 
+Examples: `frozen/chat/`, with what Claude Code said to get there.
+
 ### K4.5 Length of texts
 
 One format for all clients. Every connection begins with the **short limits**, which are those of today. A client with a large screen asks for the long ones with `client_limits` (K6.1), before its first `ui_attach`.
@@ -161,6 +163,8 @@ App 1.2.1 uses all of them except `agent_usage` and `default_shell`.
 | Anything but reading, from the browser page | `not available in a browser` |
 
 The browser page has `list_dir`, `stat`, `read_file`, `read_image_data_url`, `sys_sample`, `limits`, `top_processes` and `agent_meters`.
+
+Examples: `frozen/rpc/`. A reason that comes from the system (`No such file or directory (os error 2)`) is in its own words.
 
 ## K6. What is new
 
@@ -647,6 +651,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 - The examples of K3 to K5 are **recorded**, not written from memory: connections, pairing and HTTP from `playdown-remote` 0.12.1, chats and `rpc` from Playdown v0.41.1. Only made-up projects are recorded, as this repository is public.
 - They are **frozen** in `contract/frozen/`. The check refuses a change to one.
 - On a connection without `engine=1` the fields have to be **exactly the same**. One more is a failure.
+- What is in a chat depends on what Claude says, so `frozen/chat/` has both: the lines of Claude Code and the chat that comes of them. The engine's tests play them. Any other chat has to have the same fields as those.
 - The examples of K6 and K7 are written by hand (`engine/`, `socket/`), as there is nothing yet to record. The demo mode and the engine both have to pass them.
 - What changes with every run (IDs, times, `h`, versions) is held against its shape, not its value.
 - An example that a program cannot have is left out, and said so.

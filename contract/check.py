@@ -18,6 +18,7 @@ import base64, hashlib, json, os, re, shutil, signal, socket, struct, subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.realpath(__file__))
+CHATS = os.path.join(HERE, "frozen", "chat")
 FAKE = os.path.join(HERE, "..", "engine", "tests", "fake_bridge.py")
 NAME = "demo-mac"                       # the computer, in the examples
 SITE = "demo-mac.example.ts.net"        # its HTTPS address
@@ -77,6 +78,7 @@ def is_addrs(v):
 OTHER_KINDS = {
     "int": is_int,
     "num": is_number,
+    "bool": lambda v: isinstance(v, bool),
     "time": lambda v: is_int(v) and abs(v - time.time()) < 86400,   # Unix seconds, about now
     "list": lambda v: isinstance(v, list),
     "object": lambda v: isinstance(v, dict),
@@ -198,7 +200,7 @@ class Example:
     def __init__(self, path):
         self.path = path
         self.name = os.path.relpath(path, HERE)[:-len(".txt")]
-        self.head, self.steps, self.needs, self.files = [], [], set(), {}
+        self.head, self.steps, self.needs, self.before = [], [], set(), []
         self.groups, self.start = set(), []
         with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()
@@ -216,11 +218,28 @@ class Example:
                 elif line.startswith("# start: "):
                     self.start = line[len("# start: "):].split()
                 elif line.startswith("# file: "):
-                    name, text = line[len("# file: "):].split(" ", 1)
-                    self.files[name] = json.loads(text)
+                    name, text = re.fullmatch(r'(.+?) (["{].*)', line[len("# file: "):]).groups()
+                    self.before.append((name, json.loads(text)))
+                elif line.startswith("# commit: "):
+                    self.before.append((line[len("# commit: "):], None))
                 (self.steps if self.steps else self.head).append(None if self.steps and not line else line)
             else:
                 raise SystemExit(f"{path}:{number}: not a line of a conversation: {line}")
+
+    def prepare(self, home):
+        """The files it starts from; those of a folder that was committed are
+        in its git, later ones are changes."""
+        for name, text in self.before:
+            path = os.path.join(home, name)
+            if text is None:
+                git = ["git", "-C", path, "-c", "user.name=demo", "-c", "user.email=demo@example.com",
+                       "-c", "init.defaultBranch=main", "-c", "commit.gpgsign=false"]
+                for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "first"]):
+                    subprocess.run(git + args, check=True, env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull})
+                continue
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(text.encode() if isinstance(text, str) else base64.b64decode(text["base64"]))
 
     def uses(self, name):
         return any(isinstance(s, Step) and f"${{{name}}}" in s.text for s in self.steps)
@@ -245,6 +264,92 @@ def http_parts(text):
         name, value = lines.pop(0).split(": ", 1)
         headers[name.lower()] = value
     return headers, "\n".join(lines).strip()
+
+
+# ---- chats -------------------------------------------------------------------
+# What a program makes of a chat is not in the examples: it depends on what
+# Claude said. frozen/chat/ has what v0.41.1 made of made-up conversations;
+# whatever chat comes along here has to have the same fields as those.
+
+class Shape:
+    """What was seen in one place: kinds of values, fields, and which of them
+    were there every time."""
+    KINDS = {dict: "an object", list: "a list", str: "text", bool: "true or false", int: "a number",
+             float: "a number", type(None): "null"}
+
+    def __init__(self):
+        self.kinds, self.always, self.fields, self.items = set(), None, {}, {}
+
+    @staticmethod
+    def sort(v):
+        """Rows of a chat are of several sorts, each with fields of its own."""
+        return v["t"] if isinstance(v, dict) and v.get("t") in ("text", "think", "note", "compact", "tl", "tool") else ""
+
+    def learn(self, v, whole=True):
+        self.kinds.add(self.KINDS[type(v)])
+        if isinstance(v, dict):
+            for key, x in v.items():
+                self.fields.setdefault(key, Shape()).learn(x)
+            if whole:
+                self.always = set(v) if self.always is None else self.always & set(v)
+        if isinstance(v, list):
+            for x in v:
+                self.items.setdefault(self.sort(x), Shape()).learn(x)
+
+    def hold(self, v, where):
+        if self.KINDS[type(v)] not in self.kinds:
+            raise Differs(f"{where}: {short(v)} instead of {' or '.join(sorted(self.kinds))}")
+        if isinstance(v, dict):
+            if gone := (self.always or set()) - set(v):
+                raise Differs(f"{where}: without {', '.join(sorted(gone))}")
+            if extra := set(v) - set(self.fields):
+                raise Differs(f"{where}: with {', '.join(sorted(extra))}, which v0.41.1 does not send")
+            for key, x in v.items():
+                self.fields[key].hold(x, f"{where}.{key}")
+        if isinstance(v, list):
+            for i, x in enumerate(v):
+                if self.sort(x) not in self.items:
+                    raise Differs(f"{where}[{i}]: {short(x)}, which v0.41.1 does not send")
+                self.items[self.sort(x)].hold(x, f"{where}[{i}]")
+
+
+class Chats:
+    """The recorded chats, and whether an event is like them."""
+
+    def __init__(self):
+        self.shapes = {name: Shape() for name in ("meta", "pending", "turns", "cmds", "pv", "wf")}
+        for name in sorted(os.listdir(CHATS)):
+            for step in Example(os.path.join(CHATS, name)).steps:
+                if not isinstance(step, Step) or step.sent or step.who not in ("chat", "row"):
+                    continue
+                whole = step.text.startswith("all ")
+                said = json.loads(step.text[4:] if whole else step.text)
+                for key, value in said.items():
+                    if key in self.shapes:
+                        # Of `meta` only what changed is written down, but for the first time.
+                        self.shapes[key].learn(value, whole or key != "meta")
+
+    def hold(self, event):
+        if event.get("ev") == "sessions":
+            for row in event["sessions"]:
+                if "pv" in row:
+                    self.shapes["pv"].hold(row["pv"], "pv")
+                if "wf" in row:
+                    # How long it runs instead of when it began.
+                    wf = {("t0" if k == "el" else k): v for k, v in row["wf"].items()}
+                    self.shapes["wf"].hold(wf, "wf")
+        elif event.get("ev") in ("ui", "ui_page"):
+            keys = {"ev", "id", "from", "n", "turns"} | \
+                ({"before"} if event["ev"] == "ui_page" else {"meta", "pending", "offset", "win"})
+            if set(event) - {"cmds"} != keys:
+                raise Differs(f"{event['ev']} has {', '.join(sorted(event))}")
+            for turn in event["turns"]:
+                if not is_int(turn.get("ix")) or not isinstance(turn.get("h"), str):
+                    raise Differs(f"a turn without `ix` and `h`: {short(turn)}")
+            self.shapes["turns"].hold([{k: v for k, v in t.items() if k not in ("ix", "h")} for t in event["turns"]], "turns")
+            for key in ("meta", "pending", "cmds"):
+                if key in event:
+                    self.shapes[key].hold(event[key], key)
 
 
 # ---- connections -------------------------------------------------------------
@@ -421,7 +526,7 @@ class Remote:
 class Engine:
     """playdown-engine in its demo mode: through its own socket, where whoever
     comes is the computer's owner. No port, so nobody pairs."""
-    has = {"socket", "demo"}
+    has = {"socket", "demo", "playdown"}
 
     def __init__(self, program, folder, example):
         self.program, self.sock, self.home = program, f"{folder}/engine.sock", f"{folder}/demo"
@@ -528,6 +633,8 @@ HEADERS = ("content-type", "cache-control", "set-cookie", "etag", "accept-ranges
 
 
 class Talk:
+    chats = None                        # read when the first one comes
+
     def __init__(self, target, example, record):
         self.target, self.example, self.record = target, example, record
         self.known = dict(target.known)
@@ -600,6 +707,13 @@ class Talk:
 
     # What comes back.
 
+    @classmethod
+    def look(cls, event):
+        """A chat in whatever came is like the recorded ones."""
+        if event.get("ev") in ("ui", "ui_page", "sessions"):
+            cls.chats = cls.chats or Chats()
+            cls.chats.hold(event)
+
     def answer(self, step):
         if step.text in ("nothing", "closed"):
             return self.no_more(step)
@@ -626,6 +740,7 @@ class Talk:
             if got is None:
                 raise near or Differs(f"waited in vain for {kind}")
             got = json.loads(got)
+            self.look(got)
             first, ws.first = ws.first, False
             if got.get("ev") == "rpc_result" and "cid" not in want:
                 # Playdown's own number for the connection that asked. It means
@@ -662,6 +777,7 @@ class Talk:
                 return
             if isinstance(got, bytes) or not comes_by_itself(json.loads(got)):
                 raise Differs(f"{short(got)} instead of {step.text}")
+            self.look(json.loads(got))
 
     def status(self, step):
         sock, is_ws = self.http.pop(step.who)
@@ -791,11 +907,7 @@ def one(kind, program, example, record):
                     target.known[name] = target.pair(access)
             if example.uses("echo"):
                 target.known["echo"] = Echo().address
-            for name, text in example.files.items():
-                path = os.path.join(target.home, name)
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(text)
+            example.prepare(target.home)
             Talk(target, example, record).run()
         finally:
             if target:
@@ -812,7 +924,8 @@ def one(kind, program, example, record):
 
 
 def check(kind, program, wanted, record):
-    paths = sorted(os.path.join(at, f) for at, _, files in os.walk(HERE) for f in files if f.endswith(".txt"))
+    paths = sorted(os.path.join(at, f) for at, _, files in os.walk(HERE) for f in files
+                   if f.endswith(".txt") and at != CHATS)
     if wanted:
         paths = [p for p in paths if any(os.path.abspath(w) == p for w in wanted)]
     if not paths or (wanted and len(paths) != len(set(wanted))):

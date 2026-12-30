@@ -1,0 +1,92 @@
+# Commands in the background. They do not count as work: a server runs for days.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"Start the server"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Start the server"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-opus-5-5","permissionMode":"default"}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Bash","input":{"command":"npm run dev","description":"Start the server","run_in_background":true}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"Command running in background with ID: b1"}]},"tool_use_result":{"stdout":"","stderr":"","backgroundTaskId":"b1"}}
+claude → {"type":"system","subtype":"task_started","task_id":"b1","tool_use_id":"toolu_1","task_type":"local_bash","description":"Start the server"}
+claude → {"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"b1","task_type":"local_bash","description":"Start the server"}]}
+claude → {"type":"system","subtype":"task_started","task_id":"b2","tool_use_id":"toolu_x","task_type":"local_bash","description":"in the foreground","is_backgrounded":false}
+claude → {"type":"system","subtype":"task_started","task_id":"b3","tool_use_id":"toolu_y","task_type":"local_bash","description":"of an agent","owned_by_subagent":true}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":800}
+chat ← {
+      "meta": {
+        "model": "claude-opus-5-5",
+        "modelName": "Opus 5.5",
+        "sid": "5e550001-0000-4000-8000-000000000001",
+        "bg": [{"id":"toolu_1","k":"cmd","nm":"Start the server","ty":"","ln":"","el":0}]
+      },
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Start the server",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"Start the server","s":"ok","id":"toolu_1","bg":"started","cmd":"npm run dev"}],
+          "ms": 800
+        }
+      ]
+    }
+row ← {"status":"done","title":"Start the server"}
+clock → 61000
+chat ← {"meta":{"bg":[{"id":"toolu_1","k":"cmd","nm":"Start the server","ty":"","ln":"","el":60000}]}}
+claude → {"type":"system","subtype":"background_tasks_changed","tasks":[]}
+claude → {"type":"system","subtype":"task_notification","task_id":"b1","tool_use_id":"toolu_1","status":"failed","summary":"Background command \"Start the server\" failed with exit code 1"}
+chat ← {
+      "meta": {"bg":[]},
+      "n": 2,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Start the server",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"Start the server","s":"ok","id":"toolu_1","bg":"failed","cmd":"npm run dev"}],
+          "ms": 800
+        },
+        {"k":"t2","d":true,"rows":[{"t":"tl","w":"Command","n":"Start the server","ok":false,"e":"Exit code 1"}]}
+      ]
+    }
+row ← {"status":"done","title":"Start the server"}
+
+# How the end of other things reads.
+claude → {"type":"system","subtype":"task_notification","task_id":"x10","summary":"Background command \"go test ./...\" completed (exit code 0)","status":"completed"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x11","summary":"Background command \"make\" completed (exit code 2)","status":"completed"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x12","summary":"Background command \"sleep 1\" completed","status":"completed"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x13","summary":"Monitor \"log\" stream ended","status":"completed"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x14","summary":"Something was killed","status":"killed"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x15","summary":"Agent \"Old one\" was stopped","status":"stopped"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x16","summary":"Dynamic workflow \"build\" completed","status":"completed"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x17","summary":"No status"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x10","status":"completed","summary":"Said twice"}
+claude → {"type":"system","subtype":"task_notification","task_id":"x99","status":"completed","summary":""}
+chat ← {
+      "from": 1,
+      "turns": [
+        {
+          "k": "t2",
+          "d": true,
+          "rows": [
+            {"t":"tl","w":"Command","n":"Start the server","ok":false,"e":"Exit code 1"},
+            {"t":"tl","w":"Command","n":"go test ./...","ok":true,"e":"finished"},
+            {"t":"tl","w":"Command","n":"make","ok":false,"e":"Exit code 2"},
+            {"t":"tl","w":"Command","n":"sleep 1","ok":true,"e":"finished"},
+            {"t":"tl","w":"Task","n":"Monitor \"log\" stream ended","ok":true,"e":""},
+            {"t":"tl","w":"Task","n":"Something was killed","ok":false,"e":"killed"},
+            {"t":"tl","w":"Agent","n":"Old one","ok":false,"e":"stopped"},
+            {"t":"tl","w":"Workflow","n":"build","ok":true,"e":"completed"},
+            {"t":"tl","w":"Task","n":"No status","ok":true,"e":""}
+          ]
+        }
+      ]
+    }
+row ← {"status":"done","title":"Start the server"}

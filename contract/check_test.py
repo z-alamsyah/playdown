@@ -56,6 +56,41 @@ def talk(target, text):
     Talk(target, example(text), False).run()
 
 
+class RecordedChats(unittest.TestCase):
+    TURN = {"k": "t1", "ix": 0, "h": "x", "d": True, "u": "hello", "rows": [{"t": "text", "x": "hi"}]}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.chats = check.Chats()
+
+    def page(self, **turn):
+        return {"ev": "ui_page", "id": "c1", "before": 1, "from": 0, "n": 1, "turns": [{**self.TURN, **turn}]}
+
+    def refuses(self, event, why):
+        with self.assertRaisesRegex(Differs, why):
+            self.chats.hold(event)
+
+    def test_a_turn_like_the_recorded_ones(self):
+        self.chats.hold(self.page())
+        self.chats.hold(self.page(ts=1, te=2, c="/model", ims=["", "data:x"]))
+
+    def test_a_field_more_or_less_or_of_another_kind(self):
+        self.refuses(self.page(new=1), "with new, which v0.41.1 does not send")
+        self.refuses(self.page(d=None), "instead of true or false")
+        self.refuses(self.page(rows=[{"t": "text"}]), r"rows\[0\]: without x")
+        # What another sort of row has is not a field of this one.
+        self.refuses(self.page(rows=[{"t": "text", "x": "hi", "l": "info"}]), "with l")
+        self.refuses(self.page(rows=[{"t": "video", "x": "hi"}]), "which v0.41.1 does not send")
+        self.refuses(self.page(ix=None), "without `ix` and `h`")
+        self.refuses({**self.page(), "more": 1}, "ui_page has")
+
+    def test_the_first_request_and_the_workflow_in_the_list(self):
+        row = {"id": "c1", "pv": {"r": "p1", "n": "Bash"}, "wf": {"nm": "x", "cur": 1, "of": 2, "el": 5000}}
+        self.chats.hold({"ev": "sessions", "sessions": [row]})
+        self.refuses({"ev": "sessions", "sessions": [{**row, "wf": {"nm": "x"}}]}, "wf: without cur, of")
+        self.refuses({"ev": "sessions", "sessions": [{**row, "pv": {"r": "p1"}}]}, "pv: without n")
+
+
 class Values(unittest.TestCase):
     def refuses(self, want, got, known=None, **how):
         with self.assertRaises(Differs):

@@ -1,0 +1,42 @@
+# Every chat there is, and all that can happen in one: what comes has the fields
+# of the recorded chats (frozen/chat/).
+# needs: demo
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"ui_attach","id":"c1"}
+desktop ← {"ev":"ui","id":"c1","meta":"${m:object}","pending":"${none:list}","cmds":"${c:list}","offset":"${o:int}","from":0,"n":"${n:int}","win":"${w:list}","turns":"${t:list}"}
+desktop → {"op":"ui_attach","id":"c2"}
+desktop ← {"ev":"ui","id":"c2","meta":"${m_b:object}","pending":"${p_b:list}","cmds":"${c_b:list}","offset":"${o_b:int}","from":0,"n":"${n_b:int}","win":"${w_b:list}","turns":"${t_b:list}"}
+
+# Older turns, from the first one on.
+desktop → {"op":"ui_page","id":"c1","before":"${o}","n":100}
+desktop ← {"ev":"ui_page","id":"c1","before":"${o}","from":"${f_a:int}","n":"${n}","turns":"${t_c:list}"}
+desktop → {"op":"ui_page","id":"c1","before":"${f_a}","n":100}
+desktop ← {"ev":"ui_page","id":"c1","before":"${f_a}","from":"${f_b:int}","n":"${n}","turns":"${t_d:list}"}
+
+# What it can wait for, a workflow, and nothing in the background.
+demo → pend c1 bash
+demo → pend c1 question
+demo → pend c1 question2
+demo → pend c1 plan
+demo → pend c1 clear
+demo → wf c1 on
+demo → wf c1 next
+demo → wf c1 off
+demo → bg c1 off
+demo → bg c1 on
+demo → thumbs c1
+desktop ← nothing
+
+# A message and its answer, and a turn with many steps.
+demo → status c1 idle
+desktop → {"op":"ui_send","id":"c1","text":"hello","cid":"m-1"}
+desktop ← nothing
+desktop ← nothing
+desktop ← nothing
+demo → status c1 idle
+demo → long c1 3
+desktop ← nothing
+desktop ← nothing

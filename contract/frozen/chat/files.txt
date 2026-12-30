@@ -1,0 +1,93 @@
+# A picture goes to Claude, another file is saved and named in the message.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"Look at these","files":[{"name":"screen.png","mime":"image/png","data":"iVBORw0KGgo="},{"name":"orders.csv","mime":"text/csv","data":"YSxiCg=="},{"name":"notes 2.txt","mime":"text/plain","data":"aGk="},{"name":"bad","mime":"text/plain","data":"***"}],"cid":"m-1"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0KGgo="}},
+          {
+            "type": "text",
+            "text": "Look at these\n\nAttached files: /work/uploads/playdown-uploads/1/orders.csv, /work/uploads/playdown-uploads/2/notes 2.txt"
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": ""
+    }
+chat ← {
+      "meta": {"st":"working","busy":true},
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {"k":"t1","d":false,"ts":1767603600000,"u":"Look at these","fl":["orders.csv","notes 2.txt"],"i":1,"ims":[""],"cid":"m-1","rows":[]}
+      ]
+    }
+row ← {"status":"working","title":"Look at these"}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "u": "Look at these",
+          "fl": ["orders.csv","notes 2.txt"],
+          "i": 1,
+          "ims": ["data:image/jpeg;base64,(small)"],
+          "cid": "m-1",
+          "rows": []
+        }
+      ]
+    }
+phone → {"op":"ui_pic","id":"c1","k":"t1","n":0}
+phone ← {"ev":"ui_pic","id":"c1","k":"t1","n":0,"mime":"image/png","data":"iVBORw0KGgo="}
+phone → {"op":"ui_pic","id":"c1","k":"t1","n":1}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000}
+
+# Only a file, and only a picture.
+phone → {"op":"ui_send","id":"c1","text":"","files":[{"name":"a.log","mime":"text/plain","data":"aGk="}]}
+claude ← {
+      "type": "user",
+      "message": {"role":"user","content":"Attached file: /work/uploads/playdown-uploads/3/a.log"},
+      "parent_tool_use_id": null,
+      "session_id": ""
+    }
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000}
+phone → {"op":"ui_send","id":"c1","text":"","files":[{"name":"p.jpg","mime":"image/jpeg","data":"/9j/4AA="}]}
+claude ← {
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [{"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":"/9j/4AA="}},{"type":"text","text":""}]
+      },
+      "parent_tool_use_id": null,
+      "session_id": ""
+    }
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000}
+chat ← {
+      "meta": {"st":"idle","busy":false},
+      "n": 3,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "u": "Look at these",
+          "fl": ["orders.csv","notes 2.txt"],
+          "i": 1,
+          "ims": ["data:image/jpeg;base64,(small)"],
+          "cid": "m-1",
+          "rows": [],
+          "ms": 2000
+        },
+        {"k":"t2","d":true,"ts":1767603600000,"u":"","fl":["a.log"],"rows":[],"ms":2000},
+        {"k":"t3","d":true,"ts":1767603600000,"u":"","i":1,"ims":[""],"rows":[],"ms":2000}
+      ]
+    }
+chat ← {"from":2,"turns":[{"k":"t3","d":true,"ts":1767603600000,"u":"","i":1,"ims":["data:image/jpeg;base64,(small)"],"rows":[],"ms":2000}]}

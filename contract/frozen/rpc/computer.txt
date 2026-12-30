@@ -1,0 +1,79 @@
+# What the computer says of itself.
+# needs: socket playdown
+
+phone → WS /ws
+phone ← 101
+phone ← hello
+phone → {"op":"rpc","rid":1,"cmd":"sys_sample","args":{}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "cores": "${cores:int}",
+        "cpu_busy": "${busy:num?}",
+        "mem_total": "${total:int}",
+        "mem_used": "${used:int}",
+        "pressure": "${pressure:text}"
+      },
+      "rid": 1
+    }
+phone → {"op":"rpc","rid":2,"cmd":"top_processes","args":{"by":"cpu","limit":2}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "rows": [
+          {
+            "app": "${app_a:text?}",
+            "cpu": "${cpu_a:num?}",
+            "mem": "${mem_a:int?}",
+            "name": "${name_a:text}",
+            "own": "${own_a:bool}",
+            "pid": "${pid_a:int}",
+            "started": "${started_a:int}"
+          },
+          {
+            "app": "${app_b:text?}",
+            "cpu": "${cpu_b:num?}",
+            "mem": "${mem_b:int?}",
+            "name": "${name_b:text}",
+            "own": "${own_b:bool}",
+            "pid": "${pid_b:int}",
+            "started": "${started_b:int}"
+          }
+        ],
+        "supported": true
+      },
+      "rid": 2
+    }
+phone → {"op":"rpc","rid":3,"cmd":"top_processes","args":{"by":"mem","limit":2}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "rows": [
+          {
+            "app": "${app_c:text?}",
+            "cpu": "${cpu_c:num?}",
+            "mem": "${mem_c:int?}",
+            "name": "${name_c:text}",
+            "own": "${own_c:bool}",
+            "pid": "${pid_c:int}",
+            "started": "${started_c:int}"
+          },
+          {
+            "app": "${app_d:text?}",
+            "cpu": "${cpu_d:num?}",
+            "mem": "${mem_d:int?}",
+            "name": "${name_d:text}",
+            "own": "${own_d:bool}",
+            "pid": "${pid_d:int}",
+            "started": "${started_d:int}"
+          }
+        ],
+        "supported": true
+      },
+      "rid": 3
+    }
+phone → {"op":"rpc","rid":4,"cmd":"default_shell","args":{}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "${shell:text}", "rid": 4}

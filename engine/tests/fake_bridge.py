@@ -491,13 +491,18 @@ class Chat:
     def meta(self):
         m = {"st": self.status(), "busy": self.busy, "starting": False, "mode": self.mode, "model": self.model,
              "modelName": "Sonnet 5.5" if self.model == "sonnet" else self.model, "effort": self.effort, "ultra": self.ultra,
-             "tok": 41200, "cost": self.cost, "cwd": ROOTS.get(self.ws, SHOP),
-             "models": [{"v": "default", "t": "Default", "s": "recommended"}, {"v": "sonnet", "t": "Sonnet 5.5", "s": "fast"},
-                        {"v": "opus", "t": "Opus 5.5", "s": "most capable"}],
+             "tok": 41200, "cost": self.cost, "cwd": ROOTS.get(self.ws, SHOP), "err": None,
+             "models": [{"v": "default", "t": "Default", "s": "recommended", "e": False},
+                        {"v": "sonnet", "t": "Sonnet 5.5", "s": "fast", "e": False},
+                        {"v": "opus", "t": "Opus 5.5", "s": "most capable", "e": False},
+                        {"v": "claude-opus-4-8", "t": "Opus 4.8", "s": "Pinned version", "e": True}],
              "levels": [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["max", "Max"]] if OLD else
                        [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["xhigh", "Extra high"], ["max", "Max"]],
-             "modes": [["default", "Ask", "ask before edits", False], ["acceptEdits", "Accept edits", "edits without asking", False],
-                       ["plan", "Plan", "plan first", False], ["bypassPermissions", "Bypass", "no questions asked", True]],
+             "modes": [["default", "Manual", "Asks before edits and most commands", False],
+                       ["acceptEdits", "Accept edits", "Edits and deletes project files without asking", False],
+                       ["plan", "Plan", "Explores and presents a plan before editing", False],
+                       ["auto", "Auto", "Runs what it judges lower-risk, blocks the rest, rarely asks", False],
+                       ["bypassPermissions", "Bypass permissions", "Runs even dangerous commands without asking", True]],
              "ultraOk": self.ultra_ok, "wfs": [], "bg": []}
         if not OLD:
             m["sid"] = self.sid
@@ -2102,8 +2107,9 @@ def run_call(cmd, a, key):
         d, data = arg(a, "dir"), arg(a, "dataBase64")
         try:
             raw = base64.b64decode(data, validate=True)
-        except Exception:
-            raise RpcError("Invalid input")  # a malformed base64 payload
+        except ValueError:
+            bad = re.search(r"[^A-Za-z0-9+/=]", data)
+            raise RpcError(f"Invalid symbol {ord(bad[0])}, offset {bad.start()}." if bad else "Invalid padding")
         if not os.path.isdir(d): raise RpcError(f"Not a directory: {d}")
         dest = unique_path(d, name)
         open(dest, "wb").write(raw); print("UPLOAD", dest, len(raw), flush=True); return dest

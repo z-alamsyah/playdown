@@ -1,0 +1,121 @@
+# Mode, model and effort: before Claude runs, between turns, and in one.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_mode","id":"c1","mode":"plan"}
+phone → {"op":"ui_mode","id":"c1","mode":"nonsense"}
+phone → {"op":"ui_model","id":"c1","model":"sonnet"}
+phone → {"op":"ui_model","id":"c1","model":"no spaces allowed"}
+chat ← {"meta":{"mode":"plan","model":"sonnet"}}
+phone → {"op":"ui_send","id":"c1","text":"Go"}
+claude ← start {"resume":null,"forkAt":null,"model":"sonnet","permissionMode":"plan"}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Go"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"control_response","response":{"subtype":"success","request_id":"pd-1","response":{"commands":[{"name":"model"},{"name":"effort","argumentHint":"[low|ultracode]"},{"name":"compact"}]}}}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-sonnet-5-5","permissionMode":"plan"}
+chat ← {
+      "meta": {"st":"working","busy":true,"modelName":"Sonnet 5.5","sid":"5e550001-0000-4000-8000-000000000001","ultraOk":true},
+      "cmds": [["model",""],["effort","[low|ultracode]"],["compact",""]],
+      "n": 1,
+      "from": 0,
+      "turns": [{"k":"t1","d":false,"ts":1767603600000,"u":"Go","rows":[]}]
+    }
+
+# In a turn: a request beside it. Effort waits for no one.
+phone → {"op":"ui_model","id":"c1","model":"opus"}
+claude ← {"type":"control_request","request_id":"pd-2","request":{"subtype":"set_model","model":"opus"}}
+phone → {"op":"ui_effort","id":"c1","level":"high"}
+phone → {"op":"ui_mode","id":"c1","mode":"bypassPermissions"}
+claude ← {"type":"control_request","request_id":"pd-3","request":{"subtype":"set_permission_mode","mode":"bypassPermissions"}}
+claude → {"type":"control_response","response":{"subtype":"error","request_id":"pd-3","error":"Bypass is not allowed here"}}
+chat ← {"meta":{"model":"opus","err":"Could not switch mode: Bypass is not allowed here"}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000,"modelUsage":{"claude-sonnet-5-5":{"inputTokens":10,"outputTokens":2,"contextWindow":200000}}}
+chat ← {
+      "meta": {"st":"idle","busy":false,"ctx":200000,"in":10,"out":2},
+      "from": 0,
+      "turns": [{"k":"t1","d":true,"ts":1767603600000,"u":"Go","rows":[],"ms":2000}]
+    }
+
+# Between turns they are commands, shown as a line.
+phone → {"op":"ui_model","id":"c1","model":"default"}
+claude ← {"type":"user","message":{"role":"user","content":"/model default"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Set model to `claude-opus-5-5` (default) for this session"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+chat ← {
+      "meta": {"model":"claude-opus-5-5","modelName":"Opus 5.5"},
+      "gone": ["ctx"],
+      "n": 2,
+      "from": 1,
+      "turns": [{"k":"t2","d":true,"ts":1767603600000,"te":1767603661000,"u":"/model default","c":"/model","div":"Switched to Opus 5.5"}]
+    }
+phone → {"op":"ui_effort","id":"c1","level":"high"}
+claude ← {"type":"user","message":{"role":"user","content":"/effort high"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000002","timestamp":"2026-01-05T09:01:02.000Z","parent_tool_use_id":null,"message":{"id":"msg_2","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Set effort level to high (this session only)"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_effort","id":"c1","level":"ultracode","on":true}
+claude ← {"type":"user","message":{"role":"user","content":"/effort ultracode on"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000003","timestamp":"2026-01-05T09:01:03.000Z","parent_tool_use_id":null,"message":{"id":"msg_3","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Ultracode on"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+chat ← {
+      "meta": {"effort":"high","ultra":true},
+      "n": 4,
+      "from": 2,
+      "turns": [
+        {"k":"t3","d":true,"ts":1767603600000,"te":1767603662000,"u":"/effort high","c":"/effort","div":"Effort: High"},
+        {"k":"t4","d":true,"ts":1767603600000,"te":1767603663000,"u":"/effort ultracode on","c":"/effort","div":"Ultracode on"}
+      ]
+    }
+phone → {"op":"ui_effort","id":"c1","level":"ultracode","on":false}
+claude ← {"type":"user","message":{"role":"user","content":"/effort ultracode off"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000004","timestamp":"2026-01-05T09:01:04.000Z","parent_tool_use_id":null,"message":{"id":"msg_4","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Ultracode off"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_effort","id":"c1","level":"auto"}
+claude ← {"type":"user","message":{"role":"user","content":"/effort auto"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000005","timestamp":"2026-01-05T09:01:05.000Z","parent_tool_use_id":null,"message":{"id":"msg_5","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Effort level set to auto"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_effort","id":"c1","level":"lots"}
+phone → {"op":"ui_send","id":"c1","text":"/compact"}
+claude ← {"type":"user","message":{"role":"user","content":"/compact"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"compact_boundary"}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_send","id":"c1","text":"/model"}
+claude ← {"type":"user","message":{"role":"user","content":"/model"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000006","timestamp":"2026-01-05T09:01:06.000Z","parent_tool_use_id":null,"message":{"id":"msg_6","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Which one?"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_send","id":"c1","text":"/unknown thing"}
+claude ← {"type":"user","message":{"role":"user","content":"/unknown thing"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000007","timestamp":"2026-01-05T09:01:07.000Z","parent_tool_use_id":null,"message":{"id":"msg_7","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Unknown command"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_send","id":"c1","text":"/compact now"}
+claude ← {"type":"user","message":{"role":"user","content":"/compact now"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000008","timestamp":"2026-01-05T09:01:08.000Z","parent_tool_use_id":null,"message":{"id":"msg_8","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Took a while"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":1000}
+phone → {"op":"ui_model","id":"c1","model":"claude-haiku-4-5"}
+claude ← {"type":"user","message":{"role":"user","content":"/model claude-haiku-4-5"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000009","timestamp":"2026-01-05T09:01:09.000Z","parent_tool_use_id":null,"message":{"id":"msg_9","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Set model to claude-haiku-4-5"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":12}
+phone → {"op":"ui_mode","id":"c1","mode":"default"}
+claude ← {"type":"control_request","request_id":"pd-4","request":{"subtype":"set_permission_mode","mode":"default"}}
+chat ← {
+      "meta": {"mode":"default","model":"claude-haiku-4-5","effort":null,"ultra":false},
+      "n": 11,
+      "from": 4,
+      "turns": [
+        {"k":"t5","d":true,"ts":1767603600000,"te":1767603664000,"u":"/effort ultracode off","c":"/effort","div":"Ultracode off"},
+        {"k":"t6","d":true,"ts":1767603600000,"te":1767603665000,"u":"/effort auto","c":"/effort","div":"Effort: Auto"},
+        {"k":"t7","d":true,"ts":1767603600000,"u":"/compact","c":"/compact","rows":[{"t":"compact"}],"ms":12},
+        {"k":"t8","d":true,"ts":1767603600000,"te":1767603666000,"u":"/model","c":"/model","div":"Which one?"},
+        {"k":"t9","d":true,"ts":1767603600000,"te":1767603667000,"u":"/unknown thing","rows":[{"t":"text","x":"Unknown command"}],"ms":12},
+        {
+          "k": "t10",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603668000,
+          "u": "/compact now",
+          "c": "/compact",
+          "rows": [{"t":"text","x":"Took a while"}],
+          "ms": 1000
+        },
+        {"k":"t11","d":true,"ts":1767603600000,"te":1767603669000,"u":"/model claude-haiku-4-5","c":"/model","div":"Switched to Haiku 4.5"}
+      ]
+    }
+row ← {"status":"done","title":"Go"}

@@ -1,0 +1,61 @@
+# Files and folders: making, writing, renaming.
+# needs: socket playdown
+# file: made/a.txt "one\n"
+# file: made/b/c.txt "x"
+
+phone → WS /ws
+phone ← 101
+phone ← hello
+phone → {"op":"rpc","rid":1,"cmd":"write_file","args":{"path":"${home}/made/a.txt","contents":"two\n"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+phone → {"op":"rpc","rid":2,"cmd":"read_file","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "two\n", "rid": 2}
+phone → {"op":"rpc","rid":3,"cmd":"write_file","args":{"path":"${home}/made/none/a.txt","contents":"x"}}
+phone ← {"ev": "rpc_result", "error": "No such file or directory (os error 2)", "ok": false, "rid": 3}
+
+# A save that does not write over what somebody else wrote: `stamp` is of the file as it
+# was read.
+phone → {"op":"rpc","rid":4,"cmd":"fs_read_stamped","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": {"stamp": "${read:text}", "text": "two\n"}, "rid": 4}
+phone → {"op":"rpc","rid":5,"cmd":"fs_write_stamped","args":{"path":"${home}/made/a.txt","contents":"three\n","expect":"${read}"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": {"stamp": "${wrote:text}"}, "rid": 5}
+phone → {"op":"rpc","rid":6,"cmd":"fs_write_stamped","args":{"path":"${home}/made/a.txt","contents":"four\n","expect":"${read}"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": {"conflict": "${wrote}"}, "rid": 6}
+phone → {"op":"rpc","rid":7,"cmd":"read_file","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "three\n", "rid": 7}
+phone → {"op":"rpc","rid":8,"cmd":"fs_write_stamped","args":{"path":"${home}/made/a.txt","contents":"five\n","expect":null}}
+phone ← {"ev": "rpc_result", "ok": true, "result": {"stamp": "${forced:text}"}, "rid": 8}
+phone → {"op":"rpc","rid":9,"cmd":"fs_write_stamped","args":{"path":"${home}/made/new.txt","contents":"six\n","expect":"${read}"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": {"stamp": "${fresh:text}"}, "rid": 9}
+
+# New ones.
+phone → {"op":"rpc","rid":10,"cmd":"create_file","args":{"path":"${home}/made/made.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 10}
+phone → {"op":"rpc","rid":11,"cmd":"create_file","args":{"path":"${home}/made/made.txt"}}
+phone ← {"ev": "rpc_result", "error": "A file with that name already exists", "ok": false, "rid": 11}
+phone → {"op":"rpc","rid":12,"cmd":"create_file","args":{"path":"${home}/made/x/y/z.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 12}
+phone → {"op":"rpc","rid":13,"cmd":"create_dir","args":{"path":"${home}/made/folder"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 13}
+phone → {"op":"rpc","rid":14,"cmd":"create_dir","args":{"path":"${home}/made/folder"}}
+phone ← {"ev": "rpc_result", "error": "A folder with that name already exists", "ok": false, "rid": 14}
+phone → {"op":"rpc","rid":15,"cmd":"create_dir","args":{"path":"${home}/made/p/q"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 15}
+phone → {"op":"rpc","rid":16,"cmd":"rename_path","args":{"from":"${home}/made/made.txt","to":"${home}/made/named.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 16}
+phone → {"op":"rpc","rid":17,"cmd":"rename_path","args":{"from":"${home}/made/named.txt","to":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "error": "A file or folder with that name already exists", "ok": false, "rid": 17}
+phone → {"op":"rpc","rid":18,"cmd":"rename_path","args":{"from":"${home}/made/none","to":"${home}/made/other"}}
+phone ← {"ev": "rpc_result", "error": "No such file or directory (os error 2)", "ok": false, "rid": 18}
+
+# A file from the device. Its name is only a name.
+phone → {"op":"rpc","rid":19,"cmd":"import_file","args":{"dir":"${home}/made","name":"up.txt","dataBase64":"aGk="}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "${home}/made/up.txt", "rid": 19}
+phone → {"op":"rpc","rid":20,"cmd":"import_file","args":{"dir":"${home}/made","name":"up.txt","dataBase64":"aGk="}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "${home}/made/up (1).txt", "rid": 20}
+phone → {"op":"rpc","rid":21,"cmd":"import_file","args":{"dir":"${home}/made","name":"../up.txt","dataBase64":"aGk="}}
+phone ← {"ev": "rpc_result", "error": "not a file name: \"../up.txt\"", "ok": false, "rid": 21}
+phone → {"op":"rpc","rid":22,"cmd":"import_file","args":{"dir":"${home}/made","name":"..","dataBase64":"aGk="}}
+phone ← {"ev": "rpc_result", "error": "not a file name: \"..\"", "ok": false, "rid": 22}
+phone → {"op":"rpc","rid":23,"cmd":"import_file","args":{"dir":"${home}/made","name":"x","dataBase64":"***"}}
+phone ← {"ev": "rpc_result", "error": "Invalid symbol 42, offset 0.", "ok": false, "rid": 23}
