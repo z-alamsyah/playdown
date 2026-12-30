@@ -38,8 +38,9 @@ import 'tools.dart';
 export 'local.dart';
 export 'program.dart';
 
-/// For `desktopDeps`: the cubits that ask [program].
-List<Setup> engineSetups(EngineProgram program) => [
+/// For `desktopDeps`: the cubits that ask [program]. [icon]: the one that starts
+/// at login, where there is one.
+List<Setup> engineSetups(EngineProgram program, {IconAtLogin? icon}) => [
   make<LocalEngine>((_) => LocalEngine(program)),
   make<Engines>((d) {
     final all = Engines(d.read<LocalEngine>());
@@ -74,6 +75,13 @@ List<Setup> engineSetups(EngineProgram program) => [
   }),
   make<EngineCubit>((d) {
     final settings = d.read<SettingsCubit>();
+    if (icon != null) {
+      // Only what the engine has said: before that it is just not known.
+      final sub = settings.stream.listen((all) {
+        if (all[GeneralSettings.atLogin.id] case final bool on) icon.set(on, _iconArgs(program, d));
+      });
+      d.onClose(sub.cancel);
+    }
     return LiveEngineCubit(d.read<LocalEngine>())
       ..keep = (() => settings.get(QuitSettings.background))
       ..menuBar = () => d.read<NativeWindows>().menuBar(_iconArgs(program, d));
@@ -113,15 +121,5 @@ void startWithEngine(Deps deps) {
     ..read<VoiceCubit>()
     ..read<LostCubit>()
     ..read<AccountsCubit>();
-  if (IconAtLogin.find() case final icon?) {
-    // Only what the engine has said: before that it is just not known.
-    final settings = deps.read<SettingsCubit>();
-    final sub = settings.stream.listen((all) {
-      if (all[GeneralSettings.atLogin.id] case final bool on) {
-        icon.set(on, _iconArgs(deps.read<LocalEngine>().program, deps));
-      }
-    });
-    deps.onClose(sub.cancel);
-  }
   engine.start();
 }

@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/dialogs/dialogs.dart' show QuitSettings;
+import 'package:playdown_desktop/engine/at_login.dart';
 import 'package:playdown_desktop/engine/engine.dart';
 import 'package:playdown_desktop/state/settings.dart';
 import 'package:playdown_desktop/state/windows.dart';
@@ -22,6 +23,16 @@ class _Mac extends NativeWindows {
 
 void main() {
   if (demoEngine == null) return test('in the background', () {}, skip: 'PLAYDOWN_DEMO_ENGINE is not set');
+
+  // As the installed app starts; the other tests have no icon at login.
+  test('with an icon at login: it starts, and takes away one that is not wanted', () async {
+    final dir = Directory.systemTemp.createTempSync('pd-icon');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/icon.plist')..writeAsStringSync('of before');
+    final demo = await Demo.start(icon: IconAtLogin(file, '/none'), setups: [put<NativeWindows>(_Mac())]);
+    await until(() => !file.existsSync(), 'the old one gone');
+    await demo.end();
+  });
 
   test('the engine goes on after a goodbye, until it is told to stop', () async {
     final mac = _Mac(), demo = await Demo.start(setups: [put<NativeWindows>(mac)]);

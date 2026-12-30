@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:io' as io show Process;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/engine/at_login.dart';
 import 'package:playdown_desktop/engine/engine.dart';
 import 'package:playdown_desktop/shell/app.dart';
 import 'package:playdown_desktop/state/work.dart';
@@ -36,6 +37,7 @@ class Demo {
     String scenario = '',
     bool real = false,
     Duration? rest,
+    IconAtLogin? icon,
     List<Setup> setups = const [],
   }) async {
     if (real && madeUpClaude == null) fail('PLAYDOWN_TEST_CLAUDE is not set: <playdown repo>/engine/tests/claude.py');
@@ -53,7 +55,7 @@ class Demo {
         '#!/bin/zsh\n${real ? await _person(home) : ''}${rest == null ? '' : 'export PLAYDOWN_ENGINE_REST_MS=${rest.inMilliseconds}\n'}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
       );
     Process.runSync('chmod', ['+x', start.path]);
-    final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path)), ...setups]);
+    final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path), icon: icon), ...setups]);
     startWithEngine(deps);
     final engine = deps.read<EngineCubit>();
     await until(() => engine.state == EngineState.ready, 'ready, but ${engine.state}: ${engine.trouble}');

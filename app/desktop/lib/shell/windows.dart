@@ -20,6 +20,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../commands/commands.dart';
 import '../data/sample/data.dart';
 import '../dialogs/dialogs.dart';
+import '../engine/at_login.dart';
 import '../engine/engine.dart';
 import '../kit/kit.dart';
 import '../state/commands.dart';
@@ -47,7 +48,10 @@ void runPlaydown() {
     // The sample and the engine each have their own folders and tabs.
     make<Keep>((_) => Keep(Keep.place(engine == null ? 'desktop' : 'engine'))),
     // The sample never listens.
-    if (engine != null) ...[...engineSetups(engine), make<Microphone>((_) => MacMicrophone())],
+    if (engine != null) ...[
+      ...engineSetups(engine, icon: IconAtLogin.find()),
+      make<Microphone>((_) => MacMicrophone()),
+    ],
   ]);
   if (engine != null) startWithEngine(deps);
   final windows = deps.read<WindowsCubit>();
