@@ -6,7 +6,7 @@
 
 **Semua yang kami minta sebelumnya sudah ada, terima kasih:** `chat_open`, `term_end`, `session_info`, `trouble`, `sessions_lost`, versi Claude Code, dan alamat demo yang bukan milik siapa pun. Desktop sudah memakai semuanya. Komputer lain (`group_*`, `nodes_watch`) dan suara (`voice_transcribe`) juga sudah tersambung.
 
-**Yang tersisa hanya 4 usulan kecil.** Tidak ada yang menahan pekerjaan kami.
+**Yang tersisa hanya 5 usulan kecil.** Tidak ada yang menahan pekerjaan kami.
 
 ## Usulan kecil
 
@@ -16,6 +16,7 @@
 | 2 | `agentcfg_apply` membuat cadangan, tapi tidak ada perintah untuk melihat daftarnya dan mengembalikannya | `agentcfg_backups` → `[{id, when, what}]` dan `agentcfg_restore {id}` | Tombol "Backups…" disembunyikan |
 | 3 | whisper.cpp dan modelnya bisa dipasang, tapi tidak bisa dihapus | `voice_remove {what: cli\|model}` | Tombol hapusnya disembunyikan |
 | 4 | Tidak ada perintah untuk memasang perintah `playdown` di terminal, dan menyalin setelan Playdown versi lama | Perlu diputuskan siapa yang mengerjakan | Barisnya disembunyikan |
+| 5 | Versi engine selalu `0.1.0`. Engine tetap jalan setelah aplikasi ditutup, jadi setelah Playdown.app diganti, Desktop tidak tahu bahwa yang jalan masih engine lama | Versi naik di setiap rilis, atau `hello.engine.build` (commit atau hash) | Engine lama dipakai sampai dihentikan |
 
 ## Yang sudah cocok
 
