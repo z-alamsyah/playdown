@@ -17,6 +17,12 @@ class _Native extends NativeWindows {
   void quit() => quits++;
 }
 
+class _Engine extends EngineCubit {
+  bool? kept;
+  @override
+  Future<void> goodbye({required bool keep}) async => kept = keep;
+}
+
 final _now = <Setup>[put<Caps>(const Caps(group: false))];
 
 void main() {
@@ -61,9 +67,22 @@ void main() {
     await app.shot('soon-start');
   });
 
-  testWindow('closing the last window quits, and asks while agents work', (t) async {
+  testWindow('closing the last window goes on in the menu bar, without a question', (t) async {
+    final native = _Native(), engine = _Engine();
+    final app = await pumpWindow(t, setups: [..._now, put<NativeWindows>(native), put<EngineCubit>(engine)]);
+    final closing = requestClose(app.deps, app.windowId);
+    await app.settle();
+    await t.tap(find.text('Save all'));
+    await app.settle();
+    await closing;
+    expect(find.text('Quit Playdown?'), findsNothing);
+    expect((native.quits, engine.kept), (1, true));
+  });
+
+  testWindow('without the menu bar: closing the last window quits, and asks while agents work', (t) async {
     final native = _Native();
     final app = await pumpWindow(t, setups: [..._now, put<NativeWindows>(native)]);
+    app.read<SettingsCubit>().set(QuitSettings.background, false);
     final windows = app.read<WindowsCubit>(), second = windows.openWork(apiMac);
     await requestClose(app.deps, second);
     expect(native.quits, 0);

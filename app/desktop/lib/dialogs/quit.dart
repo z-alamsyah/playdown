@@ -1,4 +1,5 @@
-// Quitting: first the unsaved files, then the sessions that still work.
+// Quitting: first the unsaved files. Then Playdown goes on in the menu bar, or
+// asks about the sessions that still work when that is switched off.
 
 import 'package:flutter/widgets.dart';
 
@@ -22,11 +23,12 @@ enum QuitPick {
 }
 
 abstract final class QuitSettings {
-  /// 'Quitting while agents work'
+  /// 'Quitting while agents work'; only asked without [background].
   static const pick = Setting<QuitPick>('quit.pick', QuitPick.ask, keep: true, values: QuitPick.values);
 
-  /// The engine stays when the app quits, also with nothing at work.
-  static const background = Setting<bool>('engine.background', false, keep: true);
+  /// The engine stays when the app is closed or killed, with its icon in the
+  /// menu bar (macos/MenuBar). Stopping it is done there.
+  static const background = Setting<bool>('engine.background', true, keep: true);
 }
 
 /// Quits, after the questions of the design.
@@ -64,11 +66,13 @@ Future<void> requestQuit(CommandContext c) async {
   final how = c.settings.get(QuitSettings.pick);
   final engine = c.deps.read<EngineCubit>(), always = c.settings.get(QuitSettings.background);
   Future<void> quit({required bool keep}) async {
-    await engine.goodbye(keep: keep || always);
+    await engine.goodbye(keep: keep);
     native.quit();
   }
 
-  if (busy.isEmpty || how != QuitPick.ask) return quit(keep: busy.isNotEmpty && how == QuitPick.keep);
+  if (always || busy.isEmpty || how != QuitPick.ask) {
+    return quit(keep: always || busy.isNotEmpty && how == QuitPick.keep);
+  }
   final elsewhere = c.sessions.state.where((s) => s.ref.node != thisNode).map((s) => s.ref.node).firstOrNull;
   final pick = await askChoice(
     window,

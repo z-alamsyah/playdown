@@ -109,6 +109,8 @@ class _MacWindows extends NativeWindows {
   void notify(String id, String title, String body, {bool front = false}) =>
       unawaited(_channel.invokeMethod<void>('notify', {'id': id, 'title': title, 'body': body, 'front': front}));
   @override
+  Future<void> menuBar(String socket) => _channel.invokeMethod<void>('menuBar', {'socket': socket});
+  @override
   void forgetFrame(String id) => unawaited(_channel.invokeMethod<void>('forgetFrame', {'name': id}));
   @override
   void quit() {

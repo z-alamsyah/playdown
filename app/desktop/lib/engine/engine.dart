@@ -72,7 +72,9 @@ List<Setup> engineSetups(EngineProgram program) => [
   }),
   make<EngineCubit>((d) {
     final settings = d.read<SettingsCubit>();
-    return LiveEngineCubit(d.read<LocalEngine>())..keep = () => settings.get(QuitSettings.background);
+    return LiveEngineCubit(d.read<LocalEngine>())
+      ..keep = (() => settings.get(QuitSettings.background))
+      ..menuBar = () => d.read<NativeWindows>().menuBar(program.socket);
   }),
   make<SessionSource>((d) {
     final s = LiveSessions(d.read<Engines>());

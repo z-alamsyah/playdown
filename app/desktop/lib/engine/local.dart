@@ -129,6 +129,8 @@ class LiveEngineCubit extends EngineCubit {
     onClose(_engine.link.on('close', (_) => _closed()));
     onClose(_engine.link.on('offline', (_) => _missing()));
     onClose(_engine.link.on('trouble', _troubled));
+    // Switched on in Settings, here or somewhere else.
+    onClose(_engine.link.on('settings', (e) => e['key'] == 'keep' && e['value'] == true ? unawaited(menuBar()) : null));
     onClose(_engine.link.on('engine', (e) => e['stops'] == true ? _ended() : null));
   }
 
@@ -143,6 +145,9 @@ class LiveEngineCubit extends EngineCubit {
 
   /// Whether its sessions go on after the app: told each time it is held.
   bool Function() keep = () => false;
+
+  /// Shows that they do: the icon in the menu bar, which ends by itself.
+  Future<void> Function() menuBar = () async {};
 
   @override
   String get about => _about;
@@ -227,6 +232,7 @@ class LiveEngineCubit extends EngineCubit {
       ..tell('client_limits', {'size': 'long'})
       ..tell('engine_hold')
       ..tell('engine_mode', {'keep': keep()});
+    if (keep()) unawaited(menuBar());
     unawaited(_ask());
   }
 
@@ -289,6 +295,7 @@ class LiveEngineCubit extends EngineCubit {
     const soon = Duration(seconds: 2);
     try {
       await _engine.call<Object?>('engine_mode', {'keep': keep}, soon);
+      if (keep) await menuBar().timeout(soon, onTimeout: () {});
       await _engine.call<Object?>('engine_quit', {'force': true}, soon);
     } on Refused {
       // It ends by itself a minute after this app.

@@ -1,0 +1,185 @@
+// The icon in the menu bar: what is left of Playdown when its windows are
+// closed or the app was killed. A program of its own, as the app's memory is
+// given back then. It holds nothing: it ends with the engine, and when "Keep
+// running after quitting" is switched off.
+//
+//   playdown-menubar <path of engine.sock>
+
+import Cocoa
+
+final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
+  init(_ socket: String) { self.socket = socket }
+
+  private let socket: String
+  private let wire = Wire()
+  private var item: NSStatusItem?
+  private var node: String?
+  private var sessions = 0, working = 0, asking = 0
+  private var missed = 0
+  private var asked: ((_ result: Any?, _ error: String?) -> Void)?
+
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    wire.onMessage = { [weak self] in self?.hear($0) }
+    wire.onClosed = { [weak self] in self?.again() }
+    connect()
+  }
+
+  // MARK: the engine
+
+  private func connect() {
+    if !wire.connect(socket) { again() }
+  }
+
+  /// The connection broke without a goodbye. An engine that crashed is started
+  /// again by the app, when that is open; else there is nothing to show.
+  private func again() {
+    asked = nil
+    missed += 1
+    guard missed <= 10 else { return NSApp.terminate(nil) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.connect() }
+  }
+
+  private func hear(_ e: [String: Any]) {
+    switch e["ev"] as? String {
+    case "hello":
+      missed = 0
+      node = (e["engine"] as? [String: Any])?["node"] as? String
+      if item == nil { show() }
+    case "sessions":
+      // Those of other computers come with their `node`: they go on by themselves.
+      if let of = e["node"] as? String, of != node { return }
+      let rows = (e["sessions"] as? [[String: Any]] ?? []).filter {
+        $0["kind"] as? String == "claude-ui" || $0["agent"] as? Bool == true
+      }
+      sessions = rows.count
+      working = rows.filter { $0["status"] as? String == "working" }.count
+      asking = rows.filter { $0["status"] as? String == "blocked" }.count
+      count()
+    case "settings":
+      if e["key"] as? String == "keep", e["value"] as? Bool == false { NSApp.terminate(nil) }
+    case "engine":
+      if e["stops"] as? Bool == true { NSApp.terminate(nil) }
+    case "rpc_result":
+      let then = asked
+      asked = nil
+      then?(e["result"], e["error"] as? String)
+    default: break
+    }
+  }
+
+  // MARK: the icon
+
+  private func show() {
+    let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    it.button?.image = Self.icon
+    it.button?.imagePosition = .imageLeading
+    let menu = NSMenu()
+    menu.delegate = self
+    menu.autoenablesItems = false
+    it.menu = menu
+    item = it
+    count()
+  }
+
+  /// The number beside the icon: how many wait for an answer.
+  private func count() {
+    item?.button?.title = asking > 0 ? " \(asking)" : ""
+    item?.button?.setAccessibilityLabel(asking > 0 ? "Playdown, \(asking) need you" : "Playdown")
+  }
+
+  /// The P with the play sign of the app's icon, in the colour of the menu bar.
+  private static let icon: NSImage = {
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+      let p = NSBezierPath()
+      p.move(to: NSPoint(x: 4, y: 2))
+      p.line(to: NSPoint(x: 4, y: 15.5))
+      p.line(to: NSPoint(x: 9.75, y: 15.5))
+      p.appendArc(withCenter: NSPoint(x: 9.75, y: 10.75), radius: 4.75, startAngle: 90, endAngle: -90, clockwise: true)
+      p.line(to: NSPoint(x: 7.5, y: 6))
+      p.lineWidth = 2
+      p.lineCapStyle = .round
+      p.lineJoinStyle = .round
+      NSColor.black.setStroke()
+      p.stroke()
+      let play = NSBezierPath()
+      play.move(to: NSPoint(x: 7.6, y: 8.3))
+      play.line(to: NSPoint(x: 7.6, y: 13.2))
+      play.line(to: NSPoint(x: 11.9, y: 10.75))
+      play.close()
+      NSColor.black.setFill()
+      play.fill()
+      return true
+    }
+    image.isTemplate = true
+    return image
+  }()
+
+  func menuNeedsUpdate(_ menu: NSMenu) {
+    menu.removeAllItems()
+    var words = ["\(sessions) \(sessions == 1 ? "session" : "sessions")"]
+    if working > 0 { words.append("\(working) working") }
+    if asking > 0 { words.append("\(asking) \(asking == 1 ? "needs" : "need") you") }
+    menu.addItem(withTitle: words.joined(separator: " · "), action: nil, keyEquivalent: "").isEnabled = false
+    menu.addItem(.separator())
+    menu.addItem(withTitle: "Open Playdown", action: #selector(openApp), keyEquivalent: "").target = self
+    menu.addItem(withTitle: "Stop engine", action: #selector(stopEngine), keyEquivalent: "").target = self
+  }
+
+  /// This is in Playdown.app/Contents/Helpers.
+  @objc private func openApp() {
+    var app = Bundle.main.bundleURL
+    for _ in 0..<3 { app.deleteLastPathComponent() }
+    let how = NSWorkspace.OpenConfiguration()
+    how.environment = ProcessInfo.processInfo.environment.filter { $0.key.hasPrefix("PLAYDOWN_") }
+    NSWorkspace.shared.openApplication(at: app, configuration: how) { _, error in
+      guard let error = error else { return }
+      DispatchQueue.main.async { self.say("Playdown did not open", error.localizedDescription) }
+    }
+  }
+
+  @objc private func stopEngine() { stop(force: false) }
+
+  private func stop(force: Bool) {
+    asked = { [weak self] result, error in
+      guard let self = self else { return }
+      if let error = error {
+        self.say("The engine did not stop", error)
+        return
+      }
+      // Without `busy` it says that it stops, and this ends with it.
+      guard let busy = (result as? [String: Any])?["busy"] as? [Any] else { return }
+      let one = busy.count == 1
+      if self.say(
+        "Stop the engine?", "\(busy.count) \(one ? "session is" : "sessions are") still working and will stop.",
+        yes: "Stop anyway")
+      {
+        self.stop(force: true)
+      }
+    }
+    wire.send(["op": "rpc", "rid": 1, "cmd": "engine_stop", "args": ["force": force]])
+  }
+
+  /// True: the person chose [yes].
+  @discardableResult
+  private func say(_ title: String, _ text: String, yes: String? = nil) -> Bool {
+    let alert = NSAlert()
+    alert.messageText = title
+    alert.informativeText = text
+    if let yes = yes {
+      alert.addButton(withTitle: "Cancel")
+      alert.addButton(withTitle: yes).hasDestructiveAction = true
+    }
+    NSApp.activate(ignoringOtherApps: true)
+    return alert.runModal() == .alertSecondButtonReturn
+  }
+}
+
+guard CommandLine.arguments.count == 2 else { exit(2) }
+let path = CommandLine.arguments[1]
+// One icon for each engine: the lock goes with the process, however it ends.
+let lock = NSTemporaryDirectory() + "playdown-menubar" + path.replacingOccurrences(of: "/", with: "-") + ".lock"
+guard Darwin.open(lock, O_CREAT | O_RDWR | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600) >= 0 else { exit(0) }
+let bar = MenuBar(path)
+NSApplication.shared.setActivationPolicy(.accessory)
+NSApplication.shared.delegate = bar
+NSApplication.shared.run()

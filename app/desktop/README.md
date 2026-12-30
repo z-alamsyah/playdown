@@ -202,6 +202,8 @@ What stays after a restart is in one file, `~/Library/Application Support/app.pl
 
 `macos/Runner/Services.swift` has Finder, the clipboard and notifications, behind `NativeWindows`. `lib/shell/notices.dart` decides what is told: an agent asks or is done, a command ended (off at first), and never what is in front while the app is used. Paste in a chat takes pictures and files (`PhoneChat`).
 
+`macos/MenuBar/` is the icon in the menu bar: a small Swift program of its own in `Playdown.app/Contents/Helpers`, so it stays when the app is closed or killed. Xcode builds it (`build.sh`). The app shows it through `NativeWindows.menuBar` while "Keep running after quitting" is on, which it is from the start. It is a client of `engine.sock`, holds nothing, and ends with the engine, when that switch goes off, or after 10 seconds without an engine. One for each engine; a second one ends at once.
+
 Files that cannot be shown or saved like others are a `FileFact` (`lib/state/files.dart`). To see them open the folder `api`: `db/dump.sql`, `bin/api.bin`, `reports/load.html`, `LICENSE`, `deploy/prod.env.example`. Save for a person with `saveFile` (`lib/files/saving.dart`): it says what went wrong and nothing closes.
 
 Not there yet: "Start at login" and "Opening…".

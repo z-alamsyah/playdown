@@ -105,6 +105,7 @@ void main() {
   testWindow('quitting asks about files, then sessions', (tester) async {
     final native = _Native();
     final app = await pumpWindow(tester, setups: [(d) => d.lazy<NativeWindows>((_) => native)]);
+    app.read<SettingsCubit>().set(QuitSettings.background, false);
     app.read<FilesCubit>().edit(webApp, 'README.md', 'x');
     app.run('app.quit');
     await app.settle();

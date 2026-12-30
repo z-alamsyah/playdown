@@ -77,6 +77,10 @@ class NativeWindows {
   /// is said while the app is used.
   void notify(String id, String title, String body, {bool front = false}) {}
 
+  /// Shows the icon in the menu bar, unless it is there: a program of its own,
+  /// that stays until the engine on [socket] ends.
+  Future<void> menuBar(String socket) async {}
+
   /// A work window is closed: its size and place are not kept.
   void forgetFrame(String id) {}
 }

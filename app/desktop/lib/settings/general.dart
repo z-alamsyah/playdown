@@ -125,7 +125,7 @@ class GeneralSection extends StatelessWidget {
         const SetSwitch('Notify when an agent needs you', GeneralSettings.notifyAsk),
         const SetSwitch('Notify when an agent finishes', GeneralSettings.notifyDone),
         const SetSwitch('Notify when a terminal exits', GeneralSettings.notifyTerminal),
-        const SetGroup('Windows and quitting'),
+        const SetGroup('Windows'),
         SetRow(
           'A new window opens',
           children: [
@@ -135,18 +135,6 @@ class GeneralSection extends StatelessWidget {
               value: settings.get(GeneralSettings.newWindow),
               choices: const [('picker', 'The folder picker'), ('last', 'The last folder')],
               onPick: (v) => settings.set(GeneralSettings.newWindow, v),
-            ),
-          ],
-        ),
-        SetRow(
-          'Quitting while agents work',
-          children: [
-            SelectField<QuitPick>(
-              name: 'Quitting while agents work',
-              width: 150,
-              value: settings.get(QuitSettings.pick),
-              choices: [for (final p in QuitPick.values) (p, p.label)],
-              onPick: (v) => settings.set(QuitSettings.pick, v),
             ),
           ],
         ),
@@ -192,6 +180,19 @@ class GeneralSection extends StatelessWidget {
             ),
           ],
         ),
+        if (!settings.get(QuitSettings.background))
+          SetRow(
+            'Quitting while agents work',
+            children: [
+              SelectField<QuitPick>(
+                name: 'Quitting while agents work',
+                width: 150,
+                value: settings.get(QuitSettings.pick),
+                choices: [for (final p in QuitPick.values) (p, p.label)],
+                onPick: (v) => settings.set(QuitSettings.pick, v),
+              ),
+            ],
+          ),
         const SetSwitch('Start at login', GeneralSettings.atLogin),
         SetRow(
           'CPU and memory history',

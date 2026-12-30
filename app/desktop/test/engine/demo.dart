@@ -25,7 +25,7 @@ class Demo {
   final Directory home;
   final Deps deps;
 
-  static Future<Demo> start({String scenario = ''}) async {
+  static Future<Demo> start({String scenario = '', List<Setup> setups = const []}) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
     // Short: a socket's path has 104 characters at most.
@@ -36,7 +36,7 @@ class Demo {
         '#!/bin/zsh\nif [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
       );
     Process.runSync('chmod', ['+x', start.path]);
-    final deps = desktopDeps(engineSetups(EngineProgram(start.path, home.path)));
+    final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path)), ...setups]);
     startWithEngine(deps);
     final engine = deps.read<EngineCubit>();
     await until(() => engine.state == EngineState.ready, 'ready, but ${engine.state}: ${engine.trouble}');
