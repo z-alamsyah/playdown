@@ -24,8 +24,12 @@ use tokio::sync::{mpsc, oneshot};
 use tokio::task::{JoinHandle, JoinSet};
 
 const SERVER: &str = "Linux server";
-/// What the server has of CONTRACT.md K6: nothing that belongs to a socket.
-const SERVER_GROUPS: &[&str] = &["engine", "limits", "settings", "terminal"];
+/// What the server has of CONTRACT.md K6: nothing that belongs to a socket, and
+/// no keep awake, which is for a Mac.
+const SERVER_GROUPS: &[&str] = &[
+    "chat", "detail", "engine", "files", "limits", "preview", "quota", "row", "settings", "setup",
+    "terminal", "usage",
+];
 
 /// The Master there is to join.
 const MASTER: (&str, &str) = ("Mac mini", "00000000000000aa");

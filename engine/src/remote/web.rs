@@ -1049,6 +1049,12 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
             news = news_of(&mut guest), if guest.is_some() => {
                 // Some went by unseen: it comes back and asks again.
                 let Some(line) = news else { break };
+                // What was answered before this happened is said before it.
+                let mut open = true;
+                while let Ok(answer) = answers.try_recv() {
+                    open &= tx.send_text(answer).await.is_ok();
+                }
+                if !open { break; }
                 let goodbye = Guest::is_goodbye(&line);
                 if tx.send_text(line).await.is_err() || goodbye { break; }
             }

@@ -1,0 +1,80 @@
+# Texts of a chat that came cut, in full, and all rows of a subagent.
+# needs: demo
+# group: row
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+
+# An answer, in pieces of 64 KB.
+desktop → {"op":"rpc","rid":1,"cmd":"ui_row","args":{"id":"c3","ix":0,"path":[0],"part":"x"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${text_a:text}", "from": 0, "next": "${next_a:int}", "total": "${total_a:int}", "partial": false},
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"ui_row","args":{"id":"c3","ix":0,"path":[0],"part":"x","from":"${next_a}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${rest:text}", "from": "${next_a}", "next": null, "total": "${total_a}", "partial": false},
+      "rid": 2
+    }
+
+# What the person wrote, a command, and a diff as text.
+desktop → {"op":"rpc","rid":3,"cmd":"ui_row","args":{"id":"c3","ix":0,"path":[],"part":"u"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${text_b:text}", "from": 0, "next": null, "total": "${total_b:int}", "partial": false},
+      "rid": 3
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"ui_row","args":{"id":"c3","ix":1,"path":[0],"part":"cmd"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${text_c:text}", "from": 0, "next": null, "total": "${total_c:int}", "partial": false},
+      "rid": 4
+    }
+desktop → {"op":"rpc","rid":5,"cmd":"ui_row","args":{"id":"c3","ix":1,"path":[1],"part":"diff"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${text_d:text}", "from": 0, "next": null, "total": "${total_d:int}", "partial": false},
+      "rid": 5
+    }
+
+# A subagent: its rows, and the output of one of them.
+desktop → {"op":"rpc","rid":6,"cmd":"ui_kids","args":{"id":"c3","ix":2,"path":[0]}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"rows": "${rows_a:list}", "from": 0, "next": 100, "total": 140}, "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"ui_kids","args":{"id":"c3","ix":2,"path":[0],"from":100}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"rows": "${rows_b:list}", "from": 100, "next": null, "total": 140}, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"ui_row","args":{"id":"c3","ix":2,"path":[0,5],"part":"out"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${text_e:text}", "from": 0, "next": null, "total": "${total_e:int}", "partial": false},
+      "rid": 8
+    }
+
+# A command that still runs.
+desktop → {"op":"rpc","rid":9,"cmd":"ui_row","args":{"id":"c3","ix":3,"path":[0],"part":"out"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"text": "${text_f:text}", "from": 0, "next": null, "total": "${total_f:int}", "partial": true},
+      "rid": 9
+    }
+
+# What is not there.
+desktop → {"op":"rpc","rid":10,"cmd":"ui_row","args":{"id":"gone","ix":0,"path":[0],"part":"x"}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 10}
+desktop → {"op":"rpc","rid":11,"cmd":"ui_row","args":{"id":"c3","ix":99,"path":[0],"part":"x"}}
+desktop ← {"ev": "rpc_result", "error": "no such row", "ok": false, "rid": 11}
+desktop → {"op":"rpc","rid":12,"cmd":"ui_row","args":{"id":"c3","ix":0,"path":[0],"part":"plan"}}
+desktop ← {"ev": "rpc_result", "error": "no such row", "ok": false, "rid": 12}
+desktop → {"op":"rpc","rid":13,"cmd":"ui_kids","args":{"id":"c3","ix":0,"path":[0]}}
+desktop ← {"ev": "rpc_result", "error": "no such row", "ok": false, "rid": 13}
+desktop → {"op":"rpc","rid":14,"cmd":"ui_row","args":{"id":"c3","ix":0,"path":"0","part":"x"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 14}

@@ -65,7 +65,7 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 
 | Kind | |
 |---|---|
-| `text`, `int`, `list` | Any text that is not empty, whole number, list |
+| `text`, `int`, `num`, `list`, `object` | Any text that is not empty, whole number, number, list, object |
 | `time` | Unix seconds, about now |
 | `id`, `key` | The ID of a device; its token or cookie |
 | `code`, `digits` | A code for an app; 6 digits |

@@ -218,7 +218,7 @@ desktop ← {
           },
           {
             "access": "view",
-            "caps": ["limits"],
+            "caps": ["detail", "limits", "row", "usage"],
             "cores": "${server_cores:int}",
             "joined": "${server_joined:time}",
             "last_seen": null,
@@ -249,7 +249,7 @@ desktop ← {
           "status": "online"
         },
         {
-          "caps": ["limits"],
+          "caps": ["detail", "limits", "row", "usage"],
           "home": "${server_home:text}",
           "name": "Linux server",
           "node": "${server:id}",

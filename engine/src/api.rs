@@ -15,6 +15,7 @@ use crate::remote::control::{self, Control};
 use crate::remote::https::State;
 use crate::settings::{self, By, Settings};
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -37,10 +38,20 @@ pub enum For {
 
 /// The commands, by group.
 const COMMANDS: &[(&str, &str, For)] = &[
-    ("engine", "engine_status", For::Full),
+    ("awake", "keep_awake_get", For::Full),
+    ("awake", "keep_awake_set", For::Full),
+    ("chat", "chat_as_terminal", For::Full),
+    ("chat", "list_skills", For::Full),
+    ("chat", "session_fork", For::Full),
+    ("chat", "term_claude", For::Full),
+    ("chat", "term_claude_take", For::Full),
+    ("detail", "session_detail", For::All),
     ("engine", "engine_log", For::Socket),
     ("engine", "engine_mode", For::Socket),
+    ("engine", "engine_status", For::Full),
     ("engine", "engine_stop", For::Socket),
+    ("files", "copy_into", For::Socket),
+    ("files", "path_info", For::Full),
     ("group", "group_access", For::Socket),
     ("group", "group_decide", For::Socket),
     ("group", "group_join", For::Socket),
@@ -53,17 +64,50 @@ const COMMANDS: &[(&str, &str, For)] = &[
     ("hold", "engine_quit", For::Socket),
     ("limits", "client_limits", For::All),
     ("nodes", "nodes_watch", For::All),
+    ("preview", "html_preview_file", For::Full),
+    ("quota", "agent_folder_add", For::Full),
+    ("quota", "agent_folders_found", For::Full),
+    ("quota", "claude_meter_connect", For::Full),
+    ("quota", "quota_allow_keychain", For::Full),
+    ("quota", "quota_auth", For::Full),
+    ("quota", "quota_install", For::Full),
+    ("quota", "quota_install_node", For::Full),
+    ("quota", "quota_read", For::Full),
+    ("quota", "quota_setup_stop", For::Full),
+    ("quota", "quota_status", For::Full),
+    ("quota", "quota_uninstall", For::Full),
     ("remote", "remote_access", For::Socket),
     ("remote", "remote_decide", For::Socket),
     ("remote", "remote_pair", For::Socket),
     ("remote", "remote_rename", For::Socket),
     ("remote", "remote_revoke", For::Socket),
     ("remote", "remote_state", For::Socket),
+    ("row", "ui_kids", For::All),
+    ("row", "ui_row", For::All),
     ("settings", "settings_get", For::Full),
     ("settings", "settings_set", For::Full),
+    ("setup", "agentcfg_apply", For::Full),
+    ("setup", "agentcfg_plan", For::Full),
+    ("setup", "agentcfg_repo_cancel", For::Full),
+    ("setup", "agentcfg_repo_fetch", For::Full),
+    ("setup", "agentcfg_repo_install", For::Full),
+    ("setup", "agentcfg_rule_diff", For::Full),
+    ("setup", "agentcfg_scan", For::Full),
     ("terminal", "session_move", For::Full),
     ("terminal", "term_open", For::Full),
     ("terminal", "workspace_close", For::Full),
+    ("update", "app_update_check", For::Socket),
+    ("update", "app_update_install", For::Socket),
+    ("update", "app_update_restart", For::Socket),
+    ("usage", "usage_clear", For::Socket),
+    ("usage", "usage_history", For::All),
+    ("usage", "usage_watch", For::All),
+    ("voice", "voice_download_model", For::Socket),
+    ("voice", "voice_download_progress", For::Socket),
+    ("voice", "voice_install_cli", For::Socket),
+    ("voice", "voice_setup_stop", For::Socket),
+    ("voice", "voice_status", For::Socket),
+    ("voice", "voice_transcribe", For::Socket),
 ];
 
 const VIEW_ONLY: &str = "this device is view-only";
@@ -80,10 +124,15 @@ pub fn caps(groups: &[&'static str], rights: For) -> Vec<&'static str> {
     groups.iter().copied().filter(|group| may(group)).collect()
 }
 
+/// Whose CPU and memory: a session's, or without one the whole computer's.
+pub type Series = Option<String>;
+
 /// An event of K6, as it is sent.
 #[derive(Debug, Clone)]
 pub struct News {
     pub to: For,
+    /// Only for who watches this one (`usage_watch`).
+    pub usage: Option<Series>,
     pub line: String,
 }
 
@@ -189,6 +238,7 @@ impl Api {
             conn: self.next.fetch_add(1, Ordering::Relaxed),
             rights,
             news: self.hub.news.subscribe(),
+            watched: HashSet::new(),
             nodes: self
                 .group
                 .as_ref()
@@ -393,6 +443,8 @@ pub struct Guest {
     conn: u64,
     rights: For,
     news: broadcast::Receiver<News>,
+    /// Whose CPU and memory it is told of.
+    watched: HashSet<Series>,
     /// The Members, when there can be any.
     nodes: Option<Nodes>,
 }
@@ -443,7 +495,8 @@ impl Guest {
                 biased;
                 news = self.news.recv() => {
                     let news = news.ok()?;
-                    if self.rights >= news.to {
+                    let watched = |of| self.watched.contains(of);
+                    if self.rights >= news.to && news.usage.as_ref().is_none_or(watched) {
                         return Some(news.line);
                     }
                 }
@@ -510,6 +563,22 @@ impl Guest {
                 }
                 _ => no(BAD),
             },
+            "usage_watch" => {
+                let of = match args.get("id") {
+                    None => None,
+                    Some(id) => match id.as_str() {
+                        Some(id) if api.sessions().iter().any(|s| s["id"] == id) => Some(id.into()),
+                        Some(_) => return no("no such session"),
+                        None => return no(BAD),
+                    },
+                };
+                match args["on"].as_bool() {
+                    Some(true) => self.watched.insert(of),
+                    Some(false) => self.watched.remove(&of),
+                    None => return no(BAD),
+                };
+                done
+            }
             "engine_hold" => {
                 api.life.hold(self.conn);
                 done
@@ -520,7 +589,8 @@ impl Guest {
                 Quit::GoesOn => Reply::Is(Ok(json!({ "stops": false }))),
                 Quit::Ends => Reply::Last(json!({ "stops": true })),
             },
-            "engine_stop" => {
+            // After an update the new Playdown opens once this one has ended.
+            "engine_stop" | "app_update_restart" => {
                 let busy = if force { Vec::new() } else { api.busy() };
                 if busy.is_empty() {
                     Reply::Last(json!({ "stops": true }))
@@ -620,7 +690,9 @@ mod tests {
     }
 
     const ALL: &[&str] = &[
-        "engine", "group", "hold", "limits", "nodes", "remote", "settings", "terminal",
+        "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "nodes",
+        "preview", "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage",
+        "voice",
     ];
 
     fn refused(why: &str) -> Reply {
@@ -643,11 +715,13 @@ mod tests {
             }
         }
         let caps = |rights| come(&api, rights).hello()["caps"].clone();
-        assert_eq!(caps(For::All), json!(["limits", "nodes"]));
         assert_eq!(
-            caps(For::Full),
-            json!(["engine", "limits", "nodes", "settings", "terminal"])
+            caps(For::All),
+            json!(["detail", "limits", "nodes", "row", "usage"])
         );
+        let not_from_afar = ["group", "hold", "remote", "update", "voice"];
+        let from_afar = ALL.iter().filter(|group| !not_from_afar.contains(group));
+        assert_eq!(caps(For::Full), json!(from_afar.collect::<Vec<_>>()));
         assert_eq!(caps(For::Socket), json!(ALL));
     }
 
@@ -695,6 +769,51 @@ mod tests {
         for want in ["remote", "remote", "settings", "engine"] {
             assert_eq!(ev(socket.news().await), want);
         }
+    }
+
+    /// The graph of the whole computer, of one session, or none at all: each
+    /// connection has what it asked for, also one that may only look.
+    #[tokio::test]
+    async fn a_sample_goes_only_to_who_watches_it() {
+        let api = api("usage", ALL);
+        *api.hub.last_sessions.lock().unwrap() =
+            Some(json!({ "ev": "sessions", "sessions": [{ "id": "t1" }] }).to_string());
+        let (mut none, mut whole, mut one) = (
+            come(&api, For::Socket),
+            come(&api, For::All),
+            come(&api, For::All),
+        );
+        let done = Reply::Is(Ok(Value::Null));
+        assert_eq!(whole.ask("usage_watch", &json!({ "on": true })), done);
+        let t1 = |on: bool| json!({ "id": "t1", "on": on });
+        assert_eq!(one.ask("usage_watch", &t1(true)), done);
+        for (args, why) in [
+            (json!({ "id": "gone", "on": true }), "no such session"),
+            (json!({ "id": 1, "on": true }), BAD),
+            (json!({ "id": "t1" }), BAD),
+        ] {
+            assert_eq!(one.ask("usage_watch", &args), refused(why));
+        }
+        let say = |usage: Option<Series>, line: &str| {
+            let line = line.to_string();
+            let _ = api.hub.news.send(News {
+                to: For::All,
+                usage,
+                line,
+            });
+        };
+        say(Some(None), "whole");
+        say(Some(Some("t1".into())), "t1");
+        say(None, "all");
+        assert_eq!(none.news().await.unwrap(), "all");
+        for (guest, watched) in [(&mut whole, "whole"), (&mut one, "t1")] {
+            assert_eq!(guest.news().await.unwrap(), watched);
+            assert_eq!(guest.news().await.unwrap(), "all");
+        }
+        assert_eq!(one.ask("usage_watch", &t1(false)), done);
+        say(Some(Some("t1".into())), "t1");
+        say(None, "all");
+        assert_eq!(one.news().await.unwrap(), "all");
     }
 
     #[tokio::test]

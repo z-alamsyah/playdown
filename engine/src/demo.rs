@@ -23,10 +23,13 @@ use tokio::task::JoinHandle;
 
 /// What the demo has of CONTRACT.md K6.
 pub const GROUPS: &[&str] = &[
-    "engine", "group", "hold", "limits", "nodes", "remote", "settings", "terminal",
+    "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "nodes", "preview",
+    "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage", "voice",
 ];
 
 const FAKE: &str = include_str!("../tests/fake_bridge.py");
+/// What only Playdown Desktop asks it for. The fake reads it from beside itself.
+const FAKE_DESKTOP: (&str, &str) = ("fake_desktop.py", include_str!("../tests/fake_desktop.py"));
 
 /// The fake writes down what it was asked, for the tests to read.
 const FAKE_LOG_MOST: u64 = 4 << 20;
@@ -103,7 +106,9 @@ impl Fake {
         let fake = Fake(content);
         let no = |path: &Path, e: std::io::Error| format!("cannot write {}: {e}", path.display());
         private_dir(&fake.dir).map_err(|e| no(&fake.dir, e))?;
+        let beside = fake.script.with_file_name(FAKE_DESKTOP.0);
         std::fs::write(&fake.script, FAKE).map_err(|e| no(&fake.script, e))?;
+        std::fs::write(&beside, FAKE_DESKTOP.1).map_err(|e| no(&beside, e))?;
         std::fs::write(fake.log(), "").map_err(|e| no(&fake.log(), e))?;
         // Left by a demo that was killed.
         let _ = std::fs::remove_file(&fake.sock);
@@ -130,6 +135,7 @@ impl Fake {
             .arg(&self.sock)
             .env("FAKE_DIR", &self.dir)
             .env("FAKE_ONLY_OWN", "1")
+            .env("FAKE_DESKTOP", "1")
             // Its stdin closes when the engine ends, however that happens.
             .env("FAKE_STOP_WITH_STDIN", "1")
             .envs(self.env.iter().copied())

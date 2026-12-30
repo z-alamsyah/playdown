@@ -36,7 +36,7 @@ the Playdown you use now.
 | `node` | The ID of this computer |
 | `group.json` | The group it is in (demo only, for now) |
 | `devices.json` | Paired devices, once there are any |
-| `demo/`, `demo.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
+| `demo/`, `demo.py`, `fake_desktop.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
 | `server/`, `server.sock` | The same for the demo's made-up server |
 
 ## Demo mode, for building Playdown Desktop
@@ -63,7 +63,7 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 `--demo` belongs to each command (`start --hold --demo`, `status --json --demo`);
 `status` then says `demo` as the mode.
 
-- Three projects, four terminals and two chats, one of them streaming. Files can
+- Three projects, four terminals and three chats, one of them streaming. Files can
   be edited, sessions opened and closed. Restarting the demo resets the sessions;
   for fresh files, stop it and delete `~/.playdown-demo`.
 - It never runs `claude`, never opens a port, and its file commands stop at the
@@ -92,6 +92,16 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
   | `removed` | On a Member: the Master takes this computer out |
 - **"In use on another device":** `echo "owner t1 Pixel 8" > ~/.playdown-demo/demo/cmd`,
   and `owner t1` to let go.
+- **`Long texts and subagents`** is a chat with everything that comes cut: a long
+  message, answer, command, output, diff and plan, a subagent with 140 rows, and a
+  command that still runs.
+- **The graph** goes back seven days, with gaps: every night, and a few minutes
+  half an hour before the demo began.
+- **HTML preview:** `~/.playdown-demo/demo/proj3/site/index.html`, a page with
+  files of its own.
+- **Quota, voice, updates, skills and rules** can be gone through whole, and also
+  stopped half-way. Nothing is installed or fetched; what changes is only in the
+  demo's own folder. `example/empty` is a repository without skills.
 - It needs `python3` (the one that comes with Xcode's command line tools will do).
 - To act on it from outside, write a command into `~/.playdown-demo/demo/cmd`:
   `echo "pend c1 question" > ~/.playdown-demo/demo/cmd` has a chat ask something.
@@ -99,9 +109,9 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
   the `FAKE_...` variables that can be set before `start`.
 - Not in a release: only a build with `--features demo` has it.
 
-`hello.engine.caps` names the groups of commands that are there. Not there yet:
-Session Detail and the other groups of CONTRACT.md K6,
-`--scenario` and `--shell`, and start at login (the demo only keeps the setting).
+`hello.engine.caps` names the groups of commands that are there: in the demo all of
+CONTRACT.md K6. Not there yet: `--scenario` and `--shell`, and start at login (the
+demo only keeps the setting).
 
 ## Develop
 
@@ -147,4 +157,5 @@ leaks memory), and a connection can be the owner's (`Who::Owner`). What was adde
 for `engine=1` is marked "Engine only" (`web.rs`, `bridge.rs`, `control.rs`).
 
 `tests/fake_bridge.py` and `tests/ws_check.py` come from there too. What was
-added also works with `playdown-remote` itself.
+added also works with `playdown-remote` itself. What only Playdown Desktop asks for
+is in `tests/fake_desktop.py`, which `playdown-remote` does not have.

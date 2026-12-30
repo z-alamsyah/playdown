@@ -178,7 +178,7 @@ Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never ge
 - `playdown-remote` 0.12.1 ignores `engine=1` and answers `hello` without `engine`. Desktop takes it for an engine without any group. That is for development only.
 - Without `engine=1` a command of K6 is answered like one that is not known (K5).
 - A command that was done and has nothing to say is answered `"result": null`.
-- What a command changes comes to everyone as an event, also to who asked. To them the answer comes first when the engine answers it itself; for `terminal` either may come first.
+- What a command changes comes to everyone as an event, also to who asked. To them the answer comes first. Only for `terminal` and `chat`, whose changes are seen in `sessions` and `workspaces`, either may come first.
 
 | Asked for | Answer: `ok: false` with `error` |
 |---|---|
@@ -196,9 +196,8 @@ Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never ge
 | `detail` | `session_detail` `{id}` | What Session Detail shows, without the graph |
 | `usage` | `usage_history` `{id?, range}`; `range`: `1h`, `24h`, `7d` | Points with average and peak. Without `id`: the whole computer. Gaps are not filled |
 | `usage` | `usage_watch` `{id?, on}` | While it is on, a `usage` event every 5 seconds |
-| `row` | `ui_row` `{id, ix, path, from}` | One row of a chat in full, 64 KB at a time. `path` is the row's place in `rows`, `kids` included |
-
-`ui_row` answers `{ "text", "from", "total", "partial" }`. `partial: true` says that the tool is still running.
+| `row` | `ui_row` `{id, ix, path, part, from?}` | A text of a chat that was cut, in full, 64 KB at a time |
+| `row` | `ui_kids` `{id, ix, path, from?}` | All rows of a subagent, 100 at a time |
 
 ### K6.2 For clients with full access
 
@@ -209,13 +208,15 @@ Through the unix socket, or from a device with full access over Tailscale. A loo
 | `engine` | `engine_status` | Version, memory, number of sessions, mode |
 | `terminal` | `term_open` `{ws, cwd, agent}` → `{id}` | Opens a terminal in a folder and says its ID |
 | `terminal` | `session_move` `{id, position}`, `workspace_close` `{ws}` | Order of the tabs, closing a workspace |
-| `chat` | `term_claude`, `term_claude_take`, `claude_subagents`, `claude_subagent_read`, `claude_workflow_read`, `list_skills` | A terminal that becomes a chat, what subagents wrote, the skills for the slash menu. As the Tauri commands |
+| `chat` | `term_claude`, `term_claude_take`, `chat_as_terminal` `{id}` | A terminal that becomes a chat, and a chat that becomes a terminal |
+| `chat` | `list_skills` `{root?}` | Skills, subagents and commands, for the slash menu |
 | `chat` | `session_fork` `{id, k?}` → `{id}` | A fork of an open session or of a past one. With `k` (the key of a turn) it has the conversation **before** that message, as `fork` in `ui_open`. Without `k`, all of it |
 | `settings` | `settings_get`, `settings_set` `{key, value}` | The settings of sessions, which the engine keeps. A secret is never sent |
-| `files` | `path_info` | Name and content as the Tauri command |
-| `awake` | `keep_awake_get`, `keep_awake_set`, `keep_awake_agents` | The same |
-| `quota` | The Tauri commands that begin with `quota_` | Installs, connects and reads the quota of accounts through **quota-axi**, as now |
-| `setup`, `preview` | The Tauri commands that begin with `agentcfg_`, `html_preview_` | The same |
+| `files` | `path_info` `{path, base?}` | Where a path leads that stands in a text |
+| `preview` | `html_preview_file` `{page, path}` | A file that belongs to an HTML page |
+| `awake` | `keep_awake_get`, `keep_awake_set` | Keeps the computer awake. Not there where it cannot be done, as on Linux |
+| `quota` | `quota_...`, `agent_folder_add`, `agent_folders_found`, `claude_meter_connect` | Installs, connects and reads the quota of accounts through **quota-axi**, as now |
+| `setup` | `agentcfg_...` | Skills, rules and subagents of the agents, as now |
 
 ### K6.3 From the unix socket only
 
@@ -230,8 +231,9 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `engine` | `engine_mode` `{keep, login}`, `engine_stop` `{force}` | Engine mode and start at login; stopping |
 | `settings` | `settings_set` for remote, HTTPS and Telegram | The settings of access |
 | `remote` | `remote_state`, `remote_pair`, `remote_decide`, `remote_access`, `remote_revoke`, `remote_rename` | `args` are those of the "Supervisor protocol" |
-| `files` | `copy_into` | Copies files of this computer |
-| `voice`, `update` | The Tauri commands that begin with `voice_`, `app_update_` | The same |
+| `files` | `copy_into` `{src, dir}` | Copies a file of this computer into a folder |
+| `voice` | `voice_...` | Speech to text, with whisper.cpp on this computer |
+| `update` | `app_update_...` | A newer Playdown |
 | `group` | The table below | The group of computers |
 
 **Messages of the group:**
@@ -252,7 +254,8 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `ev` | What it has | Sent to |
 |---|---|---|
 | `engine` | `{stops: true}`: the engine ends on purpose, and closes the connection. A connection that breaks without it means a crash | Everyone |
-| `usage` | A new CPU and RAM sample | Clients that use `usage_watch` |
+| `usage` | `{id?, point}`: a new CPU and RAM sample, without `id` of the whole computer | Clients that use `usage_watch`, for what they watch |
+| `awake` | `{state}`: what `keep_awake_get` would answer now | Clients with full access |
 | `nodes` | `{nodes}`: the computers that this client can open. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
 | `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
 | `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
@@ -261,7 +264,7 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 
 - **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
 
-The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). It is settled for `engine`, `group`, `hold`, `limits`, `nodes`, `remote`, `settings` and `terminal`: K6.6, with examples in `engine/`. The others may still change.
+The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). Every group has both now: K6.6, with examples in `engine/`. Until the engine itself has a group, it can still be changed when Desktop turns out to need something else (K9).
 
 ### K6.5 Other computers of the group
 
@@ -286,11 +289,11 @@ The exact content of a command is settled **before** its group is built, by addi
 - An `rpc` that was not answered ends with `offline`. It may have been done all the same.
 - A `ui_send` without its `ui_ack` is sent again with the same `cid` when the computer is back, as after a connection of its own that was lost.
 - `nodes` says `offline`. The client keeps the last lists of that computer, if it wants to show them.
-- When it is back, `nodes` says `online` and its lists come again, whole. What was attached there has to be attached again.
+- When it is back, `nodes` says `online` and its lists come again, whole. What was attached or watched there has to be asked for again.
 
 Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of today never see one.
 
-### K6.6 The groups that are settled
+### K6.6 The groups, one by one
 
 **`engine`**
 
@@ -413,6 +416,179 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 - **Remote access is switched on** with the settings `remoteAccess` and `remoteHttps`, not here. How that goes comes as lines: `{"event":"network","state":"off"}`, `"ready"` with `url`, or `"error"` with `error` and `hint`. The line `https` has the same form, and also `"starting"`.
 - `decide` without `access` lets a device in look-only.
 - With `group`, an open `pairing` also has `computer: {code, link}`, for a computer that joins. The code is the one of `app`. The link is the one of `app` with `f` added, the fingerprint of this computer. The QR and the link for a phone do not have it.
+
+**`chat`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `term_claude` | `{id}` of a terminal | `{session_id, cwd, busy}`: the Claude session that runs in it. `null`: none |
+| `term_claude_take` | `{id}` | `{id}` of a chat with that session. The terminal is closed, and the chat has its place among the tabs |
+| `chat_as_terminal` | `{id}` of a chat | `{id}` of a terminal with that session, in its place |
+| `session_fork` | `{id, k?}`; `id` of an open chat, or the ID of a Claude session, open or past | `{id}` of the new chat, right after the one it comes from |
+| `list_skills` | `{root?}`: a project, for what it has besides | `[{kind, name, description, path, scope}]`; `kind`: `skill`, `agent`, `command`; `scope`: `user`, `project`, `plugin:<name>` |
+
+Errors: `no such session`, `not a chat`, `no such message` (no message of the person has that `k`), `no Claude session in this terminal`, `Claude is working`.
+
+What a subagent wrote comes with the chat and with `ui_kids`, the steps of a workflow with `ui_steps` (K4). There is no command that sends Claude's own files.
+
+**`row`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `ui_row` | `{id, ix, path, part, from?}` | `{text, from, next, total, partial}` |
+| `ui_kids` | `{id, ix, path, from?}` | `{rows, from, next, total}` |
+
+- `ix` is the turn. `path` is the place of the row in `rows`, and for each subagent further the place among **all** its rows: `[3]`, `[3, 17]`.
+- `part` is the field that was cut: `x`, `cmd`, `out`, `res`, `plan` or `diff`. For the person's message it is `u`, with an empty `path`. A `diff` comes as text, each line with its sign (`+`, `-`, a space, `@`) in front.
+- A text that was cut ends with `…`. A `diff` that was cut has as many lines as K4.5 allows.
+- `ui_row`: `from`, `next` and `total` are bytes of UTF-8. A piece never ends inside a character. Ask again with `next` until it is `null`. `partial: true`: the tool still runs, so there may be more later.
+- A subagent's row comes with the last 30 of its rows. `ui_kids` has them from the first one, 100 at a time; `next` as above, but in rows. Its `total` also tells which places the last 30 have.
+
+Errors: `no such session`, `no such row`.
+
+**`detail`:** `session_detail` `{id}`. What does not exist is left out. Error: `no such session`.
+
+| Field | Value |
+|---|---|
+| `id`, `kind`, `name` | `kind`: `chat` or `terminal` |
+| `ws`, `cwd`, `branch?` | |
+| `opened` | Unix milliseconds |
+| `status`, `since` | As in `sessions` |
+| `claude?` | `{session_id, model, mode?, context_used, context_size, input?, output?, cost_usd}`. In a terminal without `mode`, `input` and `output` |
+| `now` | `{cpu, mem, tool_cpu?, tool_mem?}` of the session with all it started. `tool_...`: what of it belongs to programs that Claude runs |
+| `top` | Its processes that use the most CPU, 5 at most. The rows are those of `top_processes` |
+
+CPU is in cores (`1.5` is one and a half), memory in bytes. Here and in `usage`.
+
+**`usage`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `usage_history` | `{id?, range}` | `{step, cores, ram, points}`. `step` in seconds: 5 for `1h`, 60 for `24h`, 600 for `7d` |
+| `usage_watch` | `{id?, on}` | `null`. For this connection, and for several at once if asked for each |
+| `usage_clear` | | `null`. Of the whole computer and of all sessions |
+
+- A point: `{t, cpu, cpu_max, mem, mem_max, tool_cpu?, tool_mem?}`. `t` is Unix seconds, `cpu` and `mem` are the average of that `step`, `..._max` the highest value in it.
+- When the engine was off or the computer asleep there are no points. Two that are further apart than `step` have a gap between them: do not draw a line across it.
+- The event has `point` with a `step` of 5.
+
+Error: `no such session`.
+
+**`files`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `path_info` | `{path, base?}`. `path` may begin with `~/`, or be relative to `base` | `{path, dir}`, with the whole path. `null`: nothing is there |
+| `copy_into` | `{src, dir}` | The path of the copy. A name that is taken gets a number |
+
+Errors of `copy_into`: `no such folder`, `no such file`.
+
+**`preview`:** `html_preview_file` `{page, path}` → `{mime, dataBase64}`. `page` is the HTML file, `path` a file beside it, relative to its folder. Desktop shows the page in a web view without a network, and asks for each file that the page wants. Only what a web page is made of is sent, and nothing outside the folder of the page, also not through a link.
+
+Errors: `no such page`, `outside the folder of the page`, `no such file`, `not a file for a page`, `too large` (more than 10 MB).
+
+**`awake`:** both commands answer the state, and the event `awake` has it when it changes: `{mode, held, display, until}`.
+
+| Field | Value |
+|---|---|
+| `mode` | `off`; `agents`: while an agent works; `until-off`; or a number of minutes, 1 to 1440 |
+| `held` | Whether the computer is kept awake at this moment |
+| `display` | The screen as well |
+| `until` | Unix seconds, when minutes were asked for. Otherwise `null` |
+
+`keep_awake_set` `{mode?, display?}`, at least one. The engine itself knows who works, so nobody has to tell it.
+
+**`quota`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `quota_status` | | `{version, installed, node, node_ok, brew, installing, node_installing, providers}`. `version` is the one that would be installed, `installed` the one that is there or `null`, `providers` is `[{id, name}]` |
+| `quota_install`, `quota_install_node` | | The version |
+| `quota_setup_stop` | `{job}`: `install`, `node` | `null`. What was running is answered with the error `stopped` |
+| `quota_uninstall` | | `null` |
+| `quota_auth` | | `[{id, name, state, folder}]`; `state`: `found`, `expired`, `keychain` (macOS has to be asked), `none` |
+| `quota_read` | | `[row]`, for the providers in `meterProviders` and the accounts in `agentFolders` |
+| `quota_allow_keychain` | `{provider, folder?}` | `[row]` of that account. macOS asks the person first, on that computer |
+| `agent_folder_add` | `{provider, input}` | The folder of another account, made if it is not there. It counts once it is in `agentFolders` |
+| `agent_folders_found` | | `{claude: [folder], codex: [folder]}`: those that look like one |
+| `claude_meter_connect` | `{on}` | As `agent_providers` |
+
+| Of a row | Value |
+|---|---|
+| `key`, `id`, `name` | `id` is the provider, `key` also says which account |
+| `folder` | The folder of another account. `null`: the default one |
+| `plan`, `account`, `credits`, `error` | Text or `null` |
+| `status` | `fresh`, `stale`, `unavailable`, `auth_required`, `rate_limited`, `error` |
+| `reason`, `auth` | Why, in the words of quota-axi, such as `keychain_access_required`; `usable`, `expired_refreshable`, `unusable` |
+| `refreshed_at` | Unix seconds or `null` |
+| `not_set_up` | Nobody is signed in there |
+| `windows` | `[{id, label, kind, left, used, resets_at, time_left, pace, spend}]`; `left`, `used` and `time_left` from 0 to 1 |
+
+Errors: `quota-axi is not installed`, `already running`, `stopped`, `this provider keeps nothing in the Keychain`, `no such account folder`, `this provider has one account only`, `this is the default account`, `not a folder`.
+
+**`setup`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `agentcfg_scan` | `{root?}`: a project. Without it, what the person has everywhere | The table, below |
+| `agentcfg_plan` | `{root?, intent}` | What a change would do. Nothing is touched |
+| `agentcfg_apply` | `{root?, intent, token}`, with the `token` of the plan | `{scan, message, touched}`; `touched`: files with a new text |
+| `agentcfg_rule_diff` | `{root?, title, a, b}`: the `mark` of two texts | `[path, path]`: two files to compare |
+| `agentcfg_repo_fetch` | `{root?, source}`: `owner/repo` or a git address | `{session, url, commit, skills}` |
+| `agentcfg_repo_install` | `{root?, session, picks, replace}`; `picks`: names | As `agentcfg_apply` |
+| `agentcfg_repo_cancel` | `{session?}` | `null`. Without `session` it stops the fetch, with it the list is thrown away |
+
+| The table | Value |
+|---|---|
+| `supported`, `home`, `root`, `sandbox` | |
+| `agents` | `[{id, name, present, dir, rules_locked}]`. The order of the columns |
+| `skills`, `rules`, `subagents` | `[{id, name, description, cells, places, source, read_only, body}]` |
+| `cells` | One for each agent: `{state, via, locked}`; `state`: `on`, `off`, `differs`, `unknown`. `locked` says why it cannot be changed |
+| `places` | Where it is: `{path, link_to, broken, variant, line, note, mark}`. `variant` 0 is the main text, others differ from it |
+| `source` | `{kind, label}` or `null` |
+| `notes`, `extras` | `[{kind, agent, text, fix}]`; `[{kind, agent, text, path}]` |
+
+| `intent.do` | Besides |
+|---|---|
+| `skill_set` | `name, agent, on` |
+| `skill_keep` | `name, keep`: the `variant` that wins |
+| `skill_delete` | `name` |
+| `skill_adopt` | `row`: the `id` of a skill from a plugin |
+| `rule_set` | `title, agent, on, text?`: a `mark` |
+| `rule_keep` | `title, text`: the `mark` that wins |
+| `rule_put` | `title, body, agents` |
+| `rule_delete` | `title` |
+| `rule_link_agents_md` | Only in a project |
+
+- **The plan** is `{steps, after, lost, warnings, blocked, destructive, simple, ok, writes, token}`. `after` and `lost` are names of agents. `blocked` says why it cannot be done. `simple`: it can be done without asking. `ok` is the word for the button. `writes` are the files with a new text: ask first when one of them is open with changes that are not saved.
+- The files may have changed since the plan: then `agentcfg_apply` answers `changed-on-disk`. Ask for the plan again.
+- A skill of a repository: `{name, description, dir, files, more, blocked, installed}`. `files` is `[{path, size, script, link}]`, `more` how many were left out. `installed` says what would change, `{dir, changed, added, removed}`, or `null`.
+- Other errors are sentences for the person, as now.
+
+**`voice`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `voice_status` | | `{cli, models, models_dir, installing, downloading, brew}`; `cli`: the path of `whisper-cli` or `null` |
+| `voice_install_cli` | | Its path |
+| `voice_download_model` | | The name of the model |
+| `voice_download_progress` | | `{done, total}` in bytes |
+| `voice_setup_stop` | `{job}`: `install`, `download` | `null`. What was running is answered with the error `stopped` |
+| `voice_transcribe` | `{dataBase64, model, lang?}`: a WAV of 16 kHz, mono, 16 bits. Without `lang` the language is found out | The text, empty when nothing was said |
+
+Desktop records, as macOS gives the microphone to an app with a window. The recording is not kept. Errors: `already running`, `stopped`, `whisper-cli is not installed`, `no such model`, `not a recording of 16 kHz, mono, 16 bits`.
+
+**`update`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `app_update_check` | | `{latest, newer, way}`; `way`: `install` (Playdown can do it), `command` or `page` (the person has to) |
+| `app_update_install` | | The version that is in place now. It counts after a restart |
+| `app_update_restart` | `{force?}` | As `engine_stop`. The new Playdown opens once the engine and Desktop have ended |
+
+In the demo mode nothing is installed, fetched or opened, whatever a command is called; `quota`, `setup` and `voice` change only the made-up home folder, and `app_update_restart` just ends the engine.
+
+**Commands that take long** (`..._install...`, `voice_download_model`, `agentcfg_repo_fetch`, `quota_read`) are answered when they are done, and nothing else waits for them. They go on when the connection is lost: `quota_status` and `voice_status` say whether something still runs.
 
 ## K7. Running the engine
 

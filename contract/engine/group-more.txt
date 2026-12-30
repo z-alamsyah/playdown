@@ -1,0 +1,159 @@
+# What Desktop shows of another computer of the group: Session Detail, the graph,
+# the skills there. And what stays with that computer.
+# needs: demo
+# group: awake chat detail files group nodes quota remote settings setup usage voice update
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"nodes_watch","args":{"on":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop ← {
+      "ev": "nodes",
+      "nodes": [{"name": "${computer}", "node": "${me:id}", "platform": "${platform:text}", "self": true, "status": "online"}]
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"settings_set","args":{"key":"remoteAccess","value":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {"ev": "settings", "key": "remoteAccess", "value": true}
+desktop ← {"ev": "remote", "line": {"event": "network", "state": "ready", "url": "${url:text}"}}
+desktop ← {"ev": "remote", "line": {"event": "urls", "urls": "${urls:list}"}}
+desktop → {"op":"rpc","rid":3,"cmd":"remote_pair","args":{"open":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "pairing",
+        "app": {
+          "addrs": "${app_addrs:addrs}",
+          "code": "${code:code}",
+          "link": "${app_link:text}",
+          "name": "${computer}",
+          "qr": "${app_qr:text}"
+        },
+        "computer": {"code": "${code}", "link": "${app_link}&f=${fingerprint:text}"},
+        "expires": "${expires:time}",
+        "open": true
+      }
+    }
+demo → group ask
+desktop ← {"ev": "group", "request": {"confirm": "${confirm:digits}", "name": "Linux server", "platform": "linux", "req": "${req:int}"}}
+desktop → {"op":"rpc","rid":4,"cmd":"group_decide","args":{"req":"${req}","approve":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "group", "request_end": {"end": "approved", "req": "${req}"}}
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {"name": "${computer}", "node": "${me:id}", "platform": "${platform:text}", "self": true, "status": "online"},
+        {
+          "caps": "${server_caps:list}",
+          "home": "${server_home:text}",
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "online",
+          "view_only": false
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":5,"cmd":"remote_pair","args":{"open":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop ← {"ev": "remote", "line": {"event": "pairing", "open": false, "reason": "closed"}}
+
+# What is new works there too. Events say where they are from.
+desktop → {"op":"rpc","rid":11,"cmd":"session_detail","args":{"id":"t1"},"node":"${server}"}
+desktop ← {
+      "ev": "rpc_result",
+      "node": "${server}",
+      "ok": true,
+      "result": {
+        "id": "t1",
+        "kind": "terminal",
+        "name": "Terminal 1",
+        "ws": "main",
+        "cwd": "${cwd:text}",
+        "opened": "${o:int}",
+        "status": "idle",
+        "since": "${s:int}",
+        "branch": "main",
+        "now": {"cpu": "${cpu:num}", "mem": "${mem:int}"},
+        "top": "${top:list}"
+      },
+      "rid": 11
+    }
+desktop → {"op":"rpc","rid":12,"cmd":"usage_watch","args":{"id":"t1","on":true},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "node": "${server}", "ok": true, "result": null, "rid": 12}
+desktop ← {
+      "ev": "usage",
+      "id": "t1",
+      "node": "${server}",
+      "point": {"t": "${t:time}", "cpu": "${c:num}", "cpu_max": "${cm:num}", "mem": "${m:int}", "mem_max": "${mm:int}"}
+    }
+desktop → {"op":"rpc","rid":13,"cmd":"usage_watch","args":{"id":"t1","on":false},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "node": "${server}", "ok": true, "result": null, "rid": 13}
+desktop → {"op":"rpc","rid":14,"cmd":"path_info","args":{"path":"~/billing-api"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "node": "${server}", "ok": true, "result": {"path": "${cwd}", "dir": true}, "rid": 14}
+desktop → {"op":"rpc","rid":15,"cmd":"agentcfg_scan","args":{},"node":"${server}"}
+desktop ← {
+      "ev": "rpc_result",
+      "node": "${server}",
+      "ok": true,
+      "result": {
+        "supported": true,
+        "sandbox": null,
+        "home": "${server_home}",
+        "root": null,
+        "agents": "${agents:list}",
+        "skills": "${skills:list}",
+        "rules": "${rules:list}",
+        "subagents": "${subagents:list}",
+        "notes": "${notes:list}",
+        "extras": "${extras:list}"
+      },
+      "rid": 15
+    }
+
+# It cannot be kept awake, and what belongs to a computer itself is done there.
+desktop → {"op":"rpc","rid":16,"cmd":"keep_awake_get","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "not available remotely", "node": "${server}", "ok": false, "rid": 16}
+desktop → {"op":"rpc","rid":17,"cmd":"copy_into","args":{"src":"${server_home}/a","dir":"${server_home}"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "only on the computer itself", "node": "${server}", "ok": false, "rid": 17}
+desktop → {"op":"rpc","rid":18,"cmd":"usage_clear","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "only on the computer itself", "node": "${server}", "ok": false, "rid": 18}
+desktop → {"op":"rpc","rid":19,"cmd":"voice_status","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "not available remotely", "node": "${server}", "ok": false, "rid": 19}
+desktop → {"op":"rpc","rid":20,"cmd":"app_update_check","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "not available remotely", "node": "${server}", "ok": false, "rid": 20}
+
+# It lets its Master only look: the graph and the chats, no changes.
+demo → group view on
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {"name": "${computer}", "node": "${me:id}", "platform": "${platform:text}", "self": true, "status": "online"},
+        {
+          "caps": ["detail", "limits", "row", "usage"],
+          "home": "${server_home:text}",
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "online",
+          "view_only": true
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":21,"cmd":"usage_history","args":{"range":"1h"},"node":"${server}"}
+desktop ← {
+      "ev": "rpc_result",
+      "node": "${server}",
+      "ok": true,
+      "result": {"step": 5, "cores": "${cores:int}", "ram": "${ram:int}", "points": "${points:list}"},
+      "rid": 21
+    }
+desktop → {"op":"rpc","rid":22,"cmd":"list_skills","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "this device is view-only", "node": "${server}", "ok": false, "rid": 22}
+desktop → {"op":"rpc","rid":23,"cmd":"agentcfg_scan","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "this device is view-only", "node": "${server}", "ok": false, "rid": 23}
+desktop → {"op":"rpc","rid":24,"cmd":"quota_status","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "this device is view-only", "node": "${server}", "ok": false, "rid": 24}

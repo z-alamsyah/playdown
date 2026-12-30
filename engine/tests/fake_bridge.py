@@ -36,6 +36,8 @@ Environment:
     FAKE_TAIL_EVERY     seconds between lines of `tail <id> on` (0.5)
     FAKE_ONLY_OWN=1     file commands reach only what is in FAKE_DIR, also for
                         a device that may do everything (the engine's demo)
+    FAKE_DESKTOP=1      also what only Playdown Desktop asks for: read from
+                        fake_desktop.py beside this file (the engine's demo)
     FAKE_STOP_WITH_STDIN=1  stop when stdin closes: whoever started this one
                         is gone, however it ended (the engine's demo)
   files and meters (waves 4 and 5, FB-8 / FB-9):
@@ -1978,9 +1980,13 @@ def kill_process(a):
     return None
 
 
+# Whether the agent's status line goes through Playdown's meter.
+CONNECTED = {"claude": True}
+
+
 def provider():
     return {"id": "claude", "name": "Claude Code", "installed": True, "logged_in": True, "account": "dev@example.com",
-            "plan": "max", "login_cmd": "claude auth login", "limits": "bridge", "connected": True}
+            "plan": "max", "login_cmd": "claude auth login", "limits": "bridge", "connected": CONNECTED["claude"]}
 
 
 def window(pct, secs):
@@ -2453,60 +2459,6 @@ async def term_owner(tid, by):
         await to_all({"ev": "term_owner", "id": tid, "by": by})
 
 
-async def desktop_rpc(cmd, a):
-    """What only Playdown Desktop asks for (CONTRACT.md K6, group `terminal`).
-    Returns the answer, and whether the lists have changed."""
-    if cmd == "term_open":
-        ws, cwd, agent = a.get("ws") or next(iter(ROOTS), None), a.get("cwd"), a.get("agent") or False
-        if ws not in ROOTS:
-            raise RpcError("no such workspace")
-        if not isinstance(agent, bool) or not isinstance(cwd, (str, type(None))):
-            raise RpcError("bad arguments")
-        cwd = cwd or ROOTS[ws]
-        if not os.path.isabs(cwd) or not os.path.isdir(cwd):
-            raise RpcError("no such folder")
-        if ONLY_OWN and not (os.path.realpath(cwd) + os.sep).startswith(os.path.realpath(DIR) + os.sep):
-            raise RpcError(NOT_OWN)
-        sid = new_id("t")
-        n = sum(1 for x in SESS if x["ws"] == ws) + 1
-        row = {"id": sid, "label": f"Terminal {n}", "status": "idle", "ws": ws}
-        if agent:
-            row.update({"title": "claude", "agent": True})
-        SESS.append(row)
-        TERMS[sid] = Term(sid, (f"claude (agent terminal {sid} in {cwd})\r\n> " if agent else f"new terminal {sid} in {cwd}\r\n$ ").encode())
-        await asyncio.sleep(0.3)  # a moment, like a real tab
-        return {"id": sid}
-    if cmd == "session_move":
-        rows, at = all_sessions(), a.get("position")
-        row = next((r for r in rows if r["id"] == a.get("id")), None)
-        if row is None:
-            raise RpcError("no such session")
-        if not isinstance(at, int) or isinstance(at, bool) or at < 0:
-            raise RpcError("bad arguments")
-        beside = [r["id"] for r in rows if r["ws"] == row["ws"] and r is not row]
-        beside.insert(at, row["id"])
-        # The places of this workspace in the list stay; who has them changes.
-        left = iter(beside)
-        ORDER[:] = [next(left) if r["ws"] == row["ws"] else r["id"] for r in rows]
-        return None
-    if cmd == "workspace_close":
-        ws = a.get("ws")
-        if not isinstance(ws, str) or ws not in ROOTS:
-            raise RpcError("no such workspace")
-        for x in [x for x in SESS if x["ws"] == ws]:
-            SESS.remove(x)
-            t = TERMS.pop(x["id"], None)
-            if t and t.tail:
-                t.tail.cancel()
-            await term_owner(x["id"], None)
-        for c in [c for c in CHATS.values() if c.ws == ws]:
-            del CHATS[c.id]
-            for conn in CONNS:
-                conn.watching.discard(c.id)
-        del ROOTS[ws]
-        return None
-
-
 async def serve(r, w):
     conn = Conn(w)
     CONNS.add(conn)
@@ -2768,17 +2720,9 @@ async def serve2(conn, r, w):
             except RpcError as e:
                 res = {"ok": False, "error": str(e)}
             send({"ev": "rpc_result", "rid": m.get("rid"), "cid": m.get("cid"), **res})
-        elif op == "rpc" and m.get("cmd") in ("term_open", "session_move", "workspace_close"):
-            print("RPC", m["cmd"], dumps(m.get("args") or {})[:200], flush=True)
-            try:
-                if m.get("ro") or conn.view_only:
-                    raise RpcError("this device is view-only")
-                res = {"ok": True, "result": await desktop_rpc(m["cmd"], m.get("args") or {})}
-            except RpcError as e:
-                res = {"ok": False, "error": str(e)}
-            send({"ev": "rpc_result", "rid": m.get("rid"), "cid": m.get("cid"), **res})
-            if res["ok"]:
-                await lists_changed()
+        elif op == "rpc" and DESKTOP and m.get("cmd") in DESKTOP.COMMANDS:
+            # Some take a while: the others do not wait for them.
+            asyncio.ensure_future(DESKTOP.answer(conn, m))
         elif op == "rpc" and m.get("cmd") == "agent_login" and W5:
             try:
                 check("agent_login", m.get("args") or {}, m.get("ro") or conn.view_only)
@@ -2806,6 +2750,19 @@ async def serve2(conn, r, w):
         await w.drain()
 
 
+def desktop():
+    """`fake_desktop.py`. It uses what is in this file."""
+    import importlib.util
+    at = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_desktop.py")
+    spec = importlib.util.spec_from_file_location("fake_desktop", at)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+DESKTOP = desktop() if os.environ.get("FAKE_DESKTOP") == "1" else None
+
+
 def stop_with_stdin():
     """FAKE_STOP_WITH_STDIN=1: nothing is ever sent, so it reads until the
     other end closes."""
@@ -2826,6 +2783,8 @@ async def main():
         threading.Thread(target=stop_with_stdin, daemon=True).start()
     asyncio.ensure_future(streamer())
     asyncio.ensure_future(poll_cmd())
+    if DESKTOP:
+        asyncio.ensure_future(DESKTOP.tick())
     async with srv:
         await srv.serve_forever()
 

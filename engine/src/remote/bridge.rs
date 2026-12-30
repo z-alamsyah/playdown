@@ -206,7 +206,7 @@ impl Hub {
 
     /// An event for the clients that asked for more, and may have it.
     pub(crate) fn tell(&self, to: For, event: serde_json::Value) {
-        let _ = self.news.send(News { to, line: event.to_string() });
+        let _ = self.news.send(News { to, usage: None, line: event.to_string() });
     }
 
     /// `{"ev":"term_owner","id","by"}`: which device a terminal has its size
@@ -222,7 +222,25 @@ impl Hub {
                 held.remove(id);
             }
         }
-        let _ = self.news.send(News { to: For::Full, line });
+        let _ = self.news.send(News { to: For::Full, usage: None, line });
+    }
+
+    /// Engine only: keep a line that is just for clients that asked for more.
+    /// Any other line comes back.
+    fn more(&self, line: String) -> Option<String> {
+        if line.starts_with("{\"ev\":\"term_owner\"") {
+            self.owner(line);
+        } else if line.starts_with("{\"ev\":\"awake\"") {
+            let _ = self.news.send(News { to: For::Full, usage: None, line });
+        } else if line.starts_with("{\"ev\":\"usage\"") {
+            if let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) {
+                let of = event["id"].as_str().map(str::to_string);
+                let _ = self.news.send(News { to: For::All, usage: Some(of), line });
+            }
+        } else {
+            return Some(line);
+        }
+        None
     }
 
     /// Hand an answer to the connection that asked. Gone by now: dropped.
@@ -447,10 +465,7 @@ pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
                                             }
                                             continue;
                                         }
-                                        if line.starts_with("{\"ev\":\"term_owner\"") {
-                                            hub2.owner(line);
-                                            continue;
-                                        }
+                                        let Some(line) = hub2.more(line) else { continue };
                                         if line.contains("\"ev\":\"sessions\"") {
                                             *hub2.last_sessions.lock().unwrap() = Some(line.clone());
                                         }

@@ -1,0 +1,42 @@
+# Speech to text: what is needed is installed first.
+# needs: demo
+# group: voice
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"voice_status","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"cli": null, "models": [], "models_dir": "${home}/.playdown/models", "installing": false, "downloading": false, "brew": true},
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"voice_download_progress","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"done": 0, "total": 574041195}, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"voice_transcribe","args":{"model":"ggml-large-v3-turbo-q5_0.bin","lang":"en","dataBase64":"UklGRjQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YRAAAACEA3z8hAN8/IQDfPyEA3z8"}}
+desktop ← {"ev": "rpc_result", "error": "whisper-cli is not installed", "ok": false, "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"voice_install_cli","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "/opt/homebrew/bin/whisper-cli", "rid": 4}
+desktop → {"op":"rpc","rid":5,"cmd":"voice_transcribe","args":{"model":"ggml-large-v3-turbo-q5_0.bin","lang":"en","dataBase64":"UklGRjQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YRAAAACEA3z8hAN8/IQDfPyEA3z8"}}
+desktop ← {"ev": "rpc_result", "error": "no such model", "ok": false, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"voice_download_model","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "ggml-large-v3-turbo-q5_0.bin", "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"voice_transcribe","args":{"model":"ggml-large-v3-turbo-q5_0.bin","lang":"en","dataBase64":"UklGRjQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YRAAAACEA3z8hAN8/IQDfPyEA3z8"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "Run the tests and fix what fails.", "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"voice_transcribe","args":{"model":"ggml-large-v3-turbo-q5_0.bin","dataBase64":"aGVsbG8="}}
+desktop ← {"ev": "rpc_result", "error": "not a recording of 16 kHz, mono, 16 bits", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"voice_status","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "cli": "/opt/homebrew/bin/whisper-cli",
+        "models": ["ggml-large-v3-turbo-q5_0.bin"],
+        "models_dir": "${home}/.playdown/models",
+        "installing": false,
+        "downloading": false,
+        "brew": true
+      },
+      "rid": 9
+    }

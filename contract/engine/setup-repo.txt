@@ -1,0 +1,111 @@
+# Skills from a repository: fetched, looked at, and some of them installed. The
+# demo fetches nothing: every address has the same skills.
+# needs: demo
+# group: setup
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"agentcfg_repo_fetch","args":{"source":"example/skills"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "session": "${session:text}",
+        "url": "https://github.com/example/skills",
+        "commit": "3f9c2ab",
+        "skills": [
+          {
+            "name": "code-review",
+            "description": "Review a change before it is merged",
+            "dir": "${dir_a:text}",
+            "more": 0,
+            "blocked": null,
+            "files": [{"path": "SKILL.md", "size": 97, "script": false, "link": false}],
+            "installed": {"dir": "${home}/.agents/skills/code-review", "changed": ["SKILL.md"], "added": [], "removed": []}
+          },
+          {
+            "name": "release-notes",
+            "description": "Write the notes of a release",
+            "dir": "${dir_b:text}",
+            "more": 0,
+            "blocked": null,
+            "files": [{"path": "SKILL.md", "size": 113, "script": false, "link": false}],
+            "installed": null
+          },
+          {
+            "name": "deploy",
+            "description": "Put a release on the servers",
+            "dir": "${dir_c:text}",
+            "more": 0,
+            "blocked": "It is larger than 20 MB.",
+            "files": [],
+            "installed": null
+          }
+        ]
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"agentcfg_repo_install","args":{"session":"${session}","picks":["code-review","release-notes"],"replace":false}}
+desktop ← {"ev": "rpc_result", "error": "code-review is installed already.", "ok": false, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"agentcfg_repo_install","args":{"session":"${session}","picks":["code-review","release-notes"],"replace":true}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"scan": "${scan:object}", "message": "Installed code-review, release-notes.", "touched": []},
+      "rid": 3
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"agentcfg_repo_install","args":{"session":"${session}","picks":["release-notes"],"replace":true}}
+desktop ← {"ev": "rpc_result", "error": "That list is not there any more. Fetch again.", "ok": false, "rid": 4}
+
+# A fetch that is stopped, and a list that is thrown away.
+desktop → {"op":"rpc","rid":20,"cmd":"agentcfg_repo_fetch","args":{"source":"example/skills"}}
+desktop → {"op":"rpc","rid":5,"cmd":"agentcfg_repo_cancel","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop ← {"ev": "rpc_result", "error": "stopped", "ok": false, "rid": 20}
+desktop → {"op":"rpc","rid":6,"cmd":"agentcfg_repo_fetch","args":{"source":"https://git.example.com/skills.git"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "session": "${again:text}",
+        "url": "https://git.example.com/skills.git",
+        "commit": "3f9c2ab",
+        "skills": [
+          {
+            "name": "code-review",
+            "description": "Review a change before it is merged",
+            "dir": "${folder_a:text}",
+            "more": 0,
+            "blocked": null,
+            "files": [{"path": "SKILL.md", "size": 97, "script": false, "link": false}],
+            "installed": {"dir": "${home}/.agents/skills/code-review", "changed": ["SKILL.md"], "added": [], "removed": []}
+          },
+          {
+            "name": "release-notes",
+            "description": "Write the notes of a release",
+            "dir": "${folder_b:text}",
+            "more": 0,
+            "blocked": null,
+            "files": [{"path": "SKILL.md", "size": 113, "script": false, "link": false}],
+            "installed": {"dir": "${home}/.agents/skills/release-notes", "changed": ["SKILL.md"], "added": [], "removed": []}
+          },
+          {
+            "name": "deploy",
+            "description": "Put a release on the servers",
+            "dir": "${folder_c:text}",
+            "more": 0,
+            "blocked": "It is larger than 20 MB.",
+            "files": [],
+            "installed": null
+          }
+        ]
+      },
+      "rid": 6
+    }
+desktop → {"op":"rpc","rid":7,"cmd":"agentcfg_repo_cancel","args":{"session":"${again}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"agentcfg_repo_install","args":{"session":"${again}","picks":["release-notes"],"replace":true}}
+desktop ← {"ev": "rpc_result", "error": "That list is not there any more. Fetch again.", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"agentcfg_repo_fetch","args":{"source":"skills"}}
+desktop ← {"ev": "rpc_result", "error": "Enter a repository: owner/repo, or a git address.", "ok": false, "rid": 9}

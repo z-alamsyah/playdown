@@ -1,0 +1,27 @@
+# Where a path leads that stands in a text, and a file copied into a folder.
+# needs: demo
+# group: files
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"path_info","args":{"path":"~/proj/docs"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"path": "${home}/proj/docs", "dir": true}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"path_info","args":{"path":"src/list.ts","base":"${home}/proj"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"path": "${home}/proj/src/list.ts", "dir": false}, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"path_info","args":{"path":"src/gone.ts","base":"${home}/proj"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"path_info","args":{"path":"src/list.ts"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop → {"op":"rpc","rid":5,"cmd":"path_info","args":{}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 5}
+
+# A name that is taken gets a number.
+desktop → {"op":"rpc","rid":6,"cmd":"copy_into","args":{"src":"${home}/proj/package.json","dir":"${home}/proj/docs"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "${home}/proj/docs/package.json", "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"copy_into","args":{"src":"${home}/proj/package.json","dir":"${home}/proj/docs"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "${home}/proj/docs/package (1).json", "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"copy_into","args":{"src":"${home}/proj/gone","dir":"${home}/proj/docs"}}
+desktop ← {"ev": "rpc_result", "error": "no such file", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"copy_into","args":{"src":"${home}/proj/package.json","dir":"${home}/gone"}}
+desktop ← {"ev": "rpc_result", "error": "no such folder", "ok": false, "rid": 9}

@@ -1,0 +1,454 @@
+# Skills, rules and subagents of the agents: the table, and changes. Each is
+# planned first, and done with the token of the plan.
+# needs: demo
+# group: setup
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"agentcfg_scan","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "supported": true,
+        "sandbox": null,
+        "home": "${home}",
+        "root": null,
+        "agents": [
+          {"id": "claude", "name": "Claude Code", "present": true, "dir": "${home}/.claude", "rules_locked": null},
+          {"id": "codex", "name": "Codex", "present": true, "dir": "${home}/.codex", "rules_locked": null},
+          {"id": "opencode", "name": "OpenCode", "present": true, "dir": "${home}/.config/opencode", "rules_locked": null},
+          {"id": "copilot", "name": "Copilot CLI", "present": false, "dir": "${home}/.copilot", "rules_locked": null},
+          {"id": "antigravity", "name": "Antigravity", "present": false, "dir": "${home}/.gemini", "rules_locked": null}
+        ],
+        "skills": [
+          {
+            "id": "skill:code-review",
+            "name": "code-review",
+            "description": "Review a change before it is merged",
+            "cells": [
+              {"state": "on", "via": null, "locked": null},
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null}
+            ],
+            "places": [
+              {
+                "path": "${home}/.agents/skills/code-review",
+                "link_to": null,
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              },
+              {
+                "path": "${home}/.claude/skills/code-review",
+                "link_to": "${home}/.agents/skills/code-review",
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              },
+              {
+                "path": "${home}/.codex/skills/code-review",
+                "link_to": "${home}/.agents/skills/code-review",
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              }
+            ],
+            "source": {"kind": "repo", "label": "example/skills"},
+            "read_only": null,
+            "body": null
+          },
+          {
+            "id": "skill:release-check",
+            "name": "release-check",
+            "description": "What to look at before a release",
+            "cells": [
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "differs", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null}
+            ],
+            "places": [
+              {
+                "path": "${home}/.agents/skills/release-check",
+                "link_to": null,
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              },
+              {
+                "path": "${home}/.claude/skills/release-check",
+                "link_to": "${home}/.agents/skills/release-check",
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              },
+              {
+                "path": "${home}/.config/opencode/skills/release-check",
+                "link_to": null,
+                "broken": false,
+                "variant": 1,
+                "line": null,
+                "note": null,
+                "mark": null
+              }
+            ],
+            "source": null,
+            "read_only": null,
+            "body": null
+          },
+          {
+            "id": "skill:make-slides",
+            "name": "make-slides",
+            "description": "Turn notes into slides",
+            "cells": [
+              {"state": "on", "via": null, "locked": "It comes with the plugin office."},
+              {"state": "off", "via": null, "locked": "It comes with the plugin office."},
+              {"state": "off", "via": null, "locked": "It comes with the plugin office."},
+              {"state": "off", "via": null, "locked": "It comes with the plugin office."},
+              {"state": "off", "via": null, "locked": "It comes with the plugin office."}
+            ],
+            "places": [
+              {
+                "path": "${home}/.claude/plugins/office/skills/make-slides",
+                "link_to": null,
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              }
+            ],
+            "source": {"kind": "plugin", "label": "office"},
+            "read_only": "It comes with the plugin office.",
+            "body": null
+          }
+        ],
+        "rules": [
+          {
+            "id": "rule:Style",
+            "name": "Style",
+            "description": "",
+            "cells": [
+              {"state": "on", "via": null, "locked": null},
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null}
+            ],
+            "places": [
+              {"path": "${home}/.claude/CLAUDE.md", "link_to": null, "broken": false, "variant": 0, "line": 1, "note": null, "mark": "134ee318"},
+              {"path": "${home}/.codex/AGENTS.md", "link_to": null, "broken": false, "variant": 0, "line": 1, "note": null, "mark": "134ee318"}
+            ],
+            "source": null,
+            "read_only": null,
+            "body": "Use plain words."
+          },
+          {
+            "id": "rule:Commits",
+            "name": "Commits",
+            "description": "",
+            "cells": [
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "differs", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null}
+            ],
+            "places": [
+              {"path": "${home}/.claude/CLAUDE.md", "link_to": null, "broken": false, "variant": 0, "line": 5, "note": null, "mark": "919a4d5b"},
+              {
+                "path": "${home}/.config/opencode/AGENTS.md",
+                "link_to": null,
+                "broken": false,
+                "variant": 1,
+                "line": 1,
+                "note": null,
+                "mark": "585d04b7"
+              }
+            ],
+            "source": null,
+            "read_only": null,
+            "body": "One change, one commit."
+          }
+        ],
+        "subagents": [
+          {
+            "id": "subagent:code-reviewer",
+            "name": "code-reviewer",
+            "description": "Reads a change and says what is wrong with it",
+            "cells": [
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null}
+            ],
+            "places": [
+              {
+                "path": "${home}/.claude/agents/code-reviewer.md",
+                "link_to": null,
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              }
+            ],
+            "source": null,
+            "read_only": "Subagents are only shown.",
+            "body": "You are the code-reviewer."
+          },
+          {
+            "id": "subagent:explorer",
+            "name": "explorer",
+            "description": "Finds where something is in the code",
+            "cells": [
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "on", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null},
+              {"state": "off", "via": null, "locked": null}
+            ],
+            "places": [
+              {
+                "path": "${home}/.claude/agents/explorer.md",
+                "link_to": null,
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              },
+              {
+                "path": "${home}/.config/opencode/agents/explorer.md",
+                "link_to": null,
+                "broken": false,
+                "variant": 0,
+                "line": null,
+                "note": null,
+                "mark": null
+              }
+            ],
+            "source": null,
+            "read_only": "Subagents are only shown.",
+            "body": "You are the explorer."
+          }
+        ],
+        "notes": [{"kind": "skills", "agent": "opencode", "text": "OpenCode also reads the skills of Claude Code.", "fix": null}],
+        "extras": [{"kind": "rules", "agent": "claude", "text": "Rules that a project adds", "path": "${home}/.claude/rules"}]
+      },
+      "rid": 1
+    }
+
+# A click on a cell: one link. Nothing to ask.
+desktop → {"op":"rpc","rid":2,"cmd":"agentcfg_plan","args":{"intent":{"do":"skill_set","name":"code-review","agent":"opencode","on":true}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": ["Add a link at ~/.config/opencode/skills/code-review to ~/.agents/skills/code-review"],
+        "after": ["Claude Code", "Codex", "OpenCode"],
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": true,
+        "ok": "Continue",
+        "writes": [],
+        "token": "${token_b:text}"
+      },
+      "rid": 2
+    }
+desktop → {"op":"rpc","rid":3,"cmd":"agentcfg_apply","args":{"intent":{"do":"skill_set","name":"code-review","agent":"opencode","on":true},"token":"${token_b}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"scan": "${scan_c:object}", "message": "Done. Some agents only notice in a new session.", "touched": []},
+      "rid": 3
+    }
+
+# Two texts of a skill, and the other one wins.
+desktop → {"op":"rpc","rid":4,"cmd":"agentcfg_plan","args":{"intent":{"do":"skill_keep","name":"release-check","keep":1}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": [
+          "~/.agents/skills/release-check/SKILL.md: change \"release-check\"",
+          "Add a link at ~/.config/opencode/skills/release-check to ~/.agents/skills/release-check",
+          "Move ~/.config/opencode/skills/release-check to the Trash"
+        ],
+        "after": ["Claude Code", "OpenCode"],
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": true,
+        "simple": false,
+        "ok": "Move to Trash",
+        "writes": ["${home}/.agents/skills/release-check/SKILL.md"],
+        "token": "${token_d:text}"
+      },
+      "rid": 4
+    }
+desktop → {"op":"rpc","rid":5,"cmd":"agentcfg_apply","args":{"intent":{"do":"skill_keep","name":"release-check","keep":1},"token":"${token_d}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "scan": "${scan_e:object}",
+        "message": "Done. Some agents only notice in a new session.",
+        "touched": ["${home}/.agents/skills/release-check/SKILL.md"]
+      },
+      "rid": 5
+    }
+
+# A rule: two files to compare, a new one, and out again.
+desktop → {"op":"rpc","rid":6,"cmd":"agentcfg_rule_diff","args":{"title":"Commits","a":"919a4d5b","b":"585d04b7"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": ["${file_a:text}", "${file_b:text}"], "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"agentcfg_plan","args":{"intent":{"do":"rule_put","title":"Tests","body":"Run them.","agents":["claude","codex"]}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": ["~/.claude/CLAUDE.md: change \"Tests\"", "~/.codex/AGENTS.md: change \"Tests\""],
+        "after": ["Claude Code", "Codex"],
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": false,
+        "ok": "Continue",
+        "writes": ["${home}/.claude/CLAUDE.md", "${home}/.codex/AGENTS.md"],
+        "token": "${token_g:text}"
+      },
+      "rid": 7
+    }
+desktop → {"op":"rpc","rid":8,"cmd":"agentcfg_apply","args":{"intent":{"do":"rule_put","title":"Tests","body":"Run them.","agents":["claude","codex"]},"token":"${token_g}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "scan": "${scan_h:object}",
+        "message": "Done. Some agents only notice in a new session.",
+        "touched": ["${home}/.claude/CLAUDE.md", "${home}/.codex/AGENTS.md"]
+      },
+      "rid": 8
+    }
+desktop → {"op":"rpc","rid":9,"cmd":"agentcfg_plan","args":{"intent":{"do":"rule_delete","title":"Tests"}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": ["~/.claude/CLAUDE.md: change \"Tests\"", "~/.codex/AGENTS.md: change \"Tests\""],
+        "after": [],
+        "lost": ["Claude Code", "Codex"],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": false,
+        "ok": "Continue",
+        "writes": ["${home}/.claude/CLAUDE.md", "${home}/.codex/AGENTS.md"],
+        "token": "${token_i:text}"
+      },
+      "rid": 9
+    }
+desktop → {"op":"rpc","rid":10,"cmd":"agentcfg_apply","args":{"intent":{"do":"rule_delete","title":"Tests"},"token":"${token_i}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "scan": "${scan_j:object}",
+        "message": "Done. Some agents only notice in a new session.",
+        "touched": ["${home}/.claude/CLAUDE.md", "${home}/.codex/AGENTS.md"]
+      },
+      "rid": 10
+    }
+
+# Something else changed in the meantime: the plan does not count any more.
+desktop → {"op":"rpc","rid":11,"cmd":"agentcfg_apply","args":{"intent":{"do":"rule_delete","title":"Style"},"token":"old"}}
+desktop ← {"ev": "rpc_result", "error": "changed-on-disk", "ok": false, "rid": 11}
+
+# In a project.
+desktop → {"op":"rpc","rid":12,"cmd":"agentcfg_plan","args":{"root":"${home}/proj2","intent":{"do":"rule_put","title":"Tests","body":"Run them.","agents":["codex"]}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": ["~/proj2/AGENTS.md (new): change \"Tests\""],
+        "after": ["Codex", "OpenCode", "Copilot CLI", "Antigravity"],
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": false,
+        "ok": "Continue",
+        "writes": ["${home}/proj2/AGENTS.md"],
+        "token": "${token_l:text}"
+      },
+      "rid": 12
+    }
+desktop → {"op":"rpc","rid":13,"cmd":"agentcfg_apply","args":{"root":"${home}/proj2","intent":{"do":"rule_put","title":"Tests","body":"Run them.","agents":["codex"]},"token":"${token_l}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "scan": "${scan_m:object}",
+        "message": "Done. Some agents only notice in a new session.",
+        "touched": ["${home}/proj2/AGENTS.md"]
+      },
+      "rid": 13
+    }
+desktop → {"op":"rpc","rid":14,"cmd":"agentcfg_plan","args":{"root":"${home}/proj2","intent":{"do":"rule_link_agents_md"}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": ["~/proj2/CLAUDE.md (new): change \"@AGENTS.md\""],
+        "after": [],
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": false,
+        "ok": "Continue",
+        "writes": ["${home}/proj2/CLAUDE.md"],
+        "token": "${token_n:text}"
+      },
+      "rid": 14
+    }
+desktop → {"op":"rpc","rid":15,"cmd":"agentcfg_apply","args":{"root":"${home}/proj2","intent":{"do":"rule_link_agents_md"},"token":"${token_n}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "scan": "${scan_o:object}",
+        "message": "Done. Some agents only notice in a new session.",
+        "touched": ["${home}/proj2/CLAUDE.md"]
+      },
+      "rid": 15
+    }
+
+# What is not there.
+desktop → {"op":"rpc","rid":16,"cmd":"agentcfg_plan","args":{"intent":{"do":"skill_delete","name":"gone"}}}
+desktop ← {"ev": "rpc_result", "error": "That skill is not there any more.", "ok": false, "rid": 16}
+desktop → {"op":"rpc","rid":17,"cmd":"agentcfg_plan","args":{"intent":{"do":"dance"}}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 17}
+desktop → {"op":"rpc","rid":18,"cmd":"agentcfg_plan","args":{}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 18}
+desktop → {"op":"rpc","rid":19,"cmd":"agentcfg_scan","args":{"root":"${home}/gone"}}
+desktop ← {"ev": "rpc_result", "error": "The project folder is not there any more.", "ok": false, "rid": 19}

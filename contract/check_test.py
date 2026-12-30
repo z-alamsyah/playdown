@@ -85,6 +85,11 @@ class Values(unittest.TestCase):
         self.refuses("${id:id}", "0123", {})
         self.refuses("${n:int}", "7", {})
         self.refuses("${n:int}", True, {})
+        match(["${a:num}", "${b:num}"], [1, 0.25], {})
+        match({"x": "${o:object}"}, {"x": {"a": 1}}, {})
+        self.refuses("${o:object}", [], {})
+        for got in (True, "1", None):
+            self.refuses("${n:num}", got, {})
         self.refuses("${t:time}", 5, {})
         self.refuses("${t:text}", None, {})
         match("${t:text?}", None, {})

@@ -64,6 +64,10 @@ def is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def is_addrs(v):
     return isinstance(v, list) and len(v) <= 6 and all(
         isinstance(a, dict) and set(a) == {"addr", "kind"} and a["kind"] in ("tailscale", "lan", "https")
@@ -72,8 +76,10 @@ def is_addrs(v):
 
 OTHER_KINDS = {
     "int": is_int,
+    "num": is_number,
     "time": lambda v: is_int(v) and abs(v - time.time()) < 86400,   # Unix seconds, about now
     "list": lambda v: isinstance(v, list),
+    "object": lambda v: isinstance(v, dict),
     "addrs": is_addrs,
 }
 HOLE = re.compile(r"\$\{([a-z_]+)(?::([a-z]+)(\?)?)?\}")
