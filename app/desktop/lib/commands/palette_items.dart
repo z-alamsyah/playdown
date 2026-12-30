@@ -6,7 +6,8 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/caps.dart';
 import '../data/models.dart';
 import '../dialogs/dialogs.dart';
-import '../sessions/actions.dart' show placeText;
+import '../kit/kit.dart' show MenuEntry;
+import '../sessions/actions.dart' show PastWay, openPast, pastMenu, pastSessions, placeText;
 import '../settings/setup_dialogs.dart' show showSetupText;
 import '../state/setup.dart';
 import '../state/skills.dart';
@@ -17,10 +18,20 @@ import '../state/window.dart';
 import '../state/work.dart';
 import 'commands.dart';
 
-/// One row. Exactly one of the four is what it shows.
+/// One row. Exactly one of the five is what it shows.
 @immutable
 class PaletteItem {
-  const PaletteItem(this.section, this.open, {this.beside, this.session, this.file, this.command, this.skill});
+  const PaletteItem(
+    this.section,
+    this.open, {
+    this.beside,
+    this.session,
+    this.file,
+    this.command,
+    this.skill,
+    this.past,
+    this.menu,
+  });
 
   final String section;
   final VoidCallback open;
@@ -33,6 +44,12 @@ class PaletteItem {
   /// Words and keys.
   final (String, String)? command;
   final SkillItem? skill;
+
+  /// One that has ended, and its folder.
+  final (HistoryEntry, String)? past;
+
+  /// Of a right click.
+  final List<MenuEntry> Function()? menu;
 }
 
 /// All words of [query] are in [text], in any order.
@@ -44,7 +61,12 @@ int _rank(String name, String q) {
   return at < 0 ? 1000 : at;
 }
 
-List<PaletteItem> paletteItems(BuildContext context, PaletteMode mode, String query) {
+List<PaletteItem> paletteItems(
+  BuildContext context,
+  PaletteMode mode,
+  String query, {
+  bool Function(HistoryEntry)? where,
+}) {
   final q = query.trim(), window = context.window, deps = context.deps;
   final some = mode == PaletteMode.all;
   void go(VoidCallback act) {
@@ -112,6 +134,24 @@ List<PaletteItem> paletteItems(BuildContext context, PaletteMode mode, String qu
         if (p == place || !_has('$words ${p.path}', q)) continue;
         out.add(PaletteItem('Commands', command: (words, p.path), () => go(() => openPlace(window, p, deps))));
       }
+    }
+  }
+
+  if (mode == PaletteMode.past) {
+    final devices = context.watch<DevicesCubit>();
+    for (final h in pastSessions(context)) {
+      final place = devices.placeName(h.place);
+      if (!(where?.call(h) ?? true) || !_has('${h.name} $place', q)) continue;
+      void open([PastWay way = PastWay.resume]) => go(() => openPast(deps, window, h, way));
+      out.add(
+        PaletteItem(
+          'Past sessions',
+          past: (h, place),
+          open,
+          beside: () => open(PastWay.terminal),
+          menu: () => pastMenu(open),
+        ),
+      );
     }
   }
 

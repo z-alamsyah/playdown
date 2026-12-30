@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/caps.dart';
+import '../data/models.dart';
 import '../state/window.dart';
 import 'palette.dart';
 
@@ -25,6 +26,9 @@ enum PaletteMode {
 
   /// Skills, agents and commands of Claude Code.
   skills,
+
+  /// Conversations that have ended.
+  past,
 }
 
 /// In the search field.
@@ -40,6 +44,11 @@ void openPalette(WindowCubit window, [PaletteMode mode = PaletteMode.all]) => wi
     anchor: window.anchorOf('search'),
     (_) => CommandPalette(mode: mode),
   ),
+);
+
+/// All past sessions, or those of [where], to search and go on with.
+void openPastSessions(WindowCubit window, {bool Function(HistoryEntry)? where, String words = ''}) => window.open(
+  Popup('palette past', dim: true, (_) => CommandPalette(mode: PaletteMode.past, where: where, words: words)),
 );
 
 /// On the clipboard, and says so.

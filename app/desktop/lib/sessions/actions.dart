@@ -44,6 +44,35 @@ List<HistoryEntry> pastSessions(BuildContext context) {
   ];
 }
 
+enum PastWay { resume, fork, terminal }
+
+/// Goes on with a past session, in a chat of its own or in a terminal.
+Future<void> openPast(Deps deps, WindowCubit window, HistoryEntry entry, [PastWay way = PastWay.resume]) async {
+  final sessions = deps.read<SessionsCubit>(), settings = deps.read<SettingsCubit>();
+  final history = deps.read<HistoryCubit>(), fork = way == PastWay.fork;
+  final ref = await window.orSay(
+    way == PastWay.terminal
+        ? resumeInTerminal(sessions, deps.read<TerminalsCubit>(), entry)
+        : sessions.resume(entry, fork: fork),
+  );
+  if (ref == null) return;
+  // It runs again, so it is no longer past; a fork leaves it where it was.
+  if (!fork) {
+    settings.set(endedSessions, [
+      for (final h in settings.get(endedSessions))
+        if (h.id != entry.id) h,
+    ]);
+    history.remove(entry.id);
+  }
+  window.openSession(ref);
+}
+
+List<MenuEntry> pastMenu(ValueChanged<PastWay> open) => [
+  MenuItem('Resume', onTap: () => open(PastWay.resume)),
+  MenuItem('Fork', onTap: () => open(PastWay.fork)),
+  MenuItem('Open as terminal', onTap: () => open(PastWay.terminal)),
+];
+
 /// 'api · Mac mini'
 String placeText(BuildContext context, Place p) => context.select((DevicesCubit d) => d.placeName(p));
 

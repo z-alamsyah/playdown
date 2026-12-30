@@ -148,7 +148,7 @@ class LiveHistory extends HistoryCubit {
       for (final s in (e['sessions'] as List).whereType<Map<String, dynamic>>())
         HistoryEntry(
           '${s['id']}',
-          _names['${s['id']}'] ?? '${s['t']}',
+          _names['${s['id']}'] ?? _title(s),
           dayOfTime(DateTime.fromMillisecondsSinceEpoch((s['m'] as int? ?? 0) * 1000)),
           place,
           s['c'] as int? ?? 0,
@@ -158,6 +158,12 @@ class LiveHistory extends HistoryCubit {
     ];
     _show();
   }
+
+  /// Its own title, the last one it got; without one what was last asked.
+  static String _title(Map<String, dynamic> s) => switch ('${s['p'] ?? ''}') {
+    final asked when asked.isNotEmpty && s['t'] == 'Untitled session' => asked,
+    _ => '${s['t']}',
+  };
 
   void _show() => emit([for (final all in _of.values) ...all]..sort((a, b) => b.at.compareTo(a.at)));
 

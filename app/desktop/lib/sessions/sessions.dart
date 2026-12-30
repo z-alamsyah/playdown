@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../commands/commands.dart' show openPastSessions;
 import '../kit/kit.dart';
 import '../state/window.dart';
 import '../state/work.dart';
@@ -39,6 +40,9 @@ class _SessionsPageState extends State<SessionsPage> with Listens {
   SessionFilter _filter = const SessionFilter();
   String _query = '';
   Object? _picked;
+
+  /// So many past ones are in the list; the others are found with All.
+  static const _newest = 10;
 
   @override
   void initState() {
@@ -123,8 +127,19 @@ class _SessionsPageState extends State<SessionsPage> with Listens {
                       ),
                   ],
                 if (ended.isNotEmpty) ...[
-                  SectionLabel('Past', count: ended.length),
-                  for (final h in ended)
+                  Row(
+                    children: [
+                      Expanded(child: SectionLabel('Past', count: ended.length)),
+                      if (ended.length > _newest)
+                        Btn(
+                          'All',
+                          small: true,
+                          onTap: () => openPastSessions(context.window, where: _filter.hasPast, words: _query.trim()),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  for (final h in ended.take(_newest))
                     PastRow(
                       h,
                       key: ValueKey(h.id),

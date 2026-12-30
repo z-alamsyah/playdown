@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/commands/palette.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/sessions/actions.dart';
 import 'package:playdown_desktop/sessions/past_row.dart';
@@ -76,7 +77,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel(RegExp('^Past')).first);
     await app.settle();
     expect(find.byType(SessionRow), findsNothing);
-    expect(find.byType(PastRow), findsNWidgets(12));
+    expect(find.byType(PastRow), findsNWidgets(10), reason: 'the newest; the others with All');
     await tester.enterText(find.byType(EditableText).first, 'pnpm');
     await app.settle();
     expect(find.byType(PastRow), findsOneWidget);
@@ -96,6 +97,55 @@ void main() {
     await app.settle();
     expect(app.window.state.view, MainView.work);
     expect(app.read<HistoryCubit>().state.any((h) => h.name == 'Fix flaky paging test'), isTrue);
+  });
+
+  testWindow('all past sessions in a popup, to search', (tester) async {
+    final app = await page(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Past')).first);
+    await app.settle();
+    expect(find.text('Set up CI for docs'), findsNothing);
+    await tester.tap(find.text('All'));
+    await app.settle();
+    expect(find.byType(PaletteRow), findsNWidgets(12));
+    await app.shot('past-all');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await app.settle();
+    expect(tester.widget<PaletteRow>(find.byType(PaletteRow).last).current, isTrue);
+    await tester.enterText(find.byType(EditableText).last, 'ci docs');
+    await app.settle();
+    expect(find.byType(PaletteRow), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await app.settle();
+    expect(app.window.state.popup, isNull);
+    expect(app.window.state.view, MainView.work);
+    expect(app.read<SessionsCubit>().state.any((s) => s.name == 'Set up CI for docs'), isTrue);
+    expect(app.read<HistoryCubit>().state.any((h) => h.name == 'Set up CI for docs'), isFalse);
+  });
+
+  testWindow('many past sessions: the keys reach those out of sight', (tester) async {
+    final app = await page(tester);
+    app.read<HistoryCubit>().emit([
+      for (var i = 0; i < 300; i++)
+        HistoryEntry('m$i', 'Past number $i', 'Mon', app.read<PlacesCubit>().state.first, i),
+    ]);
+    await app.settle();
+    await tester.tap(find.text('All'));
+    await app.settle();
+    expect(find.byType(PaletteRow).evaluate().length, lessThan(40));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await app.settle();
+    Finder at(int i) =>
+        find.descendant(of: find.byType(PaletteRow), matching: find.text('Past number $i')).hitTestable();
+    expect(at(299), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await app.settle();
+    expect(at(0), findsOneWidget);
+    await tester.tap(at(1), buttons: kSecondaryButton);
+    await app.settle();
+    await tester.tap(find.text('Fork'));
+    await app.settle();
+    expect(app.window.state.popup, isNull);
+    expect(app.read<HistoryCubit>().state, hasLength(300));
   });
 
   testWindow('opens in a tab or a new window', (tester) async {

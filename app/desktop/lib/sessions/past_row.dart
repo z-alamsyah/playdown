@@ -5,10 +5,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../kit/kit.dart';
-import '../state/settings.dart';
-import '../state/terminals.dart';
 import '../state/window.dart';
-import '../state/work.dart';
 import 'actions.dart';
 
 class PastRow extends StatelessWidget {
@@ -18,26 +15,8 @@ class PastRow extends StatelessWidget {
   final bool selected;
   final VoidCallback onSelect;
 
-  /// Opens what [make] makes. [again]: it runs again, so it is no longer past.
-  Future<void> _go(BuildContext context, Future<SessionRef> make, {bool again = true}) async {
-    final window = context.window, settings = context.read<SettingsCubit>(), history = context.read<HistoryCubit>();
-    final ref = await window.orSay(make);
-    if (ref == null) return;
-    if (again) {
-      settings.set(endedSessions, [
-        for (final h in settings.get(endedSessions))
-          if (h.id != entry.id) h,
-      ]);
-      history.remove(entry.id);
-    }
-    window.openSession(ref);
-  }
-
-  void _resume(BuildContext context) => _go(context, context.read<SessionsCubit>().resume(entry));
-  void _fork(BuildContext context) =>
-      _go(context, context.read<SessionsCubit>().resume(entry, fork: true), again: false);
-  void _terminal(BuildContext context) =>
-      _go(context, resumeInTerminal(context.read<SessionsCubit>(), context.read<TerminalsCubit>(), entry));
+  void _open(BuildContext context, [PastWay way = PastWay.resume]) =>
+      openPast(context.deps, context.window, entry, way);
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +33,10 @@ class PastRow extends StatelessWidget {
             children: [
               Tap(
                 onTap: onSelect,
-                onDouble: () => _resume(context),
+                onDouble: () => _open(context),
                 onSecondary: (at) {
                   onSelect();
-                  showMenuAt(context, at, [
-                    MenuItem('Resume', onTap: () => _resume(context)),
-                    MenuItem('Fork', onTap: () => _fork(context)),
-                    MenuItem('Open as terminal', onTap: () => _terminal(context)),
-                  ]);
+                  showMenuAt(context, at, pastMenu((way) => _open(context, way)));
                 },
                 selected: selected,
                 builder: (context, t) => Container(
@@ -102,9 +77,9 @@ class PastRow extends StatelessWidget {
                   child: Row(
                     spacing: 6,
                     children: [
-                      Btn('Resume', small: true, kind: BtnKind.primary, onTap: () => _resume(context)),
-                      Btn('Fork', small: true, onTap: () => _fork(context)),
-                      Btn('Open as terminal', small: true, onTap: () => _terminal(context)),
+                      Btn('Resume', small: true, kind: BtnKind.primary, onTap: () => _open(context)),
+                      Btn('Fork', small: true, onTap: () => _open(context, PastWay.fork)),
+                      Btn('Open as terminal', small: true, onTap: () => _open(context, PastWay.terminal)),
                     ],
                   ),
                 ),

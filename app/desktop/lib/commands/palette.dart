@@ -6,24 +6,32 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/models.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart' show placeText;
 import '../state/skills.dart';
 import '../state/window.dart';
+import '../state/work.dart';
 import 'commands.dart';
 import 'palette_items.dart';
 
 class CommandPalette extends StatefulWidget {
-  const CommandPalette({super.key, required this.mode});
+  const CommandPalette({super.key, required this.mode, this.where, this.words = ''});
 
   final PaletteMode mode;
+
+  /// Which of the past sessions; null: all.
+  final bool Function(HistoryEntry)? where;
+
+  /// Already in the field.
+  final String words;
 
   @override
   State<CommandPalette> createState() => _CommandPaletteState();
 }
 
 class _CommandPaletteState extends State<CommandPalette> {
-  final _field = TextEditingController();
+  late final _field = TextEditingController(text: widget.words);
   final _scroll = ScrollController();
   final _current = GlobalKey();
   int _at = 0;
@@ -31,6 +39,7 @@ class _CommandPaletteState extends State<CommandPalette> {
   @override
   void initState() {
     super.initState();
+    if (widget.mode == PaletteMode.past) context.read<HistoryCubit>().look();
     if (widget.mode != PaletteMode.skills) return;
     unawaited(context.read<SkillsCubit>().look(context.window.state.place).then((_) {}, onError: (_) {}));
   }
@@ -47,6 +56,7 @@ class _CommandPaletteState extends State<CommandPalette> {
     PaletteMode.commands: 'Run a command',
     PaletteMode.line: 'Line, or line:column',
     PaletteMode.skills: 'Search skills, agents and commands…',
+    PaletteMode.past: 'Search past sessions',
   };
 
   void _goToLine() {
@@ -82,8 +92,17 @@ class _CommandPaletteState extends State<CommandPalette> {
     return KeyEventResult.handled;
   }
 
+  static const _pastRow = 33.0;
+
   void _move(int to) {
     setState(() => _at = to);
+    if (widget.mode == PaletteMode.past && _scroll.hasClients) {
+      // The rows out of sight are not built, so where it is is counted.
+      final p = _scroll.position, top = to * _pastRow, end = top + _pastRow + 8 - p.viewportDimension;
+      final at = p.pixels.clamp(end < top ? end : top, top).clamp(0.0, double.infinity);
+      if (at != p.pixels) _scroll.jumpTo(at);
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_current.currentContext case final c?) {
         Scrollable.ensureVisible(c, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
@@ -95,12 +114,13 @@ class _CommandPaletteState extends State<CommandPalette> {
   @override
   Widget build(BuildContext context) {
     final mode = widget.mode, line = mode == PaletteMode.line;
-    final items = line ? const <PaletteItem>[] : paletteItems(context, mode, _field.text);
+    final items = line ? const <PaletteItem>[] : paletteItems(context, mode, _field.text, where: widget.where);
     if (_at >= items.length) _at = 0;
     final empty = switch (mode) {
       PaletteMode.files => 'No files match.',
       PaletteMode.commands => 'No matching command.',
       PaletteMode.skills => 'Nothing matches',
+      PaletteMode.past => 'No sessions match.',
       _ => 'No files, sessions or commands match.',
     };
     return LayoutBuilder(
@@ -136,6 +156,16 @@ class _CommandPaletteState extends State<CommandPalette> {
                             ? Padding(
                                 padding: const EdgeInsets.all(14),
                                 child: Text(empty, style: Tx.rowMuted),
+                              )
+                            : mode == PaletteMode.past
+                            // There can be hundreds: only those in sight are built.
+                            ? ListView.builder(
+                                controller: _scroll,
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.fromLTRB(8, 8, 8, 5),
+                                itemExtent: _pastRow,
+                                itemCount: items.length,
+                                itemBuilder: (_, i) => PaletteRow(items[i], current: i == _at),
                               )
                             : SingleChildScrollView(
                                 controller: _scroll,
@@ -245,6 +275,7 @@ class PaletteRow extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 3),
     child: Tap(
       onTap: item.open,
+      onSecondary: item.menu == null ? null : (at) => showMenuAt(context, at, item.menu!()),
       selected: current,
       radius: 6,
       builder: (context, s) => Container(
@@ -293,6 +324,20 @@ class PaletteRow extends StatelessWidget {
         ],
       );
     }
+    if (item.past case (final h, final place)?) {
+      return Row(
+        spacing: 12,
+        children: [
+          PdIcon(Ic.history, size: 14, color: Ink.muted),
+          Expanded(child: text(h.name, Tx.body)),
+          SizedBox(width: 130, child: PlaceLine(place)),
+          SizedBox(
+            width: 62,
+            child: Text(h.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
+          ),
+        ],
+      );
+    }
     if (item.skill case final s?) {
       return Row(
         spacing: 9,
@@ -335,7 +380,12 @@ class _Foot extends StatelessWidget {
         [
           '↑↓ move',
           '↵ ${run ? 'run' : 'open'}',
-          if (beside) mode == PaletteMode.skills ? '⌘↵ type in the chat' : '⌘↵ open to the side',
+          if (beside)
+            switch (mode) {
+              PaletteMode.skills => '⌘↵ type in the chat',
+              PaletteMode.past => '⌘↵ open as terminal',
+              _ => '⌘↵ open to the side',
+            },
           'esc close',
         ].join('     '),
         style: ui(11.5, color: Ink.muted),

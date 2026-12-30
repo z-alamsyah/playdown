@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../commands/commands.dart' show openPastSessions;
 import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
@@ -91,8 +92,7 @@ class NoTabs extends StatelessWidget {
           runSpacing: 8,
           children: [
             Btn('New agent', icon: Ic.plus, keys: '⌘N', kind: BtnKind.primary, onTap: () => context.run('agent.new')),
-            if (context.can(Cap.chat))
-              Btn('Past sessions', icon: Ic.history, onTap: () => window.show(MainView.sessions)),
+            if (context.can(Cap.chat)) Btn('Past sessions', icon: Ic.history, onTap: () => openPastSessions(window)),
             if (context.can(Cap.files, place?.node))
               Btn('Find file', icon: Ic.search, keys: '⌘P', onTap: () => context.run('go.file'))
             else
