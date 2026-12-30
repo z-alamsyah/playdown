@@ -3,7 +3,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatLink;
-import 'package:playdown_mobile/data/sync/models.dart' show Json;
+import 'package:playdown_mobile/data/sync/models.dart' show Json, PendingSend;
 
 import '../data/models.dart';
 
@@ -61,6 +61,10 @@ abstract class SessionSource implements Listenable {
 
   /// False while the agent waits for an answer.
   bool send(SessionRef ref, String text);
+
+  /// What the chat of [ref] has not sent yet, each time it changes; null when it
+  /// is not shown anymore.
+  void waits(SessionRef ref, List<PendingSend>? sends);
   void stop(SessionRef ref);
   void rename(SessionRef ref, String name);
   void end(SessionRef ref);

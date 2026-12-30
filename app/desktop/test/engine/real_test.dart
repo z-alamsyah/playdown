@@ -1,5 +1,5 @@
-// The engine itself, as far as it is there today: terminals of this Mac, in a
-// folder of the test. No `claude`: a made-up command stands for the agent.
+// The engine itself, as far as it is there today, in a folder of the test. No
+// `claude`: a made-up one stands for it. Chats are in chat_test.dart.
 //
 //   PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 
@@ -20,6 +20,8 @@ import 'package:playdown_desktop/state/settings.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
+import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import 'demo.dart';
 
@@ -43,11 +45,11 @@ void main() {
 
   test('what it can do', () {
     final caps = deps.read<Caps>();
-    for (final c in [Cap.group, Cap.files, Cap.load, Cap.limits]) {
+    for (final c in [Cap.chat, Cap.awake, Cap.group, Cap.files, Cap.load, Cap.limits]) {
       expect(caps.has(c), isTrue, reason: c.name);
     }
     // Each of these is to be looked at here once the engine has it.
-    for (final c in [Cap.chat, Cap.awake, Cap.setup, Cap.update, Cap.voice]) {
+    for (final c in [Cap.setup, Cap.update, Cap.voice]) {
       expect(caps.has(c), isFalse, reason: c.name);
     }
   });
@@ -158,6 +160,28 @@ void main() {
     await until(() => sessions.find(ref) == null, 'the session gone');
   });
 
+  test('the Mac is kept awake, and may sleep again', () async {
+    final settings = deps.read<SettingsCubit>(), engine = deps.read<LocalEngine>();
+    Future<Json> now() => engine.call<Json>('keep_awake_get');
+    expect(settings.get(Settings.awake), AwakePick.off);
+    settings.set(Settings.awake, AwakePick.hour1);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final held = await now();
+    expect((held['mode'], held['held'], held['display']), (60, true, false));
+    // Another Playdown may do the same.
+    expect(
+      '${io.Process.runSync('pmset', ['-g', 'assertions']).stdout}',
+      matches(RegExp(r'\(playdown-engine\).*Playdown: keep awake')),
+    );
+    settings.set(Settings.awake, AwakePick.working);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect((await now())['held'], isFalse);
+    settings.set(Settings.awake, AwakePick.off);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect((await now())['mode'], 'off');
+    expect(settings.get(Settings.awake), AwakePick.off);
+  });
+
   test('the load of this Mac', () async {
     final loads = deps.read<LoadsCubit>(), stop = loads.watch('mac');
     await until(() => loads.state['mac'] != null, 'the first point');
@@ -250,6 +274,20 @@ void main() {
     files.edit(place, 'a.txt', 'changed from here');
     expect(await files.save(place, 'a.txt'), SaveResult.saved);
     expect(File('${other.home.path}/billing/a.txt').readAsStringSync(), 'changed from here');
+
+    // Its Claude Code, asked and answered from here.
+    final sessions = deps.read<SessionsCubit>();
+    final ref = await sessions.start(place: place, prompt: 'run echo far \$((40 + 2))');
+    final chat = deps.lease<ChatViewCubit>(ref.chat);
+    await until(() => sessions.find(ref)?.ask != null, 'the question');
+    sessions.answer(ref, allow: true);
+    bool ran() => chat.it.state.turns.any((t) => '${t.json}'.contains('far 42') && t.done);
+    await until(ran, 'the answer');
+    chat.release();
+    sessions.end(ref);
+    await until(() => sessions.find(ref) == null, 'its end');
+    final history = deps.read<HistoryCubit>()..look(place);
+    await until(() => history.state.any((h) => h.place == place && h.name.contains('echo far')), 'it in history');
 
     final loads = deps.read<LoadsCubit>(), stop = loads.watch(node);
     await until(() => loads.state[node] != null, 'its load');

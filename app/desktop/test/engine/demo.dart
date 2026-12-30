@@ -11,6 +11,9 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 final demoEngine = Platform.environment['PLAYDOWN_DEMO_ENGINE'];
 
+/// The made-up Claude Code of the engine's own tests, engine/tests/claude.py.
+final madeUpClaude = Platform.environment['PLAYDOWN_TEST_CLAUDE'];
+
 /// Waits for [so]; the engine answers when it wants.
 Future<void> until(bool Function() so, String what) async {
   for (var i = 0; i < 200; i++) {
@@ -27,8 +30,15 @@ class Demo {
   final Deps deps;
 
   /// [real]: the engine itself, with a shell of this Mac and a home folder of the
-  /// test: `claude` there is made up, and so is Tailscale.
-  static Future<Demo> start({String scenario = '', bool real = false, List<Setup> setups = const []}) async {
+  /// test: `claude` there is made up, and so is Tailscale. [rest]: how long one
+  /// has nothing to do before it is ended.
+  static Future<Demo> start({
+    String scenario = '',
+    bool real = false,
+    Duration? rest,
+    List<Setup> setups = const [],
+  }) async {
+    if (real && madeUpClaude == null) fail('PLAYDOWN_TEST_CLAUDE is not set: <playdown repo>/engine/tests/claude.py');
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
     // Short: a socket's path has 104 characters at most.
@@ -40,7 +50,7 @@ class Demo {
         : '--demo --scenario $scenario';
     final start = File('${home.path}/start.sh')
       ..writeAsStringSync(
-        '#!/bin/zsh\n${real ? await _person(home) : ''}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
+        '#!/bin/zsh\n${real ? await _person(home) : ''}${rest == null ? '' : 'export PLAYDOWN_ENGINE_REST_MS=${rest.inMilliseconds}\n'}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
       );
     Process.runSync('chmod', ['+x', start.path]);
     final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path)), ...setups]);
@@ -65,9 +75,14 @@ class Demo {
       io.Process.runSync('chmod', ['+x', path]);
     }
 
-    program('$person/.local/bin/claude', r'''
-[ "$*" = "auth status --json" ] && echo '{"loggedIn":true,"email":"me@example.com","subscriptionType":"max"}' 
+    // The real one writes its files without spaces, and the engine reads them so.
+    program('$person/.local/bin/claude', '''
+exec /usr/bin/python3 -c 'import functools, json, runpy, sys
+json.dumps = functools.partial(json.dumps, separators=(",", ":"))
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")' "$madeUpClaude" "\$@"
 ''');
+    File('$person/.zprofile').writeAsStringSync('export PATH=~/.local/bin:\$PATH\n');
     // One that works: the engine knows it by the name of the program.
     Link('$person/claude').createSync('/bin/sh');
     File('$person/agent').writeAsStringSync('sh ~/meter < ~/said\necho made-up agent\nsleep 600\n');

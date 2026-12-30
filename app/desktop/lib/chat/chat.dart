@@ -1,5 +1,7 @@
 // Area 2: a chat in a pane. Owner: the chat and terminal agent.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
@@ -35,8 +37,37 @@ class _ChatPaneState extends State<ChatPane> {
   /// The hit one is at; null: the newest one.
   int? _at;
 
+  late final _sessions = context.read<SessionsCubit>();
+  void Function() _unfollow = () {};
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(ChatPane old) {
+    super.didUpdateWidget(old);
+    if (old.session == widget.session) return;
+    _unfollow();
+    _follow();
+  }
+
+  /// The engine hears which messages wait.
+  void _follow() {
+    final ref = widget.session, chat = context.read<ChatViewCubit>(ref.chat);
+    _sessions.waits(ref, chat.state.sends);
+    final sub = chat.stream.listen((v) => _sessions.waits(ref, v.sends));
+    _unfollow = () {
+      unawaited(sub.cancel());
+      _sessions.waits(ref, null);
+    };
+  }
+
   @override
   void dispose() {
+    _unfollow();
     _query.dispose();
     _focus.dispose();
     super.dispose();

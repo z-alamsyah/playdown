@@ -47,6 +47,10 @@ if [[ -n $changed || ! -f .dart_tool/package_config.json ]]; then
   $flutter pub get --offline --suppress-analytics > pub.log 2>&1 || { cat pub.log; rm -f .dart_tool/package_config.json; exit 1 }
 fi
 
+# For the tests on the engine: its own made-up Claude Code.
+claude=$here/../../engine/tests/claude.py
+[[ -n $PLAYDOWN_DEMO_ENGINE && -z $PLAYDOWN_TEST_CLAUDE && -f $claude ]] && export PLAYDOWN_TEST_CLAUDE=${claude:A}
+
 ok=0
 $flutter analyze --no-pub --suppress-analytics || ok=1
 if [[ -z $NO_TESTS ]]; then

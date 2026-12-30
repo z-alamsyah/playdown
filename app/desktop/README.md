@@ -1,6 +1,6 @@
 # Playdown for macOS
 
-The UI of the approved design "Option B", on `playdown-engine`, which is inside the app: terminals, files, meters, limits and groups are real, and what the engine cannot do yet is hidden. A development build without an engine runs on fictional sample data; a release has none.
+The UI of the approved design "Option B", on `playdown-engine`, which is inside the app: chats, terminals, files, meters, limits and groups are real, and what the engine cannot do yet is hidden. A development build without an engine runs on fictional sample data; a release has none.
 
 - Behaviour: `docs/SPEC-playdown-desktop.md` (chapters 2 to 4)
 - Look: `design/canvas-b/shots/boards/*.png`, exact sizes in `design/canvas-b/project/o2.css` and `o2a.css`
@@ -30,9 +30,9 @@ tool/real.sh <playdown-engine>       # the same on the engine itself: real termi
 PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 ```
 
-Demo mode has made-up projects and agents: no `claude`, none of your files, no port. The last line tests the data layer against it, and against the engine itself (`real_test.dart`); without the variable those tests are left out.
+Demo mode has made-up projects and agents: no `claude`, none of your files, no port. The last line tests the data layer against it, and against the engine itself (`real_test.dart`); without the variable those tests are left out. Chats there (`chat_test.dart`) are with the made-up Claude Code of the engine's own tests, `engine/tests/claude.py`: `PLAYDOWN_TEST_CLAUDE` says where it is when this folder is not in the playdown repo.
 
-Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data, which a release does not have: `withSample` in `lib/state/sources.dart`) and `PLAYDOWN_ENGINE_HOME` (else `~/.playdown-next`, port 7424, so that the old Playdown can run beside it). `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
+Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data, which a release does not have: `withSample` in `lib/state/sources.dart`) and `PLAYDOWN_ENGINE_HOME` (else `~/.playdown-next`, port 7424, so that the old Playdown can run beside it). `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown. A message that waits for Claude is also given to the engine (`lib/engine/waiting.dart`), so it is sent when the app is closed by then.
 
 Other computers of the group are on the same socket: `lib/engine/nodes.dart` splits its lines, and `Engines` (`lib/engine/group.dart`) has one `Engine` for each computer. A terminal of another computer is called `<node>/t1` in the app. To see them, start the demo with `--scenario group`. What the contract lacks is hidden: backups of agent setup, removing speech to text, the `playdown` command, settings of the old Playdown.
 
@@ -209,7 +209,7 @@ What stays after a restart is in one file, `~/Library/Application Support/app.pl
 
 Files that cannot be shown or saved like others are a `FileFact` (`lib/state/files.dart`). To see them open the folder `api`: `db/dump.sql`, `bin/api.bin`, `reports/load.html`, `LICENSE`, `deploy/prod.env.example`. Save for a person with `saveFile` (`lib/files/saving.dart`): it says what went wrong and nothing closes.
 
-`Caps` (`lib/data/caps.dart`) says what the engine can do, from `caps` in its `hello`. What it cannot do is hidden, not greyed: `if (context.can(Cap.files, place.node))` in `build`; a command says what it needs in `_needs` (`lib/commands/registration.dart`), a section of Settings in `_needs` (`lib/settings/settings.dart`). The engine of today has all but chats, keeping awake, agent setup, updates and voice: `test/caps_test.dart`. When it gets one of them, `real_test.dart` fails until it is looked at. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
+`Caps` (`lib/data/caps.dart`) says what the engine can do, from `caps` in its `hello`. What it cannot do is hidden, not greyed: `if (context.can(Cap.files, place.node))` in `build`; a command says what it needs in `_needs` (`lib/commands/registration.dart`), a section of Settings in `_needs` (`lib/settings/settings.dart`). The engine of today has all but agent setup, updates and voice: `test/caps_test.dart`. When it gets one of them, `real_test.dart` fails until it is looked at. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
 
 Web links open in the browser (`openInBrowser`, `lib/state/links.dart`). Files dropped from Finder go to whoever registered with `FinderDrops` (`lib/state/drops.dart`); now only the chat.
 

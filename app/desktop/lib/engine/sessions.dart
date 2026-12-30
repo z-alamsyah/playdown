@@ -4,13 +4,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/data/link/link.dart';
-import 'package:playdown_mobile/data/sync/models.dart' show Json;
+import 'package:playdown_mobile/data/sync/models.dart' show Json, PendingSend;
 
 import '../data/models.dart';
 import '../state/sources.dart';
 import 'group.dart';
 import 'lists.dart' show lineOf;
 import 'local.dart';
+import 'waiting.dart';
 
 /// '2 m', '1 h', 'now'
 String ageOf(int since, [DateTime? now]) {
@@ -33,6 +34,7 @@ class _Sessions {
 
   final Engine _engine;
   final void Function() _changed;
+  late final waiting = Waiting(_engine);
   final _details = <String, Json>{};
 
   /// Whole every time, and all of it again after each connection.
@@ -52,9 +54,13 @@ class _Sessions {
     }),
     _engine.link.on('session_info', (e) {
       _info['${e['id']}'] = e;
+      waiting.info('${e['id']}', e);
       update();
     }),
-    _engine.link.on('close', (_) => _info.clear()),
+    _engine.link.on('close', (_) {
+      _info.clear();
+      waiting.forget();
+    }),
   ];
 
   void update() {
@@ -164,7 +170,8 @@ class _Sessions {
     final tools = now['tool_mem'] as num? ?? 0;
     return SessionUse(
       parts: [
-        ('claude', words(now['cpu'], now['mem'])),
+        // The engine ends one with nothing to do; the next message starts it.
+        ('claude', now['mem'] == 0 ? 'Resting' : words(now['cpu'], now['mem'])),
         if (tools > 0) ('Its tools', words(now['tool_cpu'] ?? 0, tools)),
       ],
       top: [
@@ -270,6 +277,9 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
         'text': text,
         'cid': 'd${DateTime.now().millisecondsSinceEpoch}-${_cid++}',
       });
+
+  @override
+  void waits(SessionRef ref, List<PendingSend>? sends) => _of[ref.node]?.waiting.sends(ref.id, sends);
 
   @override
   void stop(SessionRef ref) =>

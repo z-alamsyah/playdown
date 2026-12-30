@@ -4,7 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/app/di/di.dart';
-import 'package:playdown_mobile/data/sync/models.dart' show Json;
+import 'package:playdown_mobile/data/sync/models.dart' show Json, PendingSend;
 
 import '../data/models.dart';
 import '../data/sample/data.dart';
@@ -40,6 +40,7 @@ class SessionsCubit extends AppCubit<List<Session>> {
 
   /// False while the agent waits for an answer.
   bool send(SessionRef ref, String text) => _engine.send(ref, text);
+  void waits(SessionRef ref, List<PendingSend>? sends) => _engine.waits(ref, sends);
   void stop(SessionRef ref) => _engine.stop(ref);
   void rename(SessionRef ref, String name) => _engine.rename(ref, name);
   void end(SessionRef ref) => _engine.end(ref);

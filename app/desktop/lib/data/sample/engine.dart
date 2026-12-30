@@ -17,6 +17,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatLink, fnv1a36;
+import 'package:playdown_mobile/data/sync/models.dart' show PendingSend;
 
 import '../../state/sources.dart';
 import '../models.dart';
@@ -134,6 +135,10 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
     }
     _finish(ref, [text('This is a sample answer. No agent runs in this version.')], 'Finished');
   }
+
+  /// The app that holds them is all there is.
+  @override
+  void waits(SessionRef ref, List<PendingSend>? sends) {}
 
   @override
   void stop(SessionRef ref) {
