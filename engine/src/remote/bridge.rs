@@ -16,6 +16,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc, Notify};
 use crate::api::{For, News};
+use crate::term::Terminals;
 
 pub struct Hub {
     /// JSON lines to forward to Playdown (input/attach/sessions requests).
@@ -50,6 +51,9 @@ pub struct Hub {
     /// Engine only: the `term_owner` line of each terminal that a device
     /// holds, for a client that comes later.
     pub(crate) held: Mutex<BTreeMap<String, String>>,
+    /// Engine only: the terminals it runs itself. Clients read these straight
+    /// from there (`term/view.rs`), not from `events`.
+    pub(crate) terminals: Arc<Terminals>,
 }
 
 /// One app connection that may ask Playdown for something. Held for as long
@@ -225,6 +229,36 @@ impl Hub {
         let _ = self.news.send(News { to: For::Full, usage: None, line });
     }
 
+    /// Engine only: the device that `id` has its size from is another one now.
+    pub(crate) fn term_owner(&self, id: &str, by: Option<&str>) {
+        self.owner(serde_json::json!({ "ev": "term_owner", "id": id, "by": by }).to_string());
+    }
+
+    /// Engine only: close a terminal of its own, and end what runs in it.
+    pub(crate) fn close_terminal(&self, id: &str) {
+        if self.terminals.close(id) {
+            self.term_owner(id, None);
+        }
+    }
+
+    /// Engine only: what is open now, for everyone if it is new.
+    pub(crate) fn lists(&self, sessions: String, workspaces: String) {
+        for (last, line) in [(&self.last_sessions, sessions), (&self.last_workspaces, workspaces)] {
+            let mut last = last.lock().unwrap();
+            if last.as_ref() != Some(&line) {
+                *last = Some(line.clone());
+                let _ = self.events.send(line);
+            }
+        }
+    }
+
+    /// Engine only: someone asked for the list.
+    pub(crate) fn say_sessions_again(&self) {
+        if let Some(line) = &*self.last_sessions.lock().unwrap() {
+            let _ = self.events.send(line.clone());
+        }
+    }
+
     /// Engine only: keep a line that is just for clients that asked for more.
     /// Any other line comes back.
     fn more(&self, line: String) -> Option<String> {
@@ -244,7 +278,7 @@ impl Hub {
     }
 
     /// Hand an answer to the connection that asked. Gone by now: dropped.
-    fn answer(&self, cid: u64, line: String) {
+    pub(crate) fn answer(&self, cid: u64, line: String) {
         if let Some(to) = self.askers.lock().unwrap().get(&cid) {
             let _ = to.try_send(line);
         }
@@ -381,7 +415,7 @@ fn ui_op(op: &str, id: &str) -> String {
     serde_json::json!({ "op": op, "id": id }).to_string()
 }
 
-fn new_hub() -> (Arc<Hub>, mpsc::Receiver<String>) {
+fn new_hub(terminals: Terminals) -> (Arc<Hub>, mpsc::Receiver<String>) {
     let (to_tx, to_rx) = mpsc::channel::<String>(256);
     let hub = Arc::new(Hub {
         to_bridge: to_tx,
@@ -396,14 +430,21 @@ fn new_hub() -> (Arc<Hub>, mpsc::Receiver<String>) {
         viewing: Mutex::new(HashMap::new()),
         news: broadcast::channel(64).0,
         held: Mutex::new(BTreeMap::new()),
+        terminals: Arc::new(terminals),
     });
     (hub, to_rx)
 }
 
-/// A hub with no sessions behind it, for an engine that has none yet: clients
-/// are told `playdown: false`, and what they ask for is refused or dropped.
+/// The hub of an engine with sessions of its own, and what clients ask of them.
+pub(crate) fn of_the_engine() -> (Arc<Hub>, mpsc::Receiver<String>) {
+    new_hub(Terminals::new(true))
+}
+
+/// A hub with no sessions behind it: clients are told `playdown: false`, and
+/// what they ask for is refused or dropped.
+#[cfg(test)]
 pub fn without_sessions() -> Arc<Hub> {
-    let (hub, mut to_rx) = new_hub();
+    let (hub, mut to_rx) = new_hub(Terminals::new(false));
     // Taken, or a client would wait for room in the queue for ever.
     tokio::spawn(async move { while to_rx.recv().await.is_some() {} });
     hub
@@ -412,7 +453,7 @@ pub fn without_sessions() -> Arc<Hub> {
 /// `view_only`: this companion lets nobody write. Said in `hello`, so
 /// Playdown refuses every write of an `rpc` on its side as well.
 pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
-    let (hub, mut to_rx) = new_hub();
+    let (hub, mut to_rx) = new_hub(Terminals::new(false));
     let hub2 = hub.clone();
     tokio::spawn(async move {
         loop {
@@ -526,6 +567,7 @@ mod tests {
             ui_changed: Notify::new(),
             askers: Mutex::new(HashMap::new()),
             viewing: Mutex::new(HashMap::new()),
+            terminals: Arc::new(Terminals::new(false)),
         }
     }
 

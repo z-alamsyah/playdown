@@ -122,8 +122,20 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 - Not in a release: only a build with `--features demo` has it.
 
 `hello.engine.caps` names the groups of commands that are there: in the demo all of
-CONTRACT.md K6. Not there yet: `--shell`. Start at login is only kept as a setting
-in the demo.
+CONTRACT.md K6. Start at login is only kept as a setting in the demo.
+
+## The engine itself
+
+`start` without `--demo` is the engine as it will be, as far as it is there today:
+
+- **Terminals**, with the person's own shell: folders, tabs, their order, names,
+  titles and status. `PLAYDOWN_ENGINE_HOME=/tmp/pde playdown-engine start --hold` is
+  one to try things in.
+- **Not there yet:** chats, files, meters, phones and browsers. `caps` says so, and
+  what is asked for all the same is answered with `not in this engine yet`.
+- Closing a terminal ends everything in it, also what was started with `nohup` or
+  `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
+  `stop` does this for all of them, and is done when they are gone.
 
 ## Develop
 
@@ -132,6 +144,7 @@ cargo test --features demo        # unit tests, and the real program in temporar
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
 cargo build --release && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
+../contract/check.py real target/debug/playdown-engine      # and the engine itself
 cargo clippy --all-targets --features demo -- -D warnings
 ```
 
@@ -140,6 +153,10 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/main.rs` | The command line |
 | `src/engine.rs` | The running engine: lock, socket, ready, stop |
 | `src/local.rs` | The socket. The same connection code as for a phone |
+| `src/desk.rs` | What is open: folders, their sessions, the lists of them |
+| `src/term/` | The terminals: the system's end of one, what is kept of its output, who shows it, its status |
+| `src/proc.rs` | The programs in a terminal, and ending them |
+| `src/outbox.rs` | What waits to go to a client, counted in bytes |
 | `src/api.rs` | What a client with `engine=1` gets: commands, events, who may use them |
 | `src/group.rs` | The group: Master, Members, joining |
 | `src/nodes.rs` | The Members, as one client of the Master sees them |

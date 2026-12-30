@@ -57,3 +57,5 @@ jobs:
         run: cargo build --locked --features demo
       - if: steps.changed.outputs.yes
         run: contract/check.py engine engine/target/debug/playdown-engine
+      - if: steps.changed.outputs.yes
+        run: contract/check.py real engine/target/debug/playdown-engine

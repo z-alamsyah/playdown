@@ -1,11 +1,11 @@
 //! playdown-engine: the part of Playdown that keeps running without a window.
-//! It will own the sessions; Playdown Desktop, phones and browsers only show
-//! them. This file is the command line; `engine.rs` is the running engine.
+//! It owns the sessions; Playdown Desktop, phones and browsers only show them. This file is the command line; `engine.rs` is the running engine.
 
 mod api;
 mod client;
 #[cfg(feature = "demo")]
 mod demo;
+mod desk;
 mod engine;
 mod group;
 mod home;
@@ -16,10 +16,12 @@ mod lock;
 mod log;
 mod memory;
 mod nodes;
+mod outbox;
 #[cfg(feature = "demo")]
 mod pretend;
 #[cfg(feature = "demo")]
 mod pretend_group;
+mod proc;
 // As in the `playdown-remote` repo, so a fix there still applies here.
 #[rustfmt::skip]
 // Parts of it are not started yet (see its own notes).
@@ -27,6 +29,7 @@ mod pretend_group;
 mod remote;
 mod scenario;
 mod settings;
+mod term;
 
 use home::Home;
 use lock::Seen;

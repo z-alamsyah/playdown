@@ -1,0 +1,57 @@
+# Claude Code in a terminal: its title, its spinner, a question, and others that
+# work for it. A letter is cut in two, as it happens at the end of a read.
+output "\u001b[?2004h\u001b[?25l\u001b]0;\u2733 Claude Code\u0007\u256d\u2500 Welcome \u2500\u256e\r\n"
+is {"status":"idle","title":"✳ Claude Code"}
+after 1000
+output "\u001b[2K> Try \"fix lint errors\"\r\n${-*300}"
+after 3000
+typed "fix it"
+output "fix it"
+typed "\r"
+output "\u001b]0;\u2722 Fixing the test\u0007"
+is {"status":"idle","title":"✢ Fixing the test"}
+after 1000
+output "\u001b[1A\u001b[2K\u001b[38;5;174m\u273b\u001b[39m Reading... (1s)\r\n${ *2100}"
+after 1000
+is {"status":"working","title":"✢ Fixing the test"}
+output "\u001b[1A\u001b[2K\u273b Reading... (2s)${ *150}\r\n"
+after 1000
+bytes 1b5b324be29c
+bytes bb20456469742028337329
+after 1000
+output "\u001b]0;\u2733 Fixing the test\u0007Do you want to make this edit?\r\n 1. Yes\r\n\u0007"
+is {"status":"blocked","title":"✳ Fixing the test"}
+after 10000
+output "\u001b[1A${ *2500}"
+after 1000
+typed "\u001b[B"
+is {"status":"idle","title":"✳ Fixing the test"}
+typed "1"
+after 1000
+output "${x*2500}"
+after 1000
+is {"status":"working","title":"✳ Fixing the test"}
+output "\u001b[2K\u273b Waiting for 1 dyna"
+output "\u001b[1mmic work\u001b[0mflow to finish\r\n"
+output "\u0007"
+after 1000
+after 30000
+output "${ *400}"
+after 1000
+output "\u0007"
+hidden
+after 60000
+output "${x*600}"
+after 1000
+after 1000
+after 1000
+after 1000
+after 1000
+is {"status":"done","title":"✳ Fixing the test"}
+shown
+output "Running 3 agents\u2026"
+is {"status":"working","title":"✳ Fixing the test"}
+after 9000
+typed "\u001b"
+after 9000
+is {"status":"idle","title":"✳ Fixing the test"}

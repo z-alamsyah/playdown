@@ -247,6 +247,7 @@ pub fn refusal(node: &str, req: &Value, why: Why) -> String {
 mod tests {
     use super::*;
     use crate::group::{About, Online};
+    use crate::outbox::{outbox, Outbox};
     use crate::remote::bridge;
     use crate::remote::web::Line;
     use std::sync::Mutex;
@@ -255,10 +256,7 @@ mod tests {
     const THERE: &str = "fedcba9876543210";
 
     /// The other end of a connection to the Member.
-    type Far = (
-        mpsc::Receiver<Result<Message, axum::Error>>,
-        mpsc::Sender<Message>,
-    );
+    type Far = (mpsc::Receiver<Result<Message, axum::Error>>, Outbox);
 
     /// A group with one Member, a client that watches, and every connection that
     /// is made to the Member.
@@ -281,7 +279,7 @@ mod tests {
     fn come_online(group: &Group, made: &Arc<Mutex<Vec<Far>>>) {
         let made = made.clone();
         let open = move |_| -> Line {
-            let ((to, its), (back, from)) = (mpsc::channel(1), mpsc::channel(1));
+            let ((to, its), (back, from)) = (mpsc::channel(1), outbox());
             made.lock().unwrap().push((its, back));
             (to, from)
         };
@@ -302,8 +300,7 @@ mod tests {
     }
 
     async fn say(far: &Far, line: Value) {
-        let text = Message::Text(line.to_string().into());
-        far.1.send(text).await.unwrap();
+        far.1.send(line.to_string()).await.unwrap();
     }
 
     async fn heard(far: &mut Far) -> Value {

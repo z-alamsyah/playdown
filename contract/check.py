@@ -3,6 +3,7 @@
 
     contract/check.py remote <playdown-remote> [example ...]   0.12.1, the reference
     contract/check.py engine <playdown-engine> [example ...]   the demo mode (--features demo)
+    contract/check.py real <playdown-engine> [example ...]     the engine itself, as far as it is there
     contract/check.py frozen                                   no frozen example was changed
 
 Every example gets a program of its own, in a temporary folder; ~/.playdown*,
@@ -53,6 +54,7 @@ def comes_by_itself(message):
 
 TEXT_KINDS = {
     "text": r"(?s:.+)",
+    "output": r"[A-Za-z0-9+/]*={0,2}",
     "digits": r"\d{6}",
     "code": r"[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}",
     "id": r"[0-9a-f]{16}",
@@ -529,11 +531,8 @@ class Engine:
     has = {"socket", "demo", "playdown"}
 
     def __init__(self, program, folder, example):
-        self.program, self.sock, self.home = program, f"{folder}/engine.sock", f"{folder}/demo"
-        if "--scenario" in example.start:
-            self.home = f"{folder}/scenario/demo"
-        self.env = {"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": folder}
-        self.run("start", "--demo", *example.start)
+        self.program = program
+        self.begin(folder, example)
         self.pid = json.loads(self.run("status", "--json"))["pid"]
         self.known = {"computer": socket.gethostname().split(".")[0], "home": self.home}
         if example.groups:
@@ -541,6 +540,13 @@ class Engine:
             if lacks:
                 self.stop()
                 raise NotThere(f"has no group {' and '.join(sorted(lacks))}")
+
+    def begin(self, folder, example):
+        self.sock, self.home = f"{folder}/engine.sock", f"{folder}/demo"
+        if "--scenario" in example.start:
+            self.home = f"{folder}/scenario/demo"
+        self.env = {"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": folder}
+        self.run("start", "--demo", *example.start)
 
     def groups(self):
         """What `hello` says is there, for a client that asks (K6)."""
@@ -595,6 +601,19 @@ class Engine:
             time.sleep(0.02)
         os.kill(self.pid, signal.SIGKILL)
         raise Differs(f"the engine (pid {self.pid}) was still there after stop")
+
+
+class Real(Engine):
+    """playdown-engine itself, for a person whose home folder is empty. Its
+    terminals have a real shell in them."""
+    has = {"socket"}
+
+    def begin(self, folder, example):
+        self.sock, self.home = f"{folder}/engine/engine.sock", f"{folder}/home"
+        os.mkdir(self.home)
+        self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "SHELL": "/bin/sh",
+                    "PLAYDOWN_ENGINE_HOME": f"{folder}/engine"}
+        self.run("start", *example.start)
 
 
 def until(done, what):
@@ -895,6 +914,9 @@ def dumps(value):
 
 # ---- all of them -----------------------------------------------------------------
 
+TARGETS = {"remote": Remote, "engine": Engine, "real": Real}
+
+
 def one(kind, program, example, record):
     lacks = example.needs - kind.has
     if lacks:
@@ -974,9 +996,9 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--record"]
     if args == ["frozen"]:
         sys.exit(frozen())
-    if len(args) < 2 or args[0] not in ("remote", "engine"):
+    if len(args) < 2 or args[0] not in TARGETS:
         sys.exit(__doc__)
     recording = "--record" in sys.argv
     if recording and len(args) < 3:
         sys.exit("--record needs the examples to write")
-    sys.exit(check({"remote": Remote, "engine": Engine}[args[0]], args[1], args[2:], recording))
+    sys.exit(check(TARGETS[args[0]], args[1], args[2:], recording))

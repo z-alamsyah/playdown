@@ -118,7 +118,8 @@ class Engine:
         os.mkdir(self.home)
         os.mkdir(own, 0o700)
         self.sock = f"{own}/engine.sock"
-        self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own}
+        self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own,
+                    "SHELL": "/bin/sh"}
         self.child = subprocess.Popen([program, "run", *how], env=self.env, stdout=subprocess.PIPE, text=True)
         said = self.child.stdout.readline().strip()
         if said != "ready":
@@ -155,9 +156,8 @@ class Engine:
 
 # ---- the conditions (PLAN 5.1) -----------------------------------------------
 
-def u1(program):
+def u1(engine):
     """No sessions; clients come and go."""
-    engine = Engine(program)
     many = [engine.connect() for _ in range(12)]
     for ws in many:
         ws.sock.close()
@@ -166,22 +166,94 @@ def u1(program):
         ws.send(b'{"op":"ping"}')
         ws.recv(time.time() + 10)
         ws.sock.close()
-    return engine
 
 
-CONDITIONS = {"U1": (u1, 15)}
+class Terminals:
+    """Terminals of one engine, as a client on this computer opens them."""
+
+    def __init__(self, engine):
+        self.ws, self.asked = engine.connect(), 0
+        folder = f"{engine.home}/work"
+        os.mkdir(folder)
+        self.folder = self.ask("workspace_open", path=folder)["ws"]
+
+    def ask(self, cmd, **args):
+        self.asked += 1
+        self.ws.send(json.dumps({"op": "rpc", "rid": self.asked, "cmd": cmd, "args": args}).encode())
+        while True:
+            said = json.loads(self.ws.recv(time.time() + 10))
+            if said["ev"] == "rpc_result" and said["rid"] == self.asked:
+                assert said["ok"], said
+                return said["result"]
+
+    def open(self):
+        return self.ask("term_open", ws=self.folder)["id"]
+
+    def type(self, term, text):
+        self.ws.send(json.dumps({"op": "input", "id": term, "data": base64.b64encode(text.encode()).decode()}).encode())
+
+    def close(self, term):
+        self.ws.send(json.dumps({"op": "close", "id": term}).encode())
+
+
+def ended(ws, terms, mark):
+    """Read until each of the terminals has written this."""
+    left, tail = set(terms), dict.fromkeys(terms, b"")
+    while left:
+        said = json.loads(ws.recv(time.time() + 30))
+        if said["ev"] in ("output", "scrollback") and said["id"] in left:
+            tail[said["id"]] = tail[said["id"]][-len(mark):] + base64.b64decode(said["data"])
+            if mark in tail[said["id"]]:
+                left.discard(said["id"])
+
+
+def u3(engine):
+    """6 terminals, full, with 12 that watch."""
+    terminals = Terminals(engine)
+    # Many that come and go first: nothing of them may stay.
+    for _ in range(5):
+        for term in [terminals.open() for _ in range(8)]:
+            terminals.close(term)
+    six = [terminals.open() for _ in range(6)]
+    watch = [engine.connect() for _ in range(12)]
+    for ws in watch:
+        for term in six:
+            ws.send(json.dumps({"op": "attach", "id": term}).encode())
+    # Half of them read, and half never do, as a phone that went to sleep.
+    for term in six:
+        terminals.type(term, "i=0; while [ $i -lt 24 ]; do head -c 200000 /dev/zero | tr '\\0' x; echo; i=$((i+1)); done;"
+                             " echo EN''D\r")
+    readers = [threading.Thread(target=ended, args=(ws, six, b"END\r\n")) for ws in watch[:6]]
+    for reader in readers:
+        reader.start()
+    for reader in readers:
+        reader.join()
+    # And someone new, who gets all there is of every one.
+    late = engine.connect()
+    for term in six:
+        late.send(json.dumps({"op": "attach", "id": term}).encode())
+    ended(late, six, b"END\r\n")
+    left = [child for child in engine.children()]
+    assert len(left) == 6, f"six terminals, but {left}"
+    return watch, late, terminals
+
+
+CONDITIONS = {"U1": (u1, 15), "U3": (u3, 100)}
 
 
 def measure(name, program, limit):
     condition = CONDITIONS[name][0]
-    engine = condition(program)
+    engine = Engine(program)
     try:
+        # What it gives back stays connected while the engine is looked at.
+        clients = condition(engine)
         time.sleep(0.5)
         before, start = engine.process.cpu(), time.time()
         time.sleep(IDLE_FOR)
         cpu = 100 * (engine.process.cpu() - before) / (time.time() - start)
         now, top = engine.process.now(), engine.process.highest()
         zombies = [child for child in engine.children() if "Z" in child[1]]
+        del clients
     finally:
         engine.stop()
     wrong = [why for bad, why in (

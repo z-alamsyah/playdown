@@ -298,15 +298,17 @@ mod mac {
                 .iter()
                 .map(|word| format!("    <string>{word}</string>\n"))
                 .collect();
-            // `launchd` gives a job the person's real home folder and hardly
-            // anything else. A test has a home folder of its own.
-            let alone = std::env::var(crate::life::ALONE_ENV)
-                .ok()
-                .filter(|_| cfg!(feature = "demo"));
+            // `launchd` gives a job the person's real home folder and shell,
+            // and hardly anything else. A test has its own of these.
+            let of_a_test = |name: &str| {
+                let value = std::env::var(name).ok();
+                value.filter(|_| cfg!(feature = "demo")).map(|v| xml(&v))
+            };
             let env: String = [
                 ("HOME", Some(text(&self.person)?)),
                 (home::ENV, Some(text(home.dir())?)),
-                (crate::life::ALONE_ENV, alone.map(|ms| xml(&ms))),
+                ("SHELL", of_a_test("SHELL")),
+                (crate::life::ALONE_ENV, of_a_test(crate::life::ALONE_ENV)),
             ]
             .iter()
             .filter_map(|(key, value)| Some((key, value.as_ref()?)))

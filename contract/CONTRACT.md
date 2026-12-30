@@ -603,7 +603,6 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | `playdown-engine start --hold` | **What Desktop uses.** Starts the engine in its default mode if it is not running, and ends when the socket is ready, with exit code 0. Without `engine_hold` within 60 seconds the engine stops |
 | `playdown-engine start` | For a person at a terminal. The same, but in Engine mode |
 | `playdown-engine start --demo` | The demo mode. In development builds only. With `--hold` it also ends with the Desktop that holds it |
-| `playdown-engine start --demo --shell` | The demo mode with a real shell in its terminals |
 | `playdown-engine start --demo --scenario <name>` | The demo mode in trouble (below) |
 | `playdown-engine logs --lines <n>` | The last lines of the log, read from the file. Works while the engine is not running |
 | `playdown-engine status --json` | `{running, pid, version, sock, mode}`; `mode`: `default`, `engine`, `demo` |
@@ -626,7 +625,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 
 **The demo mode** has made-up projects, terminals and chats. It does not run `claude`, reads none of the person's files and opens no port. It is held against the same examples as the engine, so what Desktop is built on is what is checked.
 
-- **`--shell`** is an exception that has to be asked for: its terminals are the person's own shell, so they can run programs and read files. There is still no port.
+- **For a real shell**, `vim` or text from an input method there is the engine itself: `start` or `start --hold`, without `--demo`. `PLAYDOWN_ENGINE_HOME` keeps it apart from another one.
 - **`--scenario`** plays one difficulty, the same way every time: it begins with nothing from an earlier run, and leaves the demo without a scenario as it was. `engine/scenario-*.txt` has what a client sees.
 
   | Name | What happens |

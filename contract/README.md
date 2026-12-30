@@ -21,6 +21,7 @@ contract/reference.sh /tmp/reference                        # playdown-remote 0.
 contract/check.py remote /tmp/reference/playdown-remote     # the examples are right
 cargo build --features demo --manifest-path engine/Cargo.toml
 contract/check.py engine engine/target/debug/playdown-engine    # the demo mode does the same
+contract/check.py real engine/target/debug/playdown-engine      # the engine itself, as far as it is there
 contract/check.py frozen                                    # no frozen example was changed (what is committed)
 python3 contract/check_test.py                              # the checker itself
 ```
@@ -70,6 +71,7 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 | `text`, `int`, `num`, `bool`, `list`, `object` | Any text that is not empty, whole number, number, true or false, list, object |
 | `time` | Unix seconds, about now |
 | `id`, `key` | The ID of a device; its token or cookie |
+| `output` | Output of a terminal in base64. May be empty |
 | `code`, `digits` | A code for an app; 6 digits |
 | `version` | `1.2.3` |
 | `addrs` | A list of `{"addr", "kind"}` |

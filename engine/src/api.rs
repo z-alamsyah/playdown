@@ -173,7 +173,7 @@ pub struct Api {
     started: u64,
     hub: Arc<Hub>,
     pub control: Arc<Control>,
-    pub settings: Settings,
+    pub settings: Arc<Settings>,
     pub life: Life,
     group: Option<Arc<Group>>,
     /// Whether phones and browsers can reach this computer.
@@ -195,7 +195,7 @@ pub struct Parts {
     pub lock: Arc<Mutex<Lock>>,
     pub hub: Arc<Hub>,
     pub control: Arc<Control>,
-    pub settings: Settings,
+    pub settings: Arc<Settings>,
     pub life: Life,
     /// There when `groups` has `group` and `nodes`.
     pub group: Option<Arc<Group>>,
@@ -679,7 +679,7 @@ mod tests {
             )),
             hub: hub.clone(),
             control: Control::new(true, false, "t".into(), 0, devices, State::Off),
-            settings: Settings::load(dir.join("settings.json")),
+            settings: Arc::new(Settings::load(dir.join("settings.json"))),
             life: Life::new(false, false),
             group: groups.contains(&"group").then(|| {
                 let node = "0123456789abcdef".into();

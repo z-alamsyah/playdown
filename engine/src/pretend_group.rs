@@ -313,7 +313,7 @@ impl Server {
             lock: Arc::new(Mutex::new(lock)),
             hub: demo.hub.clone(),
             control: state.control(),
-            settings: Settings::load(place.settings()),
+            settings: Arc::new(Settings::load(place.settings())),
             life: Life::new(false, false),
             group: None,
         }));

@@ -8,11 +8,13 @@
 
 use crate::api::{Api, For, Guest, Passed, Reply};
 use crate::group::Through;
+use crate::outbox::{outbox, Waiting};
 use crate::remote::bridge::Hub;
 use crate::remote::control::{Asked, Control, Decision, Paired};
 use crate::remote::devices::{Access, DeviceInfo, Kind, Standing};
 use crate::remote::webtab::{self, WebTab};
 use crate::remote::{download, listing, quiet, shape, tunnel};
+use crate::term::{Took, Views};
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Query, State};
@@ -266,13 +268,13 @@ pub(crate) enum Who {
 }
 
 /// Engine only: the two halves of a connection, whatever carries it.
-pub(crate) type Line = (mpsc::Sender<Result<Message, axum::Error>>, mpsc::Receiver<Message>);
+pub(crate) type Line = (mpsc::Sender<Result<Message, axum::Error>>, Waiting);
 
 /// Engine only: a connection inside this process. The first half is for the
 /// client, the second goes to [`client`].
 pub(crate) fn inside() -> (Line, (SinkHalf, StreamHalf)) {
     let (to, rx) = mpsc::channel(256);
-    let (tx, from) = mpsc::channel(256);
+    let (tx, from) = outbox();
     ((to, from), (SinkHalf(tx), StreamHalf(rx)))
 }
 
@@ -1014,6 +1016,9 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     // With several projects open, everything to everyone costs a phone its
     // battery for bytes it never shows.
     let mut terms = TermWatch::new(st.hub.clone());
+    // Engine only: those that it runs itself.
+    let holder = (!owner).then(|| device.as_ref().map_or("Browser", |d| d.name.as_str()).to_string());
+    let mut views = Views::new(st.hub.clone(), holder, view_only);
 
     // Chat-UI sessions this phone watches, released on every exit path.
     // With each, whether it attached the old way (no `have`): the hub holds
@@ -1057,6 +1062,11 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
                 if !open { break; }
                 let goodbye = Guest::is_goodbye(&line);
                 if tx.send_text(line).await.is_err() || goodbye { break; }
+            }
+            // A client that is behind gets its terminals once it has read what
+            // waits for it, and is not sent on through all it missed.
+            line = async { tx.little_waits().await; views.next().await } => {
+                if tx.send_text(line).await.is_err() { break; }
             }
             // What Playdown answered to this device, and to no other.
             answer = answers.recv() => {
@@ -1190,6 +1200,14 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
                     }
                 }
                 let op = req["op"].as_str().unwrap_or("").to_string();
+                match views.take(&op, &req) {
+                    Took::No => {}
+                    Took::Yes => continue,
+                    Took::Say(line) => {
+                        if tx.send_text(line).await.is_err() { break; }
+                        continue;
+                    }
+                }
                 match op.as_str() {
                     // "Still there?" The answer is also how the page and an
                     // app find out that the computer went to sleep.
@@ -1525,21 +1543,24 @@ mod futures_util_split {
     pub mod futures_core_stream {
         use super::{Message, WebSocket};
 
-        pub struct SinkHalf(pub tokio::sync::mpsc::Sender<Message>);
+        pub struct SinkHalf(pub crate::outbox::Outbox);
         pub struct StreamHalf(pub tokio::sync::mpsc::Receiver<Result<Message, axum::Error>>);
 
         /// Split by pumping the socket in a dedicated task — avoids a
         /// futures-util dependency for Sink/Stream splitting.
         pub fn split(mut ws: WebSocket) -> (SinkHalf, StreamHalf) {
-            let (out_tx, mut out_rx) = tokio::sync::mpsc::channel::<Message>(256);
+            let (out_tx, mut out_rx) = crate::outbox::outbox();
             let (in_tx, in_rx) = tokio::sync::mpsc::channel::<Result<Message, axum::Error>>(256);
             tokio::spawn(async move {
                 loop {
                     tokio::select! {
-                        m = ws.recv() => {
+                        // Nothing is taken in without a place for it: waiting
+                        // for one would keep back what goes out, and that may
+                        // be what the place waits for.
+                        m = async { (in_tx.reserve().await, ws.recv().await) } => {
                             match m {
-                                Some(m) => { if in_tx.send(m).await.is_err() { break; } }
-                                None => break,
+                                (Ok(place), Some(m)) => place.send(m),
+                                _ => break,
                             }
                         }
                         m = out_rx.recv() => {
@@ -1556,7 +1577,10 @@ mod futures_util_split {
 
         impl SinkHalf {
             pub async fn send_text(&mut self, s: String) -> Result<(), ()> {
-                self.0.send(Message::Text(s.into())).await.map_err(|_| ())
+                self.0.send(s).await
+            }
+            pub async fn little_waits(&self) {
+                self.0.little_waits().await
             }
             pub async fn send_all(&mut self, lines: Vec<String>) -> Result<(), ()> {
                 for line in lines {

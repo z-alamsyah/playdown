@@ -1,29 +1,44 @@
-# A terminal opened in a folder, moved among the tabs, and a workspace closed.
-# needs: demo
+# Two folders, terminals in them, the order of the tabs, and a workspace closed.
+# needs: socket
 # group: terminal
+# file: one/docs/readme.md "one\n"
+# file: two/readme.md "two\n"
 
 desktop → WS /ws?engine=1
 desktop ← 101
 desktop ← hello
-desktop → {"op":"rpc","rid":1,"cmd":"term_open","args":{"ws":"main","cwd":"${home}/proj/docs"}}
-desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${id:text}"}, "rid": 1}
+desktop → {"op":"rpc","rid":1,"cmd":"workspace_open","args":{"path":"${home}/one"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"existing": false, "ws": "${one:text}"}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"workspace_open","args":{"path":"${home}/two"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"existing": false, "ws": "${two:text}"}, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"workspace_open","args":{"path":"${home}/one"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"existing": true, "ws": "${one}"}, "rid": 3}
 
-# It is there by the time its ID is said.
+# A terminal is there by the time its ID is said.
+desktop → {"op":"rpc","rid":4,"cmd":"term_open","args":{"ws":"${one}","cwd":"${home}/one/docs"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${id:text}"}, "rid": 4}
 desktop → {"op":"attach","id":"${id}"}
-desktop ← {"ev": "scrollback", "data": "${bytes:text}", "id": "${id}"}
-desktop → {"op":"rpc","rid":2,"cmd":"session_move","args":{"id":"${id}","position":0}}
-desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
-desktop → {"op":"rpc","rid":3,"cmd":"workspace_close","args":{"ws":"win-1"}}
-desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {"ev": "scrollback", "data": "${bytes:output}", "id": "${id}"}
+desktop → {"op":"resize","id":"${id}","cols":100,"rows":30}
+desktop → {"op":"input","id":"${id}","data":"bHMN"}
+desktop → {"op":"rpc","rid":5,"cmd":"term_open","args":{"ws":"${one}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${second:text}"}, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"session_move","args":{"id":"${second}","position":0}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"workspace_close","args":{"ws":"${two}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 7}
 
 # What is not there.
-desktop → {"op":"rpc","rid":4,"cmd":"workspace_close","args":{"ws":"win-1"}}
-desktop ← {"ev": "rpc_result", "error": "no such workspace", "ok": false, "rid": 4}
-desktop → {"op":"rpc","rid":5,"cmd":"term_open","args":{"ws":"win-1"}}
-desktop ← {"ev": "rpc_result", "error": "no such workspace", "ok": false, "rid": 5}
-desktop → {"op":"rpc","rid":6,"cmd":"term_open","args":{"ws":"main","cwd":"${home}/nowhere"}}
-desktop ← {"ev": "rpc_result", "error": "no such folder", "ok": false, "rid": 6}
-desktop → {"op":"rpc","rid":7,"cmd":"session_move","args":{"id":"gone","position":0}}
-desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 7}
-desktop → {"op":"rpc","rid":8,"cmd":"session_move","args":{"id":"${id}","position":-1}}
-desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":8,"cmd":"workspace_close","args":{"ws":"${two}"}}
+desktop ← {"ev": "rpc_result", "error": "no such workspace", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"term_open","args":{"ws":"${two}"}}
+desktop ← {"ev": "rpc_result", "error": "no such workspace", "ok": false, "rid": 9}
+desktop → {"op":"rpc","rid":10,"cmd":"term_open","args":{"ws":"${one}","cwd":"${home}/nowhere"}}
+desktop ← {"ev": "rpc_result", "error": "no such folder", "ok": false, "rid": 10}
+desktop → {"op":"rpc","rid":11,"cmd":"session_move","args":{"id":"gone","position":0}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 11}
+desktop → {"op":"rpc","rid":12,"cmd":"session_move","args":{"id":"${id}","position":-1}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 12}
+desktop → {"op":"close","id":"${id}"}
+desktop → {"op":"input","id":"${id}","data":"eA=="}
+desktop ← {"ev": "error", "msg": "write failed"}

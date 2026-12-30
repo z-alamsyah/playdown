@@ -510,6 +510,7 @@ mod tests {
             ui_changed: Default::default(),
             askers: Default::default(),
             viewing: Default::default(),
+            terminals: Arc::new(crate::term::Terminals::new(false)),
         });
         let mut parser = vt100::Parser::new(VT_ROWS, VT_COLS, 0);
         parser.process(screen_bytes);

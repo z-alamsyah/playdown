@@ -143,6 +143,10 @@ impl Home {
     pub fn settings(&self) -> PathBuf {
         self.dir.join("settings.json")
     }
+    /// What a shell in a terminal reads first.
+    pub fn shell(&self) -> PathBuf {
+        self.dir.join("shell")
+    }
     pub fn web_profile(&self) -> PathBuf {
         self.dir.join("web-profile")
     }

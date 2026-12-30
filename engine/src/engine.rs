@@ -2,11 +2,12 @@
 //! and serves until it is told to stop.
 
 use crate::api::{Api, Parts};
+use crate::desk::{self, Desk};
 use crate::group::Group;
 use crate::home::Home;
 use crate::life::Life;
 use crate::lock::Lock;
-use crate::remote::bridge::{self, Hub};
+use crate::remote::bridge::Hub;
 use crate::remote::control::Control;
 use crate::remote::devices::Devices;
 use crate::remote::https;
@@ -129,11 +130,11 @@ async fn serve(
     let node = data
         .node()
         .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
-    let settings = Settings::load(data.settings());
+    let settings = Arc::new(Settings::load(data.settings()));
     if mode != Mode::Demo {
         look_at_login(home, &settings);
     }
-    let source = Source::start(data, mode, scenario).await?;
+    let source = Source::start(data, mode, scenario, &settings).await?;
     let mut state = state(data, &source.hub, source.person.clone());
     // Only the demo has other computers yet.
     let (group, wants) = Group::load(
@@ -279,20 +280,27 @@ impl Pretending {
     }
 }
 
-/// Where the sessions come from. None of the engine's own yet.
+/// Where the sessions come from.
 struct Source {
     hub: Arc<Hub>,
     /// What there is of CONTRACT.md K6 with these sessions.
     groups: &'static [&'static str],
     /// The home folder that clients are told.
     person: Option<String>,
+    /// The engine's own.
+    desk: Option<desk::Running>,
     #[cfg(feature = "demo")]
     demo: Option<crate::demo::Demo>,
 }
 
 impl Source {
     #[cfg_attr(not(feature = "demo"), allow(unused_variables))]
-    async fn start(home: &Home, mode: Mode, scenario: Option<Scenario>) -> Result<Source, String> {
+    async fn start(
+        home: &Home,
+        mode: Mode,
+        scenario: Option<Scenario>,
+        settings: &Arc<Settings>,
+    ) -> Result<Source, String> {
         match mode {
             #[cfg(feature = "demo")]
             Mode::Demo => {
@@ -307,22 +315,32 @@ impl Source {
                     hub: demo.hub.clone(),
                     groups: crate::demo::groups(scenario),
                     person: Some(demo.dir.display().to_string()),
+                    desk: None,
                     demo: Some(demo),
                 })
             }
-            _ => Ok(Source {
-                hub: bridge::without_sessions(),
-                groups: &["engine", "hold", "settings"],
-                person: std::env::var("HOME").ok().filter(|h| h.starts_with('/')),
-                #[cfg(feature = "demo")]
-                demo: None,
-            }),
+            _ => {
+                let person = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
+                let at = person.clone().unwrap_or_else(|| "/".into());
+                let desk = Desk::start(settings.clone(), home.shell(), at.into());
+                Ok(Source {
+                    hub: desk.desk.hub().clone(),
+                    groups: &["engine", "hold", "settings", "terminal"],
+                    person,
+                    desk: Some(desk),
+                    #[cfg(feature = "demo")]
+                    demo: None,
+                })
+            }
         }
     }
 
     /// `tidy`: also remove the files it made to run.
     #[cfg_attr(not(feature = "demo"), allow(unused_variables))]
     async fn stop(self, tidy: bool) {
+        if let Some(desk) = self.desk {
+            desk.end().await;
+        }
         #[cfg(feature = "demo")]
         if let Some(demo) = self.demo {
             demo.stop(tidy).await;

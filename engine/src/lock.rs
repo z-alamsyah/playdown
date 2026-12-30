@@ -156,8 +156,14 @@ mod tests {
         assert!(!lock.is_at(&path), "that is another file");
         std::fs::rename(path.with_extension("moved"), &path).unwrap();
         // Gone without a word, as in a crash: what it wrote is not believed.
+        // A program that another test starts at this very moment has the lock as
+        // well, until it is that program.
         drop(lock);
-        assert_eq!(look(&path), Seen::Off);
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while look(&path) != Seen::Off {
+            assert!(std::time::Instant::now() < end, "still held");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         // And the next one starts with an empty page.
         let lock = Lock::take(&path).unwrap().expect("free again");
         assert_eq!(look(&path), Seen::Starting);
