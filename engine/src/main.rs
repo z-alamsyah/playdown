@@ -6,14 +6,18 @@ mod api;
 #[cfg(feature = "demo")]
 mod demo;
 mod engine;
+mod group;
 mod home;
 mod life;
 mod local;
 mod lock;
 mod log;
 mod memory;
+mod nodes;
 #[cfg(feature = "demo")]
 mod pretend;
+#[cfg(feature = "demo")]
+mod pretend_group;
 // As in the `playdown-remote` repo, so a fix there still applies here.
 #[rustfmt::skip]
 // Parts of it are not started yet (see its own notes).

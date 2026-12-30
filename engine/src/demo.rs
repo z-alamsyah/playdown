@@ -10,7 +10,7 @@
 //! Nothing of the person is read or changed: file commands stop at the edge of
 //! `<engine folder>/demo`, no `claude` runs, and no port is opened.
 
-use crate::home::{private_dir, Home};
+use crate::home::private_dir;
 use crate::log;
 use crate::remote::bridge::{self, Hub};
 use std::path::{Path, PathBuf};
@@ -22,7 +22,9 @@ use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
 /// What the demo has of CONTRACT.md K6.
-pub const GROUPS: &[&str] = &["engine", "hold", "limits", "remote", "settings", "terminal"];
+pub const GROUPS: &[&str] = &[
+    "engine", "group", "hold", "limits", "nodes", "remote", "settings", "terminal",
+];
 
 const FAKE: &str = include_str!("../tests/fake_bridge.py");
 
@@ -39,9 +41,18 @@ pub struct Demo {
     minder: JoinHandle<()>,
 }
 
+/// Where the content is, and what is particular about it.
+pub struct Content {
+    pub dir: PathBuf,
+    pub sock: PathBuf,
+    pub script: PathBuf,
+    /// More of the fake's own switches (`FAKE_...`).
+    pub env: &'static [(&'static str, &'static str)],
+}
+
 impl Demo {
-    pub async fn start(home: &Home) -> Result<Demo, String> {
-        let fake = Fake::set_up(home)?;
+    pub async fn start(content: Content) -> Result<Demo, String> {
+        let fake = Fake::set_up(content)?;
         let (dir, while_running) = (fake.dir.clone(), [fake.sock.clone(), fake.pid()]);
         let mut running = fake.spawn()?;
         if let Err(why) = fake.wait_until_it_listens(&mut running.child).await {
@@ -78,20 +89,18 @@ impl Demo {
     }
 }
 
-struct Fake {
-    dir: PathBuf,
-    sock: PathBuf,
-    script: PathBuf,
+struct Fake(Content);
+
+impl std::ops::Deref for Fake {
+    type Target = Content;
+    fn deref(&self) -> &Content {
+        &self.0
+    }
 }
 
 impl Fake {
-    fn set_up(home: &Home) -> Result<Fake, String> {
-        let dir = home.dir().join("demo");
-        let fake = Fake {
-            sock: home.dir().join("demo.sock"),
-            script: home.dir().join("demo.py"),
-            dir,
-        };
+    fn set_up(content: Content) -> Result<Fake, String> {
+        let fake = Fake(content);
         let no = |path: &Path, e: std::io::Error| format!("cannot write {}: {e}", path.display());
         private_dir(&fake.dir).map_err(|e| no(&fake.dir, e))?;
         std::fs::write(&fake.script, FAKE).map_err(|e| no(&fake.script, e))?;
@@ -123,6 +132,7 @@ impl Fake {
             .env("FAKE_ONLY_OWN", "1")
             // Its stdin closes when the engine ends, however that happens.
             .env("FAKE_STOP_WITH_STDIN", "1")
+            .envs(self.env.iter().copied())
             .current_dir(&self.dir)
             .stdin(Stdio::piped())
             .stdout(log()?)

@@ -34,8 +34,10 @@ the Playdown you use now.
 | `engine.log` | What went wrong, 1 MB at most. Never chat, terminal text, tokens or codes |
 | `settings.json` | The settings that someone changed (`0600`: it can have the Telegram token) |
 | `node` | The ID of this computer |
+| `group.json` | The group it is in (demo only, for now) |
 | `devices.json` | Paired devices, once there are any |
 | `demo/`, `demo.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
+| `server/`, `server.sock` | The same for the demo's made-up server |
 
 ## Demo mode, for building Playdown Desktop
 
@@ -69,6 +71,25 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 - **Pairing** can be tried whole: switch on `remoteAccess`, open pairing, and after
   5 seconds a made-up phone asks to be let in. It opens no port: the addresses,
   `100.64.0.7` and `demo-mac.example.ts.net`, belong to nobody.
+- **Another computer** can join as well, and be opened like a Member. Once there is
+  a phone, the code of the next pairing window is used by a made-up `Linux server`,
+  with a project, two terminals and two chats of its own. After a restart it is
+  still a Member. Files it has are in `~/.playdown-demo/server/demo`.
+- **Joining a group:** every address and code works, and after 3 seconds this
+  computer is a Member of `Mac mini`. A code that begins with `DENY`, `LATE`,
+  `FULL`, `CODE`, `KEYS` or `AWAY` ends as `denied`, `timeout`, `full`, `code`,
+  `fingerprint` or `unreachable`; four more letters or digits make it a code.
+- **What happens in the group** can be had by writing a word into
+  `~/.playdown-demo/demo/group`, as in `echo offline > ~/.playdown-demo/demo/group`:
+
+  | Word | What happens |
+  |---|---|
+  | `ask` | The server asks to join now. Pairing has to be open |
+  | `offline`, `online` | The server goes, and comes back |
+  | `update` | The server's Playdown is too old |
+  | `view on`, `view off` | The server lets its Master only look, or do everything |
+  | `master offline`, `master online` | On a Member: its Master goes, and comes back |
+  | `removed` | On a Member: the Master takes this computer out |
 - **"In use on another device":** `echo "owner t1 Pixel 8" > ~/.playdown-demo/demo/cmd`,
   and `owner t1` to let go.
 - It needs `python3` (the one that comes with Xcode's command line tools will do).
@@ -79,7 +100,7 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 - Not in a release: only a build with `--features demo` has it.
 
 `hello.engine.caps` names the groups of commands that are there. Not there yet:
-the group of computers, Session Detail and the other groups of CONTRACT.md K6,
+Session Detail and the other groups of CONTRACT.md K6,
 `--scenario` and `--shell`, and start at login (the demo only keeps the setting).
 
 ## Develop
@@ -97,11 +118,13 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/engine.rs` | The running engine: lock, socket, ready, stop |
 | `src/local.rs` | The socket. The same connection code as for a phone |
 | `src/api.rs` | What a client with `engine=1` gets: commands, events, who may use them |
+| `src/group.rs` | The group: Master, Members, joining |
+| `src/nodes.rs` | The Members, as one client of the Master sees them |
 | `src/life.rs` | How long the engine lives: held by Desktop, or Engine mode |
 | `src/settings.rs` | The settings it keeps for every client |
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
 | `src/memory.rs` | How much memory the engine uses |
-| `src/demo.rs`, `src/pretend.rs` | Demo mode (`--features demo`): its content, its remote access |
+| `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs` | Demo mode (`--features demo`): its content, its remote access, its group |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
 `start` runs `playdown-engine run` in a session of its own and waits for one line

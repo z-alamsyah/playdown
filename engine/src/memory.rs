@@ -24,6 +24,42 @@ pub fn used() -> u64 {
     pages.unwrap_or(0) * page.max(0) as u64
 }
 
+/// How much memory the computer has, in bytes. 0 when it cannot be read.
+#[cfg_attr(not(feature = "demo"), allow(dead_code))]
+#[cfg(target_os = "macos")]
+pub fn installed() -> u64 {
+    let (mut bytes, mut size) = (0u64, std::mem::size_of::<u64>());
+    // SAFETY: the number is ours, and its size is passed along.
+    let read = unsafe {
+        let to = (&mut bytes as *mut u64).cast();
+        libc::sysctlbyname(
+            c"hw.memsize".as_ptr(),
+            to,
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if read == 0 {
+        bytes
+    } else {
+        0
+    }
+}
+
+#[cfg_attr(not(feature = "demo"), allow(dead_code))]
+#[cfg(not(target_os = "macos"))]
+pub fn installed() -> u64 {
+    // SAFETY: only reads constants of the system.
+    let (pages, page) = unsafe {
+        (
+            libc::sysconf(libc::_SC_PHYS_PAGES),
+            libc::sysconf(libc::_SC_PAGESIZE),
+        )
+    };
+    pages.max(0) as u64 * page.max(0) as u64
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -34,5 +70,6 @@ mod tests {
         let after = super::used();
         assert!(after > before + (50 << 20), "{before} {after}");
         assert_eq!(kept[kept.len() - 1], 7);
+        assert!(super::installed() > after);
     }
 }

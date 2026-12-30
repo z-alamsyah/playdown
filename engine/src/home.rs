@@ -93,6 +93,17 @@ impl Home {
         Ok(id)
     }
 
+    /// The folder of a made-up computer inside this one.
+    #[cfg(feature = "demo")]
+    pub fn inside(&self, name: &str) -> Home {
+        Home {
+            dir: self.dir.join(name),
+        }
+    }
+
+    pub fn group(&self) -> PathBuf {
+        self.dir.join("group.json")
+    }
     pub fn dir(&self) -> &Path {
         &self.dir
     }

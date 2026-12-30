@@ -6,14 +6,15 @@
 //! requests that came through the HTTPS address (Tailscale Serve on this
 //! computer).
 
-use crate::api::{Api, For, Guest, Reply};
+use crate::api::{Api, For, Guest, Passed, Reply};
+use crate::group::Through;
 use crate::remote::bridge::Hub;
 use crate::remote::control::{Asked, Control, Decision, Paired};
 use crate::remote::devices::{Access, DeviceInfo, Kind, Standing};
 use crate::remote::webtab::{self, WebTab};
 use crate::remote::{download, listing, quiet, shape, tunnel};
 use axum::body::Bytes;
-use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::ws::{Message, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
@@ -24,6 +25,9 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use tokio::sync::mpsc;
+pub(crate) use futures_util_split::split_ws;
+use futures_util_split::futures_core_stream::{SinkHalf, StreamHalf};
 
 const PAGE: &str = include_str!("page.html");
 const XTERM_JS: &str = include_str!("../../assets/xterm.js");
@@ -256,6 +260,20 @@ pub(crate) enum Who {
     /// A program of the person this engine runs as, on this computer, through
     /// the engine's own socket. Nothing to pair, and it may do everything.
     Owner,
+    /// Engine only: a client of the Master that this computer belongs to. The
+    /// Master has checked who it is, and says what it may do there.
+    Through(Through),
+}
+
+/// Engine only: the two halves of a connection, whatever carries it.
+pub(crate) type Line = (mpsc::Sender<Result<Message, axum::Error>>, mpsc::Receiver<Message>);
+
+/// Engine only: a connection inside this process. The first half is for the
+/// client, the second goes to [`client`].
+pub(crate) fn inside() -> (Line, (SinkHalf, StreamHalf)) {
+    let (to, rx) = mpsc::channel(256);
+    let (tx, from) = mpsc::channel(256);
+    ((to, from), (SinkHalf(tx), StreamHalf(rx)))
 }
 
 #[derive(Clone)]
@@ -743,7 +761,7 @@ async fn ws_upgrade(
         if !same_secret(given, &st.token) {
             return (StatusCode::UNAUTHORIZED, "bad token").into_response();
         }
-        return ws.on_upgrade(move |socket| client(socket, st, Who::Link, "", unseen, more));
+        return ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Link, "", unseen, more));
     }
     // A paired app: the token it was given when a person let it in. Good on
     // every address. A cookie device's secret is not accepted here: it never
@@ -751,14 +769,14 @@ async fn ws_upgrade(
     if let Some(given) = q.get("dt") {
         let via = way_in(&peer, &headers);
         return match app_of(&st, given) {
-            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), via, unseen, more)),
+            Some(device) => ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Device(device), via, unseen, more)),
             None => (StatusCode::UNAUTHORIZED, "not paired").into_response(),
         };
     }
     // A paired device: its cookie, through the HTTPS address, from our page.
     if same_origin(&headers) {
         if let Some((_, device)) = device_of(&peer, &headers, &st) {
-            return ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), "https", unseen, more));
+            return ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Device(device), "https", unseen, more));
         }
     }
     (StatusCode::UNAUTHORIZED, "bad token").into_response()
@@ -869,10 +887,14 @@ async fn tunnel_upgrade(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, St
 
 ///
 /// `more`: it asked for what is new in the engine ([`asks_for_more`]).
-pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'static str, unseen: bool, more: bool) {
+pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Who, via: &'static str, unseen: bool, more: bool) {
     // The page, on the link of this run or as a paired device: it only looks,
     // and only into the folders open in Playdown (`RPC_PAGE`).
     let owner = matches!(who, Who::Owner);
+    let through = match &who {
+        Who::Through(through) => Some(*through),
+        _ => None,
+    };
     let (device, page) = match who {
         Who::Link => (None, true),
         Who::Device(d) => {
@@ -880,10 +902,11 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
             (Some(d), page)
         }
         Who::Owner => (None, false),
+        Who::Through(through) => (None, through.page),
     };
     // Fixed for the life of this connection: when what the device may do is
     // changed, its connections are closed and it comes back in the new mode.
-    let view_only = looks_only(&st, device.as_ref());
+    let view_only = looks_only(&st, device.as_ref()) || through.is_some_and(|t| t.view_only);
     // A paired device shows as online for as long as it is attached, and is
     // cut off the moment it is removed. Listening starts before the device is
     // counted in, so a removal in between is not missed.
@@ -915,10 +938,7 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
     // the end: dropping it tells Playdown this device left.
     let (asker, mut answers) = st.hub.asker();
 
-    let (mut tx, mut rx) = {
-        use futures_util_split::split_ws;
-        split_ws(socket)
-    };
+    let (mut tx, mut rx) = socket;
 
     // Where "localhost" links can be reached over Tailscale, for a phone that
     // came in over the LAN. Sent only after the token check, so the page
@@ -930,7 +950,10 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
     // and the `{"ev":"playdown"}` lines after it always agree.
     let (playdown, mut events) = st.hub.subscribe();
     let mut guest = st.api.as_ref().filter(|_| more).map(|api| {
-        api.guest(if owner { For::Socket } else if page || view_only { For::All } else { For::Full })
+        api.guest(
+            if owner { For::Socket } else if page || view_only { For::All } else { For::Full },
+            Through { page, view_only },
+        )
     });
     let mut hello = serde_json::json!({
         "ev": "hello",
@@ -1018,8 +1041,9 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
             // device's "online" are let go now, not when the network notices.
             // Not on the engine's own socket: there the system says at once
             // when the other side is gone, and a program that a person has
-            // paused must not lose the sessions it holds.
-            _ = idle.tick(), if !owner => {
+            // paused must not lose the sessions it holds. Nor through a
+            // Master, which looks after its clients itself.
+            _ = idle.tick(), if !owner && through.is_none() => {
                 if idle_expired(last_heard, std::time::Instant::now(), limit) { break; }
             }
             news = news_of(&mut guest), if guest.is_some() => {
@@ -1147,6 +1171,18 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
                     req = all;
                     text = whole;
                 }
+                // For another computer of the group.
+                if let Some(guest) = &mut guest {
+                    match guest.pass_on(&mut req).await {
+                        Passed::Here => {}
+                        Passed::Named => text = req.to_string(),
+                        Passed::On => continue,
+                        Passed::No(why) => {
+                            if tx.send_text(why).await.is_err() { break; }
+                            continue;
+                        }
+                    }
+                }
                 let op = req["op"].as_str().unwrap_or("").to_string();
                 match op.as_str() {
                     // "Still there?" The answer is also how the page and an
@@ -1161,7 +1197,7 @@ pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'sta
                     // comes back as `rpc_result` with the same `rid`.
                     "rpc" => {
                         let cmd = req["cmd"].as_str().unwrap_or("");
-                        let reply = guest.as_ref().map_or(Reply::Unknown, |guest| guest.ask(cmd, &req["args"]));
+                        let reply = guest.as_mut().map_or(Reply::Unknown, |guest| guest.ask(cmd, &req["args"]));
                         let why = match reply {
                             Reply::Is(answer) => {
                                 if tx.send_text(rpc_answer(&req["rid"], answer)).await.is_err() { break; }
@@ -1483,8 +1519,8 @@ mod futures_util_split {
     pub mod futures_core_stream {
         use super::{Message, WebSocket};
 
-        pub struct SinkHalf(tokio::sync::mpsc::Sender<Message>);
-        pub struct StreamHalf(tokio::sync::mpsc::Receiver<Result<Message, axum::Error>>);
+        pub struct SinkHalf(pub tokio::sync::mpsc::Sender<Message>);
+        pub struct StreamHalf(pub tokio::sync::mpsc::Receiver<Result<Message, axum::Error>>);
 
         /// Split by pumping the socket in a dedicated task — avoids a
         /// futures-util dependency for Sink/Stream splitting.

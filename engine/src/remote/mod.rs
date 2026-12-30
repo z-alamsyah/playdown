@@ -18,7 +18,7 @@ pub(crate) mod devices;
 mod download;
 pub(crate) mod https;
 mod listing;
-mod pairing;
+pub(crate) mod pairing;
 mod parts;
 mod proxy;
 mod quiet;

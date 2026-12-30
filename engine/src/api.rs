@@ -6,8 +6,10 @@
 //! `remote::web::client`. One that asked for more has a [`Guest`] there.
 
 use crate::engine::Mode;
+use crate::group::{self, Group, Through, Why};
 use crate::life::{Life, Quit};
 use crate::lock::{Lock, Running};
+use crate::nodes::{self, Nodes};
 use crate::remote::bridge::Hub;
 use crate::remote::control::{self, Control};
 use crate::remote::https::State;
@@ -39,9 +41,18 @@ const COMMANDS: &[(&str, &str, For)] = &[
     ("engine", "engine_log", For::Socket),
     ("engine", "engine_mode", For::Socket),
     ("engine", "engine_stop", For::Socket),
+    ("group", "group_access", For::Socket),
+    ("group", "group_decide", For::Socket),
+    ("group", "group_join", For::Socket),
+    ("group", "group_join_cancel", For::Socket),
+    ("group", "group_leave", For::Socket),
+    ("group", "group_remove", For::Socket),
+    ("group", "group_rename", For::Socket),
+    ("group", "group_state", For::Socket),
     ("hold", "engine_hold", For::Socket),
     ("hold", "engine_quit", For::Socket),
     ("limits", "client_limits", For::All),
+    ("nodes", "nodes_watch", For::All),
     ("remote", "remote_access", For::Socket),
     ("remote", "remote_decide", For::Socket),
     ("remote", "remote_pair", For::Socket),
@@ -58,6 +69,16 @@ const COMMANDS: &[(&str, &str, For)] = &[
 const VIEW_ONLY: &str = "this device is view-only";
 const SOCKET_ONLY: &str = "only on the computer itself";
 const BAD: &str = "bad arguments";
+
+/// The groups that have something for a connection with these rights.
+pub fn caps(groups: &[&'static str], rights: For) -> Vec<&'static str> {
+    let may = |group: &str| {
+        COMMANDS
+            .iter()
+            .any(|(of, _, needs)| *of == group && rights >= *needs)
+    };
+    groups.iter().copied().filter(|group| may(group)).collect()
+}
 
 /// An event of K6, as it is sent.
 #[derive(Debug, Clone)]
@@ -78,6 +99,19 @@ pub enum Reply {
     Last(Value),
 }
 
+/// Whether a message was for another computer of the group (`node`).
+#[derive(Debug, PartialEq)]
+pub enum Passed {
+    /// No: it names none.
+    Here,
+    /// No: it named this computer, and the name was taken out.
+    Named,
+    /// Yes, and it is on its way there.
+    On,
+    /// Yes, and it cannot get there. This is what the client is told.
+    No(String),
+}
+
 pub struct Api {
     mode: Mode,
     /// The groups that are there.
@@ -91,6 +125,7 @@ pub struct Api {
     pub control: Arc<Control>,
     pub settings: Settings,
     pub life: Life,
+    group: Option<Arc<Group>>,
     /// Whether phones and browsers can reach this computer.
     network: Mutex<State>,
     /// A setting of `By::Socket` changed: who may come in, and how.
@@ -112,6 +147,8 @@ pub struct Parts {
     pub control: Arc<Control>,
     pub settings: Settings,
     pub life: Life,
+    /// There when `groups` has `group` and `nodes`.
+    pub group: Option<Arc<Group>>,
 }
 
 impl Api {
@@ -127,6 +164,7 @@ impl Api {
             control: parts.control,
             settings: parts.settings,
             life: parts.life,
+            group: parts.group,
             network: Mutex::new(State::Off),
             access_changed: Notify::new(),
             ended: Notify::new(),
@@ -135,20 +173,26 @@ impl Api {
             next: AtomicU64::new(1),
         });
         // Everything about pairing and devices goes to whoever is on the socket.
-        let hub = api.hub.clone();
-        api.control
-            .send_to(move |line| hub.tell(For::Socket, json!({ "ev": "remote", "line": line })));
+        let (hub, group) = (api.hub.clone(), api.group.clone());
+        api.control.send_to(move |line| {
+            let line = for_computers(line, group.as_deref());
+            hub.tell(For::Socket, json!({ "ev": "remote", "line": line }));
+        });
         api
     }
 
     /// A connection that asked for more.
-    pub fn guest(self: &Arc<Self>, rights: For) -> Guest {
+    pub fn guest(self: &Arc<Self>, rights: For, through: Through) -> Guest {
         self.guests.fetch_add(1, Ordering::Relaxed);
         Guest {
             api: self.clone(),
             conn: self.next.fetch_add(1, Ordering::Relaxed),
             rights,
             news: self.hub.news.subscribe(),
+            nodes: self
+                .group
+                .as_ref()
+                .map(|group| Nodes::new(group.clone(), rights, through)),
         }
     }
 
@@ -230,6 +274,12 @@ impl Api {
     }
 
     fn change(&self, key: &str, value: &Value) -> Result<(), String> {
+        if let Some(name) = self
+            .master()
+            .filter(|_| key == "remoteAccess" && *value == true)
+        {
+            return Err(group::member_of(&name));
+        }
         if let Some(value) = self.settings.set(key, value)? {
             self.hub.tell(
                 For::Full,
@@ -237,6 +287,20 @@ impl Api {
             );
         }
         Ok(())
+    }
+
+    /// The Master of this computer, when it is a Member: devices come in there.
+    fn master(&self) -> Option<String> {
+        self.group.as_ref().and_then(|group| group.master())
+    }
+
+    /// This computer became a Member: no device comes in here any more.
+    #[cfg(feature = "demo")]
+    pub fn close_to_devices(&self) {
+        if let Err(why) = self.change("remoteAccess", &json!(false)) {
+            crate::log::line(&format!("[group] {why}"));
+        }
+        self.access_changed.notify_one();
     }
 
     fn engine_mode(&self, args: &Value) -> Result<Value, String> {
@@ -269,7 +333,13 @@ impl Api {
         use control::Command;
         if cmd == "state" {
             let mut lines = vec![self.network_line(), self.control.urls()];
-            lines.extend(self.control.state());
+            let group = self.group.as_deref();
+            lines.extend(
+                self.control
+                    .state()
+                    .into_iter()
+                    .map(|l| for_computers(l, group)),
+            );
             return Ok(json!({ "lines": lines }));
         }
         let mut line = args.as_object().cloned().unwrap_or_default();
@@ -278,6 +348,9 @@ impl Api {
         let devices = &self.control.devices;
         let (done, why) = match command {
             Command::Pair(open) => {
+                if let Some(name) = self.master().filter(|_| open) {
+                    return Err(group::member_of(&name));
+                }
                 let there = matches!(*self.network.lock().unwrap(), State::Ready { .. });
                 if there || !open {
                     self.control.run(Command::Pair(open));
@@ -301,12 +374,27 @@ impl Api {
     }
 }
 
+/// The code that `pairing` has for an app is good for a computer too. Its link
+/// also says which Master is meant.
+fn for_computers(mut line: Value, group: Option<&Group>) -> Value {
+    if let (Some(group), Some("pairing"), true) =
+        (group, line["event"].as_str(), line["open"] == true)
+    {
+        let link = line["app"]["link"].as_str().unwrap_or_default();
+        let link = format!("{link}&f={}", group.fingerprint());
+        line["computer"] = json!({ "code": line["app"]["code"], "link": link });
+    }
+    line
+}
+
 /// One connection that asked for more. Dropping it lets go of the engine.
 pub struct Guest {
     api: Arc<Api>,
     conn: u64,
     rights: For,
     news: broadcast::Receiver<News>,
+    /// The Members, when there can be any.
+    nodes: Option<Nodes>,
 }
 
 impl Drop for Guest {
@@ -320,23 +408,11 @@ impl Drop for Guest {
 impl Guest {
     /// The `engine` part of `hello`.
     pub fn hello(&self) -> Value {
-        let may = |group: &str| {
-            COMMANDS
-                .iter()
-                .any(|(of, _, needs)| *of == group && self.rights >= *needs)
-        };
-        let caps: Vec<&str> = self
-            .api
-            .groups
-            .iter()
-            .copied()
-            .filter(|group| may(group))
-            .collect();
         json!({
             "version": env!("CARGO_PKG_VERSION"),
             "api": VERSION,
             "node": self.api.node,
-            "caps": caps,
+            "caps": caps(self.api.groups, self.rights),
         })
     }
 
@@ -361,11 +437,36 @@ impl Guest {
     /// has to start over.
     pub async fn news(&mut self) -> Option<String> {
         loop {
-            let news = self.news.recv().await.ok()?;
-            if self.rights >= news.to {
-                return Some(news.line);
+            tokio::select! {
+                // In the order it happened: what this computer says of a change
+                // comes before what follows from it (`Group::change`).
+                biased;
+                news = self.news.recv() => {
+                    let news = news.ok()?;
+                    if self.rights >= news.to {
+                        return Some(news.line);
+                    }
+                }
+                line = of_members(&mut self.nodes) => return Some(line),
             }
         }
+    }
+
+    /// Hand `req` to the computer that it names, if that is another one.
+    pub async fn pass_on(&mut self, req: &mut Value) -> Passed {
+        let Some(node) = req.as_object_mut().and_then(|req| req.remove("node")) else {
+            return Passed::Here;
+        };
+        let node = match node.as_str() {
+            Some(node) if node == self.api.node => return Passed::Named,
+            Some(node) => node,
+            None => return Passed::No(nodes::refusal("", req, Why::Unknown)),
+        };
+        let passed = match &mut self.nodes {
+            Some(nodes) => nodes.pass_on(node, req).await,
+            None => Err(nodes::refusal(node, req, Why::Unknown)),
+        };
+        passed.map_or_else(Passed::No, |()| Passed::On)
     }
 
     /// Is this the line that says that the engine ends?
@@ -373,7 +474,7 @@ impl Guest {
         line.starts_with("{\"ev\":\"engine\"")
     }
 
-    pub fn ask(&self, cmd: &str, args: &Value) -> Reply {
+    pub fn ask(&mut self, cmd: &str, args: &Value) -> Reply {
         let api = &self.api;
         let known = COMMANDS.iter().find(|(_, name, _)| *name == cmd);
         let Some((group, _, needs)) = known.filter(|(group, ..)| api.groups.contains(group)) else {
@@ -393,10 +494,20 @@ impl Guest {
         if *group == "remote" {
             return Reply::Is(api.remote(&cmd["remote_".len()..], args));
         }
+        if let ("group", Some(all)) = (*group, &api.group) {
+            return Reply::Is(all.ask(&cmd["group_".len()..], args));
+        }
         match cmd {
             // The texts themselves are cut by whoever makes the chat's rows.
             "client_limits" => match args["size"].as_str() {
                 Some("short" | "long") => done,
+                _ => no(BAD),
+            },
+            "nodes_watch" => match (args["on"].as_bool(), &mut self.nodes) {
+                (Some(on), Some(nodes)) => {
+                    nodes.watch(on);
+                    done
+                }
                 _ => no(BAD),
             },
             "engine_hold" => {
@@ -461,6 +572,14 @@ impl Guest {
     }
 }
 
+/// The next line of a Member, if there can be one.
+async fn of_members(nodes: &mut Option<Nodes>) -> String {
+    match nodes {
+        Some(nodes) => nodes.next().await,
+        None => std::future::pending().await,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -472,6 +591,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir(&dir).unwrap();
         let devices = Devices::load(dir.join("devices.json"));
+        let hub = bridge::without_sessions();
         Api::new(Parts {
             mode: Mode::Engine,
             groups,
@@ -480,14 +600,28 @@ mod tests {
             lock: Arc::new(Mutex::new(
                 Lock::take(&dir.join("engine.lock")).unwrap().unwrap(),
             )),
-            hub: bridge::without_sessions(),
+            hub: hub.clone(),
             control: Control::new(true, false, "t".into(), 0, devices, State::Off),
             settings: Settings::load(dir.join("settings.json")),
             life: Life::new(false, false),
+            group: groups.contains(&"group").then(|| {
+                let node = "0123456789abcdef".into();
+                Group::load(node, groups, dir.join("group.json"), hub).0
+            }),
         })
     }
 
-    const ALL: &[&str] = &["engine", "hold", "limits", "remote", "settings", "terminal"];
+    fn come(api: &Arc<Api>, rights: For) -> Guest {
+        let through = Through {
+            page: false,
+            view_only: rights == For::All,
+        };
+        api.guest(rights, through)
+    }
+
+    const ALL: &[&str] = &[
+        "engine", "group", "hold", "limits", "nodes", "remote", "settings", "terminal",
+    ];
 
     fn refused(why: &str) -> Reply {
         Reply::Is(Err(why.into()))
@@ -498,7 +632,7 @@ mod tests {
     async fn a_device_gets_nothing_that_belongs_to_the_computer() {
         let api = api("rights", ALL);
         for rights in [For::All, For::Full] {
-            let guest = api.guest(rights);
+            let mut guest = come(&api, rights);
             for (_, cmd, needs) in COMMANDS.iter().filter(|(.., needs)| *needs > rights) {
                 let why = if *needs == For::Socket {
                     SOCKET_ONLY
@@ -508,11 +642,11 @@ mod tests {
                 assert_eq!(guest.ask(cmd, &json!({ "force": true })), refused(why));
             }
         }
-        let caps = |rights| api.guest(rights).hello()["caps"].clone();
-        assert_eq!(caps(For::All), json!(["limits"]));
+        let caps = |rights| come(&api, rights).hello()["caps"].clone();
+        assert_eq!(caps(For::All), json!(["limits", "nodes"]));
         assert_eq!(
             caps(For::Full),
-            json!(["engine", "limits", "settings", "terminal"])
+            json!(["engine", "limits", "nodes", "settings", "terminal"])
         );
         assert_eq!(caps(For::Socket), json!(ALL));
     }
@@ -520,7 +654,7 @@ mod tests {
     #[tokio::test]
     async fn a_device_with_full_access_changes_no_setting_of_access() {
         let api = api("settings", ALL);
-        let guest = api.guest(For::Full);
+        let mut guest = come(&api, For::Full);
         for (key, value) in [
             ("remoteAccess", json!(true)),
             ("remoteHttps", json!(true)),
@@ -530,7 +664,7 @@ mod tests {
             let args = json!({ "key": key, "value": value });
             assert_eq!(guest.ask("settings_set", &args), refused(SOCKET_ONLY));
             assert_eq!(
-                api.guest(For::Socket).ask("settings_set", &args),
+                come(&api, For::Socket).ask("settings_set", &args),
                 Reply::Is(Ok(Value::Null))
             );
         }
@@ -544,9 +678,9 @@ mod tests {
     async fn an_event_goes_only_to_who_may_have_it() {
         let api = api("events", ALL);
         let (mut all, mut full, mut socket) = (
-            api.guest(For::All),
-            api.guest(For::Full),
-            api.guest(For::Socket),
+            come(&api, For::All),
+            come(&api, For::Full),
+            come(&api, For::Socket),
         );
         api.set_network(State::Off);
         api.change("agentCommand", &json!("x")).unwrap();
@@ -566,7 +700,7 @@ mod tests {
     #[tokio::test]
     async fn a_group_that_is_not_there_is_as_unknown_as_any_word() {
         let api = api("groups", &["hold"]);
-        let guest = api.guest(For::Socket);
+        let mut guest = come(&api, For::Socket);
         assert_eq!(guest.hello()["caps"], json!(["hold"]));
         for cmd in ["settings_get", "remote_state", "term_open", "make_coffee"] {
             assert_eq!(guest.ask(cmd, &json!({})), Reply::Unknown, "{cmd}");
@@ -577,7 +711,7 @@ mod tests {
     #[tokio::test]
     async fn what_cannot_be_done_is_said() {
         let api = api("said", ALL);
-        let guest = api.guest(For::Socket);
+        let mut guest = come(&api, For::Socket);
         assert_eq!(
             guest.ask("remote_pair", &json!({ "open": true })),
             refused("remote access is not on")
@@ -596,5 +730,72 @@ mod tests {
             guest.ask("engine_mode", &json!({ "login": true })),
             refused("start at login is not there yet")
         );
+    }
+
+    /// What is meant for another computer is never done on this one.
+    #[tokio::test]
+    async fn a_message_for_another_computer_is_not_for_this_one() {
+        for groups in [ALL, &["terminal"]] {
+            let api = api("node", groups);
+            let mut guest = come(&api, For::Socket);
+            let mut plain = json!({ "op": "attach", "id": "t1" });
+            assert_eq!(guest.pass_on(&mut plain).await, Passed::Here);
+            let mut named = json!({ "op": "attach", "id": "t1", "node": "0123456789abcdef" });
+            assert_eq!(guest.pass_on(&mut named).await, Passed::Named);
+            assert_eq!(named, plain);
+            for node in [json!("fedcba9876543210"), json!(7), json!(null)] {
+                let mut other = json!({ "op": "rpc", "rid": 4, "cmd": "stat", "node": node });
+                let Passed::No(line) = guest.pass_on(&mut other).await else {
+                    panic!("{node} was taken for this computer");
+                };
+                let said: Value = serde_json::from_str(&line).unwrap();
+                assert_eq!(said["rid"], 4);
+                assert_eq!(
+                    (&said["ok"], &said["why"]),
+                    (&json!(false), &json!("unknown"))
+                );
+            }
+        }
+    }
+
+    /// Devices come in at the Master. Its code is good for a computer too.
+    #[tokio::test]
+    async fn a_member_lets_no_device_in() {
+        let api = api("member", ALL);
+        let mut guest = come(&api, For::Socket);
+        let group = api.group.clone().unwrap();
+        api.set_network(State::Ready {
+            url: "http://100.64.0.7:7424/".into(),
+        });
+        let open = json!({ "open": true });
+        assert_eq!(guest.ask("remote_pair", &open), Reply::Is(Ok(Value::Null)));
+        let Reply::Is(Ok(state)) = guest.ask("remote_state", &json!({})) else {
+            panic!("no state");
+        };
+        let lines = state["lines"].as_array().unwrap();
+        let pairing = lines.iter().find(|l| l["event"] == "pairing").unwrap();
+        assert_eq!(pairing["computer"]["code"], pairing["app"]["code"]);
+        let link = pairing["computer"]["link"].as_str().unwrap();
+        assert!(link.starts_with(pairing["app"]["link"].as_str().unwrap()));
+        assert!(link.ends_with(&format!("&f={}", group.fingerprint())));
+        assert!(!pairing["app"].to_string().contains(&group.fingerprint()));
+
+        let args = json!({ "link": format!("{link}&a=100.64.0.9%3A7424") });
+        assert_eq!(guest.ask("group_join", &args), Reply::Is(Ok(Value::Null)));
+        let to = group::Master {
+            node: "fedcba9876543210".into(),
+            name: "Mac mini".into(),
+            addr: "100.64.0.9:7424".into(),
+        };
+        assert!(group.joined(1, to));
+        let no = refused("this computer is a Member of Mac mini");
+        assert_eq!(guest.ask("remote_pair", &open), no);
+        let on = json!({ "key": "remoteAccess", "value": true });
+        assert_eq!(guest.ask("settings_set", &on), no);
+        assert_eq!(guest.ask("group_join", &args), no);
+        let done = Reply::Is(Ok(Value::Null));
+        assert_eq!(guest.ask("remote_pair", &json!({ "open": false })), done);
+        assert_eq!(guest.ask("group_leave", &json!({})), done);
+        assert_eq!(guest.ask("settings_set", &on), done);
     }
 }

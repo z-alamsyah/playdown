@@ -2,7 +2,7 @@
 # changes what it may do. The demo has a made-up phone, which asks a few seconds
 # after pairing was opened.
 # needs: demo
-# group: remote settings
+# group: group remote settings
 
 desktop → WS /ws?engine=1
 desktop ← 101
@@ -33,6 +33,7 @@ desktop ← {
           "name": "${computer}",
           "qr": "${app_qr:text}"
         },
+        "computer": {"code": "${code}", "link": "playdown://pair?c=${code}&a=${ways}&n=${computer}&f=${fingerprint:text}"},
         "expires": "${expires:time}",
         "open": true
       }

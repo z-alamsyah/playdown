@@ -5,7 +5,7 @@
 //! The same HTTP and WebSocket messages as for a phone, answered by the same
 //! code (`remote::web::client`).
 
-use crate::remote::web::{asks_for_more, client, info, AppState, Who};
+use crate::remote::web::{asks_for_more, client, info, split_ws, AppState, Who};
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{Query, State};
 use axum::response::Response;
@@ -45,7 +45,7 @@ async fn ws(
     State(st): State<AppState>,
 ) -> Response {
     let more = asks_for_more(&q);
-    ws.on_upgrade(move |socket| client(socket, st, Who::Owner, "local", true, more))
+    ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Owner, "local", true, more))
 }
 
 /// Takes connections from programs of this person only, should the file

@@ -1,9 +1,12 @@
 //! The demo's remote access. Pairing, the list of devices and what is said
 //! about them are the real ones (`remote::control`); made up are only the
 //! addresses, as no port is open, and the phones: a few seconds after pairing
-//! was opened one asks to be let in, and once let in it is online.
+//! was opened one asks to be let in, and once let in it is online. The code after
+//! that is used by a computer (`pretend_group.rs`).
 
 use crate::api::Api;
+use crate::group::Group;
+use crate::pretend_group;
 use crate::remote::control::{Asked, Control, Decision};
 use crate::remote::devices::{now, Online};
 use crate::remote::https::State;
@@ -30,7 +33,7 @@ const PHONES: [(&str, &str); 4] = [
 const SCANS_AFTER: Duration = Duration::from_secs(5);
 const HTTPS_AFTER: Duration = Duration::from_secs(1);
 
-pub fn pretend(api: Arc<Api>) -> JoinHandle<()> {
+pub fn pretend(api: Arc<Api>, group: Arc<Group>, server: String) -> JoinHandle<()> {
     tokio::spawn(async move {
         let control = api.control.clone();
         let mut news = api.listen();
@@ -88,7 +91,19 @@ pub fn pretend(api: Arc<Api>) -> JoinHandle<()> {
             if let Some(open) = control.pairing.status(now()) {
                 if open.serial != seen {
                     seen = open.serial;
-                    tasks.spawn(phone(control.clone(), open.app_code));
+                    let (control, group, server) = (control.clone(), group.clone(), server.clone());
+                    let for_server = pretend_group::is_next(&control, &group);
+                    tasks.spawn(async move {
+                        tokio::time::sleep(SCANS_AFTER).await;
+                        if control.pairing.is_over(open.serial) {
+                            return;
+                        }
+                        if for_server {
+                            pretend_group::ask(control, group, server).await;
+                        } else {
+                            phone(control, open.app_code).await;
+                        }
+                    });
                 }
             }
             while tasks.try_join_next().is_some() {}
@@ -104,9 +119,8 @@ pub fn pretend(api: Arc<Api>) -> JoinHandle<()> {
     })
 }
 
-/// A phone that scans the code, asks, and waits for the answer.
+/// A phone that has scanned the code asks, and waits for the answer.
 async fn phone(control: Arc<Control>, code: String) {
-    tokio::time::sleep(SCANS_AFTER).await;
     let known = control.devices.snapshot();
     let new = PHONES
         .iter()

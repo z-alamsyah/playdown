@@ -2,6 +2,7 @@
 //! and serves until it is told to stop.
 
 use crate::api::{Api, Parts};
+use crate::group::Group;
 use crate::home::Home;
 use crate::life::Life;
 use crate::lock::Lock;
@@ -108,7 +109,15 @@ async fn serve(
         .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
     let settings = Settings::load(home.settings());
     let source = Source::start(home, mode).await?;
-    let mut state = state(home, &source);
+    let mut state = state(home, &source.hub, source.person.clone());
+    // Only the demo has other computers yet.
+    let (group, wants) = Group::load(
+        node.clone(),
+        source.groups,
+        home.group(),
+        source.hub.clone(),
+    );
+    let in_group = source.groups.contains(&"group").then(|| group.clone());
     let life = Life::new(for_desktop, settings.is_on("keep"));
     let control = state.control();
     let api = Api::new(Parts {
@@ -121,11 +130,24 @@ async fn serve(
         control,
         settings,
         life,
+        group: in_group,
     });
     api.control.start();
     state.api = Some(api.clone());
     #[cfg(feature = "demo")]
-    let pretending = (mode == Mode::Demo).then(|| crate::pretend::pretend(api.clone()));
+    let pretending = if mode == Mode::Demo {
+        match Pretending::start(&api, &group, wants, home) {
+            Ok(pretending) => Some(pretending),
+            Err(why) => {
+                source.stop(true).await;
+                return Err(why);
+            }
+        }
+    } else {
+        None
+    };
+    #[cfg(not(feature = "demo"))]
+    drop((group, wants));
     let sock = home.sock();
     let listener = match local::bind(&sock) {
         Ok(listener) => listener,
@@ -172,12 +194,12 @@ async fn serve(
     // Nobody new comes in any more; whoever is there hears that this is no
     // crash.
     api.say_goodbye().await;
-    #[cfg(feature = "demo")]
-    if let Some(pretending) = pretending {
-        pretending.abort();
-    }
     // Not what another engine has in a new folder of that name.
     let ours = lock.lock().unwrap().is_at(&home.lock());
+    #[cfg(feature = "demo")]
+    if let Some(pretending) = pretending {
+        pretending.stop(ours).await;
+    }
     if ours {
         let _ = std::fs::remove_file(&sock);
     }
@@ -187,6 +209,33 @@ async fn serve(
         Err(why) => log::line(&format!("[engine] stopped: {why}")),
     }
     ended
+}
+
+/// What the demo makes up around its content: phones, and other computers.
+#[cfg(feature = "demo")]
+struct Pretending {
+    phones: tokio::task::JoinHandle<()>,
+    others: crate::pretend_group::Others,
+}
+
+#[cfg(feature = "demo")]
+impl Pretending {
+    fn start(
+        api: &Arc<Api>,
+        group: &Arc<Group>,
+        wants: tokio::sync::mpsc::UnboundedReceiver<crate::group::Wanted>,
+        home: &Home,
+    ) -> Result<Pretending, String> {
+        use crate::{pretend::pretend, pretend_group::Others};
+        let others = Others::start(api.clone(), group.clone(), wants, home)?;
+        let phones = pretend(api.clone(), group.clone(), others.server.clone());
+        Ok(Pretending { phones, others })
+    }
+
+    async fn stop(self, tidy: bool) {
+        self.phones.abort();
+        self.others.stop(tidy).await;
+    }
 }
 
 /// Where the sessions come from. None of the engine's own yet.
@@ -206,7 +255,13 @@ impl Source {
         match mode {
             #[cfg(feature = "demo")]
             Mode::Demo => {
-                let demo = crate::demo::Demo::start(home).await?;
+                let demo = crate::demo::Demo::start(crate::demo::Content {
+                    dir: home.dir().join("demo"),
+                    sock: home.dir().join("demo.sock"),
+                    script: home.dir().join("demo.py"),
+                    env: &[],
+                })
+                .await?;
                 Ok(Source {
                     hub: demo.hub.clone(),
                     groups: crate::demo::GROUPS,
@@ -234,7 +289,8 @@ impl Source {
     }
 }
 
-fn state(home: &Home, source: &Source) -> AppState {
+/// What the connections of an engine share, still without its `api`.
+pub(crate) fn state(home: &Home, hub: &Arc<Hub>, person: Option<String>) -> AppState {
     let mut bytes = [0u8; 16];
     rand::thread_rng().fill_bytes(&mut bytes);
     let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
@@ -249,12 +305,5 @@ fn state(home: &Home, source: &Source) -> AppState {
     );
     // Nothing runs until a browser page opens an address in it.
     let web = WebTab::new(home.web_profile(), None);
-    AppState::new(
-        token,
-        source.hub.clone(),
-        false,
-        control,
-        web,
-        source.person.clone(),
-    )
+    AppState::new(token, hub.clone(), false, control, web, person)
 }

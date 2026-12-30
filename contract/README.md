@@ -59,7 +59,7 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 | `nothing` | Nothing comes for a second |
 | `closed` | The connection is closed |
 
-- **Who:** any name is a client. `browser` comes over the HTTPS address: what a browser and Tailscale add (`Host`, `Origin`, the cookie, `X-Forwarded-Proto`) is added. `computer` is the computer's side, in the lines of the "Supervisor protocol"; what it says may have more fields than the example. `demo` is the made-up Playdown behind the demo mode: `demo → status t1 working` has something happen there ([`fake_bridge.py`](../engine/tests/fake_bridge.py) lists what it understands).
+- **Who:** any name is a client. `browser` comes over the HTTPS address: what a browser and Tailscale add (`Host`, `Origin`, the cookie, `X-Forwarded-Proto`) is added. `computer` is the computer's side, in the lines of the "Supervisor protocol"; what it says may have more fields than the example. `demo` is the made-up Playdown behind the demo mode: `demo → status t1 working` has something happen there ([`fake_bridge.py`](../engine/tests/fake_bridge.py) lists what it understands). `demo → group ask` is for the made-up group ([`engine/README.md`](../engine/README.md)).
 - **Fields** have to be exactly those of the example, except `cid` in `rpc_result` (CONTRACT.md, K4.2). Of the headers, only `content-type`, `cache-control`, `set-cookie`, `etag`, `accept-ranges` and `content-range` are looked at.
 - **`${name:kind}`** stands for a value that changes. The first time it takes any value of that kind, after that `${name}` is the same value again. A `?` after the kind allows `null`.
 
@@ -74,7 +74,8 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 
 Known from the start: `${home}` (the home folder), `${computer}` (its name), `${full}` and `${view}` (the tokens of two apps that are paired already, one of them look-only), `${run}` (the token of the link), `${site}` (the HTTPS address), `${echo}` (a program that sends back what it gets), and after `POST /pair` `${confirm}` (the 6 digits, made as an app makes them).
 
-- **The list of devices** (`remote` with `devices`) also comes by itself. Where an example names it, the one that is as described is waited for.
+- **Lists that are sent whole** also come by themselves: `remote` with `devices`, `group` with `state`, and `nodes`. Where an example names one, the one that is as described is waited for.
+- **`node`:** a message of another computer of the group is another message. `sessions` with a `node` is waited for as such.
 - **`# needs:`** `port`, `https`, `socket` or `demo`. `demo`: only the made-up Playdown can do it, such as a phone that asks to be let in.
 - **`# group: hold settings`** leaves the example out when the program's `hello.engine.caps` does not name these.
 - **`# start: --hold`** is added when the engine is started.

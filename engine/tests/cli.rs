@@ -508,6 +508,38 @@ mod demo {
         place.ok("start --demo");
     }
 
+    /// A Member of an earlier run is there again, and it is a program of its own.
+    #[test]
+    fn a_made_up_member_ends_with_the_engine() {
+        let place = Place::new("demo-member");
+        std::fs::create_dir_all(place.0.join("server")).unwrap();
+        std::fs::write(place.0.join("server/node"), "fedcba9876543210\n").unwrap();
+        let group = r#"{"members":[{"node":"fedcba9876543210","name":"Server"}]}"#;
+        std::fs::write(place.0.join("group.json"), group).unwrap();
+        let member = || {
+            let end = Instant::now() + Duration::from_secs(10);
+            // Its socket is there once it runs.
+            while !place.0.join("server.sock").exists() {
+                assert!(Instant::now() < end, "no Member: {}", place.ok("logs"));
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            let pid = std::fs::read_to_string(place.0.join("server/demo/fake.pid")).unwrap();
+            pid.trim().parse::<i32>().unwrap()
+        };
+        place.ok("start --demo");
+        let (engine, first) = (place.pid(), member());
+        unsafe { libc::kill(engine, libc::SIGKILL) };
+        assert!(gone_within(first, Duration::from_secs(5)));
+        std::fs::remove_file(place.0.join("server.sock")).unwrap();
+
+        place.ok("start --demo");
+        let second = member();
+        assert!(second != first && alive(second));
+        place.ok("stop");
+        assert!(gone_within(second, Duration::from_secs(1)));
+        assert!(!place.0.join("server.sock").exists());
+    }
+
     /// The made-up Playdown ends: the engine stays, and starts it again.
     #[test]
     fn the_content_comes_back_when_it_ends() {

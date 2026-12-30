@@ -28,17 +28,24 @@ QUIET = 1.0                             # how long "nothing" is listened for
 # Events that Playdown sends when something happens there, not as an answer.
 # An example passes over them; anything else it does not name is a failure.
 BY_ITSELF = {"sessions", "workspaces", "output", "ui", "fs_change"}
-DEVICES = "remote devices"              # one of these too: a device comes or goes
+# These too, whole every time: a device or a computer comes, goes or is changed.
+# Where an example names one, it waits for the one that is as described.
+LISTS = {"remote devices", "group state", "nodes"}
 
 
 def kind_of(message):
-    """Its `ev`, and for a line about pairing and devices also which one."""
-    ev = message.get("ev")
-    return f"remote {message['line'].get('event')}" if ev == "remote" else ev
+    """Its `ev`, for pairing, devices and the group also which one, and the
+    computer it comes from when that is another one."""
+    kind = message.get("ev")
+    if kind == "remote":
+        kind += f" {message['line'].get('event')}"
+    if kind == "group":
+        kind += "".join(f" {key}" for key in message if key != "ev")
+    return f"{kind} of {message['node']}" if "node" in message else kind
 
 
 def comes_by_itself(message):
-    return message.get("ev") in BY_ITSELF or kind_of(message) == DEVICES
+    return message.get("ev") in BY_ITSELF or kind_of(message) in LISTS
 
 
 # ---- what a changing value looks like: "${name:kind}" ------------------------
@@ -434,9 +441,12 @@ class Engine:
         return set(hello.get("engine", {}).get("caps", []))
 
     def act(self, line):
-        """Have something happen in the made-up Playdown, and wait until it
-        has taken the line (engine/tests/fake_bridge.py has the list)."""
+        """Have something happen in the made-up Playdown, or with `group ...` in
+        the made-up group, and wait until the line was taken. What there is:
+        engine/tests/fake_bridge.py and engine/README.md."""
         path = f"{self.home}/cmd"
+        if line.startswith("group "):
+            path, line = f"{self.home}/group", line[len("group "):]
         with open(path + ".new", "w", encoding="utf-8") as f:
             f.write(line)
         os.rename(path + ".new", path)
@@ -603,22 +613,21 @@ class Talk:
             return
         # What `hello` has to say is in the examples about it.
         want = {"ev": "hello"} if step.text == "hello" else json.loads(step.text)
+        kind = kind_of({**want, "node": fill(want["node"], self.known)} if "node" in want else want)
         end, near = time.time() + SOON, None
         while True:
             got = ws.recv(end)
             if got is None:
-                raise near or Differs(f"waited in vain for {kind_of(want)}")
+                raise near or Differs(f"waited in vain for {kind}")
             got = json.loads(got)
             first, ws.first = ws.first, False
             if got.get("ev") == "rpc_result" and "cid" not in want:
                 # Playdown's own number for the connection that asked. It means
                 # nothing to a client (CONTRACT.md, K4.2).
                 got.pop("cid", None)
-            if kind_of(got) == kind_of(want):
-                if kind_of(want) != DEVICES:
+            if kind_of(got) == kind:
+                if kind not in LISTS:
                     break
-                # Said again whenever one comes, goes or is changed: the list
-                # that is meant may be a later one.
                 known = dict(self.known)
                 try:
                     match(want, got, known)
@@ -626,7 +635,7 @@ class Talk:
                 except Differs as e:
                     near = e
             elif first or not comes_by_itself(got):
-                raise Differs(f"{short(got)} instead of {kind_of(want)}")
+                raise Differs(f"{short(got)} instead of {kind}")
         if step.text != "hello":
             self.compare(step, want, got)
 

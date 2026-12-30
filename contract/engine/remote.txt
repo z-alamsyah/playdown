@@ -1,6 +1,6 @@
 # Settings > Remote: switched on, pairing opened, closed, and switched off.
 # needs: demo
-# group: remote settings
+# group: group remote settings
 
 desktop → WS /ws?engine=1
 desktop ← 101
@@ -58,6 +58,7 @@ desktop ← {
           "qr": "${app_qr:text}"
         },
         "code": "${digits:digits}",
+        "computer": {"code": "${code}", "link": "playdown://pair?c=${code}&a=${ways}&n=${computer}&f=${fingerprint:text}"},
         "expires": "${expires:time}",
         "open": true,
         "qr": "${browser_qr:text}",

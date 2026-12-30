@@ -140,6 +140,23 @@ class Conversations(unittest.TestCase):
         talk(target, OPEN + "demo → owner t1 Pixel 8\nphone ← hello\n")
         self.assertEqual(target.told, ["owner t1 Pixel 8"])
 
+    def test_a_list_that_comes_again_is_waited_for(self):
+        one, two = ({"ev": "nodes", "nodes": [n]} for n in (1, 2))
+        text = OPEN + "phone ← hello\nphone ← " + json.dumps(two) + "\n"
+        talk(Scripted(frames(HELLO, one, two)), text)
+        self.refuses(Scripted(frames(HELLO, one)), text)
+        self.refuses(Scripted(frames(HELLO, {"ev": "group", "join": {}}, two)), text)
+
+    def test_another_computer_is_not_this_one(self):
+        ours = {"ev": "sessions", "sessions": []}
+        theirs, other = {**ours, "node": "a"}, {**ours, "node": "b"}
+        text = OPEN + "phone ← hello\nphone ← " + json.dumps(theirs) + "\n"
+        talk(Scripted(frames(HELLO, ours, other, theirs)), text)
+        self.refuses(Scripted(frames(HELLO, ours)), text)
+        answer = {"ev": "rpc_result", "rid": 1, "ok": True, "result": None}
+        text = OPEN + "phone ← hello\nphone ← " + json.dumps(answer) + "\n"
+        self.refuses(Scripted(frames(HELLO, {**answer, "node": "a"})), text)
+
     def test_hello_is_the_very_first(self):
         self.refuses(Scripted(frames({"ev": "sessions", "sessions": []}, HELLO)), OPEN + 'phone ← {"ev":"hello","proto":12}\n')
 

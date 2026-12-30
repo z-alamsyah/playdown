@@ -1,0 +1,286 @@
+//! The demo's group. Made up are the other computers, not what is said about
+//! them (`group.rs`): a server that asks to join, and a Master to join.
+//!
+//! The server is a second engine inside this one, with sessions, files and
+//! settings of its own. What Desktop does there goes the way it will go later:
+//! through `nodes.rs`, with the rights it has there.
+
+use crate::api::{Api, Parts};
+use crate::demo::{Content, Demo};
+use crate::engine::{state, Mode};
+use crate::group::{About, Group, Master, Online, Through, Wanted};
+use crate::home::Home;
+use crate::life::Life;
+use crate::lock::Lock;
+use crate::log;
+use crate::remote::control::Control;
+use crate::remote::devices::now;
+use crate::remote::web::{client, inside, AppState, Who, ANSWER_WITHIN};
+use crate::settings::Settings;
+use rand::Rng;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{mpsc, oneshot};
+use tokio::task::{JoinHandle, JoinSet};
+
+const SERVER: &str = "Linux server";
+/// What the server has of CONTRACT.md K6: nothing that belongs to a socket.
+const SERVER_GROUPS: &[&str] = &["engine", "limits", "settings", "terminal"];
+
+/// The Master there is to join.
+const MASTER: (&str, &str) = ("Mac mini", "00000000000000aa");
+
+/// How long the other computer and the person at it take.
+const REACHED_AFTER: Duration = Duration::from_millis(500);
+const ANSWERS_AFTER: Duration = Duration::from_millis(2500);
+
+const LOOK_EVERY: Duration = Duration::from_millis(250);
+
+pub struct Others {
+    /// The server's ID.
+    pub server: String,
+    stop: oneshot::Sender<bool>,
+    task: JoinHandle<()>,
+}
+
+impl Others {
+    pub fn start(
+        api: Arc<Api>,
+        group: Arc<Group>,
+        wants: mpsc::UnboundedReceiver<Wanted>,
+        home: &Home,
+    ) -> Result<Others, String> {
+        let place = home.inside("server");
+        place.create()?;
+        let node = place
+            .node()
+            .map_err(|e| format!("cannot keep the server's ID: {e}"))?;
+        let (stop, stopped) = oneshot::channel();
+        let run = run(api, group, wants, home.clone(), node.clone(), stopped);
+        Ok(Others {
+            server: node,
+            stop,
+            task: tokio::spawn(run),
+        })
+    }
+
+    pub async fn stop(self, tidy: bool) {
+        let _ = self.stop.send(tidy);
+        let _ = self.task.await;
+    }
+}
+
+async fn run(
+    api: Arc<Api>,
+    group: Arc<Group>,
+    mut wants: mpsc::UnboundedReceiver<Wanted>,
+    home: Home,
+    node: String,
+    mut stopped: oneshot::Receiver<bool>,
+) {
+    let mut tasks = JoinSet::new();
+    let mut look = tokio::time::interval(LOOK_EVERY);
+    let mut changed = group.watch();
+    changed.mark_changed();
+    let mut server: Option<Server> = None;
+    group.master_is(true);
+    let tidy = loop {
+        tokio::select! {
+            tidy = &mut stopped => break tidy.unwrap_or(false),
+            Some(wanted) = wants.recv() => {
+                tasks.spawn(join(api.clone(), group.clone(), wanted));
+            }
+            Ok(()) = changed.changed() => {
+                let is_member = !group.members().is_empty();
+                match server.take() {
+                    None if is_member => match Server::start(&home, &node).await {
+                        Ok(there) => {
+                            group.connected(&there.node, there.online());
+                            server = Some(there);
+                        }
+                        Err(why) => log::line(&format!("[demo] {SERVER} did not start: {why}")),
+                    },
+                    Some(there) if !is_member => there.demo.stop(true).await,
+                    same => server = same,
+                }
+            }
+            _ = look.tick() => {
+                if let Some(line) = command(&home) {
+                    act(&line, &api, &group, &node, server.as_mut(), &mut tasks);
+                }
+            }
+        }
+        while tasks.try_join_next().is_some() {}
+    };
+    if let Some(server) = server {
+        server.demo.stop(tidy).await;
+    }
+}
+
+/// What someone wrote into `demo/group`, to have something happen.
+fn command(home: &Home) -> Option<String> {
+    let path = home.dir().join("demo/group");
+    let line = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    Some(line.trim().to_string())
+}
+
+fn act(
+    line: &str,
+    api: &Arc<Api>,
+    group: &Arc<Group>,
+    node: &str,
+    server: Option<&mut Server>,
+    tasks: &mut JoinSet<()>,
+) {
+    match (line, server) {
+        ("ask", _) => {
+            tasks.spawn(ask(api.control.clone(), group.clone(), node.into()));
+        }
+        ("offline", Some(server)) => group.lost(&server.node, false),
+        ("update", Some(server)) => group.lost(&server.node, true),
+        ("online", Some(server)) => group.connected(&server.node, server.online()),
+        ("view on" | "view off", Some(server)) => {
+            server.view = line == "view on";
+            group.connected(&server.node, server.online());
+        }
+        ("master offline" | "master online", _) => group.master_is(line == "master online"),
+        ("removed", _) => group.removed(),
+        _ => log::line(&format!("[demo] nothing to do for \"{line}\"")),
+    }
+}
+
+/// Whether it is the server that uses the next code, and not a phone: once
+/// there is a phone, and while the server is no Member.
+pub fn is_next(control: &Control, group: &Group) -> bool {
+    !control.devices.snapshot().is_empty() && group.members().is_empty()
+}
+
+/// The server asks to join, with the code of the window that is open.
+pub async fn ask(control: Arc<Control>, group: Arc<Group>, node: String) {
+    let Some(open) = control.pairing.status(now()) else {
+        return log::line(&format!("[demo] {SERVER} has no code to join with"));
+    };
+    let Some((req, answer)) = group.asks(SERVER, "linux", &digits()) else {
+        return;
+    };
+    let closed = async {
+        while !control.pairing.is_over(open.serial) {
+            tokio::time::sleep(LOOK_EVERY).await;
+        }
+    };
+    let end = tokio::select! {
+        answer = answer => if answer == Ok(true) { "approved" } else { "denied" },
+        () = closed => "cancelled",
+        () = tokio::time::sleep(ANSWER_WITHIN) => "timeout",
+    };
+    group.finish(req, end);
+    if end == "approved" {
+        group.add(&node, SERVER, about());
+    }
+}
+
+/// How joining goes with the made-up Master. The code says how it ends.
+async fn join(api: Arc<Api>, group: Arc<Group>, wanted: Wanted) {
+    let serial = wanted.serial;
+    let how = &wanted.code[..4];
+    tokio::time::sleep(REACHED_AFTER).await;
+    match how {
+        "AWAY" => return group.join_failed(serial, "unreachable"),
+        "CODE" => return group.join_failed(serial, "code"),
+        "KEYS" => return group.join_failed(serial, "fingerprint"),
+        _ => group.waits(serial, MASTER.0, &digits()),
+    }
+    tokio::time::sleep(ANSWERS_AFTER).await;
+    match how {
+        "DENY" => group.join_failed(serial, "denied"),
+        "LATE" => group.join_failed(serial, "timeout"),
+        "FULL" => group.join_failed(serial, "full"),
+        _ => {
+            let to = Master {
+                name: MASTER.0.into(),
+                node: MASTER.1.into(),
+                addr: wanted.addrs[0].clone(),
+            };
+            if group.joined(serial, to) {
+                api.close_to_devices();
+            }
+        }
+    }
+}
+
+fn digits() -> String {
+    format!("{:06}", rand::thread_rng().gen_range(0..1_000_000u32))
+}
+
+fn about() -> About {
+    About {
+        platform: "linux".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+        cores: 8,
+        ram: 32 << 30,
+    }
+}
+
+struct Server {
+    demo: Demo,
+    node: String,
+    state: AppState,
+    view: bool,
+}
+
+impl Server {
+    async fn start(home: &Home, node: &str) -> Result<Server, String> {
+        let place = home.inside("server");
+        let demo = Demo::start(Content {
+            dir: place.dir().join("demo"),
+            sock: home.dir().join("server.sock"),
+            script: place.dir().join("demo.py"),
+            env: &[("FAKE_ONE_WINDOW", "1"), ("FAKE_PROJECT", "billing-api")],
+        })
+        .await?;
+        let lock = Lock::take(&place.lock())
+            .map_err(|e| e.to_string())?
+            .ok_or("its folder is in use")?;
+        let mut state = state(&place, &demo.hub, Some(demo.dir.display().to_string()));
+        state.api = Some(Api::new(Parts {
+            mode: Mode::Demo,
+            groups: SERVER_GROUPS,
+            node: node.into(),
+            log: place.log(),
+            lock: Arc::new(Mutex::new(lock)),
+            hub: demo.hub.clone(),
+            control: state.control(),
+            settings: Settings::load(place.settings()),
+            life: Life::new(false, false),
+            group: None,
+        }));
+        Ok(Server {
+            demo,
+            node: node.into(),
+            state,
+            view: false,
+        })
+    }
+
+    fn online(&self) -> Online {
+        let (state, view) = (self.state.clone(), self.view);
+        Online {
+            about: about(),
+            home: Some(self.demo.dir.display().to_string()),
+            groups: SERVER_GROUPS.to_vec(),
+            view,
+            latency_ms: 18,
+            open: Arc::new(move |through| {
+                let through = Through {
+                    view_only: through.view_only || view,
+                    ..through
+                };
+                let (ours, its) = inside();
+                let who = Who::Through(through);
+                tokio::spawn(client(its, state.clone(), who, "", true, true));
+                ours
+            }),
+        }
+    }
+}

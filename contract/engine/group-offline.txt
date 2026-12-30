@@ -1,0 +1,274 @@
+# A Member that goes and comes back, one that has to be updated, and one that
+# lets its Master only look.
+# needs: demo
+# group: group nodes remote settings
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"nodes_watch","args":{"on":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {
+          "name": "${computer}",
+          "node": "${me:id}",
+          "platform": "${platform:text}",
+          "self": true,
+          "status": "online"
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"settings_set","args":{"key":"remoteAccess","value":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {"ev": "settings", "key": "remoteAccess", "value": true}
+desktop ← {"ev": "remote", "line": {"event": "network", "state": "ready", "url": "${url:text}"}}
+desktop ← {"ev": "remote", "line": {"event": "urls", "urls": "${urls:list}"}}
+desktop → {"op":"rpc","rid":3,"cmd":"remote_pair","args":{"open":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "pairing",
+        "app": {
+          "addrs": "${app_addrs:addrs}",
+          "code": "${code:code}",
+          "link": "${app_link:text}",
+          "name": "${computer}",
+          "qr": "${app_qr:text}"
+        },
+        "computer": {"code": "${code}", "link": "${app_link}&f=${fingerprint:text}"},
+        "expires": "${expires:time}",
+        "open": true
+      }
+    }
+demo → group ask
+desktop ← {"ev": "group", "request": {"confirm": "${confirm:digits}", "name": "Linux server", "platform": "linux", "req": "${req:int}"}}
+desktop → {"op":"rpc","rid":4,"cmd":"group_decide","args":{"req":"${req}","approve":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "group", "request_end": {"end": "approved", "req": "${req}"}}
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {
+          "name": "${computer}",
+          "node": "${me:id}",
+          "platform": "${platform:text}",
+          "self": true,
+          "status": "online"
+        },
+        {
+          "caps": "${server_caps:list}",
+          "home": "${server_home:text}",
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "online",
+          "view_only": false
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":5,"cmd":"remote_pair","args":{"open":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop ← {"ev": "remote", "line": {"event": "pairing", "open": false, "reason": "closed"}}
+demo → group offline
+desktop ← {
+      "ev": "group",
+      "state": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": null,
+            "last_seen": null,
+            "latency_ms": null,
+            "master": true,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          },
+          {
+            "access": "full",
+            "caps": [],
+            "cores": "${server_cores:int}",
+            "joined": "${server_joined:time}",
+            "last_seen": "${seen:time}",
+            "latency_ms": null,
+            "master": false,
+            "name": "Linux server",
+            "node": "${server:id}",
+            "platform": "linux",
+            "ram": "${server_ram:int}",
+            "self": false,
+            "status": "offline",
+            "version": "${server_version:version}"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "master"
+      }
+    }
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {
+          "name": "${computer}",
+          "node": "${me:id}",
+          "platform": "${platform:text}",
+          "self": true,
+          "status": "online"
+        },
+        {
+          "caps": [],
+          "home": null,
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "offline",
+          "view_only": false
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":6,"cmd":"stat","args":{"path":"${server_home}"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "that computer is offline", "ok": false, "rid": 6, "node": "${server}", "why": "offline"}
+
+# Back again: its lists come whole. What was open there has to be opened again.
+demo → group online
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {
+          "name": "${computer}",
+          "node": "${me:id}",
+          "platform": "${platform:text}",
+          "self": true,
+          "status": "online"
+        },
+        {
+          "caps": "${server_caps:list}",
+          "home": "${server_home:text}",
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "online",
+          "view_only": false
+        }
+      ]
+    }
+desktop ← {"ev": "sessions", "node": "${server}", "sessions": "${sessions:list}"}
+desktop ← {"ev": "workspaces", "node": "${server}", "workspaces": "${workspaces:list}"}
+
+demo → group update
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {
+          "name": "${computer}",
+          "node": "${me:id}",
+          "platform": "${platform:text}",
+          "self": true,
+          "status": "online"
+        },
+        {
+          "caps": [],
+          "home": null,
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "update",
+          "view_only": false
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":7,"cmd":"stat","args":{"path":"${server_home}"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "Playdown on that computer has to be updated", "ok": false, "rid": 7, "node": "${server}", "why": "update"}
+
+# It lets its Master look. That holds for whoever comes through the Master.
+demo → group view on
+desktop ← {
+      "ev": "group",
+      "state": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": null,
+            "last_seen": null,
+            "latency_ms": null,
+            "master": true,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          },
+          {
+            "access": "view",
+            "caps": ["limits"],
+            "cores": "${server_cores:int}",
+            "joined": "${server_joined:time}",
+            "last_seen": null,
+            "latency_ms": "${latency:int}",
+            "master": false,
+            "name": "Linux server",
+            "node": "${server:id}",
+            "platform": "linux",
+            "ram": "${server_ram:int}",
+            "self": false,
+            "status": "online",
+            "version": "${server_version:version}"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "master"
+      }
+    }
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {
+          "name": "${computer}",
+          "node": "${me:id}",
+          "platform": "${platform:text}",
+          "self": true,
+          "status": "online"
+        },
+        {
+          "caps": ["limits"],
+          "home": "${server_home:text}",
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "online",
+          "view_only": true
+        }
+      ]
+    }
+desktop → {"op":"rpc","rid":8,"cmd":"settings_get","args":{},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "this device is view-only", "ok": false, "rid": 8, "node": "${server}"}
+desktop → {"op":"rpc","rid":9,"cmd":"create_dir","args":{"path":"${server_home}/billing-api/new"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "this device is view-only", "ok": false, "rid": 9, "node": "${server}"}
+desktop → {"op":"rpc","rid":10,"cmd":"is_dir","args":{"path":"${server_home}/billing-api"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "node": "${server}", "ok": true, "result": true, "rid": 10}
+
+# No more of the others.
+desktop → {"op":"rpc","rid":11,"cmd":"nodes_watch","args":{"on":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 11}
+desktop → {"op":"rpc","rid":12,"cmd":"is_dir","args":{"path":"${server_home}/billing-api"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "error": "no such computer", "ok": false, "rid": 12, "node": "${server}", "why": "unknown"}

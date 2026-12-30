@@ -192,7 +192,7 @@ Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never ge
 | Group | `cmd` | Answer |
 |---|---|---|
 | `limits` | `client_limits` `{size}`; `size`: `short`, `long` | The length of texts on this connection (K4.5) |
-| `nodes` | `nodes_watch` `{on}` | Asks for what Members have. Of use on a Master only (K6.5) |
+| `nodes` | `nodes_watch` `{on}` | The computers of the group, and what the Members have (K6.5) |
 | `detail` | `session_detail` `{id}` | What Session Detail shows, without the graph |
 | `usage` | `usage_history` `{id?, range}`; `range`: `1h`, `24h`, `7d` | Points with average and peak. Without `id`: the whole computer. Gaps are not filled |
 | `usage` | `usage_watch` `{id?, on}` | While it is on, a `usage` event every 5 seconds |
@@ -245,9 +245,7 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `group_access` `{view}` | Look-only for this computer | Member |
 | `group_leave` | Leaves the group | Member |
 
-- **For each computer:** `node`, `name`, `platform`, `master`, `status` (`online`, `offline`, `update` = has to be updated), `last_seen`, `version`, `latency_ms`, `caps`, `access`, `joined`, `cores`, `ram`. On a Member the row of the Master has only `node`, `name`, `addr` and `status`.
-- **Pairing is opened** with `remote_pair`, for devices and computers alike.
-- `group_join` on a computer that is a Member already is answered `ok: false` with the name of its Master.
+**Pairing is opened** with `remote_pair`, for devices and computers alike. What each command says exactly is in K6.6.
 
 ### K6.4 New events
 
@@ -255,16 +253,15 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 |---|---|---|
 | `engine` | `{stops: true}`: the engine ends on purpose, and closes the connection. A connection that breaks without it means a crash | Everyone |
 | `usage` | A new CPU and RAM sample | Clients that use `usage_watch` |
-| `nodes` | The computers: `{node, name, platform, status, self}`. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
+| `nodes` | `{nodes}`: the computers that this client can open. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
 | `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
 | `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
 | `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", and `network`. With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
-| `group` | `{state}`: the list changed. `{request: {req, name, platform, confirm}}` and `{request_end}`: a computer asks to join. `{join: {state, confirm}}`: how it went, on the computer that joins | The unix socket only |
+| `group` | `{state}`: something in the group changed. `{request}` and `{request_end}`: a computer asks to join. `{join}`: how it goes, on the computer that joins | The unix socket only |
 
-- `join.state`: `waiting`, `approved`, `denied`, `timeout`, `code` (wrong or expired), `fingerprint` (not the Master that was meant), `removed`.
 - **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
 
-The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). It is settled for `engine`, `hold`, `limits`, `remote`, `settings` and `terminal`: K6.6, with examples in `engine/`. The others may still change.
+The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). It is settled for `engine`, `group`, `hold`, `limits`, `nodes`, `remote`, `settings` and `terminal`: K6.6, with examples in `engine/`. The others may still change.
 
 ### K6.5 Other computers of the group
 
@@ -272,9 +269,24 @@ The exact content of a command is settled **before** its group is built, by addi
 
 1. The client sends `nodes_watch` with `on: true`.
 2. The engine sends `nodes`, and again whenever the list changes. On a Member and on a computer without a group it has just this computer.
-3. On a Master the list of sessions now has those of its Members too, each with its `node`.
-4. To reach a Member the client adds `node` to messages of K4, K5, K6.1 and K6.2. Answers and events carry the `node` they come from. For `GET /file` and `GET /files` it goes in the address.
-5. A computer that cannot be reached is answered at once, `ok: false` with `why`: `offline`, `update` or `unknown`. No request is ever left hanging: when the connection breaks on the way, what was not answered ends with `offline`. HTTP answers 503. On a Member the `node` of another computer is always answered `ok: false`.
+3. On a Master `sessions` and `workspaces` now also come for each Member that is online: an event of its own for each, with its `node`. They are not mixed into one list. IDs are only unique on their own computer, so `t1` can be there twice.
+4. To reach a Member the client adds `node` to messages of K4, K5, K6.1 and K6.2. Answers and events carry the `node` they come from. For `GET /file` and `GET /files` it goes in the address (not there yet).
+5. The computer connected to is meant without a `node`. Its own ID may be given too, but what comes from it never has one.
+
+**A computer that cannot be reached** is answered at once, with `why`: `offline`, `update` (its Playdown has to be updated) or `unknown`. On a Member, any other computer is `unknown`. A message that names another computer is never done on this one instead.
+
+| Sent | Answer |
+|---|---|
+| `rpc` | `rpc_result` with `ok: false`, `error` and `why` |
+| `ui_send` with `cid` | `ui_ack` with `ok: false` and `why`: it was not sent |
+| Anything else | `error` with `op`, `id`, `msg` and `why` |
+
+**When the connection to a Member breaks:**
+
+- An `rpc` that was not answered ends with `offline`. It may have been done all the same.
+- A `ui_send` without its `ui_ack` is sent again with the same `cid` when the computer is back, as after a connection of its own that was lost.
+- `nodes` says `offline`. The client keeps the last lists of that computer, if it wants to show them.
+- When it is back, `nodes` says `online` and its lists come again, whole. What was attached there has to be attached again.
 
 Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of today never see one.
 
@@ -289,6 +301,59 @@ Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2
 | `engine_mode` | `{keep?, login?}`, at least one | `null`. Changes the settings of these names. `login` on an engine that cannot do it yet: `start at login is not there yet` |
 | `engine_stop` | `{force?}` | `{stops: true}`, and it ends. `{busy: [id]}` when something is at work and `force` is not given |
 
+**`group`**
+
+| `cmd` | `args` | Error |
+|---|---|---|
+| `group_state` | | |
+| `group_join` | `{link}`, or `{addr, code}` with `addr` as `host:port` | `not a link of Playdown`, `not an address`, `a code has 8 letters and digits`, `this computer is joining already`, `this computer is a Master: remove its Members first`, `this computer is a Member of <name>` |
+| `group_join_cancel` | | `this computer is not joining` |
+| `group_decide` | `{req, approve}` | `nobody is waiting for that answer` |
+| `group_rename` | `{node, name}` | `no such computer` |
+| `group_remove` | `{node}` | `no such computer` |
+| `group_access` | `{view}` | `this computer is in no group` |
+| `group_leave` | | `this computer is in no group` |
+
+`group_state` answers what the event `{state}` has too, the others `null`:
+
+| Field | Value |
+|---|---|
+| `role` | `standalone`, `master` or `member`. The first computer that is let in makes this one a Master, the last one that goes ends it |
+| `computers` | This one first. On a Master its Members, on a Member its Master, and never the other Members |
+| `request` | The computer that is asking to join, or `null`: `{req, name, platform, confirm}` |
+| `join` | The attempt to join that is on its way, or `null`: as the event `{join}` |
+
+| Of a computer | Value |
+|---|---|
+| `node`, `name` | |
+| `self`, `master` | Whether it is this one, and whether it is the Master |
+| `status` | `online`, `offline`, or `update`: its Playdown has to be updated |
+| `last_seen` | Unix seconds. `null` while it is online |
+| `platform` | `macos` or `linux` |
+| `version`, `cores`, `ram` | Of its engine; processor cores; bytes of memory |
+| `latency_ms` | `null` when it is not online. A change of this alone is no event |
+| `caps` | The groups that can be used there from here. Empty when it is not online |
+| `access` | `full`, or `view`: the Member lets its Master only look |
+| `joined` | Unix seconds. `null` on a computer that is no Member |
+
+On a Member the row of its Master has only `node`, `name`, `addr`, `self`, `master` and `status` (`online` or `offline`).
+
+- **A computer asks:** `{request}` comes to the Master. Both computers show the same `confirm`, and the person answers with `group_decide`. How it ended comes as `{request_end: {req, end}}`, with `end` as for a device: `approved`, `denied`, `timeout` (2 minutes), `cancelled` (pairing was closed), `left`. One computer asks at a time, and a Master has 8 Members at most.
+- **On the computer that joins** each step is an event `{join}`. First `connecting`, then `waiting` with `name` and `confirm`: the person compares the digits and says yes on the Master. The last one is one of these:
+
+| `join.state` | Meaning |
+|---|---|
+| `approved` | It is a Member now |
+| `denied`, `timeout` | The person said no, or nobody answered |
+| `full` | The Master has no room |
+| `code` | The code is wrong or has run out |
+| `fingerprint` | Not the Master that the link was made for |
+| `unreachable` | No answer from that address |
+| `cancelled` | `group_join_cancel` |
+
+- `removed` comes later: the Master took this computer out.
+- **Joining switches `remoteAccess` off.** On a Member it cannot be switched on, and pairing cannot be opened: `this computer is a Member of <name>`. The list of devices is kept. After leaving, remote access stays off until someone switches it on.
+
 **`hold`**
 
 | `cmd` | `args` | `result` |
@@ -299,6 +364,14 @@ Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2
 At work is a session with the status `working` or `blocked`. `engine_quit` from a connection that does not hold the engine: `this connection does not hold the engine`.
 
 **`limits`:** `client_limits` `{size}`; `short` or `long`; `null`. In the demo mode the texts are the same in both.
+
+**`nodes`:** `nodes_watch` `{on}`; `null`, and then the event `nodes`. For each computer it has `node`, `name`, `platform`, `status` and `self`. For another one than this also what `hello` would say there:
+
+| Field | Value |
+|---|---|
+| `view_only` | Whether this client may only look there: because it may only look here, or because the Member lets its Master only look |
+| `caps` | The groups it can use there. Empty when the computer is not online |
+| `home` | The home folder there. `null` when it is not online |
 
 **`settings`:** `settings_get` answers all of them, `{key: value}`. `settings_set` `{key, value}` answers `null`. A value that is the same as before is no change, so no event.
 
@@ -339,6 +412,7 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 - `remote_state` answers `{lines}`: how everything is now, as the same lines that later come with `remote` events: `network`, `urls`, `https`, `pairing`, `request` when someone is asking, `devices`. The others answer `null`.
 - **Remote access is switched on** with the settings `remoteAccess` and `remoteHttps`, not here. How that goes comes as lines: `{"event":"network","state":"off"}`, `"ready"` with `url`, or `"error"` with `error` and `hint`. The line `https` has the same form, and also `"starting"`.
 - `decide` without `access` lets a device in look-only.
+- With `group`, an open `pairing` also has `computer: {code, link}`, for a computer that joins. The code is the one of `app`. The link is the one of `app` with `f` added, the fingerprint of this computer. The QR and the link for a phone do not have it.
 
 ## K7. Running the engine
 

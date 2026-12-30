@@ -23,6 +23,7 @@ Environment:
     FAKE_BUSY=1         start with every ui_send refused as busy
     FAKE_STREAM_EVERY   seconds between new turns in the streaming chat (4)
     FAKE_ONE_WINDOW=1   one Playdown window instead of three
+    FAKE_PROJECT        another name for the main window's folder (proj)
     FAKE_NO_EXTRAS=1    act like a Playdown before the session extras (wave 2
                         of playdown-mobile): no pv/wf/since/agent on session
                         rows, no branch on workspaces, ui_history as before
@@ -132,9 +133,9 @@ switch = {"busy": os.environ.get("FAKE_BUSY") == "1", "stream": True, "history":
 START_S = int(time.time())
 
 # Three Playdown windows = three projects (FAKE_ONE_WINDOW=1 for one).
-ROOTS = {"main": f"{DIR}/proj", "win-1": f"{DIR}/proj2", "win-2": f"{DIR}/proj3"}
+ROOTS = {"main": os.path.join(DIR, os.environ.get("FAKE_PROJECT") or "proj"), "win-1": f"{DIR}/proj2", "win-2": f"{DIR}/proj3"}
 if os.environ.get("FAKE_ONE_WINDOW"):
-    ROOTS = {"main": f"{DIR}/proj"}
+    del ROOTS["win-1"], ROOTS["win-2"]
 # The first project, also after its window was closed (workspace_close).
 SHOP = ROOTS["main"]
 for root in ROOTS.values():
@@ -1410,7 +1411,7 @@ def history_rows(folder):
     that is open as a chat has `rid`. `_b` stands for the transcript: `find`
     searches it, and it is never sent."""
     real = os.path.realpath(folder)
-    if real == os.path.realpath(f"{DIR}/proj"):
+    if real == os.path.realpath(SHOP):
         n, base = 75, 0
     elif real == os.path.realpath(f"{DIR}/proj2"):
         n, base = 3, 100
