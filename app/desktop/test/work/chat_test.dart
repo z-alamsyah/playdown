@@ -1,4 +1,5 @@
-import 'dart:ui' show PointerDeviceKind;
+import 'dart:async' show unawaited;
+import 'dart:ui' show ImageByteFormat, PictureRecorder, PointerDeviceKind;
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/chat/chat_probe.dart';
 import 'package:playdown_desktop/chat/find.dart';
+import 'package:playdown_desktop/chat/list_lines.dart';
 import 'package:playdown_desktop/chat/phone_chat.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/data/sample/engine.dart';
@@ -16,6 +18,7 @@ import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, LiveChatBody;
+import 'package:playdown_mobile/ui/chat/pictures.dart' show showPictureViewer;
 
 import '../support/harness.dart';
 
@@ -116,6 +119,101 @@ void main() {
     expect(text.text, '');
     await app.settle(SampleEngine.thinking);
     expect(find.textContaining('This is a sample answer'), findsWidgets);
+  });
+
+  test('a new line goes on with a list', () {
+    String next(String text) {
+      final v = withNewLine(
+        TextEditingValue(
+          text: text.replaceFirst('|', ''),
+          selection: TextSelection.collapsed(offset: text.indexOf('|')),
+        ),
+      );
+      return v.text.replaceRange(v.selection.end, v.selection.end, '|');
+    }
+
+    expect(next('one|'), 'one\n|');
+    expect(next('- one|'), '- one\n- |');
+    expect(next('a\n  * one| two'), 'a\n  * one\n  * | two');
+    expect(next('9. nine|\nend'), '9. nine\n10. |\nend');
+    expect(next('1) x|'), '1) x\n2) |');
+    expect(next('- one\n- |'), '- one\n|');
+    expect(next('-one|'), '-one\n|');
+    expect(next('|- one'), '\n|- one');
+    expect(next('3.5 x|'), '3.5 x\n|');
+  });
+
+  testWindow('many lines: the caret stays in sight, and the bubble keeps them', (t) async {
+    final (app, _) = await _fresh(t);
+    await _type(app, 'Three things:');
+    final field = t.state<EditableTextState>(find.descendant(of: _composer, matching: find.byType(EditableText)));
+    Future<void> line(String words) async {
+      await _keys(t, LogicalKeyboardKey.enter, held: LogicalKeyboardKey.shiftLeft);
+      await app.settle();
+      final v = field.textEditingValue, at = v.selection.end;
+      field.userUpdateTextEditingValue(
+        TextEditingValue(
+          text: v.text.replaceRange(at, at, words),
+          selection: TextSelection.collapsed(offset: at + words.length),
+        ),
+        SelectionChangedCause.keyboard,
+      );
+      await app.settle();
+      final r = field.renderEditable, caret = r.getLocalRectForCaret(field.textEditingValue.selection.extent);
+      expect(caret.top, greaterThanOrEqualTo(-1), reason: words);
+      expect(caret.bottom, lessThanOrEqualTo(r.size.height + 1), reason: words);
+    }
+
+    await line('- one');
+    for (final w in ['two', 'three', 'four', 'five', 'six']) {
+      await line(w);
+    }
+    await line('');
+    await _keys(t, LogicalKeyboardKey.enter, held: LogicalKeyboardKey.shiftLeft);
+    await line('1. first');
+    await line('second');
+    const all = 'Three things:\n- one\n- two\n- three\n- four\n- five\n- six\n\n1. first\n2. second';
+    expect(field.textEditingValue.text, all);
+    await app.shot('composer-list');
+    await _keys(t, LogicalKeyboardKey.enter);
+    await app.settle();
+    expect(find.text(all, findRichText: true), findsWidgets);
+    await app.shot('bubble-list');
+  });
+
+  testWindow('a picture lies over the chat; a click beside it closes it', (t) async {
+    final (app, _) = await _fresh(t);
+    final png = (await t.runAsync(() async {
+      final to = PictureRecorder();
+      Canvas(to).drawRect(const Rect.fromLTWH(0, 0, 400, 300), Paint()..color = const Color(0xFF3FB950));
+      final image = await to.endRecording().toImage(400, 300);
+      return (await image.toByteData(format: ImageByteFormat.png))!.buffer.asUint8List();
+    }))!;
+    Future<void> open() async {
+      unawaited(showPictureViewer(t.element(_composer), thumb: png, load: () async => png));
+      await app.settle();
+      await t.runAsync(() => precacheImage(t.widget<Image>(find.byType(Image).last).image, t.element(_composer)));
+      await app.settle();
+    }
+
+    await open();
+    final image = find.byType(Image).last;
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await app.shot('picture-over-chat');
+    // On it: closer, and it stays.
+    final small = t.getRect(image).width;
+    await t.tapAt(t.getCenter(image));
+    await app.settle();
+    expect(t.getRect(image).width, greaterThan(small * 2));
+    await t.tapAt(t.getCenter(image));
+    await app.settle();
+    await t.tapAt(t.getRect(image).centerLeft - const Offset(30, 0));
+    await app.settle();
+    expect(find.byType(InteractiveViewer), findsNothing);
+    await open();
+    await _keys(t, LogicalKeyboardKey.escape);
+    await app.settle();
+    expect(find.byType(InteractiveViewer), findsNothing);
   });
 
   testWindow('question, plan, permission, agents, error', (t) async {

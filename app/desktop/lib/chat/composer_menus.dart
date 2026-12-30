@@ -15,6 +15,7 @@ import 'package:playdown_mobile/features/composer/mode_sheet.dart' show LiveMode
 import 'package:playdown_mobile/features/composer/model_sheet.dart' show LiveModelSheet;
 import 'package:playdown_mobile/screens/phone_b/composer_sheets.dart' show AddChoice, AddSheet;
 import 'package:playdown_mobile/ui/chat/composer.dart' show ComposerIconButton, ComposerPill;
+import 'package:playdown_mobile/ui/chat/pictures.dart' show PictureViewer;
 
 import '../data/models.dart';
 import '../kit/kit.dart';
@@ -22,6 +23,7 @@ import '../state/files.dart';
 import '../state/window.dart';
 import 'chat_probe.dart' show elementsBelow;
 import 'phone_chat.dart' show PhoneChatState;
+import 'picture_view.dart';
 
 /// The Navigator of a window.
 class DeskNavigator extends Navigator {
@@ -44,6 +46,10 @@ class _DeskNavigatorState extends NavigatorState {
 
   @override
   Future<T?> push<T extends Object?>(Route<T> route) {
+    if (route is PageRouteBuilder<T> && !route.opaque) {
+      final page = route.pageBuilder(context, kAlwaysCompleteAnimation, kAlwaysDismissedAnimation);
+      if (page is PictureViewer) return super.push(PictureRoute<T>(page));
+    }
     if (route is! ModalBottomSheetRoute<T>) return super.push(route);
     final pressed = elementsBelow(context, (w) => w is ComposerIconButton || w is ComposerPill).where((e) {
       final box = e.renderObject! as RenderBox;

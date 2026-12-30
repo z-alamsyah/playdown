@@ -25,6 +25,7 @@ import '../voice/voice.dart' show chatPressed;
 import 'chat_probe.dart';
 import 'copy_text.dart';
 import 'find.dart';
+import 'list_lines.dart';
 import 'message_menu.dart';
 
 class PhoneChat extends StatefulWidget {
@@ -99,12 +100,12 @@ class PhoneChatState extends State<PhoneChat> {
       return KeyEventResult.ignored;
     }
     if (keys.isShiftPressed) {
-      final sel = text.selection.isValid ? text.selection : TextSelection.collapsed(offset: text.text.length);
-      text.value = TextEditingValue(
-        text: text.text.replaceRange(sel.start, sel.end, '\n'),
-        selection: TextSelection.collapsed(offset: sel.start + 1),
+      // As typed: the field scrolls to the caret, ⌘Z takes it back, and
+      // onChanged is told.
+      at.findAncestorStateOfType<EditableTextState>()?.userUpdateTextEditingValue(
+        withNewLine(text.value),
+        SelectionChangedCause.keyboard,
       );
-      composer.onChanged?.call(text.text);
       return KeyEventResult.handled;
     }
     if (keys.isMetaPressed || keys.isAltPressed || keys.isControlPressed) return KeyEventResult.ignored;
