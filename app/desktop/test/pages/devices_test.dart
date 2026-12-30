@@ -1,0 +1,264 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/dialogs/dialogs.dart';
+import 'package:playdown_desktop/devices/device_state.dart';
+import 'package:playdown_desktop/kit/kit.dart' show Switcher;
+import 'package:playdown_desktop/settings/setup_state.dart';
+import 'package:playdown_desktop/state/commands.dart';
+import 'package:playdown_desktop/state/windows.dart';
+import 'package:playdown_desktop/state/work.dart';
+
+import '../support/harness.dart';
+
+void main() {
+  Future<TestApp> page(WidgetTester tester, String id) async {
+    final app = await pumpWindow(tester);
+    showDevice(app.window, app.deps, id);
+    await app.settle();
+    return app;
+  }
+
+  Future<void> seconds(WidgetTester tester, TestApp app, int n) async {
+    for (var i = 0; i < n; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await app.settle();
+  }
+
+  testWindow('pairs a tablet', (tester) async {
+    final app = await page(tester, 'mac');
+    await tester.tap(find.text('Pair a device'));
+    await app.settle();
+    expect(find.text(samplePairCode), findsOneWidget);
+    expect(find.text('Open for 5:00'), findsOneWidget);
+    await seconds(tester, app, 5);
+    expect(find.text('Let “Galaxy Tab” connect?'), findsOneWidget);
+    await tester.tap(find.text('View only').last);
+    await tester.tap(find.text('Approve'));
+    await app.settle();
+    expect(app.read<DevicesCubit>().find('galaxy')!.viewOnly, isTrue);
+    expect(find.text('Paired Galaxy Tab'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWindow('the code runs out', (tester) async {
+    final app = await page(tester, 'mac');
+    app.read<DevicesCubit>().add(sampleNewDevice);
+    app.run('devices.pair');
+    await seconds(tester, app, 301);
+    expect(find.text('The code expired.'), findsOneWidget);
+    await tester.tap(find.text('New code'));
+    await app.settle();
+    expect(find.text('M4TR-8HWP'), findsOneWidget);
+  });
+
+  testWindow('without computers this Mac can join one, and leave it', (tester) async {
+    final app = await page(tester, 'studio');
+    for (final name in ['Studio', 'Mac mini']) {
+      await tester.tap(find.text(name).first);
+      await app.settle();
+      await tester.tap(find.text('Remove'));
+      await app.settle();
+      expect(find.text('Remove “$name”?'), findsOneWidget);
+      await tester.tap(find.text('Remove').last);
+      await app.settle();
+    }
+    expect(app.read<PlacesCubit>().state.any((p) => p.node == 'mini'), isFalse);
+    expect(app.read<SessionsCubit>().state.any((s) => s.ref.node == 'mini'), isFalse);
+
+    app.run('devices.pair');
+    await app.settle();
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.first, 'mini.tail1234.ts.net');
+    await tester.enterText(fields.last, '12');
+    await tester.tap(find.text('Join'));
+    await app.settle();
+    expect(find.text('That code is not right. Check it on the other computer.'), findsOneWidget);
+    await app.shot('devices-join');
+    await tester.enterText(fields.last, 'k7q2-9xmf');
+    await tester.tap(find.text('Join'));
+    await app.settle();
+    await tester.tap(find.text('Join'));
+    await app.settle();
+    expect(find.text('Approve on Mac mini'), findsOneWidget);
+    await seconds(tester, app, 3);
+    expect(app.read<SettingsCubit>().get(DeviceSettings.master), 'mini');
+    expect(find.text('Pair a device'), findsNothing);
+    expect(app.read<DevicesCubit>().find('iphone'), isNull);
+    // The master is shown in Devices, and nothing on it opens from here.
+    expect(app.read<PlacesCubit>().state.any((p) => p.node == 'mini'), isFalse);
+    expect(app.read<SessionsCubit>().state.any((s) => s.ref.node == 'mini'), isFalse);
+    showDevice(app.window, app.deps, 'mini');
+    await app.settle();
+    expect(find.text('Master'), findsOneWidget);
+    expect(find.text('Only on Mac mini'), findsOneWidget);
+    for (final gone in ['Open in new window', 'Rename', 'Remove', 'Folders', 'Load', 'Top processes']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    await app.shot('devices-master');
+    openFolderDialog(app.window);
+    await app.settle();
+    expect(find.text('Mac mini'), findsNWidgets(2), reason: 'the list and the page, not the dialog');
+    app.window.closePopup();
+    showDevice(app.window, app.deps, 'mac');
+    await app.settle();
+    expect(find.text('Remote access'), findsNothing);
+    await app.shot('devices-joined');
+    await tester.tap(find.text('Leave'));
+    await app.settle();
+    await tester.tap(find.text('Leave').last);
+    await app.settle();
+    expect(app.read<DevicesCubit>().find('mini'), isNull);
+    expect(app.read<DevicesCubit>().find('iphone'), isNotNull, reason: 'back without pairing again');
+    expect(app.read<SettingsCubit>().get(DeviceSettings.remote), isFalse);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWindow('ends a process, copies a file, switches access', (tester) async {
+    final app = await page(tester, 'mini');
+    await tester.tap(find.text('End psql'));
+    await app.settle();
+    await tester.tap(find.text('End'));
+    await app.settle();
+    expect(find.text('psql'), findsNothing);
+    await tester.tap(find.text('Copy a file there'));
+    await app.settle();
+    await tester.tap(find.text('Copy'));
+    await app.settle();
+    expect(find.textContaining('Copied '), findsOneWidget);
+    await tester.tap(find.text('7 d'));
+    await app.settle();
+    expect(app.read<SettingsCubit>().get(DeviceSettings.range), 2);
+    showDevice(app.window, app.deps, 'iphone');
+    await app.settle();
+    await tester.tap(find.text('View only').last);
+    await app.settle();
+    expect(app.read<DevicesCubit>().find('iphone')!.viewOnly, isTrue);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  Future<TestApp> settings(WidgetTester tester, String section) =>
+      pumpWindow(tester, kind: WindowKind.settings, section: section, size: const Size(900, 816));
+
+  testWindow('settings change the app', (tester) async {
+    final app = await settings(tester, 'General');
+    await tester.tap(find.text('Light'));
+    await app.settle();
+    expect(app.read<SettingsCubit>().get(Settings.theme), ThemePick.light);
+    await tester.tap(find.text('Right').last);
+    await app.settle();
+    final work = app.read<WindowsCubit>().state.work.first.id;
+    expect(app.read<WindowCubit>(work).state.dockSide, DockSide.right);
+
+    await tester.enterText(find.byType(EditableText).first, 'wrap');
+    await app.settle();
+    await tester.tap(find.text('Wrap long lines'));
+    await app.settle();
+    expect(app.read<WindowsCubit>().state.settings, 'Editor');
+    await tester.tap(find.byType(Switcher).first);
+    await app.settle();
+    expect(app.read<SettingsCubit>().get(Settings.wordWrap), isTrue);
+  });
+
+  testWindow('records a shortcut and asks about a taken one', (tester) async {
+    final app = await settings(tester, 'Shortcuts');
+    await tester.enterText(find.byType(EditableText).last, 'rename');
+    await app.settle();
+    Future<void> record(LogicalKeyboardKey key) async {
+      await tester.tap(find.bySemanticsLabel(RegExp('^Shortcut of Rename')).first);
+      await app.settle();
+      expect(find.text('Press keys…'), findsOneWidget);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(key);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await app.settle();
+    }
+
+    await record(LogicalKeyboardKey.keyP);
+    expect(find.text('⌘P is used by Go to file'), findsOneWidget);
+    await app.shot('settings-Shortcuts-conflict');
+    await tester.tap(find.text('Cancel'));
+    await app.settle();
+    await record(LogicalKeyboardKey.keyU);
+    final own = app.read<ShortcutsCubit>();
+    expect(app.read<Commands>().all.where((c) => keysLabel(own.of(c)) == '⌘U'), hasLength(1));
+    await tester.tap(find.text('Reset'));
+    await app.settle();
+    expect(own.state, isEmpty);
+  });
+
+  testWindow('updates to the new version', (tester) async {
+    final app = await settings(tester, 'Updates');
+    await tester.tap(find.text('Check for update'));
+    await app.settle(const Duration(seconds: 1));
+    await tester.tap(find.text('Update to 1.1.0'));
+    await app.settle(const Duration(seconds: 2));
+    await tester.tap(find.text('Restart to finish'));
+    await app.settle();
+    await tester.tap(find.text('Restart'));
+    await app.settle();
+    expect(find.text('Playdown 1.1.0'), findsOneWidget);
+    expect(find.text('Restart engine'), findsOneWidget);
+  });
+
+  testWindow('agent setup: take, give back, add and restore', (tester) async {
+    final app = await settings(tester, 'Agent setup');
+    String marks() => app.read<SettingsCubit>().get(SetupSettings.global).first.marks;
+    await tester.tap(find.bySemanticsLabel('Codex reads it: release-notes'));
+    await app.settle();
+    expect(find.text('Remove release-notes from Codex?'), findsOneWidget);
+    await tester.tap(find.text('Remove'));
+    await app.settle();
+    expect(marks()[1], 'n');
+    await tester.tap(find.text('Backups…'));
+    await app.settle();
+    await tester.tap(find.text('Restore'));
+    await app.settle();
+    await tester.tap(find.text('Restore').last);
+    await app.settle();
+    expect(marks()[1], 'y');
+    await tester.tap(find.text('Add a rule'));
+    await app.settle();
+    await tester.enterText(find.byType(EditableText).at(1), 'Small files');
+    await tester.enterText(find.byType(EditableText).at(2), 'Keep files small.');
+    await app.settle();
+    await tester.tap(find.text('Save'));
+    await app.settle();
+    expect(find.text('Small files'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWindow('accounts: a bad name, a good one, a provider', (tester) async {
+    final app = await settings(tester, 'Accounts and limits');
+    await tester.tap(find.text('Add account'));
+    await app.settle();
+    await tester.enterText(find.byType(EditableText).last, 'a b');
+    await tester.tap(find.text('Add').first);
+    await app.settle();
+    expect(find.textContaining('Use a short name'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).last, 'home');
+    await tester.tap(find.text('Add').first);
+    await app.settle();
+    expect(find.text('~/.claude-home'), findsOneWidget);
+    await tester.ensureVisible(find.text('Connect').last);
+    await app.settle();
+    await tester.tap(find.text('Connect').last);
+    await app.settle();
+    expect(find.text('Connected'), findsOneWidget);
+  });
+
+  testWindow('the engine stops and starts from settings', (tester) async {
+    final app = await settings(tester, 'General');
+    await tester.ensureVisible(find.text('Stop'));
+    await app.settle();
+    await tester.tap(find.text('Stop'));
+    await app.settle();
+    await tester.tap(find.text('Stop anyway'));
+    await app.settle();
+    expect(app.read<EngineCubit>().state, EngineState.stopped);
+    await tester.tap(find.text('Start'));
+    await app.settle(const Duration(seconds: 2));
+    expect(app.read<EngineCubit>().state, EngineState.ready);
+  });
+}

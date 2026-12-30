@@ -1,0 +1,66 @@
+// What stays when the app closes: settings, shortcuts, and the windows with
+// what is open in them. One small file, written a moment after a change and
+// when the app quits.
+//
+//   ~/Library/Application Support/app.playdown.playdownDesktop/desktop.json
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+class Keep {
+  /// Without a [file] nothing is written (tests).
+  Keep([this.file]) {
+    try {
+      _all = (jsonDecode(file!.readAsStringSync()) as Map).cast();
+    } catch (_) {
+      // None yet, or not readable: the app starts as if it were new.
+    }
+  }
+
+  /// The app's own; null when there is no home folder.
+  static File? place() {
+    final home = Platform.environment['HOME'];
+    return home == null ? null : File('$home/Library/Application Support/app.playdown.playdownDesktop/desktop.json');
+  }
+
+  final File? file;
+  Map<String, Object?> _all = {};
+  final Map<String, Object? Function()> _later = {};
+  Timer? _soon;
+
+  Object? operator [](String key) => _all[key];
+
+  void operator []=(String key, Object? value) {
+    value == null ? _all.remove(key) : _all[key] = value;
+    changed();
+  }
+
+  /// [now] tells the value of [key] when it is time to write.
+  void ask(String key, Object? Function() now) => _later[key] = now;
+
+  /// Something that was given to [ask] is different.
+  void changed() {
+    if (file == null) return;
+    _soon ??= Timer(const Duration(milliseconds: 500), write);
+  }
+
+  void write() {
+    _soon?.cancel();
+    _soon = null;
+    final to = file;
+    if (to == null) return;
+    for (final MapEntry(:key, :value) in _later.entries) {
+      _all[key] = value();
+    }
+    try {
+      to.parent.createSync(recursive: true);
+      // Whole or not at all.
+      File('${to.path}.new')
+        ..writeAsStringSync(jsonEncode(_all), flush: true)
+        ..renameSync(to.path);
+    } on FileSystemException {
+      // No room or no permission: it stays as it was.
+    }
+  }
+}

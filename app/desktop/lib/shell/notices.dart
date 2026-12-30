@@ -1,0 +1,115 @@
+// Notifications: an agent needs an answer or is done, a command in a terminal
+// ended. What is in front of the person is not told again.
+
+import 'package:playdown_mobile/app/di/di.dart';
+
+import '../data/models.dart';
+import '../settings/general.dart' show GeneralSettings;
+import '../state/panes.dart';
+import '../state/settings.dart';
+import '../state/terminals.dart';
+import '../state/window.dart';
+import '../state/windows.dart';
+import '../state/work.dart';
+import '../terminal/extras.dart';
+
+class Notices {
+  Notices(this._deps) {
+    final sessions = _deps.listen((SessionsCubit c) => c.state, (_, all) => _sessions(all));
+    final terms = _deps.listen((TerminalsCubit c) => c.state, (_, _) => _terminals());
+    final extras = _extras..addListener(_terminals);
+    _sessions(_deps.read<SessionsCubit>().state);
+    _terminals();
+    _started = true;
+    _deps.onClose(() {
+      sessions.close();
+      terms.close();
+      extras.removeListener(_terminals);
+    });
+  }
+
+  final Deps _deps;
+  Map<SessionRef, SessionState> _was = {};
+  Map<String, (bool, TermEnd)> _ran = {};
+  bool _started = false;
+
+  TermExtras get _extras => TermExtras.from(_deps);
+  WindowsCubit get _windows => _deps.read<WindowsCubit>();
+
+  void _sessions(List<Session> all) {
+    final was = _was;
+    _was = {for (final s in all) s.ref: s.state};
+    if (!_started) return;
+    for (final s in all) {
+      final before = was[s.ref];
+      if (before == s.state) continue;
+      final title = switch (s.state) {
+        SessionState.ask => 'Agent needs input',
+        SessionState.done when before == SessionState.work => 'Agent finished',
+        SessionState.err when before == SessionState.work => 'Agent stopped with an error',
+        _ => null,
+      };
+      if (title == null) continue;
+      _tell(
+        s.state == SessionState.ask ? GeneralSettings.notifyAsk : GeneralSettings.notifyDone,
+        'session:${s.ref}',
+        title,
+        s.name,
+        front: _inFront((w) => w.panes.leaves.any((l) => l.active == ChatTab(s.ref))),
+      );
+    }
+  }
+
+  void _terminals() {
+    final was = _ran, all = _deps.read<TerminalsCubit>().state;
+    _ran = {for (final t in all) t.id: (t.running, _extras.endOf(t.id))};
+    if (!_started) return;
+    for (final t in all) {
+      final before = was[t.id], now = _ran[t.id]!;
+      if (before == null || before == now) continue;
+      final title = switch (now.$2) {
+        TermEnd.failed when before.$2 != TermEnd.failed => 'Command failed (exit 1)',
+        TermEnd.none when before.$1 && !now.$1 => 'Command finished',
+        _ => null,
+      };
+      if (title == null) continue;
+      _tell(
+        GeneralSettings.notifyTerminal,
+        'terminal:${t.id}',
+        title,
+        t.name,
+        front: _inFront(
+          (w) => w.dock && w.bench.dockShown.contains(t.id) || w.panes.leaves.any((l) => l.active == TerminalTab(t.id)),
+        ),
+      );
+    }
+  }
+
+  void _tell(Setting<bool> on, String id, String title, String body, {required bool front}) {
+    if (_deps.read<SettingsCubit>().get(on)) _deps.read<NativeWindows>().notify(id, title, body, front: front);
+  }
+
+  /// In the window that is used now.
+  bool _inFront(bool Function(WindowState w) shown) {
+    final id = _windows.state.active;
+    if (id == null || _windows.state.work.every((w) => w.id != id)) return false;
+    final w = _deps.read<WindowCubit>(id).state;
+    return w.view == MainView.work && w.place != null && shown(w);
+  }
+
+  /// A notification was clicked: what it is about comes to the front.
+  void open(String id) {
+    final what = id.substring(id.indexOf(':') + 1);
+    final session = _was.keys.where((r) => id.startsWith('session:') && '$r' == what).firstOrNull;
+    final term = id.startsWith('terminal:') ? _deps.read<TerminalsCubit>().find(what) : null;
+    final place = session == null ? term?.place : _deps.read<SessionsCubit>().find(session)?.place;
+    final to = (place == null ? null : _windows.windowOf(place)) ?? _windows.frontWork;
+    if (to == null) return;
+    _windows.focus(to);
+    if (place == null) return;
+    final window = _deps.read<WindowCubit>(to);
+    if (session != null) return window.openSession(session);
+    if (window.state.place != place) window.openPlace(place);
+    window.showTerminal(what);
+  }
+}

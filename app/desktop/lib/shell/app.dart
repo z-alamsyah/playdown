@@ -1,0 +1,136 @@
+// The parts of the app that do not know about native windows: the container
+// with every cubit, and what is inside one window. Tests start here.
+
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show Material, MaterialApp, MaterialType;
+import 'package:playdown_mobile/app/di/app_deps.dart' show appDeps;
+import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatSyncHub;
+import 'package:playdown_mobile/data/sync/store.dart' show ChatStore;
+import 'package:playdown_mobile/features/composer/voice.dart' show VoiceEngine;
+
+import '../commands/commands.dart';
+import '../data/caps.dart';
+import '../data/sample/engine.dart';
+import '../data/sample/voice.dart';
+import '../kit/kit.dart';
+import '../settings/settings.dart';
+import '../state/commands.dart';
+import '../state/files.dart';
+import '../state/keep.dart';
+import '../state/settings.dart';
+import '../state/terminals.dart';
+import '../state/window.dart';
+import '../state/windows.dart';
+import '../state/work.dart';
+import 'notices.dart';
+import 'work_window.dart';
+
+/// Everything the app is made of: the phone app's own container (its chat
+/// needs it) and ours over it.
+Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
+  (deps) {
+    deps
+      ..lazy<Caps>((_) => const Caps())
+      ..lazy<SampleEngine>((d) {
+        final e = SampleEngine(group: d.read<Caps>().group);
+        d.onClose(e.dispose);
+        return e;
+      })
+      ..lazy<ChatSyncHub>((d) {
+        final engine = d.read<SampleEngine>();
+        // No store on disk: the sample is there at once.
+        return ChatSyncHub(store: Future<ChatStore>.error('none')..ignore(), linkOf: engine.linkOf);
+      })
+      ..lazy<VoiceEngine>((_) => SampleVoice())
+      ..lazy<SessionsCubit>((d) => SessionsCubit(d.read<SampleEngine>()))
+      ..lazy<HistoryCubit>((d) => HistoryCubit(group: d.read<Caps>().group))
+      ..lazy<DevicesCubit>((d) => DevicesCubit(group: d.read<Caps>().group))
+      ..lazy<LoadsCubit>((_) => LoadsCubit())
+      ..lazy<LimitsCubit>((_) => LimitsCubit())
+      ..lazy<PlacesCubit>((d) => PlacesCubit(group: d.read<Caps>().group))
+      ..lazy<EngineCubit>((_) => EngineCubit())
+      ..lazy<FilesCubit>((_) => FilesCubit())
+      ..lazy<TerminalsCubit>((d) => TerminalsCubit(d.read<FilesCubit>()))
+      ..lazy<Keep>((_) => Keep())
+      ..lazy<SettingsCubit>((d) => SettingsCubit(d.read<Keep>()))
+      ..lazy<ShortcutsCubit>((d) => ShortcutsCubit(d.read<Keep>()))
+      ..lazy<Commands>((_) => allCommands())
+      ..lazy<NativeWindows>((_) => NativeWindows())
+      ..lazy<WindowsCubit>(WindowsCubit.new)
+      ..lazy<Notices>(Notices.new)
+      ..keyed<WindowCubit, String>(WindowCubit.new);
+    registerTheme(deps);
+  },
+  ...setups,
+]);
+
+/// The content of window [info], from its MaterialApp down.
+class WindowContent extends StatelessWidget {
+  const WindowContent(this.info, {super.key});
+
+  final WindowInfo info;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: PaletteHost.themeOf(context),
+    // WindowScope above the Navigator, so that menus and dialogs have it too.
+    builder: (context, child) => WindowScope(
+      id: info.id,
+      child: _Zoomed(child: child!),
+    ),
+    home: Material(
+      type: MaterialType.transparency,
+      child: DefaultTextStyle(
+        style: Tx.body,
+        child: switch (info.kind) {
+          WindowKind.work => const WorkWindow(),
+          WindowKind.settings => const _Settings(),
+        },
+      ),
+    ),
+  );
+}
+
+class _Settings extends StatelessWidget {
+  const _Settings();
+
+  @override
+  Widget build(BuildContext context) => CommandKeys(
+    child: Focus(
+      autofocus: true,
+      child: WindowCanvas(
+        child: Stack(
+          children: [
+            Positioned.fill(child: SettingsWindow(section: context.select((WindowsCubit w) => w.state.settings))),
+            const Positioned.fill(child: PopupLayer()),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Zoom in, zoom out: the whole window larger or smaller.
+class _Zoomed extends StatelessWidget {
+  const _Zoomed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final zoom = context.select((SettingsCubit s) => s.get(Settings.zoom));
+    if (zoom == 1) return child;
+    final media = MediaQuery.of(context), size = media.size / zoom;
+    return MediaQuery(
+      data: media.copyWith(size: size),
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox.fromSize(size: size, child: child),
+        ),
+      ),
+    );
+  }
+}

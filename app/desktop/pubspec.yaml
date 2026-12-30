@@ -1,0 +1,36 @@
+name: playdown_desktop
+description: "Playdown for macOS: Claude Code chats, terminals and files, on this Mac and your other computers."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The chat, the palettes and the state container are the phone app's own.
+  playdown_mobile:
+    path: ../playdown-mobile
+  material_ui: ^1.14.0
+  re_editor: ^0.10.0
+  re_highlight: ^0.0.3
+  webview_flutter: ^4.14.1
+  xterm: ^4.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - lib/files/assets/mermaid.min.js
+
+# Patched copies; what is patched is in docs/HASIL-desktop-0.md.
+dependency_overrides:
+  xterm:
+    path: third_party/xterm
+  re_editor:
+    path: third_party/re_editor

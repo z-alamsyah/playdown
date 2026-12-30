@@ -1,0 +1,144 @@
+// The whole window against the design (O2-Main, O2-Layout, O2-Light).
+
+import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/data/models.dart';
+import 'package:playdown_desktop/state/windows.dart';
+import 'package:playdown_desktop/state/work.dart';
+
+import 'support/harness.dart';
+
+void main() {
+  testWindow('the main window', (tester) async {
+    final app = await pumpWindow(tester, secondWindow: true);
+    await app.shot('shell-main');
+    expect(find.text('Wave 2 build'), findsWidgets);
+    expect(find.text('29 lines · 96 words · 635 chars'), findsOneWidget);
+    expect(find.text('Ln 17, Col 31'), findsOneWidget);
+    expect(find.text('2 need you'), findsOneWidget);
+    expect(find.text('4 working'), findsOneWidget);
+    expect(find.text('2 devices'), findsOneWidget);
+  });
+
+  for (final t in [ThemePick.light, ThemePick.dimmed]) {
+    testWindow('in ${t.name}', (tester) async {
+      final app = await pumpWindow(tester, theme: t);
+      await app.shot('shell-${t.name}');
+    });
+  }
+
+  testWindow('a tab dragged to the edge splits the pane', (tester) async {
+    final app = await pumpWindow(tester);
+    final g = await tester.startGesture(tester.getCenter(find.text('Fix paging')));
+    await g.moveBy(const Offset(10, 10));
+    await g.moveTo(const Offset(1100, 400));
+    await app.settle();
+    expect(find.text('Split right'), findsOneWidget);
+    await app.shot('shell-drag');
+    await g.up();
+    await app.settle();
+    expect(app.window.state.panes.leaves.length, 3);
+    await app.shot('shell-three');
+  });
+
+  testWindow('columns and dock hide, move and resize', (tester) async {
+    final app = await pumpWindow(tester);
+    await tester.dragFrom(const Offset(235, 400), const Offset(60, 0));
+    await app.settle();
+    expect(app.window.state.leftWidth, closeTo(296, 21));
+    await tester.tap(find.text('Right'));
+    await app.settle();
+    await app.shot('shell-dock-right');
+    expect(app.window.state.dockSide, DockSide.right);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    app.run('view.dock');
+    app.run('view.right');
+    await app.settle();
+    expect(app.window.state.left, isFalse);
+    expect(find.text('CPU 34%'), findsOneWidget);
+    await app.shot('shell-bare');
+  });
+
+  testWindow('menus and popups', (tester) async {
+    final app = await pumpWindow(tester);
+    await tester.tap(find.text('Awake'));
+    await app.settle();
+    await app.shot('shell-awake');
+    await tester.tap(find.text('Off'));
+    await app.settle();
+    expect(find.text('May sleep'), findsOneWidget);
+    await tester.tap(find.text('Fix paging'), buttons: kSecondaryButton);
+    await app.settle();
+    await app.shot('shell-tab-menu');
+    await tester.tap(find.text('Split down'));
+    await app.settle();
+    expect(app.window.state.panes.leaves.length, 3);
+    app.run('place.open');
+    await app.settle();
+    await app.shot('shell-place');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    expect(app.window.state.popup, isNull);
+    app.run('agent.new');
+    await app.settle();
+    await app.shot('shell-new-agent');
+  });
+
+  testWindow('the chat answers a permission, and the bar follows', (tester) async {
+    final app = await pumpWindow(tester);
+    await tester.tap(find.text('Yes'));
+    await app.settle();
+    expect(find.text('1 needs you'), findsOneWidget);
+    await app.settle(const Duration(seconds: 3));
+    expect(app.read<SessionsCubit>().find(wave)!.state, SessionState.done);
+    await app.settle();
+    await app.shot('shell-answered');
+    expect(find.textContaining('ready to look at', findRichText: true), findsWidgets);
+  });
+
+  testWindow('sending a message in the chat', (tester) async {
+    final app = await pumpWindow(tester);
+    await tester.tap(find.text('Fix paging'));
+    await app.settle();
+    app.read<SessionsCubit>().stop(fixPaging);
+    await app.settle();
+    await tester.enterText(find.byType(EditableText).last, 'Please choose for me');
+    await app.settle();
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await app.settle(const Duration(seconds: 3));
+    await app.shot('shell-question');
+    final field = tester.widgetList<EditableText>(find.byType(EditableText)).last;
+    expect(field.controller.text, isEmpty, reason: 'the message is in the chat now');
+    expect(app.read<SessionsCubit>().find(fixPaging)!.state, SessionState.ask);
+  });
+
+  for (final (name, size) in const [('small', Size(720, 460)), ('large', Size(2200, 1200))]) {
+    testWindow('a $name window', (tester) async {
+      final app = await pumpWindow(tester, size: size);
+      await app.shot('shell-$name');
+    });
+  }
+
+  testWindow('no folder, other views, settings, zoom', (tester) async {
+    var app = await pumpWindow(tester, place: null);
+    await app.shot('shell-start');
+    app.run('view.sessions');
+    await app.settle();
+    await app.shot('shell-sessions');
+    app.read<SettingsCubit>().set(Settings.zoom, 1.3);
+    app.window.openPlace(apiMac);
+    app.read<EngineCubit>().show(EngineState.reconnecting);
+    await app.settle();
+    await app.shot('shell-zoomed');
+  });
+
+  testWindow('the settings window', (tester) async {
+    final app = await pumpWindow(tester, kind: WindowKind.settings, section: 'Voice', size: const Size(900, 816));
+    expect(find.textContaining('Voice'), findsWidgets);
+    await app.shot('settings');
+  });
+}

@@ -1,0 +1,190 @@
+// Area 3: the right column of the Work view. Owner: the sessions agent.
+
+import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+
+import '../data/models.dart';
+import '../devices/devices.dart' show showDevice;
+import '../kit/kit.dart';
+import '../sessions/actions.dart';
+import '../sessions/filter_column.dart' show sessionGroups;
+import '../state/window.dart';
+import '../state/work.dart';
+import 'block.dart';
+
+export 'commands.dart';
+export 'details.dart';
+
+/// Sessions in other folders, the load of the computer, the limits of the
+/// plan. The shell gives it its width and draws the line at its left.
+class ActivityColumn extends StatelessWidget {
+  const ActivityColumn({super.key});
+
+  @override
+  Widget build(BuildContext context) => const BlockColumn([_Others(), _Load(), _Limits()]);
+}
+
+class _Others extends StatelessWidget {
+  const _Others();
+
+  @override
+  Widget build(BuildContext context) {
+    final place = context.win((w) => w.place), all = knownSessions(context);
+    final others = place == null ? all : all.notAt(place), window = context.window;
+    return Block(
+      id: 'sessions',
+      title: place == null ? 'Sessions' : 'Sessions in other folders',
+      note: '${others.length}',
+      link: 'All ${all.length}',
+      onLink: () => window.show(MainView.sessions),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, (state, name)) in [
+            for (final g in sessionGroups)
+              if (others.count(g.$1) > 0) g,
+          ].indexed) ...[
+            SectionLabel(name, count: others.count(state), padding: EdgeInsets.fromLTRB(1, i == 0 ? 2 : 11, 0, 5)),
+            for (final s in others.inState(state))
+              SessionCard(
+                s,
+                key: ValueKey(s.ref),
+                onTap: () => window.openSession(s.ref),
+                onMenu: (at) => showMenuAt(context, at, sessionMenu(context, s)),
+              ),
+          ],
+          if (others.isEmpty) Text('None running.', style: Tx.rowMuted),
+        ],
+      ),
+    );
+  }
+}
+
+class _Load extends StatelessWidget {
+  const _Load();
+
+  @override
+  Widget build(BuildContext context) {
+    final devices = context.watch<DevicesCubit>();
+    final node = context.win((w) => w.place?.node) ?? devices.state.first.id;
+    final load = context.select((LoadsCubit c) => c.state[node]);
+    if (load == null) return const SizedBox.shrink();
+    final busiest = load.processes.firstOrNull, grey = ui(12, color: Ink.muted), text = ui(12);
+    Widget half(String name, String big, String small, List<double> trend, Color color) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(name, style: Tx.small),
+          Text.rich(
+            TextSpan(
+              text: big,
+              children: [
+                if (small.isNotEmpty)
+                  TextSpan(
+                    text: ' $small',
+                    style: ui(12, line: 26, color: Ink.muted),
+                  ),
+              ],
+            ),
+            style: Tx.number,
+            maxLines: 1,
+          ),
+          const SizedBox(height: 4),
+          Sparkline(trend, name: '$name in the last hour', color: color),
+        ],
+      ),
+    );
+    return Block(
+      id: 'load',
+      title: '${devices.nameOf(node)} load',
+      note: '${load.cpu}%',
+      link: 'Processes',
+      onLink: () => showDevice(context.window, context.deps, node),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 14,
+            children: [
+              half('CPU', '${load.cpu}%', '', load.cpuTrend, PdColors.primary),
+              half('Memory', '${load.memUsed}', 'of ${load.memTotal.round()} GB', load.memTrend, PdColors.codeFunction),
+            ],
+          ),
+          if (busiest != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              spacing: 7,
+              children: [
+                Text('Busiest', style: grey),
+                Expanded(
+                  child: Text(busiest.name, style: text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                Text('${busiest.cpu}%', style: text),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Limits extends StatelessWidget {
+  const _Limits();
+
+  @override
+  Widget build(BuildContext context) {
+    final limits = context.watch<LimitsCubit>();
+    final front = context.win((w) => w.session);
+    final chat = front == null ? null : context.select((SessionsCubit c) => c.find(front));
+    return Block(
+      id: 'limits',
+      title: 'Limits',
+      note: '${limits.state.first.left}% left',
+      aside: limits.plan,
+      child: Column(
+        spacing: 11,
+        children: [
+          if (chat != null && chat.kind == SessionKind.chat) _LimitRow('Context', chat.name, chat.contextLeft),
+          for (final l in limits.state) _LimitRow(l.name, l.note, l.left),
+        ],
+      ),
+    );
+  }
+}
+
+class _LimitRow extends StatelessWidget {
+  const _LimitRow(this.name, this.note, this.left);
+
+  final String name, note;
+  final int left;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(name, style: Tx.row),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                note,
+                style: ui(11.5, color: Ink.muted),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text('$left% left', style: ui(12)),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Bar(left / 100, low: left < 20),
+      ],
+    ),
+  );
+}

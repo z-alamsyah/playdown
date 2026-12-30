@@ -1,0 +1,42 @@
+// Area 5: the Mac's menu bar, the palette, the shortcuts. Owner: the commands
+// and dialogs agent. The registry itself is in lib/state/commands.dart; every
+// area writes its own commands in its own folder.
+
+import 'package:flutter/services.dart';
+
+import '../state/window.dart';
+import 'palette.dart';
+
+export 'menu_bar.dart';
+export 'palette.dart' show CommandPalette;
+export 'registration.dart';
+export 'shortcuts.dart';
+
+enum PaletteMode {
+  /// Files, sessions and commands (⌘K)
+  all,
+  files,
+  commands,
+
+  /// Go to a line of the file in front.
+  line,
+
+  /// Skills, agents and commands of Claude Code.
+  skills,
+}
+
+/// Opens the palette over the window.
+void openPalette(WindowCubit window, [PaletteMode mode = PaletteMode.all]) => window.open(
+  Popup(
+    'palette ${mode.name}',
+    dim: mode != PaletteMode.line,
+    anchor: window.anchorOf('search'),
+    (_) => CommandPalette(mode: mode),
+  ),
+);
+
+/// On the clipboard, and says so.
+void copyWords(WindowCubit window, String text) {
+  Clipboard.setData(ClipboardData(text: text));
+  window.toast('Copied $text');
+}

@@ -1,0 +1,120 @@
+// What one can do with a session, the same from a row, a card, a menu or a
+// command.
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+
+import '../data/models.dart';
+import '../kit/kit.dart';
+import '../state/panes.dart';
+import '../state/settings.dart';
+import '../state/terminals.dart';
+import '../state/window.dart';
+import '../state/windows.dart';
+import '../state/work.dart';
+
+/// Sessions ended in this run, over the sample history.
+const endedSessions = Setting<List<HistoryEntry>>('sessions.ended', []);
+
+/// Those on computers that are still paired.
+List<Session> knownSessions(BuildContext context) {
+  final nodes = {for (final d in context.watch<DevicesCubit>().state) d.id};
+  return [
+    for (final s in context.watch<SessionsCubit>().state)
+      if (nodes.contains(s.ref.node)) s,
+  ];
+}
+
+/// 'api · Mac mini'
+String placeText(BuildContext context, Place p) => context.select((DevicesCubit d) => d.placeName(p));
+
+/// Shows it in a window of its own folder: one that is open, else a new one.
+void openInNewWindow(Deps deps, SessionRef ref) {
+  final s = deps.read<SessionsCubit>().find(ref);
+  if (s == null) return;
+  final windows = deps.read<WindowsCubit>(), id = windows.openWork(s.place);
+  deps.read<WindowCubit>(id).openSession(ref);
+}
+
+/// Whether a window has the session in front of a person: a tab, or its
+/// terminal in the dock.
+bool showsSession(WindowState w, Session s) =>
+    w.panes.allTabs.any((t) => t is ChatTab && t.session == s.ref || t is TerminalTab && t.id == s.terminal) ||
+    s.terminal != null && w.bench.dock.contains(s.terminal);
+
+Future<void> renameSession(WindowCubit window, SessionsCubit sessions, SessionRef ref) async {
+  final name = await askText(window, title: 'Rename session', text: sessions.find(ref)?.name ?? '');
+  if (name != null) sessions.rename(ref, name);
+}
+
+/// Asks, ends it, and keeps its conversation in History.
+Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
+  final sessions = deps.read<SessionsCubit>(), s = sessions.find(ref);
+  if (s == null) return;
+  final yes = await askFirst(
+    window,
+    title: 'End “${s.name}”?',
+    yes: 'End session',
+    danger: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SessionCard(s, ask: false, outlined: true),
+        const SizedBox(height: 6),
+        Text(
+          s.kind == SessionKind.terminal
+              ? 'What runs in the terminal stops.'
+              : 'Claude stops working. The conversation stays in History.',
+        ),
+      ],
+    ),
+  );
+  if (!yes || sessions.find(ref) == null) return;
+  if (s.kind == SessionKind.chat) {
+    final settings = deps.read<SettingsCubit>();
+    settings.set(endedSessions, [
+      HistoryEntry('e$ref', s.name, 'Today', s.place, 2 + s.tokens ~/ 2500),
+      ...settings.get(endedSessions),
+    ]);
+  }
+  sessions.end(ref);
+  if (s.terminal case final t?) deps.read<TerminalsCubit>().end(t);
+}
+
+/// The right-click menu of a session (O2-Menus, "Session row").
+List<MenuEntry> sessionMenu(BuildContext context, Session s) {
+  final window = context.window, deps = context.deps, sessions = context.read<SessionsCubit>();
+  return [
+    MenuItem('Open', onTap: () => window.openSession(s.ref)),
+    MenuItem(
+      'Open to the side',
+      onTap: () {
+        if (s.place != window.state.place) window.openPlace(s.place);
+        window.openBeside(s.terminal == null ? ChatTab(s.ref) : TerminalTab(s.terminal!));
+      },
+    ),
+    MenuItem('Open in new window', onTap: () => openInNewWindow(deps, s.ref)),
+    const MenuLine(),
+    if (s.state == SessionState.work && s.kind == SessionKind.chat) MenuItem('Stop', onTap: () => sessions.stop(s.ref)),
+    MenuItem('Rename…', onTap: () => renameSession(window, sessions, s.ref)),
+    if (s.kind == SessionKind.chat)
+      MenuItem(
+        'Show as terminal',
+        onTap: () {
+          window.openSession(s.ref);
+          window.changeChat(s.ref, (v) => v.copyWith(asTerminal: true));
+        },
+      ),
+    MenuItem(
+      'Copy session id',
+      onTap: () {
+        Clipboard.setData(ClipboardData(text: s.ref.id));
+        window.toast('Session id copied');
+      },
+    ),
+    const MenuLine(),
+    MenuItem('End session', danger: true, onTap: () => endSession(deps, window, s.ref)),
+  ];
+}

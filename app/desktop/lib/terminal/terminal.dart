@@ -1,0 +1,198 @@
+// Area 2: terminals, in a pane and in the dock. Owner: the chat and terminal
+// agent.
+
+import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
+
+import '../dialogs/dialogs.dart' show endTerminal;
+import '../kit/kit.dart';
+import '../state/panes.dart';
+import '../state/terminals.dart';
+import '../state/window.dart';
+import '../state/work.dart';
+import 'extras.dart';
+import 'screen.dart';
+
+export 'commands.dart';
+export 'dock.dart' show Dock;
+export 'theme.dart';
+
+/// Terminal [id], in pane [pane], or in the dock when that is null. [boxed]:
+/// one of several in a split, with a head and a border.
+class TerminalPane extends StatelessWidget {
+  const TerminalPane({super.key, required this.id, this.pane, this.boxed = false});
+
+  final String id;
+  final int? pane;
+  final bool boxed;
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = context.read<TerminalsCubit>().screen(id);
+    final term = context.select((TerminalsCubit c) => c.find(id));
+    if (screen == null || term == null) return ColoredBox(color: Ink.terminalBg);
+    final extras = TermExtras.of(context), info = extras.info(id), window = context.window;
+    return ListenableBuilder(
+      listenable: Listenable.merge([extras, info.focus]),
+      builder: (context, _) {
+        final view = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (boxed) _head(context, extras, term),
+            Expanded(
+              child: TermScreen(
+                key: ValueKey(id),
+                terminal: screen,
+                focusNode: info.focus,
+                finding: info.finding,
+                readOnly: info.end != TermEnd.none || info.usedOn != null,
+                onClear: info.agent ? null : () => context.read<TerminalsCubit>().clear(id),
+                menu: [
+                  if (pane == null) ...[
+                    MenuItem('Split', onTap: window.splitDock),
+                    if (boxed) MenuItem('Unsplit', onTap: window.unsplitDock),
+                  ],
+                  MenuItem('Close', onTap: () => closeTerminal(context, id)),
+                ],
+              ),
+            ),
+            _band(context, extras, term) ?? const SizedBox.shrink(),
+          ],
+        );
+        if (!boxed) return ColoredBox(color: Ink.terminalBg, child: view);
+        final on = info.focus.hasFocus;
+        final box = Container(
+          padding: EdgeInsets.all(on ? 2 : 1),
+          foregroundDecoration: BoxDecoration(
+            border: Border.all(color: on ? PdColors.primary : Ink.line, width: on ? 2 : 1),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          decoration: BoxDecoration(color: Ink.terminalBg, borderRadius: BorderRadius.circular(6)),
+          clipBehavior: Clip.antiAlias,
+          child: view,
+        );
+        // The one that is used is the one in front.
+        return Listener(
+          onPointerDown: (_) => window.state.bench.dock.contains(id) ? window.showTerminal(id) : null,
+          child: box,
+        );
+      },
+    );
+  }
+
+  Widget _head(BuildContext context, TermExtras extras, Term t) {
+    final on = extras.info(id).focus.hasFocus;
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.only(left: 10, right: 6),
+      decoration: BoxDecoration(
+        color: PdColors.low,
+        border: Border(bottom: BorderSide(color: Ink.line)),
+      ),
+      child: Row(
+        spacing: 7,
+        children: [
+          TermGlyph(t),
+          Expanded(
+            child: Text(
+              extras.info(id).agent ? '${t.name} · agent' : t.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ui(12, w: on ? FontWeight.w600 : FontWeight.w400, color: on ? PdColors.text : Ink.muted),
+            ),
+          ),
+          IconBtn(
+            Ic.close,
+            'Hide from split',
+            size: 13,
+            width: 20,
+            height: 20,
+            onTap: () => context.window.hideFromSplit(id),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What there is to say about it, with what can be done.
+  Widget? _band(BuildContext context, TermExtras extras, Term t) {
+    final i = extras.info(id), window = context.window;
+    void close() => closeTerminal(context, id);
+    final (words, buttons) = switch (i.end) {
+      _ when !extras.online(id) => ('Not connected', const <Widget>[]),
+      _ when i.usedOn != null => (
+        'In use on ${i.usedOn}',
+        [Btn('Take over here', small: true, onTap: () => extras.takeOver(id))],
+      ),
+      TermEnd.exited => (
+        'Process exited',
+        [
+          Btn(
+            'New terminal',
+            small: true,
+            onTap: () {
+              window.newTerminal();
+              context.read<TerminalsCubit>().end(id);
+            },
+          ),
+          Btn('Close', small: true, onTap: close),
+        ],
+      ),
+      TermEnd.failed => (
+        'Exit code 1',
+        [Btn('Run again', small: true, onTap: () => extras.runAgain(id)), Btn('Close', small: true, onTap: close)],
+      ),
+      TermEnd.noStart => ('Could not start', [Btn('Try again', small: true, onTap: () => extras.runAgain(id))]),
+      TermEnd.none when i.agent => (
+        'Agent in a terminal',
+        [Btn('Show as chat', small: true, onTap: () => showAsChat(context, id))],
+      ),
+      TermEnd.none => ('', null),
+    };
+    if (buttons == null) return null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: PdColors.low,
+        border: Border(top: BorderSide(color: Ink.line)),
+      ),
+      child: Row(
+        spacing: 6,
+        children: [
+          Expanded(
+            child: Text(words, style: Tx.row, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          ...buttons,
+        ],
+      ),
+    );
+  }
+}
+
+/// Turning, a ring, or a red ✕.
+class TermGlyph extends StatelessWidget {
+  const TermGlyph(this.term, {super.key});
+
+  final Term term;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = TermExtras.of(context).glyph(term);
+    return s == null ? const PdIcon(Ic.close, size: 12, color: PdColors.danger) : StateGlyph(s);
+  }
+}
+
+/// Ends a terminal; asks first when a program runs in it.
+Future<void> closeTerminal(BuildContext context, String id) => endTerminal(context.deps, context.window, id);
+
+/// The agent of a terminal goes on as a chat, in a pane.
+void showAsChat(BuildContext context, String id) {
+  final terms = context.read<TerminalsCubit>(), sessions = context.read<SessionsCubit>(), window = context.window;
+  final place = terms.find(id)?.place;
+  if (place == null) return;
+  final was = sessions.state.where((s) => s.terminal == id).firstOrNull;
+  final ref = sessions.start(place: place, name: was?.name ?? 'Agent from terminal');
+  if (was != null) sessions.end(was.ref);
+  terms.end(id);
+  window.openTab(ChatTab(ref));
+}

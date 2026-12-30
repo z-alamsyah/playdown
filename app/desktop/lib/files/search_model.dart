@@ -1,0 +1,115 @@
+// Finding words in text: the options, and the search over a whole folder.
+
+import 'package:flutter/foundation.dart';
+
+import '../state/files.dart';
+
+/// Aa  ab  .*
+@immutable
+class FindOptions {
+  const FindOptions({this.matchCase = false, this.wholeWord = false, this.regex = false});
+
+  final bool matchCase, wholeWord, regex;
+
+  FindOptions copyWith({bool? matchCase, bool? wholeWord, bool? regex}) => FindOptions(
+    matchCase: matchCase ?? this.matchCase,
+    wholeWord: wholeWord ?? this.wholeWord,
+    regex: regex ?? this.regex,
+  );
+
+  /// Null: nothing to look for, or an expression that cannot be read.
+  RegExp? pattern(String query) {
+    if (query.isEmpty) return null;
+    final p = regex ? query : RegExp.escape(query);
+    try {
+      return RegExp(wholeWord ? '\\b(?:$p)\\b' : p, caseSensitive: matchCase);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// The new words for a hit; $1 is a group of an expression.
+  String fill(Match m, String by) => regex
+      ? by.replaceAllMapped(RegExp(r'\$(\d)'), (g) {
+          final i = int.parse(g[1]!);
+          return i <= m.groupCount ? m[i] ?? '' : g[0]!;
+        })
+      : by;
+}
+
+@immutable
+class SearchHit {
+  const SearchHit(this.line, this.text, this.start, this.end);
+
+  /// From 1.
+  final int line;
+  final String text;
+  final int start, end;
+}
+
+@immutable
+class FileHits {
+  const FileHits(this.path, this.hits);
+
+  final String path;
+  final List<SearchHit> hits;
+}
+
+/// What the Search tab of a folder shows.
+class SearchState {
+  String query = '', replacement = '';
+  FindOptions options = const FindOptions();
+  bool replacing = false;
+
+  /// Files whose hits are folded away.
+  final Set<String> folded = {};
+
+  /// The hit opened last.
+  (String, int, int)? opened;
+}
+
+const mostHits = 500;
+
+/// Unsaved text counts: what is on the screen is what is found.
+List<FileHits> searchFiles(FolderFiles files, String query, FindOptions options) {
+  final p = options.pattern(query), out = <FileHits>[];
+  if (p == null) return out;
+  var left = mostHits;
+  for (final path in files.saved.keys.toList()..sort(_byFolder)) {
+    final text = files.text(path)!;
+    if (text.startsWith('data:')) continue;
+    final hits = <SearchHit>[];
+    for (final (i, line) in text.split('\n').indexed) {
+      for (final m in p.allMatches(line)) {
+        if (m.end == m.start) continue;
+        if (left-- == 0) return [...out, if (hits.isNotEmpty) FileHits(path, hits)];
+        hits.add(SearchHit(i + 1, line, m.start, m.end));
+      }
+    }
+    if (hits.isNotEmpty) out.add(FileHits(path, hits));
+  }
+  return out;
+}
+
+/// The order of the tree: folders before files.
+int _byFolder(String a, String b) {
+  final x = a.toLowerCase().split('/'), y = b.toLowerCase().split('/');
+  for (var i = 0; ; i++) {
+    final xEnd = i == x.length - 1, yEnd = i == y.length - 1;
+    if (xEnd != yEnd) return xEnd ? 1 : -1;
+    final c = x[i].compareTo(y[i]);
+    if (c != 0 || xEnd) return c;
+  }
+}
+
+/// New texts of all files with a hit, by path.
+Map<String, String> replaceInFiles(FolderFiles files, String query, FindOptions options, String by, {String? only}) {
+  final p = options.pattern(query);
+  if (p == null) return const {};
+  return {
+    for (final f in searchFiles(files, query, options))
+      if (only == null || f.path == only)
+        f.path: [for (final l in files.text(f.path)!.split('\n')) l.replaceAllMapped(p, (m) => options.fill(m, by))]
+            .join('\n'),
+  };
+}
