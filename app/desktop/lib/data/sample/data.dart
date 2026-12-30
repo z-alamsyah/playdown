@@ -253,3 +253,9 @@ final Map<String, ComputerLoad> sampleLoads = {
 
 const samplePlan = 'Max plan';
 const sampleLimits = [Limit('5-hour', 'resets in 1 h 40 m', 62), Limit('Weekly', 'resets Mon 09:00', 81)];
+
+/// Folders that were never opened, on each computer.
+const sampleFolders = {
+  'mac': ['~/code/design-kit', '~/code/scripts', '~/Documents/letters'],
+  'mini': ['~/code/billing', '~/backups'],
+};

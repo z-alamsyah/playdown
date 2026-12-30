@@ -17,12 +17,6 @@ void openFolderDialog(WindowCubit window, {String? node}) {
   window.open(Popup('folder', dim: true, (_) => FolderDialog(node: node ?? thisNode)));
 }
 
-/// Folders that were never opened, for the sample.
-const _more = {
-  'mac': ['~/code/design-kit', '~/code/scripts', '~/Documents/letters'],
-  'mini': ['~/code/billing', '~/backups'],
-};
-
 class FolderDialog extends StatefulWidget {
   const FolderDialog({super.key, required this.node});
 
@@ -37,6 +31,55 @@ class _FolderDialogState extends State<FolderDialog> {
   final _path = TextEditingController();
   Place? _picked;
 
+  /// The folder that is looked into and what is in it.
+  String? _looked;
+  var _inside = const <String>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _look();
+  }
+
+  /// '~/code/we' is looked for in '~/code'.
+  Future<void> _look() async {
+    final typed = _path.text.trim(), cut = typed.lastIndexOf('/');
+    final folder = switch (cut) {
+      < 0 => '~',
+      0 => '/',
+      _ => typed.substring(0, cut),
+    };
+    if (folder == _looked) return;
+    _looked = folder;
+    final node = _node, got = await context.read<PlacesCubit>().inside(node, folder);
+    // Something else was typed, or another computer picked, in the meantime.
+    if (mounted && _looked == folder && _node == node) setState(() => _inside = got);
+  }
+
+  void _typed() {
+    setState(() => _picked = null);
+    _look();
+  }
+
+  void _into(String path) {
+    _path.value = TextEditingValue(
+      text: '$path/',
+      selection: TextSelection.collapsed(offset: path.length + 1),
+    );
+    _typed();
+  }
+
+  /// Folders opened before, and those of the folder that is typed.
+  List<String> _shown(List<Place> before) {
+    final typed = _path.text.trim(), hidden = typed.split('/').last.startsWith('.');
+    return {
+      for (final p in before)
+        if (p.node == _node && p.path.startsWith(typed)) p.path,
+      for (final path in _inside)
+        if (path.startsWith(typed) && (hidden || !path.split('/').last.startsWith('.'))) path,
+    }.toList();
+  }
+
   @override
   void dispose() {
     _path.dispose();
@@ -44,8 +87,9 @@ class _FolderDialogState extends State<FolderDialog> {
   }
 
   Place? get _place {
-    final typed = _path.text.trim().replaceFirst(RegExp(r'/+$'), '');
-    return typed.isEmpty ? _picked : Place(_node, typed);
+    if (_picked != null) return _picked;
+    final typed = _path.text.trim(), path = typed.length > 1 ? typed.replaceFirst(RegExp(r'/+$'), '') : typed;
+    return path.isEmpty ? null : Place(_node, path);
   }
 
   void _open({bool newWindow = false}) {
@@ -61,11 +105,7 @@ class _FolderDialogState extends State<FolderDialog> {
       for (final d in context.watch<DevicesCubit>().state)
         if (d.isOpen && d.isUp) d,
     ];
-    final paths = [
-      for (final p in context.watch<PlacesCubit>().state)
-        if (p.node == _node) p.path,
-      ...?_more[_node],
-    ];
+    final paths = _shown(context.watch<PlacesCubit>().state);
     return DialogFrame(
       title: 'Open folder',
       actions: [
@@ -85,10 +125,15 @@ class _FolderDialogState extends State<FolderDialog> {
                 name: 'Computer',
                 items: [for (final d in computers) SegItem(d.name)],
                 index: computers.indexWhere((d) => d.id == _node),
-                onPick: (i) => setState(() {
-                  _node = computers[i].id;
-                  _picked = null;
-                }),
+                onPick: (i) {
+                  setState(() {
+                    _node = computers[i].id;
+                    _picked = null;
+                    _looked = null;
+                    _inside = const [];
+                  });
+                  _look();
+                },
               ),
             ),
           Field(
@@ -97,7 +142,7 @@ class _FolderDialogState extends State<FolderDialog> {
             name: 'Path',
             code: true,
             autofocus: true,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _typed(),
             onSubmitted: (_) => _open(),
           ),
           Flexible(
@@ -112,12 +157,9 @@ class _FolderDialogState extends State<FolderDialog> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.all(4),
                 children: [
-                  for (final path in {...paths})
+                  for (final path in paths)
                     Tap(
-                      onTap: () => setState(() {
-                        _path.clear();
-                        _picked = Place(_node, path);
-                      }),
+                      onTap: () => setState(() => _picked = Place(_node, path)),
                       onDouble: _open,
                       selected: _place?.path == path,
                       radius: 5,
@@ -142,6 +184,7 @@ class _FolderDialogState extends State<FolderDialog> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (s.hovered) IconBtn(Ic.right, 'Look inside', onTap: () => _into(path)),
                           ],
                         ),
                       ),

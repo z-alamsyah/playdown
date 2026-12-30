@@ -72,7 +72,7 @@ Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
     ),
   );
   if (!yes || sessions.find(ref) == null) return;
-  if (s.kind == SessionKind.chat) {
+  if (s.kind == SessionKind.chat && !deps.read<HistoryCubit>().remembers) {
     final settings = deps.read<SettingsCubit>();
     settings.set(endedSessions, [
       HistoryEntry('e$ref', s.name, 'Today', s.place, 2 + s.tokens ~/ 2500),
@@ -117,4 +117,14 @@ List<MenuEntry> sessionMenu(BuildContext context, Session s) {
     const MenuLine(),
     MenuItem('End session', danger: true, onTap: () => endSession(deps, window, s.ref)),
   ];
+}
+
+/// A past session goes on in a terminal of its own.
+Future<SessionRef> resumeInTerminal(SessionsCubit sessions, TerminalsCubit terms, HistoryEntry e) async {
+  if (!terms.pretend) {
+    final ref = await sessions.resume(e), id = await sessions.asTerminal(ref);
+    return id == null ? ref : SessionRef(ref.node, id);
+  }
+  final term = await terms.open(e.place, name: 'claude', agent: true);
+  return sessions.start(place: e.place, name: e.name, kind: SessionKind.terminal, terminal: term);
 }

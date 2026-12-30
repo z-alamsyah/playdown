@@ -121,11 +121,12 @@ class _SendButton extends StatelessWidget {
   final String path;
   final bool on;
 
-  void _send(BuildContext context, SessionRef? to) {
+  Future<void> _send(BuildContext context, SessionRef? to) async {
     final sessions = context.read<SessionsCubit>(), window = context.window, desk = FilesDesk.of(context);
     final text = desk.prompt(place, path);
     if (to == null) {
-      final ref = sessions.start(place: place, prompt: text);
+      final ref = await window.orSay(sessions.start(place: place, prompt: text));
+      if (ref == null) return;
       window.openTab(ChatTab(ref));
     } else if (!sessions.send(to, text)) {
       return window.toast('${sessions.find(to)?.name} waits for your answer first.', bad: true);

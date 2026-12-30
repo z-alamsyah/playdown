@@ -26,15 +26,13 @@ class SessionDetails extends StatelessWidget {
     SessionState.off: 'Off',
   };
 
-  static const _processes = [('node vitest', 9), ('claude', 6), ('tsserver', 2), ('rg', 1)];
-
   @override
   Widget build(BuildContext context) {
     final s = context.select((SessionsCubit c) => c.find(session)), window = context.window;
     if (s == null) return const SizedBox.shrink();
+    final use = context.read<SessionsCubit>().useOf(session);
     final trend = context.select((LoadsCubit c) => c.state[s.ref.node]?.cpuTrend) ?? const [];
     final chat = s.kind == SessionKind.chat;
-    final busy = s.state == SessionState.work || s.state == SessionState.ask;
     return BlockColumn([
       _Plain(
         child: Column(
@@ -88,13 +86,9 @@ class SessionDetails extends StatelessWidget {
           children: [
             Text('Using now', style: Tx.strong),
             const SizedBox(height: 8),
-            if (busy) ...[
-              const _Pair('claude', '6% · 310 MB'),
-              const _Pair('Its tools', '12% · 180 MB'),
-              const SectionLabel('Top processes'),
-              for (final (name, cpu) in _processes) _Pair(name, '$cpu%'),
-            ] else
-              const _Pair('claude', '0% · 210 MB'),
+            for (final (name, words) in use.parts) _Pair(name, words),
+            if (use.top.isNotEmpty) const SectionLabel('Top processes'),
+            for (final (name, cpu) in use.top) _Pair(name, '$cpu%'),
             const SectionLabel('CPU, last hour'),
             Sparkline(trend, height: 38, name: 'CPU in the last hour'),
           ],

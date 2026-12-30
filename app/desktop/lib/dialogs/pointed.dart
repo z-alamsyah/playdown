@@ -26,42 +26,45 @@ class PointedBox extends StatelessWidget {
       return DialogFrame(title: title ?? '', width: width + 32, child: child);
     }
     if (side == PointSide.below) return Popover(width: width, title: title, child: child);
-    return CustomMultiChildLayout(
-      delegate: _Place(at, side),
-      children: [
-        LayoutId(
-          id: 0,
-          child: Semantics(
-            container: true,
-            label: title,
-            child: Container(
-              width: width,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: PdColors.high,
-                border: Border.all(color: PdColors.outline),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: popShadows,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (title != null) ...[Text(title!, style: Tx.title), const SizedBox(height: 10)],
-                  Flexible(child: SingleChildScrollView(child: child)),
-                ],
+    return Appear(
+      around: at.center,
+      child: CustomMultiChildLayout(
+        delegate: _Place(at, side),
+        children: [
+          LayoutId(
+            id: 0,
+            child: Semantics(
+              container: true,
+              label: title,
+              child: Container(
+                width: width,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: PdColors.high,
+                  border: Border.all(color: PdColors.outline),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: popShadows,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (title != null) ...[Text(title!, style: Tx.title), const SizedBox(height: 10)],
+                    Flexible(child: SingleChildScrollView(child: child)),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        LayoutId(
-          id: 1,
-          child: CustomPaint(
-            size: side == PointSide.above ? const Size(17, 9) : const Size(9, 17),
-            painter: _Arrow(side, Ink.theme),
+          LayoutId(
+            id: 1,
+            child: CustomPaint(
+              size: side == PointSide.above ? const Size(17, 9) : const Size(9, 17),
+              painter: _Arrow(side, Ink.theme),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

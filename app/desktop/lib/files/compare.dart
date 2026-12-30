@@ -52,6 +52,9 @@ class CompareView extends StatelessWidget {
       '\n',
     );
     final b = (files.text(of.right) ?? '').split('\n');
+    for (final path in {of.left, of.right}) {
+      if (files.exists(path) && files.text(path) == null) Future.microtask(() => desk.files.load(place, path));
+    }
     final rows = diffLines(a, b);
     // Two scrolls would let the sides run apart, so long lines are cut.
     return ColoredBox(

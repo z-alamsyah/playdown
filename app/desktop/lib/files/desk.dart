@@ -73,6 +73,7 @@ class FilesDesk extends ChangeNotifier {
     // Lives as long as the files do, so nothing is taken off again.
     files.moves.addListener(_moved);
     files.stream.listen((_) => _follow());
+    files.onOutside = changedOutside;
   }
 
   static final _all = Expando<FilesDesk>();
@@ -190,9 +191,7 @@ class FilesDesk extends ChangeNotifier {
     } else if (now == null) {
       files.delete(p, path);
     } else {
-      files
-        ..edit(p, path, now)
-        ..save(p, path);
+      files.took(p, path, now);
     }
   }
 
@@ -200,9 +199,7 @@ class FilesDesk extends ChangeNotifier {
     final now = _onDisk[(p, path)];
     settled(p, path);
     if (now == null) return;
-    files
-      ..edit(p, path, now)
-      ..save(p, path);
+    files.took(p, path, now);
   }
 
   /// The person decided; nothing more to say about it.

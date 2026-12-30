@@ -1,0 +1,288 @@
+// The files on the disk of this computer, through the engine: the tree of a
+// folder is listed when it is first looked at, a text is read when it is
+// opened, and a save says which version it replaces.
+
+import 'dart:async';
+
+import 'package:playdown_mobile/data/sync/models.dart' show Json;
+
+import '../data/models.dart';
+import '../kit/file_icon.dart' show FileType, fileType;
+import '../state/files.dart';
+import '../state/sources.dart' show Refused;
+import 'local.dart';
+
+class LiveFiles extends FilesCubit {
+  LiveFiles(this._engine) : super.of(const {}) {
+    onClose(_engine.link.on('fs_change', _changed));
+    onClose(
+      _engine.link.on('hello', (_) {
+        // Another connection knows none of our watches, and we missed changes.
+        for (final p in [..._looked]) {
+          unawaited(_list(p, again: true));
+        }
+      }),
+    );
+    onClose(() {
+      for (final t in _soon.values) {
+        t.cancel();
+      }
+    });
+  }
+
+  /// The engine watches 8 folders for one connection.
+  static const _mostWatched = 8;
+
+  final LocalEngine _engine;
+
+  /// Folders that were asked for, the one looked at last at the end.
+  final _looked = <Place>[];
+  final _watched = <Place>[];
+  final _stamps = <(Place, String), String>{};
+  final _reading = <(Place, String), Future<void>>{};
+  final _soon = <Place, Timer>{};
+  static final _unknown = FolderFiles(known: false);
+
+  @override
+  bool get onDisk => true;
+
+  @override
+  String diskPath(Place p, [String path = '']) => _engine.pathOf(p, path);
+
+  /// The first who asks for a folder makes it be listed.
+  @override
+  FolderFiles of(Place? p) {
+    if (p == null) return super.of(p);
+    if (!_looked.contains(p)) {
+      _looked.add(p);
+      if (_engine.up) scheduleMicrotask(() => _list(p, again: true));
+    }
+    return state[p] ?? _unknown;
+  }
+
+  String _within(Place p, String path) => path.substring(_engine.pathOf(p).length + 1);
+
+  // ---- the tree ----
+
+  Future<void> _list(Place p, {bool again = false}) async {
+    if (isClosed) return;
+    if (again) _watch(p);
+    final Json got;
+    try {
+      got = await _engine.call<Json>('list_dir_tree', {'path': _engine.pathOf(p)});
+    } on Refused catch (e) {
+      if (again) _say('${p.name}: ${e.words}');
+      return;
+    }
+    if (isClosed) return;
+    final was = state[p] ?? _unknown, saved = <String, String?>{}, folders = <String>{};
+    void add(Object? nodes) {
+      for (final n in nodes is List ? nodes : const []) {
+        if (n is! Map) continue;
+        final path = _within(p, '${n['path']}');
+        if (n['is_dir'] == true) {
+          folders.add(path);
+          add(n['children']);
+        } else {
+          saved[path] = was.saved[path];
+        }
+      }
+    }
+
+    add(got['nodes']);
+    // A file with typed text stays open when it is gone: the strip says so.
+    for (final path in was.drafts.keys) {
+      if (!saved.containsKey(path)) {
+        saved[path] = was.saved[path];
+        if (was.known) onOutside?.call(p, path, null);
+      }
+    }
+    final same =
+        was.known &&
+        was.saved.length == saved.length &&
+        was.folders.length == folders.length &&
+        saved.keys.every(was.saved.containsKey) &&
+        folders.every(was.folders.contains);
+    if (!same) change(p, (f) => f.copyWith(saved: saved, folders: folders, known: true));
+    if (again) {
+      for (final path in saved.keys) {
+        if (_stamps.containsKey((p, path))) unawaited(_check(p, path));
+      }
+    }
+  }
+
+  void _watch(Place p) {
+    _watched.remove(p);
+    if (_watched.length >= _mostWatched) {
+      _engine.tell('fs_unwatch', {'path': _engine.pathOf(_watched.removeAt(0))});
+    }
+    _watched.add(p);
+    _engine.tell('fs_watch', {'path': _engine.pathOf(p), 'keep': true});
+  }
+
+  void _changed(Json e) {
+    final p = _looked.where((p) => _engine.pathOf(p) == e['root']).firstOrNull;
+    if (p == null) return;
+    for (final path in e['paths'] is List ? e['paths'] as List : const []) {
+      if (!'$path'.startsWith('${_engine.pathOf(p)}/')) continue;
+      final rel = _within(p, '$path');
+      if (_stamps.containsKey((p, rel))) unawaited(_check(p, rel));
+    }
+    // Many files change at once when an agent works: one listing for them.
+    _soon[p] ??= Timer(const Duration(milliseconds: 400), () {
+      _soon.remove(p);
+      unawaited(_list(p));
+    });
+  }
+
+  // ---- reading ----
+
+  @override
+  Future<void> load(Place p, String path) {
+    if (of(p).text(path) != null || (of(p).facts[path]?.closed ?? false)) return Future.value();
+    return _reading[(p, path)] ??= _read(p, path).whenComplete(() {
+      _reading.remove((p, path));
+    });
+  }
+
+  Future<void> _read(Place p, String path) async {
+    try {
+      final (text, stamp) = await _get(p, path);
+      if (isClosed) return;
+      _stamps[(p, path)] = stamp;
+      change(p, (f) => f.copyWith(saved: {...f.saved, path: text}));
+    } on Refused catch (e) {
+      if (isClosed) return;
+      final why = e.words.toLowerCase();
+      final fact = why.contains('large') || why.contains('big')
+          ? FileFact.tooLarge
+          : why.contains('utf-8')
+          ? FileFact.notText
+          : null;
+      if (fact == null) return _say('Couldn’t open ${path.split('/').last}: ${e.words}');
+      change(p, (f) => f.copyWith(facts: {...f.facts, path: fact}));
+    }
+  }
+
+  Future<(String, String)> _get(Place p, String path) async {
+    final at = {'path': _engine.pathOf(p, path)};
+    if (fileType(path) == FileType.image && !path.endsWith('.svg')) {
+      final stat = await _engine.call<Json>('stat', at);
+      return (await _engine.call<String>('read_image_data_url', at), '${stat['mtime']}-${stat['size']}');
+    }
+    final got = await _engine.call<Json>('fs_read_stamped', at);
+    return ('${got['text']}', '${got['stamp']}');
+  }
+
+  /// An open file may have changed on disk; our own saves have our stamp.
+  Future<void> _check(Place p, String path) async {
+    try {
+      final (text, stamp) = await _get(p, path);
+      if (isClosed || _stamps[(p, path)] == stamp) return;
+      _stamps[(p, path)] = stamp;
+      if (of(p).saved[path] != text) onOutside?.call(p, path, text);
+    } on Refused catch (e) {
+      if (!isClosed && e.words.toLowerCase().contains('no such')) {
+        _stamps.remove((p, path));
+        onOutside?.call(p, path, null);
+      }
+    }
+  }
+
+  // ---- writing ----
+
+  @override
+  Future<SaveResult> save(Place p, String path) async {
+    final text = of(p).drafts[path];
+    if (text == null) return SaveResult.nothing;
+    final Json got;
+    try {
+      got = await _engine.call<Json>('fs_write_stamped', {
+        'path': _engine.pathOf(p, path),
+        'contents': text,
+        'expect': ?_stamps[(p, path)],
+      });
+    } on Refused {
+      return SaveResult.denied;
+    }
+    if (isClosed) return SaveResult.saved;
+    if (got['conflict'] != null) {
+      await _check(p, path);
+      return SaveResult.conflict;
+    }
+    _stamps[(p, path)] = '${got['stamp']}';
+    // What was typed while it was written is still to be saved.
+    change(
+      p,
+      (f) => f.copyWith(
+        saved: {...f.saved, path: text},
+        drafts: f.drafts[path] == text ? ({...f.drafts}..remove(path)) : null,
+      ),
+    );
+    return SaveResult.saved;
+  }
+
+  // Shown at once; when the disk refuses, it is said and the tree is listed
+  // again as it is.
+
+  @override
+  bool create(Place p, String path, {String text = ''}) {
+    if (!super.create(p, path, text: text)) return false;
+    _do(p, () async {
+      final at = _engine.pathOf(p, path);
+      await _engine.call<Object?>('create_file', {'path': at});
+      if (text.isNotEmpty) await _engine.call<Object?>('write_file', {'path': at, 'contents': text});
+      final (_, stamp) = await _get(p, path);
+      _stamps[(p, path)] = stamp;
+      return null;
+    });
+    return true;
+  }
+
+  @override
+  bool createFolder(Place p, String path) {
+    if (!super.createFolder(p, path)) return false;
+    _do(p, () => _engine.call<Object?>('create_dir', {'path': _engine.pathOf(p, path)}));
+    return true;
+  }
+
+  @override
+  bool move(Place p, String from, String to) {
+    if (!super.move(p, from, to)) return false;
+    final at = moves.value!.$2;
+    for (final key in _stamps.keys.where((k) => k.$1 == p).toList()) {
+      final now = at(key.$2);
+      if (now != null && now != key.$2) _stamps[(p, now)] = _stamps.remove(key)!;
+    }
+    _do(p, () => _engine.call<Object?>('rename_path', {'from': _engine.pathOf(p, from), 'to': _engine.pathOf(p, to)}));
+    return true;
+  }
+
+  @override
+  void delete(Place p, String path) {
+    final there = of(p).saved.containsKey(path) || of(p).folders.contains(path);
+    _stamps.removeWhere((k, _) => k.$1 == p && (k.$2 == path || k.$2.startsWith('$path/')));
+    super.delete(p, path);
+    if (there) _do(p, () => _engine.call<Object?>('delete_path', {'path': _engine.pathOf(p, path)}));
+  }
+
+  void _do(Place p, Future<Object?> Function() what) => unawaited(() async {
+    try {
+      await what();
+    } on Refused catch (e) {
+      _say(e.words);
+      await _list(p);
+    }
+  }());
+
+  void _say(String words) => troubles.isClosed ? null : troubles.add(words);
+
+  @override
+  Future<List<FoundLine>> linesWith(Place p, String words) async {
+    final got = await _engine.call<List<dynamic>>('search_in_files', {'root': _engine.pathOf(p), 'query': words});
+    return [
+      for (final l in got)
+        if (l is Map) (path: _within(p, '${l['path']}'), line: (l['line'] as int) + 1, text: '${l['text']}'),
+    ];
+  }
+}

@@ -2,23 +2,30 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
 import '../data/sample/data.dart';
-import '../data/sample/engine.dart';
+import 'sources.dart';
 import 'touch.dart';
+
+export 'sources.dart' show Refused, SessionSource, SessionUse;
 
 /// Every session on every computer, the newest first. What a person does goes
 /// through here, and comes back as a new state.
 class SessionsCubit extends AppCubit<List<Session>> {
   SessionsCubit(this._engine) : super(_engine.sessions) {
-    void follow() => emit(_engine.sessions);
+    void follow() => isClosed ? null : emit(_engine.sessions);
     _engine.addListener(follow);
     onClose(() => _engine.removeListener(follow));
   }
 
-  final SampleEngine _engine;
+  final SessionSource _engine;
+
+  bool get known => _engine.known;
+  SessionUse useOf(SessionRef ref) => _engine.useOf(ref);
 
   Session? find(SessionRef ref) => _engine.find(ref);
 
@@ -31,27 +38,22 @@ class SessionsCubit extends AppCubit<List<Session>> {
   void rename(SessionRef ref, String name) => _engine.rename(ref, name);
   void end(SessionRef ref) => _engine.end(ref);
 
-  SessionRef start({
+  // These throw [Refused] when there is no session: see `orSay`.
+
+  Future<SessionRef> start({
     required Place place,
     String prompt = '',
-    String model = 'Opus 5.5',
-    String effort = 'High',
     String mode = 'default',
     String? name,
     SessionKind kind = SessionKind.chat,
     String? terminal,
-  }) => _engine.start(
-    place: place,
-    prompt: prompt,
-    model: model,
-    effort: effort,
-    mode: mode,
-    name: name,
-    kind: kind,
-    terminal: terminal,
-  );
+  }) => _engine.start(place: place, prompt: prompt, mode: mode, name: name, kind: kind, terminal: terminal);
 
-  SessionRef resume(HistoryEntry entry) => _engine.resume(entry);
+  Future<SessionRef> resume(HistoryEntry entry, {bool fork = false}) => _engine.resume(entry, fork: fork);
+  Future<SessionRef> fork(SessionRef ref, {required int ix, required String key, required List<Json> before}) =>
+      _engine.fork(ref, ix: ix, key: key, before: before);
+  Future<SessionRef> asChat(String terminal, Place place) => _engine.asChat(terminal, place);
+  Future<String?> asTerminal(SessionRef ref) => _engine.asTerminal(ref);
 }
 
 extension SessionLists on List<Session> {
@@ -72,6 +74,13 @@ extension SessionLists on List<Session> {
 
 class HistoryCubit extends AppCubit<List<HistoryEntry>> {
   HistoryCubit({bool group = false}) : super(sampleOf(sampleHistory, (h) => h.place.node, group: group));
+  HistoryCubit.of(super.all);
+
+  /// Sessions that end come into it by themselves.
+  bool get remembers => false;
+
+  /// Someone looks at it: what is new comes in. [place] null: of all folders.
+  void look([Place? place]) {}
 
   void remove(String id) => emit([
     for (final h in state)
@@ -83,6 +92,7 @@ class HistoryCubit extends AppCubit<List<HistoryEntry>> {
 class DevicesCubit extends AppCubit<List<Device>> {
   DevicesCubit({bool group = false})
     : super(sampleOf(sampleDevices, (d) => d.isComputer ? d.id : thisNode, group: group));
+  DevicesCubit.of(super.all);
 
   Device? find(String id) => state.where((d) => d.id == id).firstOrNull;
 
@@ -103,7 +113,8 @@ class DevicesCubit extends AppCubit<List<Device>> {
 /// How busy the computers are. Still pictures in this round: nothing moves by
 /// itself, so tests and screenshots are the same every time.
 class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
-  LoadsCubit() : super(sampleLoads) {
+  LoadsCubit() : this.of(sampleLoads);
+  LoadsCubit.of(super.all) {
     onClose(_stop);
   }
 
@@ -125,16 +136,25 @@ class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
   void Function() watch(String node) {
     _watched.add(node);
     _untouch ??= onTouch(() => _alone = 0);
-    _timer ??= Timer.periodic(every, (_) {
-      if (_alone++ < _still || _alone % _still == 0) _next();
-    });
+    if (_watched.length == 1) begin();
     return () {
       _watched.remove(node);
       if (_watched.isEmpty) _stop();
     };
   }
 
+  /// Whether a value that comes now is worth a frame.
+  @protected
+  bool get due => _alone++ < _still || _alone % _still == 0;
+
+  /// Somebody watches, and nobody any more.
+  @protected
+  void begin() => _timer = Timer.periodic(every, (_) => due ? _next() : null);
+  @protected
+  void rest() {}
+
   void _stop() {
+    if (_untouch != null) rest();
     _timer?.cancel();
     _timer = null;
     _untouch?.call();
@@ -156,6 +176,7 @@ class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
 
 class LimitsCubit extends AppCubit<List<Limit>> {
   LimitsCubit() : super(sampleLimits);
+  LimitsCubit.of(super.all);
 
   String get plan => samplePlan;
 }
@@ -163,6 +184,14 @@ class LimitsCubit extends AppCubit<List<Limit>> {
 /// Folders opened before, the newest first.
 class PlacesCubit extends AppCubit<List<Place>> {
   PlacesCubit({bool group = false}) : super(sampleOf(samplePlaces, (p) => p.node, group: group));
+  PlacesCubit.of(super.all);
+
+  /// The folders in a folder of a computer, by their whole path, for 'Open
+  /// folder'. Empty when it cannot be looked at.
+  Future<List<String>> inside(String node, String folder) async => [
+    for (final p in sampleFolders[node] ?? const <String>[])
+      if (folder == '~' || p.startsWith('$folder/')) p,
+  ];
 
   void opened(Place p) {
     if (!state.contains(p)) emit([p, ...state]);
@@ -198,7 +227,44 @@ enum EngineState {
 }
 
 class EngineCubit extends AppCubit<EngineState> {
-  EngineCubit() : super(EngineState.ready);
+  EngineCubit([super.first = EngineState.ready]);
+
+  /// What it is, for a person: '0.9.2 · 212 MB'.
+  String get about => '0.9.2 · 212 MB';
+
+  /// Why it did not start.
+  String get trouble => 'Port 7423 is in use by another program.';
 
   void show(EngineState s) => emit(s);
+
+  /// Shows the starting state, and the ready one a moment later.
+  void start() {
+    show(EngineState.starting);
+    Timer(const Duration(milliseconds: 1500), () {
+      if (!isClosed && state == EngineState.starting) show(EngineState.ready);
+    });
+  }
+
+  /// With everything that works in it.
+  Future<void> stop() async => show(EngineState.stopped);
+
+  /// Its last lines.
+  Future<String> log() async => state == EngineState.failed ? _failedLog : _log;
+
+  /// The app quits; [keep]: the engine and its sessions go on.
+  Future<void> goodbye({required bool keep}) async {}
 }
+
+const _log = '''
+10:41:58  playdown-engine 0.9.2
+10:41:58  data folder ~/.playdown
+10:41:58  6 sessions, 5 terminals
+10:41:59  listening on 127.0.0.1:7423
+10:42:01  window 1 connected
+10:42:03  mini connected, direct, 18 ms''';
+
+const _failedLog = '''
+10:42:01  playdown-engine 0.9.2
+10:42:01  data folder ~/.playdown
+10:42:01  port 7423 is in use by “node” (4121)
+10:42:01  stopped''';

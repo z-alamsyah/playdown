@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart';
 
 import '../state/window.dart';
 import '../theme/theme.dart';
+import 'appear.dart';
 import 'controls.dart';
 import 'fields.dart';
 import 'icon.dart';
@@ -41,39 +42,42 @@ class Popover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final at = anchor ?? context.win((w) => w.popup?.anchor) ?? Rect.zero;
-    return CustomMultiChildLayout(
-      delegate: _PopoverPlace(at),
-      children: [
-        LayoutId(
-          id: 0,
-          child: Semantics(
-            container: true,
-            label: title,
-            child: Container(
-              width: width,
-              padding: padding,
-              decoration: BoxDecoration(
-                color: PdColors.high,
-                border: Border.all(color: PdColors.outline),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: popShadows,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (title != null) ...[Text(title!, style: Tx.title), const SizedBox(height: 10)],
-                  Flexible(child: child),
-                ],
+    return Appear(
+      around: at.center,
+      child: CustomMultiChildLayout(
+        delegate: _PopoverPlace(at),
+        children: [
+          LayoutId(
+            id: 0,
+            child: Semantics(
+              container: true,
+              label: title,
+              child: Container(
+                width: width,
+                padding: padding,
+                decoration: BoxDecoration(
+                  color: PdColors.high,
+                  border: Border.all(color: PdColors.outline),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: popShadows,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (title != null) ...[Text(title!, style: Tx.title), const SizedBox(height: 10)],
+                    Flexible(child: child),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        LayoutId(
-          id: 1,
-          child: CustomPaint(size: const Size(17, 9), painter: _Arrow(Ink.theme)),
-        ),
-      ],
+          LayoutId(
+            id: 1,
+            child: CustomPaint(size: const Size(17, 9), painter: _Arrow(Ink.theme)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -144,38 +148,40 @@ class DialogFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Semantics(
-      scopesRoute: true,
-      explicitChildNodes: true,
-      namesRoute: true,
-      label: title,
-      child: Container(
-        width: width,
-        margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: PdColors.high,
-          border: Border.all(color: PdColors.border),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: popShadows,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [
-            Text(title, style: Tx.title),
-            if (child != null)
-              Flexible(
-                child: DefaultTextStyle(
-                  style: ui(12.5, color: PdColors.softText),
-                  child: child!,
+    child: Appear(
+      child: Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        namesRoute: true,
+        label: title,
+        child: Container(
+          width: width,
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: PdColors.high,
+            border: Border.all(color: PdColors.border),
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: popShadows,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              Text(title, style: Tx.title),
+              if (child != null)
+                Flexible(
+                  child: DefaultTextStyle(
+                    style: ui(12.5, color: PdColors.softText),
+                    child: child!,
+                  ),
                 ),
-              ),
-            if (actions.isNotEmpty)
-              // From the right, on a second line when they are too wide.
-              Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: actions),
-          ],
+              if (actions.isNotEmpty)
+                // From the right, on a second line when they are too wide.
+                Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: actions),
+            ],
+          ),
         ),
       ),
     ),

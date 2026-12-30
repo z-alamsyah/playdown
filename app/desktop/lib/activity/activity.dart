@@ -171,7 +171,7 @@ class _Limits extends StatelessWidget {
     return Block(
       id: 'limits',
       title: 'Limits',
-      note: '${limits.state.first.left}% left',
+      note: limits.state.isEmpty ? '' : '${limits.state.first.left}% left',
       aside: limits.plan,
       child: Column(
         spacing: 11,

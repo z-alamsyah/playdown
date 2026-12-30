@@ -298,6 +298,8 @@ UI memakai data contoh di dalam aplikasi (`lib/data/sample/`). Penyambungannya b
 | Paket 1 (E1-1 sampai E1-3) | Mode demo, lewat unix socket | Menjalankan engine, status, mode Engine, Settings, popup pairing, log |
 | Paket 2 (E1-4) | Mode demo | Komputer lain, Session Detail, grafik, dan kelompok K6 lainnya |
 
+**Keadaan 30 Desember 2026:** terminal, chat, file, riwayat, meter, dan limit sudah tersambung ke mode demo lewat unix socket (`lib/engine/`), diuji dengan `test/engine/`. Masih data contoh: Devices dan pairing, agent setup, sebagian besar Settings, nomor versi, dan voice. Yang kurang di kontrak ada di `docs/COCOK-kontrak-engine.md`.
+
 **Bila engine tidak bisa menyala,** Desktop menampilkan log lewat `playdown-engine logs --lines <n>`, bukan membaca filenya. Selama engine hidup, log diminta lewat `engine_log`.
 
 ## 6. Aturan tampilan
@@ -583,7 +585,7 @@ Tim engine menjawab `CATATAN-untuk-engine.md`. Yang di R8.4 masih "menunggu" ata
 
 # Bagian C: Kontrak pesan
 
-> **Salinan ini tertinggal dari revisi 5.** Acuannya sekarang K1 sampai K9 di spek engine revisi 5, terutama untuk K2 (Desktop hanya lewat unix socket; baris "Desktop di komputer lain" sudah tidak berlaku), K6 (`engine=1`, pesan grup, `session_fork`), dan K7 (`--shell`, `--scenario`, `logs`). Isinya sengaja tidak diubah di sini supaya tidak ada dua versi.
+> **Salinan ini tidak dipakai lagi.** Acuannya sekarang `contract/CONTRACT.md` di repo `playdown`. Yang sudah berubah dari salinan ini, terutama untuk K2 (Desktop hanya lewat unix socket; baris "Desktop di komputer lain" sudah tidak berlaku), K6 (`engine=1`, pesan grup, `session_fork`), dan K7 (`--shell`, `--scenario`, `logs`). Isinya sengaja tidak diubah di sini supaya tidak ada dua versi.
 >
 > Salinan dari `SPEC-playdown-engine-final.md`, 30 Des 2026. Rujukan ke "bab" dan "R" di bagian ini menunjuk ke spek engine. Setelah folder `contract/` ada, salinan ini dihapus dan diganti rujukan ke sana.
 

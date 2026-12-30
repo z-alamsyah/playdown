@@ -1,5 +1,6 @@
 // Every shared control; import this one. README.md says what to use when.
 
+export 'appear.dart';
 export '../theme/theme.dart';
 export 'controls.dart';
 export 'drag_line.dart';

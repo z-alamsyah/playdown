@@ -28,7 +28,7 @@ class TerminalPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screen = context.read<TerminalsCubit>().screen(id);
+    final screen = context.select((TerminalsCubit c) => c.screen(id));
     final term = context.select((TerminalsCubit c) => c.find(id));
     if (screen == null || term == null) return ColoredBox(color: Ink.terminalBg);
     final extras = TermExtras.of(context), info = extras.info(id), window = context.window;
@@ -40,20 +40,24 @@ class TerminalPane extends StatelessWidget {
           children: [
             if (boxed) _head(context, extras, term),
             Expanded(
-              child: TermScreen(
+              child: _Shown(
+                id,
                 key: ValueKey(id),
-                terminal: screen,
-                focusNode: info.focus,
-                finding: info.finding,
-                readOnly: info.end != TermEnd.none || info.usedOn != null,
-                onClear: info.agent ? null : () => context.read<TerminalsCubit>().clear(id),
-                menu: [
-                  if (pane == null) ...[
-                    MenuItem('Split', onTap: window.splitDock),
-                    if (boxed) MenuItem('Unsplit', onTap: window.unsplitDock),
+                child: TermScreen(
+                  key: ObjectKey(screen),
+                  terminal: screen,
+                  focusNode: info.focus,
+                  finding: info.finding,
+                  readOnly: info.end != TermEnd.none || info.usedOn != null,
+                  onClear: info.agent ? null : () => context.read<TerminalsCubit>().clear(id),
+                  menu: [
+                    if (pane == null) ...[
+                      MenuItem('Split', onTap: window.splitDock),
+                      if (boxed) MenuItem('Unsplit', onTap: window.unsplitDock),
+                    ],
+                    MenuItem('Close', onTap: () => closeTerminal(context, id)),
                   ],
-                  MenuItem('Close', onTap: () => closeTerminal(context, id)),
-                ],
+                ),
               ),
             ),
             _band(context, extras, term) ?? const SizedBox.shrink(),
@@ -169,6 +173,36 @@ class TerminalPane extends StatelessWidget {
   }
 }
 
+/// Says that terminal [id] is on the screen, for as long as it is.
+class _Shown extends StatefulWidget {
+  const _Shown(this.id, {super.key, required this.child});
+
+  final String id;
+  final Widget child;
+
+  @override
+  State<_Shown> createState() => _ShownState();
+}
+
+class _ShownState extends State<_Shown> {
+  late final void Function() _hide = context.read<TerminalsCubit>().show(widget.id);
+
+  @override
+  void initState() {
+    super.initState();
+    _hide;
+  }
+
+  @override
+  void dispose() {
+    _hide();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Turning, a ring, or a red ✕.
 class TermGlyph extends StatelessWidget {
   const TermGlyph(this.term, {super.key});
@@ -186,13 +220,12 @@ class TermGlyph extends StatelessWidget {
 Future<void> closeTerminal(BuildContext context, String id) => endTerminal(context.deps, context.window, id);
 
 /// The agent of a terminal goes on as a chat, in a pane.
-void showAsChat(BuildContext context, String id) {
+Future<void> showAsChat(BuildContext context, String id) async {
   final terms = context.read<TerminalsCubit>(), sessions = context.read<SessionsCubit>(), window = context.window;
   final place = terms.find(id)?.place;
   if (place == null) return;
-  final was = sessions.state.where((s) => s.terminal == id).firstOrNull;
-  final ref = sessions.start(place: place, name: was?.name ?? 'Agent from terminal');
-  if (was != null) sessions.end(was.ref);
+  final ref = await window.orSay(sessions.asChat(id, place));
+  if (ref == null) return;
   terms.end(id);
   window.openTab(ChatTab(ref));
 }

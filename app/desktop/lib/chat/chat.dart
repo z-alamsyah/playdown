@@ -6,6 +6,7 @@ import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
 
 import '../data/models.dart';
 import '../kit/kit.dart';
+import '../state/panes.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'agent_terminal.dart';
@@ -113,7 +114,12 @@ class _ToolRow extends StatelessWidget {
                   small: true,
                   items: const [SegItem('Chat'), SegItem('Terminal')],
                   index: view.asTerminal ? 1 : 0,
-                  onPick: (i) => showAsTerminal(window, context.read<SessionsCubit>().find(session), i == 1),
+                  onPick: (i) => showAsTerminal(
+                    context.read<SessionsCubit>(),
+                    window,
+                    context.read<SessionsCubit>().find(session),
+                    i == 1,
+                  ),
                 ),
               const Spacer(),
               ToolBtn(
@@ -149,10 +155,12 @@ class _ToolRow extends StatelessWidget {
 }
 
 /// Between the chat and the agent's own terminal. Not in the middle of a turn.
-void showAsTerminal(WindowCubit window, Session? s, bool terminal) {
+Future<void> showAsTerminal(SessionsCubit sessions, WindowCubit window, Session? s, bool terminal) async {
   if (s == null || window.state.chatView(s.ref).asTerminal == terminal) return;
   if (s.state == SessionState.work) {
     return window.toast('Claude is working. Stop it first to switch to ${terminal ? 'Terminal' : 'Chat'}.', bad: true);
   }
+  final id = terminal ? await window.orSay(sessions.asTerminal(s.ref)) : null;
+  if (id != null) return window.openTab(TerminalTab(id));
   window.changeChat(s.ref, (v) => v.copyWith(asTerminal: terminal, find: false));
 }

@@ -64,6 +64,12 @@ class SearchState {
   /// Files whose hits are folded away.
   final Set<String> folded = {};
 
+  /// What the engine found for [query] and [options]; null: it looks in memory.
+  List<FileHits>? found;
+
+  /// It is still looking.
+  bool busy = false;
+
   /// The hit opened last.
   (String, int, int)? opened;
 }
@@ -76,8 +82,8 @@ List<FileHits> searchFiles(FolderFiles files, String query, FindOptions options)
   if (p == null) return out;
   var left = mostHits;
   for (final path in files.saved.keys.toList()..sort(_byFolder)) {
-    final text = files.text(path)!;
-    if (text.startsWith('data:')) continue;
+    final text = files.text(path);
+    if (text == null || text.startsWith('data:')) continue;
     final hits = <SearchHit>[];
     for (final (i, line) in text.split('\n').indexed) {
       for (final m in p.allMatches(line)) {
@@ -89,6 +95,25 @@ List<FileHits> searchFiles(FolderFiles files, String query, FindOptions options)
     if (hits.isNotEmpty) out.add(FileHits(path, hits));
   }
   return out;
+}
+
+/// The lines the engine found, as hits. It finds words in any case and its
+/// lines begin at the first letter; files with typed text are looked through
+/// here.
+List<FileHits> hitsOf(List<FoundLine> lines, FolderFiles files, String query, FindOptions options) {
+  final p = options.pattern(query), by = <String, List<SearchHit>>{};
+  if (p == null) return const [];
+  var left = mostHits;
+  for (final l in lines) {
+    if (files.isUnsaved(l.path)) continue;
+    for (final m in p.allMatches(l.text)) {
+      if (m.end == m.start || left-- <= 0) continue;
+      (by[l.path] ??= []).add(SearchHit(l.line, l.text, m.start, m.end));
+    }
+  }
+  final typed = FolderFiles(saved: files.drafts);
+  final all = [for (final e in by.entries) FileHits(e.key, e.value), ...searchFiles(typed, query, options)];
+  return all..sort((a, b) => _byFolder(a.path, b.path));
 }
 
 /// The order of the tree: folders before files.

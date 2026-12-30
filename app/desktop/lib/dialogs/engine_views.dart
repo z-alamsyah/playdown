@@ -1,8 +1,6 @@
 // What the engine has to say: a band while work can go on, the whole middle
 // of the window while it cannot (board O2-Engine).
 
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
@@ -11,13 +9,7 @@ import '../kit/kit.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 
-/// Shows the starting state, and the ready one a moment later.
-void startEngine(Deps deps) {
-  final engine = deps.read<EngineCubit>()..show(EngineState.starting);
-  Timer(const Duration(milliseconds: 1500), () {
-    if (!engine.isClosed && engine.state == EngineState.starting) engine.show(EngineState.ready);
-  });
-}
+void startEngine(Deps deps) => deps.read<EngineCubit>().start();
 
 /// Asks when sessions work; true once it is stopped.
 Future<bool> stopEngine(Deps deps, WindowCubit window) async {
@@ -34,7 +26,7 @@ Future<bool> stopEngine(Deps deps, WindowCubit window) async {
     );
     if (!yes) return false;
   }
-  deps.read<EngineCubit>().show(EngineState.stopped);
+  await deps.read<EngineCubit>().stop();
   return true;
 }
 
@@ -47,36 +39,30 @@ Future<bool> restartApp(WindowCubit window, String version) => askFirst(
   no: 'Later',
 );
 
-const _log = '''
-10:41:58  playdown-engine 0.9.2
-10:41:58  data folder ~/.playdown
-10:41:58  6 sessions, 5 terminals
-10:41:59  listening on 127.0.0.1:7423
-10:42:01  window 1 connected
-10:42:03  mini connected, direct, 18 ms''';
-
-const _failedLog = '''
-10:42:01  playdown-engine 0.9.2
-10:42:01  data folder ~/.playdown
-10:42:01  port 7423 is in use by “node” (4121)
-10:42:01  stopped''';
-
-void showEngineLog(WindowCubit window, {bool failed = false}) => window.open(
-  Popup(
-    'log',
-    dim: true,
-    (context) => DialogFrame(
-      title: 'Engine log',
-      width: 560,
-      actions: [Btn('Close', small: true, autofocus: true, onTap: context.window.closePopup)],
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Ink.terminalBg, borderRadius: BorderRadius.circular(6)),
-        child: Text(failed ? _failedLog : _log, style: mono(12, color: Ink.terminalText)),
+Future<void> showEngineLog(WindowCubit window, EngineCubit engine) async {
+  final words = await window.orSay(engine.log());
+  if (words == null) return;
+  window.open(
+    Popup(
+      'log',
+      dim: true,
+      (context) => DialogFrame(
+        title: 'Engine log',
+        width: 560,
+        actions: [Btn('Close', small: true, autofocus: true, onTap: context.window.closePopup)],
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Ink.terminalBg, borderRadius: BorderRadius.circular(6)),
+          constraints: const BoxConstraints(maxHeight: 420),
+          child: SingleChildScrollView(
+            reverse: true,
+            child: Text(words, style: mono(12, color: Ink.terminalText)),
+          ),
+        ),
       ),
     ),
-  ),
-);
+  );
+}
 
 /// Under the title bar while the engine has something to say; no height else.
 class EngineBand extends StatelessWidget {
@@ -91,7 +77,7 @@ class EngineBand extends StatelessWidget {
       EngineState.reconnecting => (
         'Not connected to the engine. Reconnecting… What you see may be out of date.',
         'Try now',
-        ready,
+        () => startEngine(context.deps),
       ),
       EngineState.restarted => ('The engine stopped unexpectedly and was restarted.', null, ready),
       EngineState.updateWaiting => (
@@ -152,8 +138,8 @@ class EngineCover extends StatelessWidget {
       EngineState.failed => (
         Ic.error,
         'The engine did not start',
-        'Port 7423 is in use by another program.',
-        [('Show log', () => showEngineLog(window, failed: true)), ('Try again', start)],
+        engine.trouble,
+        [('Show log', () => showEngineLog(window, engine)), ('Try again', start)],
       ),
       EngineState.stopped => (
         Ic.server,

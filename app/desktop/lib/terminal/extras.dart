@@ -10,7 +10,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import 'package:xterm/xterm.dart';
 
 import '../data/models.dart';
-import '../data/sample/engine.dart';
+import '../state/sources.dart';
 import '../state/terminals.dart';
 
 enum TermEnd { none, exited, failed, noStart }
@@ -30,6 +30,11 @@ class TermInfo {
   String _line = '';
   void Function(String)? _shell;
   bool get _deaf => end != TermEnd.none || usedOn != null;
+
+  void _tell(Term? t) {
+    agent = t?.agent ?? false;
+    usedOn = t?.usedOn;
+  }
 
   void _dispose() {
     finding.dispose();
@@ -55,7 +60,7 @@ class TermExtras extends ChangeNotifier {
   final Deps _deps;
   final TerminalsCubit _terms;
   final Map<String, TermInfo> _info = {};
-  SampleEngine get _engine => _deps.read<SampleEngine>();
+  SessionSource get _engine => _deps.read<SessionSource>();
 
   static const _red = '\x1b[31m', _green = '\x1b[32m', _grey = '\x1b[90m', _blue = '\x1b[94m', _off = '\x1b[0m';
 
@@ -65,7 +70,9 @@ class TermExtras extends ChangeNotifier {
   TermInfo info(String id) => _info[id] ??= _take(id);
 
   TermInfo _take(String id) {
-    final it = TermInfo._(id), screen = _terms.screen(id);
+    final it = TermInfo._(id);
+    if (!_terms.pretend) return it.._tell(_terms.find(id));
+    final screen = _terms.screen(id);
     if (screen == null) return it;
     it._shell = screen.onOutput;
     screen.onOutput = (keys) => _typed(it, screen, keys);
@@ -182,7 +189,7 @@ class TermExtras extends ChangeNotifier {
     notifyListeners();
   }
 
-  void takeOver(String id) => show(id);
+  void takeOver(String id) => _terms.pretend ? show(id) : _terms.takeOver(id);
 
   bool online(String id) {
     final node = _terms.find(id)?.place.node;
@@ -204,7 +211,12 @@ class TermExtras extends ChangeNotifier {
 
   void _tidy() {
     for (final id in _info.keys.toList()) {
-      if (_terms.find(id) == null) _info.remove(id)!._dispose();
+      final t = _terms.find(id);
+      if (t == null) {
+        _info.remove(id)!._dispose();
+      } else if (!_terms.pretend) {
+        _info[id]!._tell(t);
+      }
     }
   }
 }

@@ -153,7 +153,7 @@ class Session {
 /// A session that has ended and can go on.
 @immutable
 class HistoryEntry {
-  const HistoryEntry(this.id, this.name, this.day, this.place, this.messages);
+  const HistoryEntry(this.id, this.name, this.day, this.place, this.messages, {this.open});
 
   final String id, name;
 
@@ -161,6 +161,9 @@ class HistoryEntry {
   final String day;
   final Place place;
   final int messages;
+
+  /// The session it is open in now, by its id.
+  final String? open;
 }
 
 enum DeviceKind { laptop, desktop, phone, tablet, browser }

@@ -67,7 +67,7 @@ class TreeActions {
 
   void copyPaths(Iterable<String> paths) => copyText(
     _window,
-    [for (final p in paths) '${place.path}/$p'].join('\n'),
+    [for (final p in paths) _files.diskPath(place, p)].join('\n'),
     paths.length == 1 ? 'Path copied' : '${paths.length} paths copied',
   );
 

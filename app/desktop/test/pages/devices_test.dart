@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:playdown_desktop/dialogs/dialogs.dart';
+import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/kit/kit.dart' show Switcher;
 import 'package:playdown_desktop/settings/setup_state.dart';
@@ -318,5 +318,26 @@ void main() {
     await tester.tap(find.text('Start'));
     await app.settle(const Duration(seconds: 2));
     expect(app.read<EngineCubit>().state, EngineState.ready);
+  });
+
+  testWindow('open folder: types into folders, picks, looks inside', (tester) async {
+    final app = await pumpWindow(tester);
+    openFolderDialog(app.window);
+    await app.settle();
+    expect(find.text('~/code/design-kit'), findsOneWidget);
+    final field = find.descendant(of: find.byType(FolderDialog), matching: find.byType(EditableText));
+    await tester.enterText(field, '~/code/de');
+    await app.settle();
+    expect(find.text('~/code/design-kit'), findsOneWidget);
+    expect(find.text('~/code/scripts'), findsNothing);
+    await tester.tap(find.text('~/code/design-kit'));
+    await app.settle();
+    await app.shot('folder-dialog');
+    await tester.tap(find.text('Open'));
+    await app.settle();
+    // paging.ts has unsaved changes.
+    await tester.tap(find.text('Discard and open'));
+    await app.settle();
+    expect(app.window.state.place!.path, '~/code/design-kit');
   });
 }

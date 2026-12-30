@@ -18,10 +18,12 @@ class Keep {
     }
   }
 
-  /// The app's own; null when there is no home folder.
-  static File? place() {
-    final home = Platform.environment['HOME'];
-    return home == null ? null : File('$home/Library/Application Support/app.playdown.playdownDesktop/desktop.json');
+  /// The app's own; null when there is no home folder. An engine with a folder
+  /// of its own (a demo, a test) has its windows kept there, apart from yours.
+  static File? place([String name = 'desktop']) {
+    final home = Platform.environment['HOME'], own = Platform.environment['PLAYDOWN_ENGINE_HOME'];
+    if (name == 'engine' && own != null) return File('$own/desktop.json');
+    return home == null ? null : File('$home/Library/Application Support/app.playdown.playdownDesktop/$name.json');
   }
 
   final File? file;

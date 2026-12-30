@@ -27,6 +27,12 @@ class _HistoryColumnState extends State<HistoryColumn> {
   String? _picked;
 
   @override
+  void initState() {
+    super.initState();
+    context.read<HistoryCubit>().look();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final devices = context.watch<DevicesCubit>();
     final all = [
@@ -115,37 +121,30 @@ class _HistoryRow extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  void _resume(BuildContext context) {
-    final ref = context.read<SessionsCubit>().resume(entry), window = context.window;
-    // It runs again, so it is no longer past.
-    _forget(context);
+  /// Opens what [make] makes. [again]: it runs again, so it is no longer past.
+  Future<void> _go(BuildContext context, Future<SessionRef> make, {bool again = true}) async {
+    final window = context.window, settings = context.read<SettingsCubit>(), history = context.read<HistoryCubit>();
+    final ref = await window.orSay(make);
+    if (ref == null) return;
+    if (again) _forget(settings, history);
     window.openSession(ref);
   }
 
-  void _forget(BuildContext context) {
-    final settings = context.read<SettingsCubit>();
+  void _resume(BuildContext context) => _go(context, context.read<SessionsCubit>().resume(entry));
+
+  void _forget(SettingsCubit settings, HistoryCubit history) {
     settings.set(endedSessions, [
       for (final h in settings.get(endedSessions))
         if (h.id != entry.id) h,
     ]);
-    context.read<HistoryCubit>().remove(entry.id);
+    history.remove(entry.id);
   }
 
-  void _fork(BuildContext context) {
-    final e = entry;
-    final ref = context.read<SessionsCubit>().resume(
-      HistoryEntry(e.id, '${e.name} (fork)', e.day, e.place, e.messages),
-    );
-    context.window.openSession(ref);
-  }
+  void _fork(BuildContext context) =>
+      _go(context, context.read<SessionsCubit>().resume(entry, fork: true), again: false);
 
-  void _terminal(BuildContext context) {
-    final sessions = context.read<SessionsCubit>(), window = context.window;
-    final term = context.read<TerminalsCubit>().open(entry.place, name: 'claude');
-    final ref = sessions.start(place: entry.place, name: entry.name, kind: SessionKind.terminal, terminal: term);
-    _forget(context);
-    window.openSession(ref);
-  }
+  void _terminal(BuildContext context) =>
+      _go(context, resumeInTerminal(context.read<SessionsCubit>(), context.read<TerminalsCubit>(), entry));
 
   @override
   Widget build(BuildContext context) {

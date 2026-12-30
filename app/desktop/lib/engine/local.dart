@@ -1,0 +1,186 @@
+// The connection to the engine of this computer, and its health: it is
+// started, held, started again when it crashed, and said goodbye to.
+
+import 'dart:async';
+
+import 'package:playdown_mobile/data/link/link.dart';
+import 'package:playdown_mobile/data/sync/models.dart' show Json;
+
+import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
+import '../state/sources.dart' show Refused;
+import '../state/work.dart' show EngineCubit, EngineState;
+import 'program.dart';
+
+class LocalEngine {
+  LocalEngine(this.program) : link = PdLink(id: thisNode, opener: unixSocket(program.socket));
+
+  final EngineProgram program;
+  final PdLink link;
+
+  /// The home folder there; '' until it says hello.
+  String get home => '${link.status.hello?['home'] ?? ''}';
+
+  bool get up => link.online && link.status.hello != null;
+
+  // ---- places: '~/code/web-app' here, '/Users/dina/code/web-app' there ----
+
+  String pathOf(Place p, [String path = '']) {
+    final root = p.path == '~' || p.path.startsWith('~/') ? '$home${p.path.substring(1)}' : p.path;
+    return path.isEmpty ? root : '$root/$path';
+  }
+
+  Place placeOf(String root) => Place(
+    thisNode,
+    home.isNotEmpty && (root == home || root.startsWith('$home/')) ? '~${root.substring(home.length)}' : root,
+  );
+
+  Workspace? workspaceAt(Place p) {
+    final root = pathOf(p);
+    return link.status.workspaces.where((w) => w.root == root).firstOrNull;
+  }
+
+  /// The id of the workspace on [p]; opened when it is not.
+  Future<String> workspace(Place p) async {
+    final there = workspaceAt(p);
+    if (there != null) return there.ws;
+    final got = await call<Json>('workspace_open', {'path': pathOf(p)});
+    return '${got['ws']}';
+  }
+
+  /// A command; [Refused] with the engine's own words when it says no.
+  Future<T> call<T>(String cmd, [Json args = const {}, Duration timeout = const Duration(seconds: 30)]) async {
+    try {
+      return await link.rpc<T>(cmd, args, timeout);
+    } on LinkError catch (e) {
+      final m = e.message;
+      throw Refused(m.isEmpty ? 'The engine refused' : m[0].toUpperCase() + m.substring(1));
+    }
+  }
+
+  /// Like [call], for what nobody waits for.
+  void tell(String cmd, [Json args = const {}]) => unawaited(call<Object?>(cmd, args).then((_) {}, onError: (_) {}));
+}
+
+class LiveEngineCubit extends EngineCubit {
+  LiveEngineCubit(this._engine) : super(EngineState.starting) {
+    // On `open`, before the chats attach: they hear of it after this one.
+    onClose(_engine.link.on('open', (_) => _opened()));
+    onClose(_engine.link.on('close', (_) => _closed()));
+    onClose(_engine.link.on('offline', (_) => _missing()));
+    onClose(_engine.link.on('engine', (e) => e['stops'] == true ? _ended() : null));
+  }
+
+  /// Started again by itself this often within a minute, then it is a failure.
+  static const _tries = 3;
+
+  final LocalEngine _engine;
+  String _trouble = '', _about = '';
+  int? _started;
+  bool _wanted = false, _reviving = false;
+  final _revived = <DateTime>[];
+
+  /// Whether its sessions go on after the app: told each time it is held.
+  bool Function() keep = () => false;
+
+  @override
+  String get about => _about;
+  @override
+  String get trouble => _trouble;
+
+  @override
+  Future<void> start() async {
+    if (_reviving) return;
+    _revived.clear();
+    show(EngineState.starting);
+    await _launch();
+  }
+
+  Future<void> _launch() async {
+    _wanted = _reviving = true;
+    try {
+      await _engine.program.start();
+      if (isClosed) return;
+      _engine.link.connect(const LinkTarget(host: 'localhost', port: 1, token: ''));
+    } on Refused catch (e) {
+      _trouble = e.words;
+      _wanted = false;
+      _engine.link.disconnect();
+      if (!isClosed) show(EngineState.failed);
+    } finally {
+      _reviving = false;
+    }
+  }
+
+  void _opened() {
+    // The texts of a large screen, asked for before the first chat.
+    _engine
+      ..tell('client_limits', {'size': 'long'})
+      ..tell('engine_hold')
+      ..tell('engine_mode', {'keep': keep()});
+    unawaited(_ask());
+  }
+
+  Future<void> _ask() async {
+    var again = false;
+    try {
+      final s = await _engine.call<Json>('engine_status');
+      final started = s['started'] as int?, was = _started;
+      again = was != null && started != was;
+      _started = started;
+      _about = '${s['version']} · ${((s['memory'] as num) / 1048576).round()} MB';
+    } on Refused {
+      // An engine without `engine_status`.
+    }
+    if (isClosed || !_engine.link.online) return;
+    show(again ? EngineState.restarted : EngineState.ready);
+  }
+
+  void _closed() {
+    if (_wanted && !isClosed) show(EngineState.reconnecting);
+  }
+
+  /// Nobody answers on the socket: it crashed.
+  Future<void> _missing() async {
+    if (!_wanted || _reviving || isClosed) return;
+    final now = DateTime.now();
+    _revived
+      ..removeWhere((t) => now.difference(t) > const Duration(minutes: 1))
+      ..add(now);
+    if (_revived.length <= _tries) return _launch();
+    _wanted = false;
+    _trouble = 'It stopped $_tries times within a minute.';
+    _engine.link.disconnect();
+    show(EngineState.failed);
+  }
+
+  /// It ends on purpose, here or from somewhere else.
+  void _ended() {
+    _wanted = false;
+    _started = null;
+    _engine.link.disconnect();
+    if (!isClosed) show(EngineState.stopped);
+  }
+
+  @override
+  Future<void> stop() async {
+    await _engine.call<Object?>('engine_stop', {'force': true});
+    _ended();
+  }
+
+  @override
+  Future<String> log() => _engine.program.log();
+
+  @override
+  Future<void> goodbye({required bool keep}) async {
+    if (!_engine.up) return;
+    _wanted = false;
+    const soon = Duration(seconds: 2);
+    try {
+      await _engine.call<Object?>('engine_mode', {'keep': keep}, soon);
+      await _engine.call<Object?>('engine_quit', {'force': true}, soon);
+    } on Refused {
+      // It ends by itself a minute after this app.
+    }
+  }
+}

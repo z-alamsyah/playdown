@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
 import '../state/commands.dart';
@@ -59,9 +60,11 @@ class StartScreen extends StatelessWidget {
           const _Head('Recent'),
           for (final p in recent) PlaceCard(p, computer: many ? devices.nameOf(p.node) : null),
         ],
-        const _Head('This Mac'),
-        const _ClaudeLine(),
-        const _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
+        if (context.read<Caps>().setup) ...const [
+          _Head('This Mac'),
+          _ClaudeLine(),
+          _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
+        ],
         const _Rule(top: 18, bottom: 9),
         const _Keys([
           ('Open folder', 'place.open'),

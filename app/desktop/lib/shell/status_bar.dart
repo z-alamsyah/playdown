@@ -95,13 +95,13 @@ class _Right extends StatelessWidget {
     final theme = settings.get(Settings.theme), swap = settings.get(GeneralSettings.filesRight);
     final node = context.win((w) => w.place?.node) ?? devices.first.id;
     final load = context.select((LoadsCubit c) => c.state[node]);
-    final plan = context.select((LimitsCubit c) => c.state.first.left);
+    final plan = context.select((LimitsCubit c) => c.state.firstOrNull?.left);
     return Row(
       children: [
         if ((!work || !right || settings.get(ToolSettings.meters)) && load != null && !narrow) ...[
           _Item(children: [Text('CPU ${load.cpu}%')]),
           _Item(children: [Text('RAM ${load.memPercent}%')]),
-          _Item(children: [Text('Plan $plan% left')]),
+          if (plan != null) _Item(children: [Text('Plan $plan% left')]),
           const _Line(),
         ],
         if (asks > 0)

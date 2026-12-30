@@ -96,56 +96,58 @@ class _CommandPaletteState extends State<CommandPalette> {
     return LayoutBuilder(
       builder: (context, box) => Align(
         alignment: Alignment.topCenter,
-        child: Semantics(
-          container: true,
-          label: _hints[mode],
-          child: Container(
-            width: 640,
-            margin: const EdgeInsets.fromLTRB(16, 48, 16, 16),
-            constraints: BoxConstraints(maxHeight: (box.maxHeight - 96).clamp(120, 560)),
-            decoration: BoxDecoration(
-              color: PdColors.high,
-              border: Border.all(color: PdColors.outline),
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: popShadows,
-            ),
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onKeyEvent: (_, e) => _key(e, items),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _input(mode),
-                  if (!line) Container(height: 1, color: Ink.line),
-                  if (!line)
-                    Flexible(
-                      child: items.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Text(empty, style: Tx.rowMuted),
-                            )
-                          : SingleChildScrollView(
-                              controller: _scroll,
-                              padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final (i, it) in items.indexed) ...[
-                                    if (i == 0 || items[i - 1].section != it.section)
-                                      SectionLabel(it.section, padding: const EdgeInsets.fromLTRB(4, 8, 0, 5)),
-                                    KeyedSubtree(
-                                      key: i == _at ? _current : null,
-                                      child: PaletteRow(it, current: i == _at),
-                                    ),
+        child: Appear(
+          child: Semantics(
+            container: true,
+            label: _hints[mode],
+            child: Container(
+              width: 640,
+              margin: const EdgeInsets.fromLTRB(16, 48, 16, 16),
+              constraints: BoxConstraints(maxHeight: (box.maxHeight - 96).clamp(120, 560)),
+              decoration: BoxDecoration(
+                color: PdColors.high,
+                border: Border.all(color: PdColors.outline),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: popShadows,
+              ),
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: (_, e) => _key(e, items),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _input(mode),
+                    if (!line) Container(height: 1, color: Ink.line),
+                    if (!line)
+                      Flexible(
+                        child: items.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Text(empty, style: Tx.rowMuted),
+                              )
+                            : SingleChildScrollView(
+                                controller: _scroll,
+                                padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final (i, it) in items.indexed) ...[
+                                      if (i == 0 || items[i - 1].section != it.section)
+                                        SectionLabel(it.section, padding: const EdgeInsets.fromLTRB(4, 8, 0, 5)),
+                                      KeyedSubtree(
+                                        key: i == _at ? _current : null,
+                                        child: PaletteRow(it, current: i == _at),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                    ),
-                  if (!line) _Foot(mode, beside: items.isNotEmpty && items[_at].beside != null),
-                ],
+                      ),
+                    if (!line) _Foot(mode, beside: items.isNotEmpty && items[_at].beside != null),
+                  ],
+                ),
               ),
             ),
           ),

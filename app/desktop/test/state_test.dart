@@ -121,6 +121,7 @@ void main() {
       expect(w.state.bench.dock, isEmpty);
       expect(w.state.dock, isFalse);
       w.toggleDock();
+      await pumpEventQueue();
       expect(w.state.dock, isTrue);
       expect(w.state.bench.dock.length, 1);
     });
@@ -155,12 +156,12 @@ void main() {
       expect(w.state.bench.dockActive, 'dev');
     });
 
-    test('an agent asks, is answered, works and is done', () {
+    test('an agent asks, is answered, works and is done', () async {
       final sessions = deps.read<SessionsCubit>();
       expect(sessions.send(wave, 'hello'), isFalse);
       sessions.answer(wave, allow: false);
       expect(sessions.find(wave)!.state, SessionState.done);
-      final ref = sessions.start(place: webApp, prompt: 'Add rows');
+      final ref = await sessions.start(place: webApp, prompt: 'Add rows');
       expect(sessions.find(ref)!.state, SessionState.work);
       sessions.stop(ref);
       expect(sessions.find(ref)!.now, 'Stopped');

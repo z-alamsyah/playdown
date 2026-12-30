@@ -42,7 +42,7 @@ Future<void> openPlace(WindowCubit window, Place place, [Deps? deps]) async {
     for (final f in open) {
       if (pick != 'Save and open') {
         files.discard(from!, f);
-      } else if (!saveFile(files, window, from!, f)) {
+      } else if (!await saveFile(files, window, from!, f)) {
         return;
       }
     }
@@ -79,7 +79,7 @@ Future<void> closeTabs(CommandContext c, int pane, List<PaneTab> tabs) async {
       if (pick == null || pick == 'Cancel') return;
       if (pick != 'Save') {
         c.files.discard(place, path);
-      } else if (!saveFile(c.files, c.window, place, path)) {
+      } else if (!await saveFile(c.files, c.window, place, path)) {
         return;
       }
     }
@@ -130,7 +130,7 @@ Future<void> requestClose(Deps deps, String id) async {
       for (final f in open) {
         if (pick != 'Save') {
           files.discard(place!, f);
-        } else if (!saveFile(files, window, place!, f)) {
+        } else if (!await saveFile(files, window, place!, f)) {
           return;
         }
       }

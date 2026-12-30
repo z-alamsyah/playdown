@@ -39,13 +39,17 @@ class WindowCubit extends AppCubit<WindowState> {
       if (state.details case final d? when all.every((s) => s.ref != d)) emit(state.copyWith(details: null));
     });
     onClose(sessions.close);
-    final terms = _deps.listen((TerminalsCubit c) => c.state, (_, all) => _terminalsChanged(all));
+    final terms = _deps.listen((TerminalsCubit c) => c.state, _terminalsChanged);
     onClose(terms.close);
+    follow(files.troubles.stream, (words) => toast(words, bad: true));
     if (place != null) openPlace(place);
   }
 
   final Deps _deps;
   final String id;
+
+  /// The engine has said what there is.
+  bool get _known => _deps.read<SessionsCubit>().known;
   Timer? _toast;
 
   /// Filled by [Anchor]; ask with [anchorOf].
@@ -72,9 +76,9 @@ class WindowCubit extends AppCubit<WindowState> {
       json,
       hasPlace: (p) => _deps.read<DevicesCubit>().find(p.node) != null,
       has: (p, t) => switch (t) {
-        ChatTab(:final session) => _deps.read<SessionsCubit>().find(session) != null,
-        FileTab(:final path) => _deps.read<FilesCubit>().of(p).text(path) != null,
-        TerminalTab(:final id) => _deps.read<TerminalsCubit>().find(id)?.place == p,
+        ChatTab(:final session) => !_known || _deps.read<SessionsCubit>().find(session) != null,
+        FileTab(:final path) => _deps.read<FilesCubit>().mayHave(p, path),
+        TerminalTab(:final id) => !_known || _deps.read<TerminalsCubit>().find(id)?.place == p,
       },
     ),
   );
@@ -93,6 +97,8 @@ class WindowCubit extends AppCubit<WindowState> {
 
   void closePlace() => emit(state.copyWith(place: null, details: null));
 
+  static const _firstFile = 'src/api/paging.ts';
+
   /// What a folder opens with. The sample opens as in the design.
   Bench _firstBench(Place place) {
     final dock = [for (final t in _deps.read<TerminalsCubit>().at(place)) t.id];
@@ -100,13 +106,14 @@ class WindowCubit extends AppCubit<WindowState> {
       for (final s in _deps.read<SessionsCubit>().state)
         if (s.place == place && s.kind == SessionKind.chat) ChatTab(s.ref),
     ];
-    if (place != webApp) return Bench(panes: Panes.of(chats), dock: dock, dockActive: dock.firstOrNull);
-    const file = 'src/api/paging.ts';
-    Future.microtask(() => isClosed ? null : changeFile(file, (v) => v.copyWith(line: 17, column: 31)));
+    if (place != webApp || !_deps.read<FilesCubit>().mayHave(place, _firstFile)) {
+      return Bench(panes: Panes.of(chats), dock: dock, dockActive: dock.firstOrNull);
+    }
+    Future.microtask(() => isClosed ? null : changeFile(_firstFile, (v) => v.copyWith(line: 17, column: 31)));
     return Bench(
       panes: Panes.beside([
         chats,
-        const [FileTab(file), FileTab('docs/plan.md')],
+        const [FileTab(_firstFile), FileTab('docs/plan.md')],
       ]),
       dock: dock,
       dockActive: dock.firstOrNull,
@@ -124,7 +131,10 @@ class WindowCubit extends AppCubit<WindowState> {
   void toggleRight() => emit(state.copyWith(right: !state.right));
 
   void toggleDock() {
-    if (!state.dock && state.bench.dock.isEmpty) return newTerminal();
+    if (!state.dock && state.bench.dock.isEmpty) {
+      newTerminal();
+      return;
+    }
     emit(state.copyWith(dock: !state.dock));
   }
 
@@ -201,10 +211,11 @@ class WindowCubit extends AppCubit<WindowState> {
 
   // ---- terminals in the dock ----
 
-  void newTerminal() {
+  Future<void> newTerminal() async {
     final place = state.place;
     if (place == null) return;
-    showTerminal(_deps.read<TerminalsCubit>().open(place));
+    final id = await orSay(_deps.read<TerminalsCubit>().open(place));
+    if (id != null && !isClosed) showTerminal(id);
   }
 
   /// In the pane that has it as a tab, else in the dock.
@@ -215,11 +226,11 @@ class WindowCubit extends AppCubit<WindowState> {
   }
 
   /// One more beside those shown: [term], or a new terminal.
-  void splitDock({String? term}) {
+  Future<void> splitDock({String? term}) async {
     final place = state.place, active = state.bench.dockActive;
     if (place == null || active == null) return newTerminal();
-    final other = term ?? _deps.read<TerminalsCubit>().open(place);
-    if (state.bench.dockShown.contains(other)) return;
+    final other = term ?? await orSay(_deps.read<TerminalsCubit>().open(place));
+    if (other == null || isClosed || state.bench.dockShown.contains(other)) return;
     _bench(
       (b) => b.copyWith(dock: b.dock.contains(other) ? null : [...b.dock, other], dockSplit: [...b.dockShown, other]),
     );
@@ -265,8 +276,16 @@ class WindowCubit extends AppCubit<WindowState> {
     });
   }
 
-  void _terminalsChanged(List<Term> all) {
+  void _terminalsChanged(List<Term>? before, List<Term> all) {
     bool gone(String id) => all.every((t) => t.id != id);
+    // Opened elsewhere, by a phone or another window: a tab in the dock.
+    for (final t in all) {
+      final b = state.benches[t.place];
+      if (b == null || b.dock.contains(t.id) || b.panes.leafWith(TerminalTab(t.id)) != null) continue;
+      if (before?.any((x) => x.id == t.id) ?? false) continue;
+      final now = b.copyWith(dock: [...b.dock, t.id], dockActive: b.dockActive ?? t.id);
+      emit(state.copyWith(benches: {...state.benches, t.place: now}));
+    }
     final now = state;
     if (!now.benches.values.any(
       (b) => b.dock.any(gone) || b.panes.allTabs.any((t) => t is TerminalTab && gone(t.id)),
@@ -301,6 +320,16 @@ class WindowCubit extends AppCubit<WindowState> {
   /// Closes what is open; with [id] only that one.
   void closePopup([String? id]) {
     if (state.popup != null && (id == null || state.popup!.id == id)) emit(state.copyWith(popup: null));
+  }
+
+  /// What [what] gives; null when the engine said no, which is said here.
+  Future<T?> orSay<T>(Future<T> what) async {
+    try {
+      return await what;
+    } on Refused catch (e) {
+      if (!isClosed) toast(e.words, bad: true);
+      return null;
+    }
   }
 
   /// A few words at the bottom, gone by themselves.

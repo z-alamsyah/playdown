@@ -19,6 +19,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../commands/commands.dart';
 import '../data/sample/data.dart';
 import '../dialogs/dialogs.dart';
+import '../engine/engine.dart';
 import '../kit/kit.dart';
 import '../state/commands.dart';
 import '../state/drops.dart';
@@ -37,9 +38,16 @@ void runPlaydown() {
   // Carets stand still, here and in the editor (third_party/re_editor). Each
   // blink draws the whole window, for as long as a field has the focus.
   EditableText.debugDeterministicCursor = true;
-  final deps = desktopDeps([make<NativeWindows>(_MacWindows.new), make<Keep>((_) => Keep(Keep.place()))]);
+  final engine = EngineProgram.find();
+  final deps = desktopDeps([
+    make<NativeWindows>(_MacWindows.new),
+    // The sample and the engine each have their own folders and tabs.
+    make<Keep>((_) => Keep(Keep.place(engine == null ? 'desktop' : 'engine'))),
+    if (engine != null) ...engineSetups(engine),
+  ]);
+  if (engine != null) startWithEngine(deps);
   final windows = deps.read<WindowsCubit>();
-  if (!windows.openKept()) windows.openWork(webApp);
+  if (!windows.openKept()) windows.openWork(engine == null ? webApp : null);
   deps.read<Notices>();
   runWidget(
     DepsScope(

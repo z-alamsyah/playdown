@@ -11,7 +11,14 @@ import 'files.dart';
 
 @immutable
 class Term {
-  const Term({required this.id, required this.name, required this.place, this.running = false});
+  const Term({
+    required this.id,
+    required this.name,
+    required this.place,
+    this.running = false,
+    this.agent = false,
+    this.usedOn,
+  });
 
   final String id, name;
   final Place place;
@@ -19,18 +26,36 @@ class Term {
   /// A program runs in it: the turning mark, and a question before it closes.
   final bool running;
 
-  Term copyWith({String? name, bool? running}) =>
-      Term(id: id, name: name ?? this.name, place: place, running: running ?? this.running);
+  /// Claude Code runs in it. The pretend shell says so in TermExtras.
+  final bool agent;
+
+  /// The device that uses it now.
+  final String? usedOn;
+
+  Term copyWith({String? name, bool? running}) => Term(
+    id: id,
+    name: name ?? this.name,
+    place: place,
+    running: running ?? this.running,
+    agent: agent,
+    usedOn: usedOn,
+  );
 }
 
 class TerminalsCubit extends AppCubit<List<Term>> {
-  TerminalsCubit(this._files) : super(const []) {
+  TerminalsCubit(FilesCubit this._files) : super(const []) {
     _add(const Term(id: 'dev', name: 'pnpm dev', place: webApp, running: true), pnpm: true);
     _add(const Term(id: 'zsh', name: 'zsh', place: webApp));
     _add(const Term(id: 'api', name: 'zsh', place: apiMac));
   }
 
-  final FilesCubit _files;
+  /// Of the engine.
+  TerminalsCubit.of(super.all) : _files = null;
+
+  final FilesCubit? _files;
+
+  /// The shells are the sample's own.
+  bool get pretend => _files != null;
   final Map<String, _Shell> _shells = {};
   int _next = 1;
 
@@ -43,8 +68,16 @@ class TerminalsCubit extends AppCubit<List<Term>> {
   /// The screen of [id], to give to a TerminalView; null once it is closed.
   Terminal? screen(String id) => _shells[id]?.screen;
 
-  /// A new shell in [place]; its id.
-  String open(Place place, {String name = 'zsh'}) {
+  /// A terminal is on the screen until what this returns is called: only then
+  /// its output has to come.
+  void Function() show(String id) => () {};
+
+  /// This computer uses it again, not the phone.
+  void takeOver(String id) {}
+
+  /// A new shell in [place], or Claude Code with [agent]; its id. Throws
+  /// `Refused`.
+  Future<String> open(Place place, {String name = 'zsh', bool agent = false}) async {
     final id = 't${_next++}';
     _add(Term(id: id, name: name, place: place));
     return id;
@@ -69,7 +102,7 @@ class TerminalsCubit extends AppCubit<List<Term>> {
   void _change(String id, Term Function(Term t) how) => emit([for (final t in state) t.id == id ? how(t) : t]);
 
   void _add(Term t, {bool pnpm = false}) {
-    final shell = _Shell(t, () => _files.of(t.place), (running) => _change(t.id, (t) => t.copyWith(running: running)));
+    final shell = _Shell(t, () => _files!.of(t.place), (running) => _change(t.id, (t) => t.copyWith(running: running)));
     _shells[t.id] = shell;
     emit([...state, t]);
     pnpm ? shell.startDev() : shell.prompt();

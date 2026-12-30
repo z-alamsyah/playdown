@@ -7,7 +7,6 @@ import 'package:playdown_mobile/features/composer/drafts.dart' show DraftStore, 
 import 'package:playdown_mobile/ui/chat/link_target.dart';
 
 import '../data/models.dart';
-import '../data/sample/engine.dart';
 import '../files/files.dart' show FilesDesk;
 import '../files/tree_actions.dart' show copyText;
 import '../kit/kit.dart';
@@ -113,19 +112,20 @@ void showMessageMenuAt(
 /// A new session with what came before the message; the message itself waits in
 /// its field, to be changed and sent.
 Future<void> _fork(BuildContext context, SessionRef session, int ix, String message) async {
-  final window = context.window, s = context.read<SessionsCubit>().find(session);
-  if (s == null) return;
-  final ref = context.read<SampleEngine>().start(
-    place: s.place,
-    name: '${s.name} (fork)',
-    model: s.model,
-    effort: s.effort,
-    mode: s.mode,
-    turns: [
-      for (final t in context.read<ChatViewCubit>(session.chat).state.turns)
-        if (t.ix < ix) t.json,
-    ],
+  final window = context.window, sessions = context.read<SessionsCubit>(), drafts = context.read<DraftStore>();
+  final turns = context.read<ChatViewCubit>(session.chat).state.turns;
+  final ref = await window.orSay(
+    sessions.fork(
+      session,
+      ix: ix,
+      key: '${turns.where((t) => t.ix == ix).firstOrNull?.json['k']}',
+      before: [
+        for (final t in turns)
+          if (t.ix < ix) t.json,
+      ],
+    ),
   );
-  await context.read<DraftStore>().write(draftKey(ref.chat), message);
+  if (ref == null) return;
+  await drafts.write(draftKey(ref.chat), message);
   window.openTab(ChatTab(ref));
 }

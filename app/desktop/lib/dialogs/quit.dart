@@ -48,7 +48,7 @@ Future<void> requestQuit(CommandContext c) async {
     for (final (place, path) in unsaved) {
       if (pick != 'Save all') {
         c.files.discard(place, path);
-      } else if (!saveFile(c.files, window, place, path)) {
+      } else if (!await saveFile(c.files, window, place, path)) {
         return;
       }
     }
@@ -62,7 +62,13 @@ Future<void> requestQuit(CommandContext c) async {
         s,
   ];
   final how = c.settings.get(QuitSettings.pick);
-  if (busy.isEmpty || how != QuitPick.ask) return native.quit();
+  final engine = c.deps.read<EngineCubit>(), always = c.settings.get(QuitSettings.background);
+  Future<void> quit({required bool keep}) async {
+    await engine.goodbye(keep: keep || always);
+    native.quit();
+  }
+
+  if (busy.isEmpty || how != QuitPick.ask) return quit(keep: busy.isNotEmpty && how == QuitPick.keep);
   final elsewhere = c.sessions.state.where((s) => s.ref.node != thisNode).map((s) => s.ref.node).firstOrNull;
   final pick = await askChoice(
     window,
@@ -72,7 +78,7 @@ Future<void> requestQuit(CommandContext c) async {
     danger: 'Stop and quit',
   );
   if (pick == null || pick == 'Cancel') return;
-  native.quit();
+  await quit(keep: pick != 'Stop and quit');
 }
 
 class _FileList extends StatelessWidget {

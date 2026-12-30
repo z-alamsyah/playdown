@@ -18,11 +18,12 @@ import 'dart:math';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatLink, fnv1a36;
 
+import '../../state/sources.dart';
 import '../models.dart';
 import 'chats.dart';
 import 'data.dart';
 
-class SampleEngine extends ChangeNotifier {
+class SampleEngine extends ChangeNotifier implements SessionSource {
   SampleEngine({bool group = false}) : sessions = sampleOf(sampleSessions, (s) => s.ref.node, group: group) {
     for (final s in sessions) {
       if (s.kind == SessionKind.terminal) continue;
@@ -33,20 +34,26 @@ class SampleEngine extends ChangeNotifier {
   /// How long the agent takes for an answer.
   static const thinking = Duration(milliseconds: 2400);
 
-  /// Newest state; replaced, never changed in place.
+  @override
   List<Session> sessions;
+
+  @override
+  bool get known => true;
 
   final Map<SessionRef, _Chat> _chats = {};
   final Map<String, SampleLink> _links = {};
   final Map<SessionRef, Timer> _timers = {};
   int _next = 1;
 
+  @override
   SampleLink linkOf(String node) => _links[node] ??= SampleLink((op) => _receive(node, op));
 
+  @override
   Session? find(SessionRef ref) => sessions.where((s) => s.ref == ref).firstOrNull;
 
   // ---- what a person does ----
 
+  @override
   void answer(SessionRef ref, {required bool allow, String message = ''}) {
     final s = find(ref), chat = _chats[ref];
     if (s == null || chat == null || chat.pending == null) return;
@@ -66,7 +73,7 @@ class SampleEngine extends ChangeNotifier {
     _after(ref, () => _finish(ref, [done.row, text(done.text)], done.now));
   }
 
-  /// False while the agent waits for an answer.
+  @override
   bool send(SessionRef ref, String message, {String? cid}) {
     final s = find(ref), chat = _chats[ref];
     if (s == null || chat == null || chat.pending != null) return false;
@@ -121,6 +128,7 @@ class SampleEngine extends ChangeNotifier {
     _finish(ref, [text('This is a sample answer. No agent runs in this version.')], 'Finished');
   }
 
+  @override
   void stop(SessionRef ref) {
     if (find(ref)?.state != SessionState.work) return;
     _timers.remove(ref)?.cancel();
@@ -128,9 +136,11 @@ class SampleEngine extends ChangeNotifier {
     _finish(ref, [text('Stopped.')], 'Stopped');
   }
 
+  @override
   void rename(SessionRef ref, String name) => _change(ref, (s) => s.copyWith(name: name));
 
   /// The session stops; what was said stays in the history.
+  @override
   void end(SessionRef ref) {
     _timers.remove(ref)?.cancel();
     _chats.remove(ref);
@@ -142,7 +152,7 @@ class SampleEngine extends ChangeNotifier {
   }
 
   /// A new agent; with a [prompt] it starts working on it.
-  SessionRef start({
+  SessionRef begin({
     required Place place,
     String? name,
     String prompt = '',
@@ -178,14 +188,60 @@ class SampleEngine extends ChangeNotifier {
     return ref;
   }
 
-  SessionRef resume(HistoryEntry h) => start(
+  @override
+  Future<SessionRef> start({
+    required Place place,
+    String? name,
+    String prompt = '',
+    String mode = 'default',
+    SessionKind kind = SessionKind.chat,
+    String? terminal,
+  }) async => begin(place: place, name: name, prompt: prompt, mode: mode, kind: kind, terminal: terminal);
+
+  @override
+  Future<SessionRef> resume(HistoryEntry h, {bool fork = false}) async => begin(
     place: h.place,
-    name: h.name,
+    name: fork ? '${h.name} (fork)' : h.name,
     turns: [
       user(h.name),
       reply([text('This is where we stopped. What is next?')]),
     ],
   );
+
+  @override
+  Future<SessionRef> fork(SessionRef ref, {required int ix, required String key, required List<Json> before}) async {
+    final s = find(ref)!;
+    return begin(
+      place: s.place,
+      name: '${s.name} (fork)',
+      model: s.model,
+      effort: s.effort,
+      mode: s.mode,
+      turns: before,
+    );
+  }
+
+  @override
+  Future<SessionRef> asChat(String terminal, Place place) async {
+    final was = sessions.where((s) => s.terminal == terminal).firstOrNull;
+    final ref = begin(place: place, name: was?.name ?? 'Agent from terminal');
+    if (was != null) end(was.ref);
+    return ref;
+  }
+
+  @override
+  Future<String?> asTerminal(SessionRef ref) async => null;
+
+  @override
+  SessionUse useOf(SessionRef ref) {
+    final s = find(ref);
+    return s?.state == SessionState.work || s?.state == SessionState.ask
+        ? const SessionUse(
+            parts: [('claude', '6% · 310 MB'), ('Its tools', '12% · 180 MB')],
+            top: [('node vitest', 9), ('claude', 6), ('tsserver', 2), ('rg', 1)],
+          )
+        : const SessionUse(parts: [('claude', '0% · 210 MB')]);
+  }
 
   void configure(SessionRef ref, {String? mode, String? model, String? effort}) =>
       _change(ref, (s) => s.copyWith(mode: mode, model: model, effort: effort));

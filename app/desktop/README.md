@@ -1,6 +1,6 @@
 # Playdown for macOS
 
-The UI of the approved design "Option B" on fictional sample data. No engine, no network, no real files or shells yet.
+The UI of the approved design "Option B". It runs on fictional sample data, or on `playdown-engine` when it is given one: terminals, chats, files, history, meters and limits are then real.
 
 - Behaviour: `docs/SPEC-playdown-desktop.md` (chapters 2 to 4)
 - Look: `design/canvas-b/shots/boards/*.png`, exact sizes in `design/canvas-b/project/o2.css` and `o2a.css`
@@ -20,6 +20,20 @@ NAME='part of a test name' tool/check.sh files test/files
 ```
 
 The first word is **your** name (`files`, `chat`, `sessions`, `devices`, `commands`). Work and check in parallel only this way: running `flutter` in the project itself makes agents fight over `.dart_tool`. Pictures land in the `shots` folder the script prints. Look at them next to the board. `flutter build macos` and starting the app: only when your task says so.
+
+### With the engine
+
+```sh
+cargo build --features demo --manifest-path <playdown repo>/engine/Cargo.toml
+tool/demo.sh <playdown-engine>       # dist/Playdown.app on the engine's demo mode
+PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
+```
+
+Demo mode has made-up projects and agents: no `claude`, none of your files, no port. The last line tests the data layer against it; without the variable those tests are left out.
+
+Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data) and `PLAYDOWN_ENGINE_HOME`. `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
+
+Still sample data with an engine: Devices and pairing, agent setup, most of Settings, the version numbers, voice.
 
 A test of your area goes into `test/<your folder>/`:
 
@@ -190,7 +204,7 @@ What stays after a restart is in one file, `~/Library/Application Support/app.pl
 
 Files that cannot be shown or saved like others are a `FileFact` (`lib/state/files.dart`). To see them open the folder `api`: `db/dump.sql`, `bin/api.bin`, `reports/load.html`, `LICENSE`, `deploy/prod.env.example`. Save for a person with `saveFile` (`lib/files/saving.dart`): it says what went wrong and nothing closes.
 
-Not there yet: "Start at login" and "Opening…" (both need the engine).
+Not there yet: "Start at login" and "Opening…".
 
 `Caps` (`lib/data/caps.dart`) says what the engine can do. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
 

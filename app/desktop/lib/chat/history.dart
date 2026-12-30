@@ -7,6 +7,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/terminals.dart';
+import '../sessions/actions.dart' show resumeInTerminal;
 import '../state/window.dart';
 import '../state/work.dart';
 
@@ -35,6 +36,7 @@ class _HistoryPopoverState extends State<HistoryPopover> {
   @override
   void initState() {
     super.initState();
+    context.read<HistoryCubit>().look(widget.place);
     // The layer of the popups takes the keyboard first, so autofocus is too late.
     WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _focus.requestFocus() : null);
   }
@@ -50,23 +52,19 @@ class _HistoryPopoverState extends State<HistoryPopover> {
       if (h.place == widget.place && h.name.toLowerCase().contains(_query.trim().toLowerCase())) h,
   ];
 
-  void _open(HistoryEntry e, _How how) {
+  Future<void> _open(HistoryEntry e, _How how) async {
     final sessions = context.read<SessionsCubit>(), history = context.read<HistoryCubit>(), window = context.window;
-    final SessionRef ref;
-    switch (how) {
-      case _How.resume:
-        ref = sessions.resume(e);
-      case _How.fork:
-        ref = sessions.resume(HistoryEntry(e.id, '${e.name} (fork)', e.day, e.place, e.messages));
-      case _How.terminal:
-        final term = context.read<TerminalsCubit>().open(e.place, name: 'claude');
-        ref = sessions.start(place: e.place, name: e.name, kind: SessionKind.terminal, terminal: term);
-    }
+    final terms = context.read<TerminalsCubit>();
+    window.closePopup('history');
+    final ref = await window.orSay(switch (how) {
+      _How.resume => sessions.resume(e),
+      _How.fork => sessions.resume(e, fork: true),
+      _How.terminal => resumeInTerminal(sessions, terms, e),
+    });
+    if (ref == null) return;
     // It runs again, so it is no longer past; a fork leaves it there.
     if (how != _How.fork) history.remove(e.id);
-    window
-      ..closePopup('history')
-      ..openSession(ref);
+    window.openSession(ref);
   }
 
   @override

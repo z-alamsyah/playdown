@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
-import '../devices/device_state.dart' show DeviceSettings, engineVersion;
+import '../devices/device_state.dart' show DeviceSettings;
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
 import '../state/settings.dart';
@@ -168,7 +168,7 @@ class GeneralSection extends StatelessWidget {
               else ...[
                 const StateGlyph.on(),
                 Text('Running', style: Tx.row),
-                Text('· $engineVersion · 212 MB · $sessions sessions', style: ui(12, color: Ink.muted)),
+                Text('· ${context.read<EngineCubit>().about} · $sessions sessions', style: ui(12, color: Ink.muted)),
                 Btn('Stop', small: true, kind: BtnKind.danger, onTap: () => stopEngine(deps, context.window)),
               ],
             ],

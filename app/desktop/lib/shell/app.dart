@@ -38,13 +38,14 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
         d.onClose(e.dispose);
         return e;
       })
+      ..lazy<SessionSource>((d) => d.read<SampleEngine>())
       ..lazy<ChatSyncHub>((d) {
-        final engine = d.read<SampleEngine>();
-        // No store on disk: the sample is there at once.
+        final engine = d.read<SessionSource>();
+        // No store on disk: the engine is on this computer.
         return ChatSyncHub(store: Future<ChatStore>.error('none')..ignore(), linkOf: engine.linkOf);
       })
       ..lazy<VoiceEngine>((_) => SampleVoice())
-      ..lazy<SessionsCubit>((d) => SessionsCubit(d.read<SampleEngine>()))
+      ..lazy<SessionsCubit>((d) => SessionsCubit(d.read<SessionSource>()))
       ..lazy<HistoryCubit>((d) => HistoryCubit(group: d.read<Caps>().group))
       ..lazy<DevicesCubit>((d) => DevicesCubit(group: d.read<Caps>().group))
       ..lazy<LoadsCubit>((_) => LoadsCubit())

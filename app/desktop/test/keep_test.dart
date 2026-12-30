@@ -68,7 +68,7 @@ void main() {
   });
 
   test('windows with their panes, tabs, dock and colour', () async {
-    await app((d, windows) {
+    await app((d, windows) async {
       expect(windows.openKept(), isFalse);
       final a = windows.openWork(webApp), b = windows.openWork(apiMac);
       d.read<WindowCubit>(a)
@@ -79,9 +79,8 @@ void main() {
         ..resizeLeft(30)
         ..dockAt(DockSide.right);
       // This terminal is gone after a restart.
-      d.read<WindowCubit>(b)
-        ..newTerminal()
-        ..show(MainView.sessions);
+      await d.read<WindowCubit>(b).newTerminal();
+      d.read<WindowCubit>(b).show(MainView.sessions);
       d.read<SettingsCubit>().set(GeneralSettings.colourOf(b), 3);
       windows.openSettings();
     });

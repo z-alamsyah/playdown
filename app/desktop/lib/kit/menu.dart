@@ -16,6 +16,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../state/commands.dart';
 import '../state/window.dart';
 import '../theme/theme.dart';
+import 'appear.dart';
 import 'icon.dart';
 
 sealed class MenuEntry {
@@ -134,8 +135,10 @@ class _MenuRoute extends PopupRoute<void> {
   Duration get transitionDuration => Duration.zero;
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondary) =>
-      _MenuPanels(this, onClose: () => navigator?.removeRoute(this));
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondary) => Appear(
+    around: up ? from.bottomLeft : from.topLeft,
+    child: _MenuPanels(this, onClose: () => navigator?.removeRoute(this)),
+  );
 }
 
 class _MenuPanels extends StatefulWidget {

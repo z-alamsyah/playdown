@@ -404,9 +404,9 @@ class SectionLabel extends StatelessWidget {
           text: text.toUpperCase(),
           children: [
             if (count != null) ...[
-              const WidgetSpan(child: SizedBox(width: 6)),
+              // Spaces that never break: a gap widget here put the number on a line of its own.
               TextSpan(
-                text: '$count',
+                text: '\u00a0\u00a0$count',
                 style: const TextStyle(fontWeight: FontWeight.w500, letterSpacing: 0),
               ),
             ],

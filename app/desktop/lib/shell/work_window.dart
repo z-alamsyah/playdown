@@ -236,7 +236,7 @@ class _PopupLayerState extends State<PopupLayer> with Listens {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: p.stays ? null : window.closePopup,
-                child: p.dim ? ColoredBox(color: Ink.scrim) : null,
+                child: p.dim ? Appear(from: 1, child: ColoredBox(color: Ink.scrim)) : null,
               ),
             ),
             Focus(
@@ -256,6 +256,10 @@ class _ToastLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.win((w) => w.toast);
-    return t == null ? const SizedBox.shrink() : Center(child: ToastView(t));
+    return t == null
+        ? const SizedBox.shrink()
+        : Center(
+            child: Appear(key: ObjectKey(t), child: ToastView(t)),
+          );
   }
 }

@@ -5,13 +5,15 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../data/sample/data.dart';
+import '../state/terminals.dart';
 import '../state/work.dart';
 import 'desk.dart';
 
 final _following = Expando<bool>();
 
 void followSampleDisk(Deps deps, FilesDesk desk) {
-  if (_following[desk] ?? false) return;
+  // The engine tells of real changes.
+  if (!deps.read<TerminalsCubit>().pretend || (_following[desk] ?? false)) return;
   _following[desk] = true;
   desk.files.create(webApp, 'public/diagram.png', text: _diagram);
   final sessions = deps.read<SessionsCubit>();

@@ -42,7 +42,7 @@ Future<void> _say(TestApp app, String text) async {
 /// A chat on the whole middle, idle and ready.
 Future<(TestApp, SessionRef)> _fresh(WidgetTester t, {ThemePick theme = ThemePick.dark}) async {
   final app = await pumpWindow(t, theme: theme);
-  final ref = app.read<SessionsCubit>().start(place: webApp, name: 'Try it');
+  final ref = await app.read<SessionsCubit>().start(place: webApp, name: 'Try it');
   app.window
     ..openTab(ChatTab(ref))
     ..toggleDock();
@@ -185,7 +185,7 @@ void main() {
   testWindow('a link opens the file at its line; a missing one says so', (t) async {
     final app = await pumpWindow(t);
     final engine = app.read<SampleEngine>();
-    final ref = engine.start(
+    final ref = engine.begin(
       place: webApp,
       name: 'Links',
       turns: [

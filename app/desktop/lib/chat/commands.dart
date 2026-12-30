@@ -16,7 +16,7 @@ void registerChatCommands(Commands all) {
         checked: (c) => hasChat(c) && c.state.chatView(c.state.session!).asTerminal,
         run: (c) {
           final ref = c.state.session!;
-          showAsTerminal(c.window, c.sessions.find(ref), !c.state.chatView(ref).asTerminal);
+          showAsTerminal(c.sessions, c.window, c.sessions.find(ref), !c.state.chatView(ref).asTerminal);
         },
       ),
     )

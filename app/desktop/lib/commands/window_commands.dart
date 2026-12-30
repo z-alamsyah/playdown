@@ -10,6 +10,7 @@ import '../kit/kit.dart';
 import '../state/commands.dart';
 import '../state/panes.dart';
 import '../state/window.dart';
+import '../state/work.dart';
 import '../state/windows.dart';
 import 'commands.dart';
 
@@ -57,7 +58,7 @@ void registerWindowCommands(Commands all) {
 
   add('agent.skills', 'Skills, agents, commands…', 'Session', (c) => openPalette(c.window, PaletteMode.skills));
   add('help.playdown', 'Playdown help', 'Help', (c) => c.window.open(Popup('help', dim: true, (_) => const _Help())));
-  add('help.log', 'Show engine log', 'Help', (c) => showEngineLog(c.window));
+  add('help.log', 'Show engine log', 'Help', (c) => showEngineLog(c.window, c.deps.read<EngineCubit>()));
 }
 
 /// The tab in front goes to a window of its own, on the same folder.

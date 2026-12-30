@@ -80,9 +80,9 @@ void registerFilesCommands(Commands all) {
         group: 'File',
         shortcut: const SingleActivator(LogicalKeyboardKey.keyS, meta: true),
         enabled: hasFile,
-        run: (c) {
+        run: (c) async {
           final place = c.state.place!, path = c.state.file!, unsaved = c.files.of(place).isUnsaved(path);
-          if (saveFile(c.files, c.window, place, path)) c.window.toast(unsaved ? 'Saved' : 'Nothing to save');
+          if (await saveFile(c.files, c.window, place, path)) c.window.toast(unsaved ? 'Saved' : 'Nothing to save');
         },
       ),
     )

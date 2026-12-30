@@ -1,6 +1,7 @@
 // Mode, model and "add" are small boxes at their buttons, never the phone's
 // sheet from the bottom. And: menus as wide as their words, live meters.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -57,7 +58,7 @@ void main() {
 
   Future<(TestApp, SessionRef)> fresh(WidgetTester t, {ThemePick theme = ThemePick.dark}) async {
     final app = await pumpWindow(t, theme: theme, setups: [(d) => d.lazy<NativeWindows>((_) => mac)]);
-    final ref = app.read<SessionsCubit>().start(place: webApp, name: 'Try it');
+    final ref = await app.read<SessionsCubit>().start(place: webApp, name: 'Try it');
     app.window
       ..openTab(ChatTab(ref))
       ..toggleDock();
@@ -203,6 +204,23 @@ void main() {
     }
     expect(seen.length, inInclusiveRange(69, 72));
     await app.settle();
+  });
+
+  testWindow('a menu fades and grows out of where it was asked for', (t) async {
+    final app = await pumpWindow(t);
+    final context = t.element(find.byType(StateGlyph).first), at = const Offset(500, 300);
+    unawaited(showMenuAt(context, at, [MenuItem('Open', onTap: () {})]));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    double shown() =>
+        t.widget<Opacity>(find.ancestor(of: find.byType(MenuPanel), matching: find.byType(Opacity)).first).opacity;
+    expect(shown(), inExclusiveRange(.1, .95));
+    expect((t.getTopLeft(find.byType(MenuPanel)) - at).distance, lessThan(1));
+    await t.pump(const Duration(milliseconds: 120));
+    expect(shown(), 1);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    expect(find.byType(MenuPanel), findsNothing);
   });
 
   test('pictures come 60 to 100 times a second on any screen', () {

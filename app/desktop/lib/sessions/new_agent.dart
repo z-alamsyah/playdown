@@ -31,19 +31,23 @@ class _NewAgentPopoverState extends State<NewAgentPopover> {
   late Place? _place = context.window.state.place;
   String _mode = 'default';
 
-  void _start() {
-    final place = _place, window = context.window;
+  Future<void> _start() async {
+    final place = _place, window = context.window, sessions = context.read<SessionsCubit>();
+    final terms = context.read<TerminalsCubit>();
     if (place == null) return;
-    final term = _terminal ? context.read<TerminalsCubit>().open(place, name: 'claude') : null;
-    final ref = context.read<SessionsCubit>().start(
-      place: place,
-      name: _terminal ? 'claude' : null,
-      mode: _mode,
-      kind: _terminal ? SessionKind.terminal : SessionKind.chat,
-      terminal: term,
-    );
     window.closePopup();
-    window.openSession(ref);
+    final term = _terminal ? await window.orSay(terms.open(place, name: 'claude', agent: true)) : null;
+    if (_terminal && term == null) return;
+    final ref = await window.orSay(
+      sessions.start(
+        place: place,
+        name: _terminal ? 'claude' : null,
+        mode: _mode,
+        kind: _terminal ? SessionKind.terminal : SessionKind.chat,
+        terminal: term,
+      ),
+    );
+    if (ref != null) window.openSession(ref);
   }
 
   @override

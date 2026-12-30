@@ -45,7 +45,6 @@ class FilePane extends StatelessWidget {
       final files = f.of(place);
       return (files.text(path) == null, files.facts[path]);
     });
-    if (none) return const SizedBox.shrink();
     final name = path.substring(path.lastIndexOf('/') + 1), window = context.window;
     final reveal = Btn('Reveal in Finder', small: true, onTap: () => revealInFinder(context.deps, window, place, path));
     if (fact == FileFact.tooLarge) {
@@ -55,7 +54,11 @@ class FilePane extends StatelessWidget {
         text: '$name is over 10 MB.',
         buttons: [
           reveal,
-          Btn('Copy path', small: true, onTap: () => copyText(window, '${place.path}/$path', 'Path copied')),
+          Btn(
+            'Copy path',
+            small: true,
+            onTap: () => copyText(window, context.read<FilesCubit>().diskPath(place, path), 'Path copied'),
+          ),
         ],
       );
     }
@@ -70,7 +73,37 @@ class FilePane extends StatelessWidget {
         ],
       );
     }
+    if (none) return _Reading(key: ValueKey((place, path)), place: place, path: path);
     return _OpenFile(key: ValueKey((place, path)), place: place, path: path);
+  }
+}
+
+/// A file that is not read yet: it is asked for, and comes within a moment.
+class _Reading extends StatefulWidget {
+  const _Reading({super.key, required this.place, required this.path});
+
+  final Place place;
+  final String path;
+
+  @override
+  State<_Reading> createState() => _ReadingState();
+}
+
+class _ReadingState extends State<_Reading> {
+  bool _asked = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = context.select((FilesCubit f) => f.of(widget.place));
+    if (f.known && !f.exists(widget.path)) {
+      return NoFileView(icon: Ic.doc, title: 'Not in this folder any more', text: widget.path);
+    }
+    if (f.known && !_asked) {
+      _asked = true;
+      final files = context.read<FilesCubit>();
+      Future.microtask(() => files.load(widget.place, widget.path));
+    }
+    return const SizedBox.expand();
   }
 }
 

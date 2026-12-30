@@ -84,22 +84,25 @@ class _BoxRoute<T> extends PopupRoute<T> {
       ProjectFileSheet(:final computer, :final root) => (360.0, _FilesBox(Place(computer, root ?? ''))),
       _ => (400.0, phone),
     };
-    return CustomSingleChildLayout(
-      delegate: _Over(at),
-      child: Container(
-        width: width,
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: PdColors.high,
-          border: Border.all(color: PdColors.outline),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: popShadows,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: DefaultTextStyle(
-            style: Tx.body,
-            child: FocusScope(autofocus: true, child: child),
+    return Appear(
+      around: at.center,
+      child: CustomSingleChildLayout(
+        delegate: _Over(at),
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: PdColors.high,
+            border: Border.all(color: PdColors.outline),
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: popShadows,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: DefaultTextStyle(
+              style: Tx.body,
+              child: FocusScope(autofocus: true, child: child),
+            ),
           ),
         ),
       ),
