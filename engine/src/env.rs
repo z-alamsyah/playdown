@@ -1,5 +1,5 @@
-//! The environment that a program has in a terminal, for a Claude Code that has
-//! none.
+//! The environment that a program has in a terminal, for the programs of the person
+//! that the engine runs without one, and where those programs are.
 //!
 //! The system starts the engine with hardly anything. What a terminal adds comes
 //! from the person's shell files, and a good part of those (`~/.zshrc`, the usual
@@ -9,6 +9,7 @@
 //!
 //! The answer stays in memory. It is never logged, written or sent anywhere.
 
+use crate::desk::off_the_loop;
 use crate::term::{Shell, NOT_PASSED_ON};
 use crate::tool::{self, Job, Turn};
 use std::ffi::{OsStr, OsString};
@@ -40,7 +41,10 @@ const OF_THE_SHELL: &[&str] = &["PWD", "OLDPWD", "SHLVL", "_"];
 /// person's plan, even when they turned it down in a terminal.
 /// `CLAUDE_CONFIG_DIR`: one that only some terminals have is not the one that
 /// conversations are looked for in.
-const LOGIN_ONLY: &[&str] = &["ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR"];
+const LOGIN_ONLY: &[&str] = &["ANTHROPIC_API_KEY", CLAUDE];
+/// The folder of an agent, where it is not the usual one.
+const CLAUDE: &str = "CLAUDE_CONFIG_DIR";
+const CODEX: &str = "CODEX_HOME";
 
 #[derive(Default)]
 struct Known {
@@ -81,33 +85,117 @@ impl Env {
         known.vars.clone()
     }
 
-    /// The folder of Claude Code of a person with this home folder.
-    pub async fn claude(&self, person: &Path) -> PathBuf {
-        const NAME: &str = "CLAUDE_CONFIG_DIR";
+    /// What the shell said last, however long ago. It is asked only when it never
+    /// said anything: for what clients want to know all the time.
+    pub async fn last(&self) -> Option<Vars> {
         let known = self.known.lock().unwrap().vars.clone();
-        let vars = match known {
+        match known {
             None => self.vars().await,
             known => known,
-        };
-        let own = vars.as_ref().and_then(|vars| {
-            let own = vars.iter().find(|(key, _)| key == NAME)?;
-            Some(PathBuf::from(&own.1)).filter(|own| own.is_absolute())
-        });
-        own.unwrap_or_else(|| crate::meters::own_folder(NAME, person, ".claude"))
+        }
+    }
+
+    /// A program of the person, as a terminal finds it.
+    pub async fn program(&self, name: &'static str) -> Option<Program> {
+        Program::find(self.vars().await, name).await
+    }
+
+    /// The same, with what the shell said last.
+    pub async fn known_program(&self, name: &'static str) -> Option<Program> {
+        Program::find(self.last().await, name).await
+    }
+
+    /// The folder of Claude Code of a person with this home folder.
+    pub async fn claude(&self, person: &Path) -> PathBuf {
+        self.folder(CLAUDE, person, ".claude").await
+    }
+
+    pub async fn codex(&self, person: &Path) -> PathBuf {
+        self.folder(CODEX, person, ".codex").await
+    }
+
+    /// What the person has set for an agent, or the usual one.
+    async fn folder(&self, name: &str, person: &Path, usual: &str) -> PathBuf {
+        let vars = self.last().await;
+        let of_shell = vars.as_ref().and_then(|vars| get(vars, name));
+        let own = of_shell.map(OsString::from).or(std::env::var_os(name));
+        own.map(PathBuf::from)
+            .filter(|own| own.is_absolute())
+            .unwrap_or_else(|| person.join(usual))
     }
 
     pub async fn end(&self) {
         self.job.close().await;
     }
+
+    /// One whose shell gives no answer: the tests do not run that of the person.
+    #[cfg(test)]
+    pub fn without_a_shell() -> Env {
+        let env = Env::default();
+        let long = Instant::now() + Duration::from_secs(3600);
+        env.known.lock().unwrap().asked = Some((long, false));
+        env
+    }
+}
+
+/// A program of the person, and what it is run with.
+pub struct Program {
+    pub path: PathBuf,
+    vars: Option<Vars>,
+}
+
+impl Program {
+    async fn find(vars: Option<Vars>, name: &'static str) -> Option<Program> {
+        let found = off_the_loop(move || {
+            let path = find(vars.as_ref(), name)?;
+            Some(Program { path, vars })
+        });
+        found.await.ok()?
+    }
+
+    /// Of the environment of a terminal it gets what it needs to be found and to
+    /// find its own things. Nothing else: it is asked something, it does no work.
+    pub fn command(&self) -> Command {
+        let mut command = Command::new(&self.path);
+        let vars = self.vars.as_ref();
+        if let Some(path) = path_with(self.path.parent(), vars) {
+            command.env("PATH", path);
+        }
+        for name in [CLAUDE, CODEX] {
+            if let Some(folder) = vars.and_then(|vars| get(vars, name)) {
+                command.env(name, folder);
+            }
+        }
+        command
+    }
+}
+
+fn get<'a>(vars: &'a Vars, name: &str) -> Option<&'a OsStr> {
+    let var = vars.iter().find(|(key, _)| key == name);
+    var.map(|(_, value)| value.as_os_str())
+}
+
+/// The PATH of a terminal, with these folders before it: what npm installs is run
+/// by the `node` beside it.
+pub fn path_with(
+    first: impl IntoIterator<Item = impl AsRef<Path>>,
+    vars: Option<&Vars>,
+) -> Option<OsString> {
+    let first = first
+        .into_iter()
+        .map(|folder| folder.as_ref().to_path_buf());
+    let of_shell = vars.and_then(|vars| get(vars, "PATH"));
+    let path = of_shell.map(OsString::from).or(std::env::var_os("PATH"));
+    let path = path.unwrap_or_default();
+    let all = first.chain(std::env::split_paths(&path));
+    std::env::join_paths(all.filter(|folder| folder.is_absolute())).ok()
 }
 
 /// On the PATH of a terminal, or in one of the usual places: a shell alias may be
 /// all that points there.
 pub fn find(vars: Option<&Vars>, name: &str) -> Option<PathBuf> {
-    let path = vars.and_then(|vars| vars.iter().find(|(key, _)| key == "PATH"));
-    let folders = path
-        .into_iter()
-        .flat_map(|(_, path)| std::env::split_paths(path));
+    let path = vars.and_then(|vars| get(vars, "PATH"));
+    let folders = path.into_iter().flat_map(std::env::split_paths);
     let mut programs = folders
         .filter(|folder| folder.is_absolute())
         .map(|folder| folder.join(name));
@@ -134,7 +222,7 @@ async fn ask(turn: &Turn<'_>, shell: &OsStr, set: &(dyn Fn(&mut Command) + Sync)
     if vars.iter().any(|(key, _)| login_only(key)) {
         vars.retain(|(key, _)| !login_only(key));
         // fish and nu take these flags for something else.
-        let name = std::path::Path::new(shell).file_name();
+        let name = Path::new(shell).file_name();
         let name = name.and_then(OsStr::to_str);
         if matches!(name, Some("zsh" | "bash" | "sh" | "dash" | "ksh")) {
             let login = run(&["-l"]).await.unwrap_or_default();
@@ -168,6 +256,45 @@ mod tests {
     fn get<'a>(vars: &'a Asked, name: &str) -> Option<&'a str> {
         let var = vars.iter().find(|(key, _)| key == name);
         var.and_then(|(_, value)| value.to_str())
+    }
+
+    #[tokio::test]
+    async fn a_program_is_found_and_run_as_in_a_terminal() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = crate::home::of_a_test("env-program");
+        let own = home.join("only/the/shell/knows");
+        std::fs::create_dir_all(&own).unwrap();
+        let said = "#!/bin/sh\necho \"$PATH $CLAUDE_CONFIG_DIR $PD_TOKEN\"\n";
+        std::fs::write(own.join("pd-test-agent"), said).unwrap();
+        let may_run = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(own.join("pd-test-agent"), may_run).unwrap();
+
+        let env = Env::without_a_shell();
+        assert!(env.program("pd-test-agent").await.is_none());
+        assert_eq!(env.claude(&home).await, home.join(".claude"));
+        let text = |path: &Path| path.to_str().unwrap().to_string();
+        let vars = [
+            ("PATH", format!("/usr/bin:{}", text(&own))),
+            ("CLAUDE_CONFIG_DIR", text(&home.join("mine"))),
+            ("CODEX_HOME", "relative".into()),
+            ("PD_TOKEN", "secret".into()),
+        ];
+        let vars = vars.map(|(key, value)| (key.into(), value.into()));
+        env.known.lock().unwrap().vars = Some(Arc::new(vars.into()));
+        assert_eq!(env.claude(&home).await, home.join("mine"));
+        assert_eq!(env.codex(&home).await, home.join(".codex"));
+        for program in [
+            env.program("pd-test-agent").await,
+            env.known_program("pd-test-agent").await,
+        ] {
+            let program = program.unwrap();
+            assert_eq!(program.path, own.join("pd-test-agent"));
+            let said = program.command().output().await.unwrap().stdout;
+            let (own, mine) = (text(&own), text(&home.join("mine")));
+            let wanted = format!("{own}:/usr/bin:{own} {mine} \n");
+            assert_eq!(String::from_utf8(said).unwrap(), wanted);
+        }
+        std::fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]

@@ -14,11 +14,11 @@ mod status_line;
 mod usage;
 
 use crate::desk::{off_the_loop, VIEW_ONLY};
+use crate::env::Env;
 use crate::files::is_in;
 use crate::home::Home;
 use crate::procs::{self, Procs};
 use crate::settings::Settings;
-use crate::tool;
 use accounts::{Accounts, Folders};
 use computer::Computer;
 use quota::Quota;
@@ -39,8 +39,8 @@ pub struct Meters {
     settings: Arc<Settings>,
     computer: Computer,
     procs: Arc<Procs>,
-    /// The folder of Claude Code.
-    claude: PathBuf,
+    /// What the programs of the person have in a terminal.
+    env: Arc<Env>,
     usage: Arc<Mutex<Usage>>,
     line: Arc<StatusLine>,
     accounts: Accounts,
@@ -48,23 +48,18 @@ pub struct Meters {
 }
 
 impl Meters {
-    pub fn new(home: &Home, person: &Path, settings: Arc<Settings>) -> Meters {
-        let claude = own_folder("CLAUDE_CONFIG_DIR", person, ".claude");
-        let line = StatusLine::new(
-            home.meters(),
-            home.programs().join("pd-meter"),
-            claude.join("settings.json"),
-        );
+    pub fn new(home: &Home, person: &Path, settings: Arc<Settings>, env: Arc<Env>) -> Meters {
+        let line = StatusLine::new(home.meters(), home.programs().join("pd-meter"));
         Meters {
             person: person.into(),
             settings,
             computer: Computer::default(),
             procs: Arc::default(),
-            claude,
             usage: Arc::default(),
             line: Arc::new(line),
             accounts: Accounts::default(),
-            quota: Arc::new(Quota::new(home.tools(), person.into())),
+            quota: Arc::new(Quota::new(home.tools(), person.into(), env.clone())),
+            env,
         }
     }
 
@@ -102,7 +97,8 @@ impl Meters {
                 off_the_loop(move || procs.top(&by, most)).await
             }
             "agent_usage" => {
-                let (usage, projects) = (self.usage.clone(), self.claude.join("projects"));
+                let projects = self.env.claude(&self.person).await.join("projects");
+                let usage = self.usage.clone();
                 let folders = texts(&args["cwds"]);
                 let seen = move |folder: &String| match &open {
                     Some(open) => is_in(Path::new(folder), open),
@@ -132,10 +128,11 @@ impl Meters {
             "claude_meter_connect" => {
                 let on = args["on"].as_bool().ok_or(BAD)?;
                 if on {
-                    self.accounts.can_connect().await?;
+                    let claude = self.env.program("claude").await;
+                    self.accounts.can_connect(claude).await?;
                 }
-                let line = self.line.clone();
-                off_the_loop(move || line.connect(on)).await??;
+                let (line, settings) = (self.line.clone(), self.claude_settings().await);
+                off_the_loop(move || line.connect(&settings, on)).await??;
                 Ok(self.providers().await)
             }
             "agent_folder_add" => {
@@ -175,14 +172,33 @@ impl Meters {
     }
 
     async fn providers(&self) -> Value {
-        let line = self.line.clone();
-        let connected = off_the_loop(move || line.is_connected()).await;
-        self.accounts.all(connected.unwrap_or(false)).await
+        let claude = self.env.program("claude").await;
+        let settings = self.claude_settings().await;
+        let connected = off_the_loop(move || status_line::is_connected(&settings)).await;
+        self.accounts.all(claude, connected.unwrap_or(false)).await
+    }
+
+    async fn claude_settings(&self) -> PathBuf {
+        self.env.claude(&self.person).await.join("settings.json")
     }
 
     /// `claude_status`
-    pub async fn claude_status(&self, claude: Option<PathBuf>) -> Value {
-        self.accounts.status(claude.as_deref()).await
+    pub async fn claude_status(&self) -> Value {
+        let claude = self.env.program("claude").await;
+        self.accounts.status(claude).await
+    }
+
+    /// The command that logs in to an agent. Nothing of it comes from a client.
+    pub async fn login_command(&self, provider: &str) -> Result<&'static str, String> {
+        let (command, program, name) = match provider {
+            "claude" => (accounts::CLAUDE_LOGIN, "claude", "Claude Code"),
+            "codex" => ("codex login", "codex", "Codex"),
+            _ => return Err(format!("unknown provider: {provider}")),
+        };
+        match self.env.program(program).await {
+            Some(_) => Ok(command),
+            None => Err(format!("{name} is not installed on this computer")),
+        }
     }
 
     /// The other accounts that the person has added.
@@ -194,7 +210,7 @@ impl Meters {
         let chosen = texts(&self.settings.get("meterProviders"));
         let line = self.line.clone();
         let line = off_the_loop(move || line.freshest()).await;
-        let codex = own_folder("CODEX_HOME", &self.person, ".codex");
+        let codex = self.env.codex(&self.person).await;
         let quota = if ["claude", "codex"]
             .iter()
             .any(|id| chosen.iter().any(|c| c == id))
@@ -207,8 +223,8 @@ impl Meters {
             line: line.ok().flatten(),
             quota,
             chosen,
-            claude: tool::find("claude").is_some(),
-            codex: tool::find("codex").is_some(),
+            claude: self.env.known_program("claude").await.is_some(),
+            codex: self.env.known_program("codex").await.is_some(),
             // Only that there is one: it is not looked into.
             codex_login: std::fs::metadata(codex.join("auth.json"))
                 .is_ok_and(|meta| meta.is_file() && meta.len() > 2),
@@ -237,13 +253,6 @@ impl Meters {
     }
 }
 
-/// The folder of an agent: what the person has set for it, or the usual one.
-pub fn own_folder(variable: &str, person: &Path, usual: &str) -> PathBuf {
-    let set = std::env::var_os(variable).map(PathBuf::from);
-    set.filter(|folder| folder.is_absolute())
-        .unwrap_or_else(|| person.join(usual))
-}
-
 /// The texts in a list. Anything else is none.
 fn texts(list: &Value) -> Vec<String> {
     let texts = list.as_array().into_iter().flatten();
@@ -255,17 +264,4 @@ fn texts(list: &Value) -> Vec<String> {
 /// In Unix seconds.
 fn epoch(at: SystemTime) -> u64 {
     at.duration_since(UNIX_EPOCH).map_or(0, |t| t.as_secs())
-}
-
-/// The command that logs in to an agent. Nothing of it comes from a client.
-pub fn login_command(provider: &str) -> Result<&'static str, String> {
-    let (command, program, name) = match provider {
-        "claude" => (accounts::CLAUDE_LOGIN, "claude", "Claude Code"),
-        "codex" => ("codex login", "codex", "Codex"),
-        _ => return Err(format!("unknown provider: {provider}")),
-    };
-    match tool::find(program) {
-        Some(_) => Ok(command),
-        None => Err(format!("{name} is not installed on this computer")),
-    }
 }

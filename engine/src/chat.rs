@@ -6,7 +6,6 @@
 //! does nothing by itself. Clients are shown it in `view.rs`.
 
 mod disk;
-mod env;
 mod files;
 mod flow;
 mod history;
@@ -28,11 +27,11 @@ mod tools;
 mod view;
 
 use crate::desk::off_the_loop;
+use crate::env::Env;
 use crate::outbox::{Held, ROOM};
 use crate::term::now_ms;
 use crate::tool::Job;
 use disk::{Disk, List, Lost, Old};
-use env::Env;
 use files::Unpacked;
 pub use files::Uploads;
 use model::{Turn, Whole};
@@ -304,7 +303,7 @@ pub struct Chats {
     are_all: bool,
     changed: Arc<Notify>,
     person: PathBuf,
-    env: Env,
+    env: Arc<Env>,
     pub uploads: Uploads,
     /// Pictures are copied one at a time.
     pictures: Job,
@@ -317,14 +316,14 @@ pub struct Chats {
 
 impl Chats {
     /// `person`: their home folder. `uploads`: where files of messages go.
-    pub fn new(person: PathBuf, uploads: PathBuf) -> Chats {
+    pub fn new(person: PathBuf, uploads: PathBuf, env: Arc<Env>) -> Chats {
         Chats {
             are_all: true,
             all: Mutex::default(),
             running: Mutex::default(),
             changed: Arc::default(),
             person,
-            env: Env::default(),
+            env,
             uploads: Uploads::new(uploads),
             pictures: Job::default(),
             list: List::default(),
@@ -338,7 +337,7 @@ impl Chats {
         Chats {
             are_all: false,
             uploads: Uploads::none(),
-            ..Chats::new(PathBuf::new(), PathBuf::new())
+            ..Chats::new(PathBuf::new(), PathBuf::new(), Arc::default())
         }
     }
 
@@ -460,14 +459,6 @@ impl Chats {
             })
         };
         off_the_loop(read).await.ok()?
-    }
-
-    /// Claude Code, as it is started for a chat.
-    pub async fn program(&self) -> Option<PathBuf> {
-        let vars = self.env.vars().await;
-        off_the_loop(move || env::find(vars.as_ref(), "claude"))
-            .await
-            .ok()?
     }
 
     /// The Claude Code that a person has started in the terminal with this shell.

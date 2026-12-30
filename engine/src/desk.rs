@@ -7,10 +7,11 @@ mod chats;
 use crate::api::For;
 use crate::awake::Awake;
 use crate::chat::{self, Chats, Opening};
+use crate::env::Env;
 use crate::files::Files;
 use crate::history::{self, History, Measured};
 use crate::home::Home;
-use crate::meters::{self, Meters};
+use crate::meters::Meters;
 use crate::outbox::Answer;
 use crate::remote::bridge::{self, Hub, Request};
 use crate::settings::Settings;
@@ -219,7 +220,8 @@ impl Running {
 
 impl Desk {
     pub fn start(settings: Arc<Settings>, home: &Home, person: PathBuf) -> Result<Running, String> {
-        let chats = Chats::new(person.clone(), home.uploads());
+        let env = Arc::<Env>::default();
+        let chats = Chats::new(person.clone(), home.uploads(), env.clone());
         let (hub, asked) = bridge::of_the_engine(chats);
         let (store, found) = Store::open(home.state(), hub.clone())?;
         let store = Arc::new(store);
@@ -227,7 +229,7 @@ impl Desk {
         open.take_in(found);
         let desk = Arc::new(Desk {
             files: Files::new(person.clone(), hub.clone()),
-            meters: Meters::new(home, &person, settings.clone()),
+            meters: Meters::new(home, &person, settings.clone(), env),
             history: History::new(store.clone(), hub.clone()),
             awake: Awake::new(settings.clone()),
             hub,
@@ -697,7 +699,7 @@ impl Desk {
             "agent_login" => {
                 let provider = args["provider"].as_str();
                 let provider = provider.ok_or("missing argument: provider")?;
-                let command = meters::login_command(provider)?;
+                let command = self.meters.login_command(provider).await?;
                 let ws = text(args, "ws")?.filter(|ws| !ws.is_empty());
                 let ws = self.open_for_device(ws.as_deref(), false, Some(command))?;
                 Ok(json!({ "cmd": command, "ws": ws }))

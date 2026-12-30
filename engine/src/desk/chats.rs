@@ -48,10 +48,7 @@ impl Desk {
     ) -> Option<Result<Value, String>> {
         Some(match cmd {
             "chat_open" => self.chat_open(args).await.map(id_of),
-            "claude_status" => {
-                let claude = self.hub.chats.program().await;
-                Ok(self.meters.claude_status(claude).await)
-            }
+            "claude_status" => Ok(self.meters.claude_status().await),
             "session_fork" => self.session_fork(args).await.map(id_of),
             "term_claude" => self.term_claude(args).await,
             "term_claude_take" => self.term_claude_take(args).await.map(id_of),

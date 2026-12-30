@@ -23,9 +23,17 @@ fn program(path: &Path, text: &str) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
+/// Only the shell of the person knows the folder that it is in.
 fn with_claude(place: &Place) {
-    program(&place.person().join(".local/bin/claude"), CLAUDE);
+    program(&place.person().join("node/bin/claude"), CLAUDE);
+    let said = "export PATH=\"$HOME/node/bin:$PATH\"\n";
+    fs::write(place.person().join(".profile"), said).unwrap();
     logged_in(place, false);
+}
+
+fn start(place: &Place) {
+    let started = place.command("start").env("SHELL", "/bin/sh").output();
+    assert!(started.unwrap().status.success());
 }
 
 fn logged_in(place: &Place, yes: bool) {
@@ -78,7 +86,7 @@ fn claude_code_says_who_it_is_and_what_is_left_of_its_plan() {
     let settings = place.person().join(".claude/settings.json");
     fs::create_dir(settings.parent().unwrap()).unwrap();
     fs::write(&settings, "{\n  \"model\": \"x\"\n}\n").unwrap();
-    place.ok("start");
+    start(&place);
     let mut desktop = Desktop::connect(&place);
     let row = |login: bool, connected: bool| {
         json!([{

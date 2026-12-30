@@ -14,8 +14,9 @@
 //! - only the providers that the person has chosen are asked;
 //! - what it keeps is in the engine's folder, and goes when it is uninstalled.
 
-use super::accounts::{path_with, Folders};
+use super::accounts::Folders;
 use crate::desk::off_the_loop;
+use crate::env::{self, Env, Vars};
 use crate::home::private_dir;
 use crate::tool::{self, Job, Output, Turn};
 use serde_json::{json, Value};
@@ -117,6 +118,7 @@ pub struct Quota {
     /// Where the engine keeps such programs.
     tools: PathBuf,
     person: PathBuf,
+    env: Arc<Env>,
     node: tokio::sync::Mutex<Option<Node>>,
     last: Mutex<Option<Said>>,
     installs: Job,
@@ -127,10 +129,11 @@ pub struct Quota {
 }
 
 impl Quota {
-    pub fn new(tools: PathBuf, person: PathBuf) -> Quota {
+    pub fn new(tools: PathBuf, person: PathBuf, env: Arc<Env>) -> Quota {
         Quota {
             tools,
             person,
+            env,
             node: tokio::sync::Mutex::default(),
             last: Mutex::default(),
             installs: Job::default(),
@@ -159,7 +162,7 @@ impl Quota {
             }
         }
         let mut newest: Option<Node> = None;
-        for path in nodes(&self.person) {
+        for path in nodes(&self.person, self.env.last().await.as_ref()) {
             let mut command = Command::new(&path);
             let said = tool::run(command.arg("--version"), Duration::from_secs(5), 100).await;
             let version = said.ok().and_then(|said| version(&said.out));
@@ -188,7 +191,7 @@ impl Quota {
             "installed": installed(&self.folder()),
             "node": node.as_ref().map(Node::said),
             "node_ok": node.as_ref().is_some_and(Node::is_new_enough),
-            "brew": tool::find("brew").is_some(),
+            "brew": self.env.known_program("brew").await.is_some(),
             "installing": self.installs.is_running(),
             "node_installing": self.installs_node.is_running(),
             "providers": PROVIDERS.iter().map(provider).collect::<Vec<_>>(),
@@ -219,7 +222,7 @@ impl Quota {
                 "--loglevel=error",
             ])
             .current_dir(&new);
-        self.set_path(&mut command, &node);
+        self.set_path(&mut command, &node).await;
         let done = turn.run(&mut command, INSTALLS, MOST).await;
         let done = done.and_then(|said| match installed(&new).as_deref() {
             _ if !said.ok => Err(said.end_of_why(4)),
@@ -240,16 +243,13 @@ impl Quota {
     /// With Homebrew, where there is one.
     pub async fn install_node(&self) -> Result<Value, String> {
         let turn = self.installs_node.begin()?;
-        let brew = tool::find("brew").ok_or(
+        let brew = self.env.program("brew").await.ok_or(
             "Homebrew is needed to install Node.js: get it from brew.sh, or Node.js 22.19 or newer from nodejs.org",
         )?;
-        let mut command = Command::new(&brew);
+        let mut command = brew.command();
         command
             .args(["install", "node"])
             .env("HOMEBREW_NO_ENV_HINTS", "1");
-        if let Some(path) = path_with(brew.parent()) {
-            command.env("PATH", path);
-        }
         let said = turn.run(&mut command, INSTALLS_NODE, MOST).await?;
         if !said.ok {
             return Err(said.end_of_why(4));
@@ -294,7 +294,7 @@ impl Quota {
         }
     }
 
-    fn set_path(&self, command: &mut Command, node: &Node) {
+    async fn set_path(&self, command: &mut Command, node: &Node) {
         // Its own Node.js first. Then the agents: it asks some of them.
         let folders = [
             node.path.parent().unwrap_or(Path::new("/")).to_path_buf(),
@@ -302,7 +302,7 @@ impl Quota {
             "/usr/local/bin".into(),
             self.person.join(".local/bin"),
         ];
-        if let Some(path) = path_with(folders) {
+        if let Some(path) = env::path_with(folders, self.env.last().await.as_ref()) {
             command.env("PATH", path);
         }
     }
@@ -333,7 +333,7 @@ impl Quota {
             .env("XDG_CACHE_HOME", self.cache())
             .env("NO_COLOR", "1")
             .current_dir(folder);
-        self.set_path(&mut command, &node);
+        self.set_path(&mut command, &node).await;
         Ok(command)
     }
 
@@ -512,8 +512,8 @@ fn installed(folder: &Path) -> Option<String> {
 
 /// Every Node.js that this computer may have. Those of the version managers are
 /// only on the PATH of a shell.
-fn nodes(person: &Path) -> Vec<PathBuf> {
-    let mut all: Vec<PathBuf> = tool::find("node").into_iter().collect();
+fn nodes(person: &Path, vars: Option<&Vars>) -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = env::find(vars, "node").into_iter().collect();
     all.push("/opt/homebrew/bin/node".into());
     all.push("/usr/local/bin/node".into());
     all.push(person.join(".volta/bin/node"));
@@ -793,7 +793,8 @@ mod tests {
         fs::write(node.join("bin/node"), include_str!("../../tests/node.sh")).unwrap();
         let may_run = fs::Permissions::from_mode(0o755);
         fs::set_permissions(node.join("bin/node"), may_run).unwrap();
-        let quota = Quota::new(home.join("tools"), home.clone());
+        let env = Arc::new(Env::without_a_shell());
+        let quota = Quota::new(home.join("tools"), home.clone(), env);
         (Arc::new(quota), node.join("bin"))
     }
 

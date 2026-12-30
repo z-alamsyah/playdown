@@ -11,6 +11,7 @@ mod demo;
 mod desk;
 mod devices_cli;
 mod engine;
+mod env;
 mod files;
 mod group;
 mod group_cli;

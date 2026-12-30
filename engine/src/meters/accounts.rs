@@ -1,6 +1,7 @@
 //! Who is logged in to an agent on this computer, and the folders of further
 //! accounts: Claude Code and Codex keep each login in a folder of its own.
 
+use crate::env::Program;
 use crate::tool;
 use serde_json::{json, Value};
 use std::fs;
@@ -8,7 +9,6 @@ use std::io::ErrorKind;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
-use tokio::process::Command;
 use tokio::sync::Mutex;
 
 pub const CLAUDE_LOGIN: &str = "claude auth login";
@@ -34,7 +34,7 @@ pub struct Accounts {
 }
 
 impl Accounts {
-    async fn login(&self, claude: &Path) -> Login {
+    async fn login(&self, claude: &Program) -> Login {
         let mut last = self.last.lock().await;
         if let Some((at, login)) = last.as_ref() {
             if at.elapsed() < KEPT {
@@ -47,12 +47,12 @@ impl Accounts {
     }
 
     /// `claude_status`. `claude`: the program, if there is one.
-    pub async fn status(&self, claude: Option<&Path>) -> Value {
+    pub async fn status(&self, claude: Option<Program>) -> Value {
         let Some(claude) = claude else {
             return json!({ "found": false });
         };
         let mut said = json!({ "found": true });
-        let (version, login) = tokio::join!(version(claude), self.login(claude));
+        let (version, login) = tokio::join!(version(&claude), self.login(&claude));
         if let Some(version) = version {
             said["version"] = version.into();
         }
@@ -66,8 +66,7 @@ impl Accounts {
     }
 
     /// `agent_providers`. `connected`: the status line goes through `pd-meter`.
-    pub async fn all(&self, connected: bool) -> Value {
-        let claude = tool::find("claude");
+    pub async fn all(&self, claude: Option<Program>, connected: bool) -> Value {
         let login = match &claude {
             Some(claude) => self.login(claude).await,
             None => Login::default(),
@@ -86,8 +85,8 @@ impl Accounts {
     }
 
     /// Without a login the status line has no limits in it.
-    pub async fn can_connect(&self) -> Result<(), String> {
-        let claude = tool::find("claude").ok_or("Claude Code is not installed")?;
+    pub async fn can_connect(&self, claude: Option<Program>) -> Result<(), String> {
+        let claude = claude.ok_or("Claude Code is not installed")?;
         // They may have logged in just now.
         let login = ask(&claude).await;
         let signed_in = login.signed_in;
@@ -99,27 +98,24 @@ impl Accounts {
     }
 }
 
-async fn ask(claude: &Path) -> Login {
+async fn ask(claude: &Program) -> Login {
     let said = said(claude, &["auth", "status", "--json"]).await;
     said.map_or_else(Login::default, |said| login(&said))
 }
 
 /// "2.1.92 (Claude Code)"
-async fn version(claude: &Path) -> Option<String> {
+async fn version(claude: &Program) -> Option<String> {
     let said = said(claude, &["--version"]).await?;
     let version = std::str::from_utf8(&said).ok()?.split_whitespace().next()?;
     let good = version.len() <= 32 && version.starts_with(|c: char| c.is_ascii_digit());
     good.then(|| version.to_string())
 }
 
-async fn said(claude: &Path, args: &[&str]) -> Option<Vec<u8>> {
-    let mut command = Command::new(claude);
+async fn said(claude: &Program, args: &[&str]) -> Option<Vec<u8>> {
+    let mut command = claude.command();
     command.args(args);
     // It says no when it runs inside of itself.
     command.env_remove("CLAUDECODE");
-    if let Some(path) = path_with(claude.parent()) {
-        command.env("PATH", path);
-    }
     let said = tool::run(&mut command, PATIENCE, MOST).await;
     said.ok().map(|said| said.out)
 }
@@ -136,17 +132,6 @@ fn login(said: &[u8]) -> Login {
         plan: text("subscriptionType"),
         signed_in,
     }
-}
-
-/// The PATH with these folders before it: what npm installs is run by the
-/// `node` beside it, which the PATH of the engine may not have.
-pub fn path_with(first: impl IntoIterator<Item = impl AsRef<Path>>) -> Option<std::ffi::OsString> {
-    let first = first
-        .into_iter()
-        .map(|folder| folder.as_ref().to_path_buf());
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    let all = first.chain(std::env::split_paths(&path));
-    std::env::join_paths(all.filter(|folder| folder.is_absolute())).ok()
 }
 
 // ---- the folders of further accounts ----

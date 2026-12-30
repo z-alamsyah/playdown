@@ -25,22 +25,16 @@ pub struct StatusLine {
     /// Where the texts are.
     folder: PathBuf,
     script: PathBuf,
-    /// The settings of Claude Code.
-    settings: PathBuf,
 }
 
 impl StatusLine {
     /// Without what an engine before this one has left.
-    pub fn new(folder: PathBuf, script: PathBuf, settings: PathBuf) -> StatusLine {
+    pub fn new(folder: PathBuf, script: PathBuf) -> StatusLine {
         let _ = fs::remove_dir_all(&folder);
         if let Err(e) = private_dir(&folder) {
             crate::log::line(&format!("[meters] {}: {e}", folder.display()));
         }
-        StatusLine {
-            folder,
-            script,
-            settings,
-        }
+        StatusLine { folder, script }
     }
 
     /// Where a terminal finds it, in `PLAYDOWN_METER_DIR`.
@@ -91,32 +85,33 @@ impl StatusLine {
             .max_by_key(|row| row["updated_at"].as_u64())
     }
 
-    /// Does the status line of Claude Code go through `pd-meter`? Also through
-    /// that of the Playdown before 2.0, which does the same.
-    pub fn is_connected(&self) -> bool {
-        let settings = fs::read(&self.settings).ok();
-        let settings = settings.and_then(|s| serde_json::from_slice::<Value>(&s).ok());
-        settings.is_some_and(|s| own_command(&s["statusLine"]["command"]).is_some())
-    }
-
-    /// Put `pd-meter` in front of the person's own command, or take it away.
-    pub fn connect(&self, on: bool) -> Result<(), String> {
+    /// Put `pd-meter` in front of the person's own command in the settings of Claude
+    /// Code, or take it away.
+    pub fn connect(&self, settings: &Path, on: bool) -> Result<(), String> {
         if on {
             let no = |e: io::Error| format!("could not write {}: {e}", self.script.display());
             keep_script(&self.script).map_err(no)?;
         }
-        let no = |e: io::Error| format!("could not read {}: {e}", self.settings.display());
-        let text = match fs::read_to_string(&self.settings) {
+        let no = |e: io::Error| format!("could not read {}: {e}", settings.display());
+        let text = match fs::read_to_string(settings) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
             read => read.map_err(no)?,
         };
         let script = self.script.to_str().ok_or("unsupported folder name")?;
         match edited(&text, script, on)? {
-            Some(text) => replace(&self.settings, &text)
-                .map_err(|e| format!("could not write {}: {e}", self.settings.display())),
+            Some(text) => replace(settings, &text)
+                .map_err(|e| format!("could not write {}: {e}", settings.display())),
             None => Ok(()),
         }
     }
+}
+
+/// Does the status line of Claude Code with these settings go through `pd-meter`?
+/// Also through that of the Playdown before 2.0, which does the same.
+pub fn is_connected(settings: &Path) -> bool {
+    let settings = fs::read(settings).ok();
+    let settings = settings.and_then(|s| serde_json::from_slice::<Value>(&s).ok());
+    settings.is_some_and(|s| own_command(&s["statusLine"]["command"]).is_some())
 }
 
 /// Like those that terminals have. Anything else never becomes part of a path.
@@ -522,14 +517,10 @@ mod tests {
         fs::write(&kept, before).unwrap();
         fs::set_permissions(&kept, fs::Permissions::from_mode(0o600)).unwrap();
         std::os::unix::fs::symlink(&kept, &settings).unwrap();
-        let line = StatusLine::new(
-            home.join("meters"),
-            home.join("bin/pd-meter"),
-            settings.clone(),
-        );
-        assert!(!line.is_connected());
-        line.connect(true).unwrap();
-        assert!(line.is_connected());
+        let line = StatusLine::new(home.join("meters"), home.join("bin/pd-meter"));
+        assert!(!is_connected(&settings));
+        line.connect(&settings, true).unwrap();
+        assert!(is_connected(&settings));
         assert!(fs::symlink_metadata(&settings).unwrap().is_symlink());
         let meta = fs::metadata(&kept).unwrap();
         assert_eq!(meta.permissions().mode() & 0o777, 0o600);
@@ -562,8 +553,8 @@ mod tests {
         line.forget(ID);
         assert_eq!(fs::read_dir(line.folder()).unwrap().count(), 0);
 
-        line.connect(false).unwrap();
-        assert!(!line.is_connected());
+        line.connect(&settings, false).unwrap();
+        assert!(!is_connected(&settings));
         assert_eq!(fs::read_to_string(&kept).unwrap(), before);
     }
 }
