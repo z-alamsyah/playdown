@@ -2,10 +2,17 @@
 //! `nodes_watch` that client has a connection of its own to each Member that is
 //! online. What it sends with a `node` goes there, what comes from there gets
 //! the `node`, and nothing in between looks inside.
+//!
+//! Once it asks for files there is a second connection, for these alone: typing
+//! does not wait for a large file on its way there or back.
 
 use crate::api::{For, Guest};
+use crate::files::Files;
 use crate::group::{Group, Through, Way, Why};
-use axum::extract::ws::Message;
+use crate::outbox::Answer;
+use crate::ws::{Heard as Request, Room};
+use axum::extract::ws::{Message, Utf8Bytes};
+use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
@@ -19,22 +26,49 @@ use tokio::time::{sleep_until, Instant};
 const WAITING: usize = 4;
 /// How long it takes to connect again to a Member that is still online.
 const AGAIN_AFTER: Duration = Duration::from_secs(2);
+/// A connection for files that nobody needed for so long is closed.
+const FILES_FOR: Duration = Duration::from_secs(60);
+/// It takes a moment to read through a line that is longer.
+const LONG: usize = 256 * 1024;
 
-/// A line from the connection to a Member; `None`: it ended.
-type Heard = (String, u64, Option<String>);
+/// Something from the connection to a Member; `None`: it ended.
+struct Heard {
+    node: String,
+    /// Which connection.
+    of: u64,
+    /// With the `rid` that it answers.
+    line: Option<(Answer, Option<Value>)>,
+}
 
-/// The connection to one Member. Dropping it ends it.
+/// One connection to a Member. Dropping it ends it.
 struct Link {
-    serial: u64,
-    to: mpsc::Sender<crate::ws::Heard>,
+    /// No other one has this number.
+    id: u64,
+    to: mpsc::Sender<Request>,
     /// The `rid` of every `rpc` it has not answered.
     asked: Vec<Value>,
+    /// When it was last of use.
+    used: Instant,
     reads: JoinHandle<()>,
 }
 
 impl Drop for Link {
     fn drop(&mut self) {
         self.reads.abort();
+    }
+}
+
+/// What there is of one Member.
+struct Links {
+    way: Way,
+    main: Link,
+    files: Option<Link>,
+}
+
+impl Links {
+    fn with(&mut self, id: u64) -> Option<&mut Link> {
+        let all = [Some(&mut self.main), self.files.as_mut()];
+        all.into_iter().flatten().find(|link| link.id == id)
     }
 }
 
@@ -46,14 +80,16 @@ pub struct Nodes {
     on: bool,
     /// What the client was last told of the computers.
     told: Vec<Value>,
-    links: HashMap<String, Link>,
+    links: HashMap<String, Links>,
+    /// How many connections there were.
+    made: u64,
     /// Members whose connection broke, though they are online, and until when
     /// they are left alone. For this client they are offline.
     broken: HashSet<String>,
     again: Instant,
     heard: (mpsc::Sender<Heard>, mpsc::Receiver<Heard>),
     /// What the client is still to get.
-    ready: VecDeque<String>,
+    ready: VecDeque<Answer>,
 }
 
 impl Nodes {
@@ -66,6 +102,7 @@ impl Nodes {
             on: false,
             told: Vec::new(),
             links: HashMap::new(),
+            made: 0,
             broken: HashSet::new(),
             again: Instant::now(),
             heard: mpsc::channel(WAITING),
@@ -89,17 +126,27 @@ impl Nodes {
     }
 
     /// The next line for the client. Giving up waiting loses nothing.
-    pub async fn next(&mut self) -> String {
+    pub async fn next(&mut self) -> Answer {
         loop {
             if let Some(line) = self.ready.pop_front() {
                 return line;
             }
+            let files = self.links.values().filter_map(|links| links.files.as_ref());
+            let idle = files.filter(|link| link.asked.is_empty());
+            let idle = idle.map(|link| link.used + FILES_FOR).min();
             tokio::select! {
                 Ok(()) = self.changed.changed(), if self.on => self.look(),
                 Some(heard) = self.heard.1.recv() => self.take(heard),
                 () = sleep_until(self.again), if !self.broken.is_empty() => {
                     self.broken.clear();
                     self.look();
+                }
+                () = sleep_until(idle.unwrap_or(self.again)), if idle.is_some() => {
+                    for links in self.links.values_mut() {
+                        links.files.take_if(|link| {
+                            link.asked.is_empty() && link.used.elapsed() >= FILES_FOR
+                        });
+                    }
                 }
             }
         }
@@ -113,11 +160,14 @@ impl Nodes {
         let gone: Vec<String> = self
             .links
             .iter()
-            .filter(|(node, link)| ways.get(*node).is_none_or(|way| way.serial != link.serial))
+            .filter(|(node, links)| {
+                let way = ways.get(*node);
+                way.is_none_or(|way| way.serial != links.way.serial)
+            })
             .map(|(node, _)| node.clone())
             .collect();
         for node in gone {
-            self.end(&node);
+            self.end_all(&node);
         }
         let mut nodes = self.group.nodes(self.rights);
         for row in &mut nodes {
@@ -131,127 +181,192 @@ impl Nodes {
         }
         if nodes != self.told {
             let event = json!({ "ev": "nodes", "nodes": nodes });
-            self.ready.push_back(event.to_string());
+            self.ready.push_back(event.to_string().into());
             self.told = nodes;
         }
         for (node, way) in ways {
             if !self.links.contains_key(&node) && !self.broken.contains(&node) {
-                let link = self.open(&node, &way);
-                self.links.insert(node, link);
+                let main = self.open(&node, &way, false);
+                let files = None;
+                self.links.insert(node, Links { way, main, files });
             }
         }
     }
 
-    fn open(&self, node: &str, way: &Way) -> Link {
-        let (to, mut from) = (way.open)(self.through.clone());
-        let (heard, node, serial) = (self.heard.0.clone(), node.to_string(), way.serial);
+    fn open(&mut self, node: &str, way: &Way, files: bool) -> Link {
+        self.made += 1;
+        let (to, mut from) = way.to.open(self.through.clone(), files);
+        let (heard, node, of) = (self.heard.0.clone(), node.to_string(), self.made);
         let reads = tokio::spawn(async move {
-            let mut hello = true;
-            while let Some(message) = from.recv().await {
-                let Message::Text(line) = message else {
-                    continue;
-                };
-                // That it is there, and that it ends, is said with `nodes`.
+            // That it is there, and that it ends, is said with `nodes`.
+            let mut hello = !files;
+            while let Some(Answer { line, held }) = from.pass_on().await {
                 if std::mem::take(&mut hello) || Guest::is_goodbye(&line) {
                     continue;
                 }
                 // Another computer is not trusted to say only what it should.
-                let Some(line) = with_node(&line, &node) else {
+                let read = if line.len() > LONG {
+                    let node = node.clone();
+                    let read = tokio::task::spawn_blocking(move || with_node(line, &node));
+                    read.await.ok().flatten()
+                } else {
+                    with_node(line, &node)
+                };
+                let Some((line, rid)) = read else {
                     break;
                 };
-                if heard
-                    .send((node.clone(), serial, Some(line)))
-                    .await
-                    .is_err()
-                {
+                if files && rid.is_none() {
+                    continue;
+                }
+                let node = node.clone();
+                let line = Some((Answer { line, held }, rid));
+                if heard.send(Heard { node, of, line }).await.is_err() {
                     return;
                 }
             }
-            let _ = heard.send((node, serial, None)).await;
+            let line = None;
+            let _ = heard.send(Heard { node, of, line }).await;
         });
         Link {
-            serial: way.serial,
+            id: of,
             to,
             asked: Vec::new(),
+            used: Instant::now(),
             reads,
         }
     }
 
-    fn take(&mut self, (node, serial, line): Heard) {
-        let link = self.links.get_mut(&node);
-        // Of a connection that was ended here meanwhile: too late.
-        let Some(link) = link.filter(|link| link.serial == serial) else {
+    fn take(&mut self, Heard { node, of, line }: Heard) {
+        let Some(links) = self.links.get_mut(&node) else {
             return;
         };
-        let Some(line) = line else {
-            self.end(&node);
-            self.broken.insert(node);
-            self.again = Instant::now() + AGAIN_AFTER;
-            return self.look();
+        // Of a connection that was ended here meanwhile: too late.
+        let Some(link) = links.with(of) else {
+            return;
         };
-        if !link.asked.is_empty() {
-            if let Some(rid) = answered(&line) {
+        if let Some((line, rid)) = line {
+            if let Some(rid) = rid {
                 link.asked.retain(|asked| *asked != rid);
+                link.used = Instant::now();
             }
+            return self.ready.push_back(line);
         }
-        self.ready.push_back(line);
+        if let Some(files) = links.files.take_if(|files| files.id == of) {
+            // The next request makes another one.
+            return self.end(&node, files);
+        }
+        self.end_all(&node);
+        self.broken.insert(node);
+        self.again = Instant::now() + AGAIN_AFTER;
+        self.look();
     }
 
-    /// The connection to `node` is over: nobody waits for an answer in vain.
-    fn end(&mut self, node: &str) {
-        if let Some(mut link) = self.links.remove(node) {
-            for rid in std::mem::take(&mut link.asked) {
-                self.ready.push_back(no_rpc(node, &rid, Why::Offline));
+    fn end_all(&mut self, node: &str) {
+        if let Some(links) = self.links.remove(node) {
+            self.end(node, links.main);
+            if let Some(files) = links.files {
+                self.end(node, files);
             }
         }
     }
 
-    /// Hand a request to `node`. `Err`: what the client is told instead.
-    pub async fn pass_on(&mut self, node: &str, req: &Value) -> Result<(), String> {
+    /// A connection to `node` is over: nobody waits for an answer in vain.
+    fn end(&mut self, node: &str, mut link: Link) {
+        for rid in std::mem::take(&mut link.asked) {
+            let no = no_rpc(node, &rid, Why::Offline);
+            self.ready.push_back(no.into());
+        }
+    }
+
+    /// Hand a request to `node`: `text`, of which `about` says the small things.
+    /// `Err`: what the client is told instead.
+    pub async fn pass_on(
+        &mut self,
+        node: &str,
+        about: &Value,
+        text: Utf8Bytes,
+        room: Room,
+    ) -> Result<(), String> {
         if !self.on {
-            return Err(refusal(node, req, Why::Unknown));
+            return Err(refusal(node, about, Why::Unknown));
         }
-        let Some(link) = self.links.get_mut(node) else {
-            return Err(refusal(node, req, self.group.why_not(node)));
+        let Some(links) = self.links.get(node) else {
+            let why = self.group.way(node).err().unwrap_or(Why::Offline);
+            return Err(refusal(node, about, why));
         };
-        let to = link.to.clone();
+        let files = about["op"] == "rpc" && about["cmd"].as_str().is_some_and(is_for_files);
+        let link = match &links.files {
+            _ if !files => &links.main,
+            Some(link) => link,
+            None => {
+                let link = self.open(node, &links.way.clone(), true);
+                let links = self.links.get_mut(node).expect("just looked at");
+                links.files.insert(link)
+            }
+        };
+        let (id, to) = (link.id, link.to.clone());
         // It may be waiting for this client to read before it reads on itself.
-        let room = loop {
+        let place = loop {
             tokio::select! {
-                room = to.reserve() => break room,
+                place = to.reserve() => break place,
                 Some(heard) = self.heard.1.recv() => self.take(heard),
             }
         };
-        let (Ok(room), Some(link)) = (room, self.links.get_mut(node)) else {
-            return Err(refusal(node, req, Why::Offline));
+        let link = self.links.get_mut(node).and_then(|links| links.with(id));
+        let (Ok(place), Some(link)) = (place, link) else {
+            return Err(refusal(node, about, Why::Offline));
         };
-        if req["op"] == "rpc" {
-            link.asked.push(req["rid"].clone());
+        if about["op"] == "rpc" {
+            link.asked.push(about["rid"].clone());
         }
-        let line = Ok(Message::Text(req.to_string().into()));
-        room.send((line, crate::ws::Room::Little));
+        place.send((Ok(Message::Text(text)), room));
         Ok(())
     }
 }
 
-/// The `rid` that an `rpc_result` answers.
-fn answered(line: &str) -> Option<Value> {
-    if !line.contains("\"ev\":\"rpc_result\"") {
-        return None;
-    }
-    let event: Value = serde_json::from_str(line).ok()?;
-    (event["ev"] == "rpc_result").then(|| event["rid"].clone())
+/// Whether what it asks for, or the answer, can be large. What happens to a file
+/// that is watched comes to the connection that asked, with everything else.
+fn is_for_files(cmd: &str) -> bool {
+    Files::knows(cmd) && !matches!(cmd, "fs_watch" | "fs_unwatch")
 }
 
-/// A message with `node` added, which counts also when there is one already.
-/// `None`: it is no message, that is no object with something in it.
-fn with_node(line: &str, node: &str) -> Option<String> {
-    let inside = line.trim().strip_prefix('{')?.strip_suffix('}')?;
-    let said = !inside.trim().is_empty();
-    if !said || serde_json::from_str::<serde::de::IgnoredAny>(line).is_err() {
-        return None;
+/// A message with `node` added, which counts also when there is one already. And
+/// the `rid`, if it is an `rpc_result`. `None`: it is no message, that is no
+/// object with something in it.
+fn with_node(mut line: String, node: &str) -> Option<(String, Option<Value>)> {
+    let mut all = serde_json::Deserializer::from_str(&line);
+    let said = all.deserialize_map(Said).ok()?;
+    all.end().ok()?;
+    line.truncate(line.rfind('}')?);
+    line += &format!(",\"node\":{}}}", json!(node));
+    Some((line, said))
+}
+
+/// Reads what [`with_node`] has to know, and keeps nothing else.
+struct Said;
+
+impl<'de> Visitor<'de> for Said {
+    type Value = Option<Value>;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("a message")
     }
-    Some(format!("{{{inside},\"node\":{}}}", json!(node)))
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Option<Value>, A::Error> {
+        let (mut some, mut answer, mut rid) = (false, false, Value::Null);
+        while let Some(name) = map.next_key::<String>()? {
+            some = true;
+            match name.as_str() {
+                "ev" => answer = map.next_value::<Value>()? == "rpc_result",
+                "rid" => rid = map.next_value()?,
+                _ => drop(map.next_value::<IgnoredAny>()?),
+            }
+        }
+        if !some {
+            return Err(serde::de::Error::custom("nothing is said"));
+        }
+        Ok(answer.then_some(rid))
+    }
 }
 
 fn no_rpc(node: &str, rid: &Value, why: Why) -> String {
@@ -279,7 +394,7 @@ pub fn refusal(node: &str, req: &Value, why: Why) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::group::{About, Online};
+    use crate::group::{About, Fetched, Online, Reach};
     use crate::outbox::{outbox, Outbox};
     use crate::remote::bridge;
     use crate::remote::web::Line;
@@ -288,12 +403,38 @@ mod tests {
 
     const THERE: &str = "fedcba9876543210";
 
-    /// The other end of a connection to the Member.
-    type Far = (mpsc::Receiver<crate::ws::Heard>, Outbox);
+    /// The other end of a connection to the Member, and whether it is for files.
+    type Far = (mpsc::Receiver<Request>, Outbox, bool);
 
-    /// A group with one Member, a client that watches, and every connection that
-    /// is made to the Member.
-    fn start(name: &str) -> (Arc<Group>, Nodes, Arc<Mutex<Vec<Far>>>) {
+    /// Every connection that is made to the Member.
+    #[derive(Clone, Default)]
+    struct Made(Arc<Mutex<Vec<Far>>>);
+
+    impl Made {
+        fn last(&self) -> Far {
+            self.0.lock().unwrap().pop().expect("a connection")
+        }
+
+        fn are(&self, files: &[bool]) {
+            let all = self.0.lock().unwrap();
+            assert!(all.iter().map(|far| far.2).eq(files.iter().copied()));
+        }
+    }
+
+    impl Reach for Made {
+        fn open(&self, _: Through, files: bool) -> Line {
+            let ((to, its), (back, from)) = (mpsc::channel(1), outbox());
+            self.0.lock().unwrap().push((its, back, files));
+            (to, from)
+        }
+
+        fn fetch(&self, _: Through, _: Value) -> Fetched {
+            unreachable!("not for a WebSocket")
+        }
+    }
+
+    /// A group with one Member, and a client that watches.
+    fn start(name: &str) -> (Arc<Group>, Nodes, Made) {
         let path = crate::home::of_a_test(&format!("nodes-{name}")).join("group.json");
         let (group, _) = Group::load("00".into(), &["nodes"], path, bridge::without_sessions());
         group.add(&format!("{THERE:0<64}"), "Server", About::this_computer());
@@ -304,26 +445,20 @@ mod tests {
             by: "Phone".into(),
         };
         let mut nodes = Nodes::new(group.clone(), For::Full, through);
-        let made = Arc::new(Mutex::new(Vec::new()));
+        let made = Made::default();
         come_online(&group, &made);
         nodes.watch(true);
         (group, nodes, made)
     }
 
-    fn come_online(group: &Group, made: &Arc<Mutex<Vec<Far>>>) {
-        let made = made.clone();
-        let open = move |_| -> Line {
-            let ((to, its), (back, from)) = (mpsc::channel(1), outbox());
-            made.lock().unwrap().push((its, back));
-            (to, from)
-        };
+    fn come_online(group: &Group, made: &Made) {
         let online = Online {
             about: About::this_computer(),
             home: None,
             groups: vec!["limits"],
             view: false,
             latency_ms: 1,
-            open: Arc::new(open),
+            to: Arc::new(made.clone()),
         };
         group.connected(THERE, online);
     }
@@ -345,21 +480,26 @@ mod tests {
     }
 
     fn rpc(rid: u64) -> Value {
-        json!({ "op": "rpc", "rid": rid, "cmd": "stat", "args": {} })
+        json!({ "op": "rpc", "rid": rid, "cmd": "limits", "args": {} })
+    }
+
+    async fn ask(nodes: &mut Nodes, req: &Value) -> Result<(), String> {
+        let text = req.to_string().into();
+        nodes.pass_on(THERE, req, text, Room::Little).await
     }
 
     #[tokio::test]
     async fn what_comes_from_a_member_says_so() {
         let (_group, mut nodes, made) = start("says");
         assert_eq!(next(&mut nodes).await["nodes"][1]["status"], "online");
-        let mut far = made.lock().unwrap().pop().unwrap();
+        let mut far = made.last();
         say(&far, json!({ "ev": "hello", "home": "/x" })).await;
         say(&far, json!({ "ev": "sessions", "sessions": [] })).await;
         assert_eq!(
             next(&mut nodes).await,
             json!({ "ev": "sessions", "sessions": [], "node": THERE })
         );
-        nodes.pass_on(THERE, &rpc(1)).await.unwrap();
+        ask(&mut nodes, &rpc(1)).await.unwrap();
         assert_eq!(heard(&mut far).await, rpc(1));
         say(&far, json!({ "ev": "rpc_result", "rid": 1, "ok": true })).await;
         assert_eq!(next(&mut nodes).await["node"], THERE);
@@ -373,10 +513,10 @@ mod tests {
     async fn nobody_waits_for_a_member_that_went() {
         let (group, mut nodes, made) = start("went");
         next(&mut nodes).await;
-        let mut far = made.lock().unwrap().pop().unwrap();
+        let mut far = made.last();
         say(&far, json!({ "ev": "hello" })).await;
         for rid in [1, 2] {
-            nodes.pass_on(THERE, &rpc(rid)).await.unwrap();
+            ask(&mut nodes, &rpc(rid)).await.unwrap();
             heard(&mut far).await;
         }
         say(&far, json!({ "ev": "rpc_result", "rid": 1, "ok": true })).await;
@@ -385,27 +525,29 @@ mod tests {
         let no = next(&mut nodes).await;
         assert_eq!((&no["rid"], &no["why"]), (&json!(2), &json!("offline")));
         assert_eq!(next(&mut nodes).await["nodes"][1]["status"], "offline");
-        let no = nodes.pass_on(THERE, &rpc(3)).await.unwrap_err();
+        let no = ask(&mut nodes, &rpc(3)).await.unwrap_err();
         assert!(no.contains("\"why\":\"offline\"") && no.contains("\"rid\":3"));
 
         // Back again: another connection, and nothing is left of the old one.
         come_online(&group, &made);
         assert_eq!(next(&mut nodes).await["nodes"][1]["status"], "online");
-        assert_eq!(made.lock().unwrap().len(), 1);
+        made.are(&[false]);
         nodes.watch(false);
         let nothing = tokio::time::timeout(Duration::from_millis(50), nodes.next());
         assert!(nothing.await.is_err());
-        assert!(nodes.pass_on(THERE, &rpc(4)).await.is_err());
+        assert!(ask(&mut nodes, &rpc(4)).await.is_err());
     }
 
     #[test]
     fn what_is_no_message_is_not_passed_on() {
-        let with = |line| with_node(line, "ab");
-        assert_eq!(
-            with(" {\"ev\":\"x\"}\n").unwrap(),
-            "{\"ev\":\"x\",\"node\":\"ab\"}"
-        );
-        let twice: Value = serde_json::from_str(&with("{\"node\":\"cd\"}").unwrap()).unwrap();
+        let with = |line: &str| with_node(line.into(), "ab");
+        let (line, rid) = with("{\"ev\":\"x\",\"rid\":3} \n").unwrap();
+        assert_eq!(line, "{\"ev\":\"x\",\"rid\":3,\"node\":\"ab\"}");
+        assert_eq!(rid, None);
+        let (_, rid) = with(r#"{"a":[{"rid":1}],"rid":2,"ev":"rpc_result"}"#).unwrap();
+        assert_eq!(rid, Some(json!(2)));
+        let (twice, _) = with("{\"node\":\"cd\"}").unwrap();
+        let twice: Value = serde_json::from_str(&twice).unwrap();
         assert_eq!(twice["node"], "ab", "it cannot speak for another one");
         for bad in [
             "",
@@ -420,21 +562,85 @@ mod tests {
         }
     }
 
+    /// A large file on its way holds nothing up, and what comes with it that is
+    /// no answer is not for the client.
+    #[tokio::test]
+    async fn files_have_a_connection_of_their_own() {
+        let (_group, mut nodes, made) = start("files");
+        next(&mut nodes).await;
+        let mut far = made.last();
+        say(&far, json!({ "ev": "hello" })).await;
+        let file = |rid| json!({ "op": "rpc", "rid": rid, "cmd": "read_file" });
+        ask(&mut nodes, &file(1)).await.unwrap();
+        // There is room for one. It has not come for it, and nobody minds.
+        for op in ["input", "input", "ping"] {
+            let typed = json!({ "op": op, "id": "t1" });
+            ask(&mut nodes, &typed).await.unwrap();
+            assert_eq!(heard(&mut far).await, typed);
+        }
+        ask(
+            &mut nodes,
+            &json!({ "op": "rpc", "rid": 2, "cmd": "fs_watch" }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(heard(&mut far).await["rid"], 2);
+        made.are(&[true]);
+        let mut files = made.last();
+        assert_eq!(heard(&mut files).await, file(1));
+        say(&files, json!({ "ev": "sessions", "sessions": [] })).await;
+        let whole = "x".repeat(2 * LONG);
+        let answer = json!({ "ev": "rpc_result", "rid": 1, "result": whole });
+        say(&files, answer).await;
+        let got = next(&mut nodes).await;
+        assert_eq!(
+            (&got["rid"], &got["node"], &got["result"]),
+            (&json!(1), &json!(THERE), &json!(whole))
+        );
+
+        // It breaks: only who waits for a file hears of it.
+        ask(&mut nodes, &file(3)).await.unwrap();
+        drop(files);
+        let no = next(&mut nodes).await;
+        assert_eq!((&no["rid"], &no["why"]), (&json!(3), &json!("offline")));
+        say(&far, json!({ "ev": "pong" })).await;
+        assert_eq!(next(&mut nodes).await["ev"], "pong");
+        ask(&mut nodes, &file(4)).await.unwrap();
+        made.are(&[true]);
+
+        // It is kept while someone waits, and a while longer.
+        let link = |nodes: &mut Nodes| {
+            let files = nodes.links.get_mut(THERE).unwrap().files.as_mut();
+            files.map(|link| link.used -= FILES_FOR).is_some()
+        };
+        assert!(link(&mut nodes));
+        let nothing = Duration::from_millis(50);
+        let waits = tokio::time::timeout(nothing, nodes.next()).await;
+        assert!(waits.is_err() && link(&mut nodes));
+        let files = made.last();
+        say(&files, json!({ "ev": "rpc_result", "rid": 4 })).await;
+        assert_eq!(next(&mut nodes).await["rid"], 4);
+        assert!(link(&mut nodes));
+        let waits = tokio::time::timeout(nothing, nodes.next()).await;
+        assert!(waits.is_err() && !link(&mut nodes));
+        assert!(files.1.send("late".to_string()).await.is_err());
+    }
+
     /// Only this client's connection to it breaks: it cannot go on where it was.
     #[tokio::test]
     async fn a_connection_that_breaks_is_made_again() {
         let (_group, mut nodes, made) = start("breaks");
         next(&mut nodes).await;
-        drop(made.lock().unwrap().pop());
+        drop(made.last());
         let row = next(&mut nodes).await["nodes"][1].clone();
         assert_eq!(
             (&row["status"], &row["caps"]),
             (&json!("offline"), &json!([]))
         );
-        assert!(nodes.pass_on(THERE, &rpc(1)).await.is_err());
-        assert!(made.lock().unwrap().is_empty());
+        assert!(ask(&mut nodes, &rpc(1)).await.is_err());
+        made.are(&[]);
         assert_eq!(next(&mut nodes).await["nodes"][1]["status"], "online");
-        let far = made.lock().unwrap().pop().unwrap();
+        let far = made.last();
         say(&far, json!({ "ev": "hello" })).await;
         say(&far, json!({ "ev": "pong" })).await;
         assert_eq!(next(&mut nodes).await["ev"], "pong");
@@ -447,7 +653,7 @@ mod tests {
         const MANY: u64 = 500;
         let (_group, mut nodes, made) = start("many");
         next(&mut nodes).await;
-        let mut far = made.lock().unwrap().pop().unwrap();
+        let mut far = made.last();
         tokio::spawn(async move {
             say(&far, json!({ "ev": "hello" })).await;
             for _ in 0..MANY {
@@ -458,13 +664,14 @@ mod tests {
         });
         for rid in 0..MANY {
             let req = rpc(rid);
-            let sent = nodes.pass_on(THERE, &req);
+            let sent = ask(&mut nodes, &req);
             let sent = tokio::time::timeout(Duration::from_secs(5), sent).await;
             sent.expect("stuck").unwrap();
         }
         for rid in 0..MANY {
             assert_eq!(next(&mut nodes).await["rid"], rid);
         }
-        assert!(nodes.links[THERE].asked.is_empty());
+        assert!(nodes.links[THERE].main.asked.is_empty());
+        made.are(&[]);
     }
 }

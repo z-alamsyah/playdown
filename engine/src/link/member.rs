@@ -6,7 +6,7 @@ use crate::api::Api;
 use crate::group::{About, Group, Master, Through, Wanted};
 use crate::key::Key;
 use crate::remote::devices::clean_name;
-use crate::remote::web::{client, inside, AppState, Who, ANSWER_WITHIN};
+use crate::remote::web::{client, fetched, inside, AppState, Who, ANSWER_WITHIN};
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::net::TcpStream;
@@ -74,7 +74,6 @@ impl Caller {
         &self,
         addrs: &[String],
         key: Option<&str>,
-        most: usize,
     ) -> Result<(Wire, String, String), No> {
         let mut no = No::Unreachable;
         for addr in addrs {
@@ -91,7 +90,7 @@ impl Caller {
             } else if key.is_some_and(|key| key != its) {
                 no = No::Other("fingerprint");
             } else {
-                return Ok((wire(tls, Role::Client, most).await, its, addr.clone()));
+                return Ok((wire(tls, Role::Client).await, its, addr.clone()));
             }
         }
         Err(no)
@@ -115,7 +114,7 @@ impl Caller {
     async fn ask_to_join(&self, wanted: &Wanted) -> Result<(), String> {
         const GONE: &str = "unreachable";
         let key = wanted.fingerprint.as_deref();
-        let (mut wire, its, addr) = match self.reach(&wanted.addrs, key, SMALL).await {
+        let (mut wire, its, addr) = match self.reach(&wanted.addrs, key).await {
             Ok(there) => there,
             Err(No::Unreachable) => return Err(GONE.into()),
             Err(No::Other(why)) => return Err(why.into()),
@@ -197,7 +196,7 @@ impl Caller {
     }
 
     async fn be_there(&self, to: &Master) -> End {
-        let Ok((mut wire, _, addr)) = self.reach(&to.addrs, Some(&to.key), SMALL).await else {
+        let Ok((mut wire, _, addr)) = self.reach(&to.addrs, Some(&to.key)).await else {
             return End::Lost(false);
         };
         let Some(mut view) = self.group.lets_only_look(&to.key) else {
@@ -243,7 +242,7 @@ impl Caller {
                             by: clean_name(text(open, "by")),
                         };
                         let to = Master { addrs: vec![addr.clone()], ..to.clone() };
-                        lines.spawn(self.clone().line(to, text(open, "line").into(), through));
+                        lines.spawn(self.clone().line(to, open.clone(), through));
                     }
                 }
                 Ok(()) = changed.changed() => {
@@ -270,17 +269,29 @@ impl Caller {
     }
 
     /// A client of the Master.
-    async fn line(self, to: Master, id: String, through: Through) {
-        let Ok((mut wire, ..)) = self.reach(&to.addrs, Some(&to.key), LARGE).await else {
+    async fn line(self, to: Master, open: Value, through: Through) {
+        let Ok((mut wire, ..)) = self.reach(&to.addrs, Some(&to.key)).await else {
             return;
         };
-        if say(&mut wire, json!({ "line": id })).await.is_err() {
+        let line = json!({ "line": open["line"] });
+        if say(&mut wire, line).await.is_err() {
             return;
         }
+        if open["fetch"].is_object() {
+            let res = fetched(&self.state, &through, &open["fetch"]).await;
+            return fetch::answer(wire, res).await;
+        }
         let ((to, from), its) = inside();
+        let carry = async {
+            if open["files"] == true {
+                carry(wire, Answers(from), to).await;
+            } else {
+                carry(wire, from, to).await;
+            }
+        };
         tokio::join!(
             client(its, self.state, Who::Through(through), "", true, true),
-            carry(wire, from, to),
+            carry,
         );
     }
 }

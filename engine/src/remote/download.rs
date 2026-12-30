@@ -66,17 +66,16 @@ fn from_byte(headers: &HeaderMap, tag: &str) -> Option<u64> {
     from.parse().ok().filter(|_| same)
 }
 
-/// The answer. Cut when `device` is removed or its access changes.
+/// The answer.
 pub async fn send(
     path: &str,
     only: Option<&[String]>,
     headers: &HeaderMap,
     room: OwnedSemaphorePermit,
-    device: String,
-    removals: broadcast::Receiver<String>,
+    allowed: Allowed,
 ) -> Response {
     let opened = async {
-        let real = allowed(path, only).await?;
+        let real = self::allowed(path, only).await?;
         // Not waiting: a pipe nobody writes to would hold this for ever.
         let file = tokio::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(&real).await;
         let file = file.map_err(|e| why(&e))?;
@@ -102,7 +101,7 @@ pub async fn send(
         return (StatusCode::INTERNAL_SERVER_ERROR, "could not read it").into_response();
     }
     let body = Body::from_stream(futures_util::stream::unfold(
-        Some(Sending { file, left: size - start, device, removals, _room: room }),
+        Some(Sending { file, left: size - start, allowed, _room: room }),
         |s| async { s?.next().await },
     ));
     let mut res = Response::builder()
@@ -120,11 +119,46 @@ pub async fn send(
     res.body(body).unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
+/// Cut when the device is removed or its access changes.
+pub struct Allowed {
+    device: String,
+    removals: broadcast::Receiver<String>,
+}
+
+impl Allowed {
+    pub fn new(device: String, removals: broadcast::Receiver<String>) -> Allowed {
+        Allowed { device, removals }
+    }
+
+    fn still(&mut self) -> std::io::Result<()> {
+        loop {
+            match self.removals.try_recv() {
+                Ok(gone) if gone != self.device => {}
+                Err(broadcast::error::TryRecvError::Empty) => return Ok(()),
+                // This device; or so many at once that some were missed.
+                _ => return Err(std::io::Error::other("no longer allowed")),
+            }
+        }
+    }
+}
+
+/// Engine only: the same for what another computer sends.
+pub fn while_allowed(body: Body, room: OwnedSemaphorePermit, allowed: Allowed) -> Body {
+    let all = (body.into_data_stream(), allowed, room);
+    Body::from_stream(futures_util::stream::unfold(Some(all), |all| async {
+        let mut all = all?;
+        if let Err(no) = all.1.still() {
+            return Some((Err(axum::Error::new(no)), None));
+        }
+        let next = futures_util::StreamExt::next(&mut all.0).await?;
+        Some((next, Some(all)))
+    }))
+}
+
 struct Sending {
     file: tokio::fs::File,
     left: u64,
-    device: String,
-    removals: broadcast::Receiver<String>,
+    allowed: Allowed,
     _room: OwnedSemaphorePermit,
 }
 
@@ -135,13 +169,8 @@ impl Sending {
         if self.left == 0 {
             return None;
         }
-        loop {
-            match self.removals.try_recv() {
-                Ok(gone) if gone != self.device => {}
-                Err(broadcast::error::TryRecvError::Empty) => break,
-                // This device; or so many at once that some were missed.
-                _ => return Some((Err(std::io::Error::other("no longer allowed")), None)),
-            }
+        if let Err(no) = self.allowed.still() {
+            return Some((Err(no), None));
         }
         let mut buf = vec![0u8; self.left.min(CHUNK as u64) as usize];
         match self.file.read(&mut buf).await {

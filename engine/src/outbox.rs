@@ -5,7 +5,7 @@
 //! is to tell it. Whoever has something for it waits instead.
 
 use axum::extract::ws::Message;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tokio::sync::{mpsc, OwnedSemaphorePermit, Semaphore};
 
@@ -29,18 +29,16 @@ const SMALL: u64 = 256 * 1024;
 /// How long to wait for a client that takes its time with one.
 const PATIENCE: Duration = Duration::from_secs(20);
 
-/// One message, and the room it takes: here, and among the large ones.
-type Item = (Message, OwnedSemaphorePermit, Option<Held>);
-
 pub struct Outbox {
-    to: mpsc::Sender<Item>,
+    /// Each with the room that it takes here.
+    to: mpsc::Sender<(Answer, OwnedSemaphorePermit)>,
     room: Arc<Semaphore>,
     most: usize,
 }
 
 /// The end that the client is served from.
 pub struct Waiting {
-    from: mpsc::Receiver<Item>,
+    from: mpsc::Receiver<(Answer, OwnedSemaphorePermit)>,
     /// Of the message that is on its way.
     held: Option<Held>,
 }
@@ -64,13 +62,11 @@ fn with_room(most: usize) -> (Outbox, Waiting) {
 impl Outbox {
     /// Waits for room. `Err`: the client is gone.
     pub async fn send(&self, what: impl Into<Answer>) -> Result<(), ()> {
-        let Answer { line, held } = what.into();
-        let bytes = line.len().min(self.most) as u32;
+        let answer = what.into();
+        let bytes = answer.line.len().min(self.most) as u32;
         let room = self.room.clone().acquire_many_owned(bytes);
-        let (Ok(room), text) = (room.await, Message::Text(line.into())) else {
-            return Err(());
-        };
-        self.to.send((text, room, held)).await.map_err(|_| ())
+        let room = room.await.map_err(|_| ())?;
+        self.to.send((answer, room)).await.map_err(|_| ())
     }
 
     /// Resolves when little waits. For what can be put together later just as
@@ -84,20 +80,29 @@ impl Waiting {
     /// Whoever asks for the next one has passed on the last.
     pub async fn recv(&mut self) -> Option<Message> {
         self.held = None;
-        let (message, _, held) = self.from.recv().await?;
+        let Answer { line, held } = self.pass_on().await?;
         self.held = held;
-        Some(message)
+        Some(Message::Text(line.into()))
+    }
+
+    /// The next one as it is, for another client.
+    pub async fn pass_on(&mut self) -> Option<Answer> {
+        Some(self.from.recv().await?.0)
     }
 }
 
 /// Room among the large answers.
 pub struct Held(OwnedSemaphorePermit);
 
-/// The room that there is for large answers, whoever they are for.
+/// The room that there is for large answers, whoever they are for, and whichever
+/// computer of the group they come from.
 pub struct Large {
     large: Arc<Semaphore>,
     huge: Arc<Semaphore>,
 }
+
+/// The one of this engine.
+pub static ROOM: LazyLock<Large> = LazyLock::new(Large::default);
 
 impl Default for Large {
     fn default() -> Large {
@@ -111,8 +116,14 @@ impl Default for Large {
 impl Large {
     /// Before an answer of about this size is put together.
     pub async fn room(&self, bytes: u64) -> Result<Option<Held>, String> {
+        let room = tokio::time::timeout(PATIENCE, self.wait(bytes)).await;
+        room.map_err(|_| "too much is being read at the same time: try again".into())
+    }
+
+    /// The same, however long it takes.
+    pub async fn wait(&self, bytes: u64) -> Option<Held> {
         if bytes < SMALL {
-            return Ok(None);
+            return None;
         }
         let from = if bytes <= NOT_HUGE {
             &self.large
@@ -120,18 +131,15 @@ impl Large {
             &self.huge
         };
         let bytes = bytes.min(HUGE as u64) as u32;
-        let room = from.clone().acquire_many_owned(bytes);
-        match tokio::time::timeout(PATIENCE, room).await {
-            Ok(Ok(room)) => Ok(Some(Held(room))),
-            _ => Err("too much is being read at the same time: try again".into()),
-        }
+        let room = from.clone().acquire_many_owned(bytes).await;
+        Some(Held(room.expect("never closed")))
     }
 }
 
 /// The answer to one client.
 pub struct Answer {
-    line: String,
-    held: Option<Held>,
+    pub line: String,
+    pub held: Option<Held>,
 }
 
 impl Answer {

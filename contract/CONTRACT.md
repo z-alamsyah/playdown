@@ -163,8 +163,9 @@ App 1.2.1 uses all of them except `agent_usage` and `default_shell`.
 | Anything but reading, from the browser page | `not available in a browser` |
 | A text of more than 16 MB | `the file is too large to open (more than 16 MB)`. New: Playdown read any |
 | A large file, while other clients still take in theirs | `too much is being read at the same time: try again`, after 20 seconds. New |
+| A large request, while others are still on their way (to a Member over a slow line) | `too much is being sent at the same time: try again`, after 20 seconds. For `ui_send` it is `busy`. New |
 
-- Write `op`, `rid` and, for `ui_send`, `id` and `cid` before anything long. Of a request of more than 16 MB only the start is read, to say `request too large` (`big` for `ui_send`). Without an `op` there the connection ends.
+- Write `op`, `rid`, `node` and, for `ui_send`, `id` and `cid` before anything long. Of a request that is refused for its size only the start is read, to say why: `request too large` (`big` for `ui_send`) for one of more than 16 MB. Without an `op` there the connection ends.
 - For a look-only device a search and `list_dir_tree` do not go into folders that links lead to. New: they did, also out of the open folder.
 - `fs_change` can name the watched folder itself. Then so much has changed that the system did not say what: read again what is shown. New.
 
@@ -295,7 +296,7 @@ The exact content of a command is settled **before** its group is built, by addi
 1. The client sends `nodes_watch` with `on: true`.
 2. The engine sends `nodes`, and again whenever the list changes. On a Member and on a computer without a group it has just this computer.
 3. On a Master `sessions` and `workspaces` now also come for each Member that is online: an event of its own for each, with its `node`. They are not mixed into one list. IDs are only unique on their own computer, so `t1` can be there twice.
-4. To reach a Member the client adds `node` to messages of K4, K5, K6.1 and K6.2. Answers and events carry the `node` they come from. For `GET /file` and `GET /files` it goes in the address (not there yet).
+4. To reach a Member the client adds `node` to messages of K4, K5, K6.1 and K6.2. Answers and events carry the `node` they come from. For `GET /file` and `GET /files` it goes in the address, `&node=<ID>`; `path` and `root` are the ones on that computer.
 5. The computer connected to is meant without a `node`. Its own ID may be given too, but what comes from it never has one.
 
 **A computer that cannot be reached** is answered at once, with `why`: `offline`, `update` (its Playdown has to be updated) or `unknown`. On a Member, any other computer is `unknown`. A message that names another computer is never done on this one instead.
@@ -305,6 +306,10 @@ The exact content of a command is settled **before** its group is built, by addi
 | `rpc` | `rpc_result` with `ok: false`, `error` and `why` |
 | `ui_send` with `cid` | `ui_ack` with `ok: false` and `why`: it was not sent |
 | Anything else | `error` with `op`, `id`, `msg` and `why` |
+
+| `GET /file`, `GET /files` | 502 for `offline` and `update`, 404 for `unknown`, with the reason as text for people. 404 is also a file that is not there |
+
+**Files have their own connection to a Member,** which the engine opens when they are asked for. Typing does not wait for a large file, and the answer to a command for files can come before or after anything else that was asked at the same time.
 
 **When the connection to a Member breaks:**
 

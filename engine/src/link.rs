@@ -7,17 +7,19 @@
 //! - `member`: the one that says that it is online, for as long as it is there.
 //! - `line`: for one client of the Master. The Master asks for it over the first
 //!   one, and it carries what that client and the Member have for each other,
-//!   as a connection of its own would. So one that is slow, or has much to
-//!   carry, is in nobody's way.
+//!   as a connection of its own would. Another one is only for the client's
+//!   commands for files, and one more for each file that it downloads. So one
+//!   that is slow, or has much to carry, is in nobody's way.
 //!
 //! All are WebSocket messages in TLS, and both ends know the other's key
 //! (`key.rs`). Requests go from the Master to a Member only: a Member that says
 //! anything else than what is listed here is cut off.
 
+mod fetch;
 pub mod master;
 pub mod member;
 
-use crate::outbox::{Outbox, Waiting};
+use crate::outbox::{Answer, Held, Outbox, Waiting};
 use crate::ws::{Heard, Room};
 use axum::extract::ws::Message as Line;
 use futures_util::{Sink, SinkExt, StreamExt};
@@ -25,10 +27,8 @@ use serde_json::{json, Value};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
-use tokio_tungstenite::tungstenite::protocol::frame::coding::{Data, OpCode};
-use tokio_tungstenite::tungstenite::protocol::frame::Frame;
 use tokio_tungstenite::tungstenite::protocol::{Role, WebSocketConfig};
-use tokio_tungstenite::tungstenite::{Bytes, Error, Message};
+use tokio_tungstenite::tungstenite::{Bytes, Error, Message, Utf8Bytes};
 use tokio_tungstenite::WebSocketStream;
 
 /// What is spoken here. A Master also understands the version before it.
@@ -41,13 +41,15 @@ const PING_EVERY: Duration = Duration::from_secs(15);
 /// Without a word for this long the other one is gone.
 const GONE_AFTER: Duration = Duration::from_secs(45);
 
-/// Of someone who is not known yet, and of what computers say to each other.
-const SMALL: usize = 64 * 1024;
-/// Of what a client and a Member have for each other: a picture for a chat.
-const LARGE: usize = 32 << 20;
-/// The most that is on its way at once. A connection keeps as much room as its
-/// largest one took.
-const FRAME: usize = 16 * 1024;
+/// The largest message.
+const MOST: usize = 64 * 1024;
+/// The largest one of a line. A connection keeps as much room as its largest
+/// message took, so what is longer goes in pieces.
+const PIECE: usize = 16 * 1024;
+/// The longest text that goes in pieces: a picture of 25 MB as an answer.
+const LONGEST: usize = 40 << 20;
+/// What may be added to one, without a second copy of it.
+const SPARE: usize = 64;
 
 pub trait Io: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<S: AsyncRead + AsyncWrite + Unpin + Send> Io for S {}
@@ -55,14 +57,13 @@ impl<S: AsyncRead + AsyncWrite + Unpin + Send> Io for S {}
 /// A connection to another computer.
 type Wire = WebSocketStream<Box<dyn Io>>;
 
-/// `most`: the largest message that is taken.
-async fn wire(stream: impl Io + 'static, role: Role, most: usize) -> Wire {
+async fn wire(stream: impl Io + 'static, role: Role) -> Wire {
     let config = WebSocketConfig::default()
         // Kept for as long as the connection is there.
         .read_buffer_size(8 * 1024)
         .write_buffer_size(16 * 1024)
-        .max_message_size(Some(most))
-        .max_frame_size(Some(most));
+        .max_message_size(Some(MOST))
+        .max_frame_size(Some(MOST));
     let stream: Box<dyn Io> = Box::new(stream);
     WebSocketStream::from_raw_socket(stream, role, Some(config)).await
 }
@@ -105,38 +106,94 @@ async fn end(mut wire: Wire, what: Value) {
     }
 }
 
-/// Where the messages of a client's connection come from, here.
+/// Where the texts of a client's connection come from, here.
 trait Source {
-    async fn next(&mut self) -> Option<Line>;
+    /// It keeps its room until it is on its way.
+    type Room;
+    async fn next(&mut self) -> Option<(Utf8Bytes, Self::Room)>;
 }
 
+/// Answers of this computer.
 impl Source for Waiting {
-    async fn next(&mut self) -> Option<Line> {
-        self.recv().await
+    type Room = Option<Held>;
+    async fn next(&mut self) -> Option<(Utf8Bytes, Self::Room)> {
+        let Answer { line, held } = self.pass_on().await?;
+        Some((line.into(), held))
     }
 }
 
+/// Only those to an `rpc`. The other line has the rest.
+struct Answers(Waiting);
+
+impl Source for Answers {
+    type Room = Option<Held>;
+    async fn next(&mut self) -> Option<(Utf8Bytes, Self::Room)> {
+        loop {
+            let Answer { line, held } = self.0.pass_on().await?;
+            if line.contains("\"ev\":\"rpc_result\"") {
+                return Some((line.into(), held));
+            }
+        }
+    }
+}
+
+/// Requests of a client here.
 impl Source for mpsc::Receiver<Heard> {
-    async fn next(&mut self) -> Option<Line> {
-        self.recv().await?.0.ok()
+    type Room = Room;
+    async fn next(&mut self) -> Option<(Utf8Bytes, Room)> {
+        loop {
+            let (message, room) = self.recv().await?;
+            if let Line::Text(text) = message.ok()? {
+                return Some((Bytes::from(text).try_into().ok()?, room));
+            }
+        }
     }
 }
 
-/// And where they go. `Err`: nobody takes them any more.
+/// And where they go. `None`: nobody takes them any more.
 trait Drain {
-    async fn take(&self, text: String) -> Result<(), ()>;
+    type Room;
+    /// Before one of this size comes in.
+    async fn room(&self, bytes: usize) -> Option<Self::Room>;
+    async fn take(&self, text: String, room: Self::Room) -> Option<()>;
 }
 
+/// Answers for a client here.
 impl Drain for Outbox {
-    async fn take(&self, text: String) -> Result<(), ()> {
-        self.send(text).await
+    type Room = Option<Held>;
+    async fn room(&self, _: usize) -> Option<Self::Room> {
+        Some(None)
+    }
+    async fn take(&self, line: String, held: Self::Room) -> Option<()> {
+        self.send(Answer { line, held }).await.ok()
     }
 }
 
+/// These are as large as the files of this computer, and share their room.
+struct Files(Outbox);
+
+impl Drain for Files {
+    type Room = Option<Held>;
+    async fn room(&self, bytes: usize) -> Option<Self::Room> {
+        Some(crate::outbox::ROOM.wait(bytes as u64).await)
+    }
+    async fn take(&self, line: String, held: Self::Room) -> Option<()> {
+        self.0.take(line, held).await
+    }
+}
+
+/// Requests to this computer.
 impl Drain for mpsc::Sender<Heard> {
-    async fn take(&self, text: String) -> Result<(), ()> {
+    type Room = Room;
+    async fn room(&self, bytes: usize) -> Option<Room> {
+        match crate::ws::room(bytes).await {
+            Room::No(_) => None,
+            room => Some(room),
+        }
+    }
+    async fn take(&self, text: String, room: Room) -> Option<()> {
         let line = Line::Text(text.into());
-        self.send((Ok(line), Room::Little)).await.map_err(|_| ())
+        self.send((Ok(line), room)).await.ok()
     }
 }
 
@@ -146,42 +203,72 @@ impl Drain for mpsc::Sender<Heard> {
 async fn carry(wire: Wire, mut from: impl Source, to: impl Drain) {
     let (mut there, mut here) = wire.split();
     let out = async {
-        while let Some(line) = from.next().await {
-            let Line::Text(text) = line else { continue };
-            if in_frames(&mut there, text.into()).await.is_err() {
+        while let Some((text, room)) = from.next().await {
+            if send(&mut there, text).await.is_err() {
                 return;
             }
+            drop(room);
         }
         let _ = tokio::time::timeout(ANSWERS_WITHIN, there.close()).await;
     };
+    // `None`: the other end is gone, or says what is not understood here.
     let back = async {
-        while let Some(Ok(message)) = here.next().await {
-            match message {
-                Message::Text(text) if to.take(text.to_string()).await.is_ok() => {}
-                Message::Ping(_) | Message::Pong(_) => {}
-                _ => return,
-            }
+        let mut long: Option<(Vec<u8>, usize, _)> = None;
+        loop {
+            let (all, room) = match (here.next().await?.ok()?, &mut long) {
+                (Message::Ping(_) | Message::Pong(_), _) => continue,
+                (Message::Text(text), None) => (text.to_string(), to.room(0).await?),
+                (Message::Binary(size), None) => {
+                    let size = u32::from_be_bytes(size.as_ref().try_into().ok()?) as usize;
+                    if !(1..=LONGEST).contains(&size) {
+                        return None;
+                    }
+                    let room = to.room(size).await?;
+                    long = Some((Vec::with_capacity(size + SPARE), size, room));
+                    continue;
+                }
+                (Message::Binary(piece), Some((all, size, _))) => {
+                    all.extend_from_slice(&piece);
+                    if all.len() < *size {
+                        continue;
+                    }
+                    let (all, size, room) = long.take()?;
+                    (
+                        String::from_utf8(all)
+                            .ok()
+                            .filter(|all| all.len() == size)?,
+                        room,
+                    )
+                }
+                _ => return None,
+            };
+            to.take(all, room).await?;
         }
     };
     tokio::select! {
         () = out => {}
-        () = back => {}
+        None::<()> = back => {}
     }
 }
 
-/// Send a text without a second copy of all of it.
-async fn in_frames(
+/// One that is long goes in pieces, and before them how long it is: the other
+/// end takes the room for all of it at once.
+async fn send(
     to: &mut (impl Sink<Message, Error = Error> + Unpin),
-    mut text: Bytes,
+    text: Utf8Bytes,
 ) -> Result<(), Error> {
-    let mut kind = Data::Text;
-    while text.len() > FRAME {
-        let frame = Frame::message(text.split_to(FRAME), OpCode::Data(kind), false);
-        to.feed(Message::Frame(frame)).await?;
-        kind = Data::Continue;
+    if text.len() <= PIECE {
+        return to.send(Message::Text(text)).await;
     }
-    let last = Frame::message(text, OpCode::Data(kind), true);
-    to.send(Message::Frame(last)).await
+    let size = (text.len() as u32).to_be_bytes();
+    to.feed(Message::Binary(Bytes::copy_from_slice(&size)))
+        .await?;
+    let mut left = Bytes::from(text);
+    while !left.is_empty() {
+        let piece = left.split_to(left.len().min(PIECE));
+        to.feed(Message::Binary(piece)).await?;
+    }
+    to.flush().await
 }
 
 /// A number nobody can guess, in hexadecimal.
@@ -277,11 +364,8 @@ mod tests {
     async fn neither_way_waits_for_the_other() {
         const MANY: usize = 400;
         let (near, far) = tokio::io::duplex(8 * 1024);
-        let (near, far) = tokio::join!(
-            wire(near, Role::Client, LARGE),
-            wire(far, Role::Server, LARGE)
-        );
-        // Letters of three bytes: some are in two frames.
+        let (near, far) = tokio::join!(wire(near, Role::Client), wire(far, Role::Server));
+        // Letters of three bytes: some are in two pieces.
         let line = || "\u{2713}".repeat(20_000);
         let ((to_far, says), (hears, from_far)) = (mpsc::channel(256), outbox());
         let ((to_near, answers), (heard, from_near)) = (mpsc::channel(256), outbox());

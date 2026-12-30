@@ -183,9 +183,34 @@ impl Net {
         stream
     }
 
+    /// The head and the body of a GET at the port.
+    pub fn get(&self, path: &str, more: &str) -> (String, Vec<u8>) {
+        let mut stream = self.asks(path, more);
+        let mut all = Vec::new();
+        stream.read_to_end(&mut all).unwrap();
+        let end = all.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let body = all.split_off(end + 4);
+        (String::from_utf8(all).unwrap(), body)
+    }
+
+    /// `more`: lines for its head.
+    pub fn asks(&self, path: &str, more: &str) -> TcpStream {
+        let mut stream = self.connect().unwrap();
+        let head = format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n{more}\r\n");
+        stream.write_all(head.as_bytes()).unwrap();
+        stream
+    }
+
     /// A phone that was let in, and may only look from then on. `more`: what its
     /// address ends with.
     pub fn who_looks(&self, more: &str) -> Phone {
+        let (id, token) = self.lets_in();
+        self.ok(&format!("devices access {id} view"));
+        self.phone(&format!("{token}{more}")).unwrap()
+    }
+
+    /// The ID and the token of a phone that was let in.
+    pub fn lets_in(&self) -> (String, String) {
         let mut pair = self.at_a_terminal("pair");
         let code = pair.line("IN THE PLAYDOWN APP, code ");
         let code = code.split_whitespace().nth(5).unwrap().to_string();
@@ -197,10 +222,8 @@ impl Net {
         std::io::Read::read_to_string(&mut { asks }, &mut answer).unwrap();
         let answer: Value = serde_json::from_str(answer.split_once("\r\n\r\n").unwrap().1).unwrap();
         assert!(pair.worked());
-        let id = answer["deviceId"].as_str().unwrap();
-        self.ok(&format!("devices access {id} view"));
-        let token = answer["token"].as_str().unwrap();
-        self.phone(&format!("{token}{more}")).unwrap()
+        let text = |key: &str| answer[key].as_str().unwrap().to_string();
+        (text("deviceId"), text("token"))
     }
 
     /// A phone's connection, with its token.
@@ -322,6 +345,12 @@ impl Phone {
 }
 
 impl Desktop {
+    /// How long something may take from now on, in seconds.
+    pub fn wait(&self, seconds: u64) {
+        let limit = Some(Duration::from_secs(seconds));
+        self.0.set_read_timeout(limit).unwrap();
+    }
+
     pub fn connect(place: &Place) -> Desktop {
         let mut desktop = Client(Desktop::stream(place));
         let hello = desktop.event("hello").unwrap();

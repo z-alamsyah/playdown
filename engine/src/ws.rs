@@ -17,7 +17,7 @@ use hyper_util::rt::TokioIo;
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::{Map, Value};
 use std::future::Future;
-use std::io::{Error, ErrorKind};
+use std::io::ErrorKind;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::sync::{mpsc, Semaphore, SemaphorePermit};
@@ -35,6 +35,9 @@ static ROOM: Semaphore = Semaphore::const_new(20 << 20);
 const LARGE: usize = 256 * 1024;
 /// A client that stops in the middle of a message is gone.
 const STALLED: Duration = Duration::from_secs(30);
+/// How long a large one waits for the others. They can be on their way to another
+/// computer of the group, over a line that is slow.
+const PATIENCE: Duration = Duration::from_secs(20);
 /// How long what still waits for a client may take, once it is let go.
 const LAST_WORDS: Duration = Duration::from_secs(10);
 
@@ -52,9 +55,20 @@ pub enum Room {
     Little,
     /// Until it is dropped. It goes on with what the message asks.
     Taken(#[allow(dead_code)] SemaphorePermit<'static>),
-    /// More than there is: of the message there are only the small things that
-    /// it starts with.
-    TooLarge,
+    /// There is none, and this is why: of the message there are only the small
+    /// things that it starts with.
+    No(&'static str),
+}
+
+pub const TOO_LARGE_TEXT: &str = "request too large";
+pub const BUSY_TEXT: &str = "too much is being sent at the same time: try again";
+
+/// For a message of this size.
+pub async fn room(bytes: usize) -> Room {
+    if bytes <= LARGE {
+        return Room::Little;
+    }
+    take(bytes).await.map_or(Room::No(BUSY_TEXT), Room::Taken)
 }
 
 /// A message of the client.
@@ -142,7 +156,7 @@ async fn listen(
             }
         };
         let message = match kind {
-            TEXT if matches!(room, Room::TooLarge) => Ok(Message::Text(small_things(&data).into())),
+            TEXT if matches!(room, Room::No(_)) => Ok(Message::Text(small_things(&data).into())),
             TEXT => String::from_utf8(data)
                 .map(|text| Message::Text(text.into()))
                 .map_err(axum::Error::new),
@@ -223,24 +237,25 @@ async fn message(
         if first {
             kind = head.kind;
         }
-        if whole > MOST {
+        room = match room {
+            _ if whole > MOST => Room::No(TOO_LARGE_TEXT),
+            Room::Little => self::room(whole).await,
+            Room::Taken(mut taken) => match take(size).await {
+                Some(more) => {
+                    taken.merge(more);
+                    Room::Taken(taken)
+                }
+                None => Room::No(BUSY_TEXT),
+            },
+            no => no,
+        };
+        let mut keep = size;
+        if matches!(room, Room::No(_)) {
             data.truncate(START);
             data.shrink_to_fit();
-            room = Room::TooLarge;
+            keep = size.min(START - data.len());
         }
         let have = data.len();
-        let keep = match &mut room {
-            Room::TooLarge => size.min(START - have),
-            Room::Taken(taken) => {
-                taken.merge(take(size).await?);
-                size
-            }
-            Room::Little if whole > LARGE => {
-                room = Room::Taken(take(whole).await?);
-                size
-            }
-            Room::Little => size,
-        };
         // As much as it takes; between pieces some more, not to copy it each time.
         if data.capacity() - have < keep {
             data.reserve_exact(if head.last { keep } else { keep.max(have / 4) });
@@ -255,10 +270,9 @@ async fn message(
 }
 
 /// Large messages wait for each other. One client cannot wait for itself.
-async fn take(bytes: usize) -> std::io::Result<SemaphorePermit<'static>> {
+async fn take(bytes: usize) -> Option<SemaphorePermit<'static>> {
     let bytes = u32::try_from(bytes).unwrap_or(u32::MAX);
-    let room = timeout(STALLED, ROOM.acquire_many(bytes)).await?;
-    room.map_err(Error::other)
+    timeout(PATIENCE, ROOM.acquire_many(bytes)).await.ok()?.ok()
 }
 
 async fn skip(from: &mut (impl AsyncRead + Unpin), bytes: usize) -> std::io::Result<()> {
@@ -544,7 +558,7 @@ mod tests {
             let start: Value = serde_json::from_str(&start).unwrap();
             let expected = serde_json::json!({ "op": "rpc", "rid": 7, "view": true });
             assert_eq!(start, expected);
-            assert!(matches!(engine.1.room(), Room::TooLarge));
+            assert!(matches!(engine.1.room(), Room::No(TOO_LARGE_TEXT)));
         }
         assert_eq!(text(&mut engine).await.unwrap(), "small");
         sent.await.unwrap();

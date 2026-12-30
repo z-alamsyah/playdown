@@ -7,7 +7,7 @@
 //! computer).
 
 use crate::api::{Api, For, Guest, Passed, Reply};
-use crate::group::Through;
+use crate::group::{Through, Why};
 use crate::outbox::{outbox, Waiting};
 use crate::remote::bridge::Hub;
 use crate::remote::control::{Asked, Control, Decision, Paired};
@@ -319,6 +319,11 @@ impl AppState {
 
     pub(crate) fn control(&self) -> Arc<Control> {
         self.ctl.clone()
+    }
+
+    /// Engine only: whether this computer has that ID in the group.
+    fn is_node(&self, node: &str) -> bool {
+        self.api.as_ref().is_some_and(|api| api.node() == node)
     }
 }
 
@@ -815,25 +820,100 @@ async fn app_file(Query(q): Query<HashMap<String, String>>, State(st): State<App
     let Some(device) = q.get("dt").and_then(|dt| app_of(&st, dt)) else {
         return (StatusCode::UNAUTHORIZED, "not paired").into_response();
     };
-    let only = looks_only(&st, Some(&device)).then(|| download::open_folders(st.hub.last_workspaces.lock().unwrap().as_deref()));
-    let Ok(room) = st.downloads.clone().try_acquire_owned() else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "too many files at once").into_response();
-    };
     let path = q.get("path").map(String::as_str).unwrap_or_default();
-    download::send(path, only.as_deref(), &headers, room, device.id, removals).await
+    if let Some(node) = q.get("node").filter(|node| !st.is_node(node)) {
+        let value = |name| headers.get(name).and_then(|v| v.to_str().ok());
+        let what = json!({ "file": path, "range": value(header::RANGE), "if_range": value(header::IF_RANGE) });
+        return of_a_member(&st, node, what, device, removals).await;
+    }
+    let only = looks_only(&st, Some(&device));
+    file_here(&st, path, only, &headers, download::Allowed::new(device.id, removals)).await
+}
+
+async fn file_here(st: &AppState, path: &str, only: bool, headers: &HeaderMap, allowed: download::Allowed) -> Response {
+    let only = only.then(|| download::open_folders(st.hub.last_workspaces.lock().unwrap().as_deref()));
+    let Ok(room) = st.downloads.clone().try_acquire_owned() else {
+        return too_many_files();
+    };
+    download::send(path, only.as_deref(), headers, room, allowed).await
+}
+
+fn too_many_files() -> Response {
+    (StatusCode::SERVICE_UNAVAILABLE, "too many files at once").into_response()
+}
+
+/// Engine only: the same of another computer of the group. It is sent on as it
+/// comes, for as long as this device may have it.
+async fn of_a_member(
+    st: &AppState,
+    node: &str,
+    what: serde_json::Value,
+    device: DeviceInfo,
+    removals: tokio::sync::broadcast::Receiver<String>,
+) -> Response {
+    let no = |why: Why| {
+        let status = if why == Why::Unknown { StatusCode::NOT_FOUND } else { StatusCode::BAD_GATEWAY };
+        (status, why.text()).into_response()
+    };
+    let group = st.api.as_ref().and_then(|api| api.group());
+    let way = match group.map_or(Err(Why::Unknown), |group| group.way(node)) {
+        Ok(way) => way,
+        Err(why) => return no(why),
+    };
+    let Ok(room) = st.downloads.clone().try_acquire_owned() else {
+        return too_many_files();
+    };
+    let kind = if what["list"].is_string() { "application/json" } else { "application/octet-stream" };
+    let through = Through { page: false, view_only: looks_only(st, Some(&device)), desktop: false, by: device.name };
+    let Some(mut res) = way.to.fetch(through, what).await else {
+        return no(Why::Offline);
+    };
+    let kind = if res.status().is_success() { kind } else { "text/plain; charset=utf-8" };
+    let own = [(header::CONTENT_TYPE, kind), (header::CACHE_CONTROL, "no-store"), (header::ACCEPT_RANGES, "bytes")];
+    for (name, value) in own {
+        res.headers_mut().insert(name, header::HeaderValue::from_static(value));
+    }
+    let allowed = download::Allowed::new(device.id, removals);
+    res.map(|body| download::while_allowed(body, room, allowed))
+}
+
+/// Engine only: what a client of the Master gets here, for `of_a_member` there.
+pub(crate) async fn fetched(st: &AppState, through: &Through, what: &serde_json::Value) -> Response {
+    let mut headers = HeaderMap::new();
+    for (name, key) in [(header::RANGE, "range"), (header::IF_RANGE, "if_range")] {
+        if let Some(value) = what[key].as_str().and_then(|v| v.parse().ok()) {
+            headers.insert(name, value);
+        }
+    }
+    let only = looks_only(st, None) || through.view_only;
+    if let Some(root) = what["list"].as_str() {
+        return files_here(st, root, only).await;
+    }
+    // Its devices are the Master's: that one cuts it off.
+    let allowed = download::Allowed::new(String::new(), st.ctl.devices.removals());
+    file_here(st, what["file"].as_str().unwrap_or_default(), only, &headers, allowed).await
 }
 
 /// Every file of a folder, for an app that keeps a copy (`listing.rs`). What
 /// a device may list is what it may read with `/file`.
 async fn app_files(Query(q): Query<HashMap<String, String>>, State(st): State<AppState>) -> Response {
+    let removals = st.ctl.devices.removals();
     let Some(device) = q.get("dt").and_then(|dt| app_of(&st, dt)) else {
         return (StatusCode::UNAUTHORIZED, "not paired").into_response();
     };
-    let only = looks_only(&st, Some(&device)).then(|| download::open_folders(st.hub.last_workspaces.lock().unwrap().as_deref()));
+    let root = q.get("root").map(String::as_str).unwrap_or_default();
+    if let Some(node) = q.get("node").filter(|node| !st.is_node(node)) {
+        return of_a_member(&st, node, json!({ "list": root }), device, removals).await;
+    }
+    files_here(&st, root, looks_only(&st, Some(&device))).await
+}
+
+async fn files_here(st: &AppState, root: &str, only: bool) -> Response {
+    let only = only.then(|| download::open_folders(st.hub.last_workspaces.lock().unwrap().as_deref()));
     let Ok(room) = st.lists.clone().try_acquire_owned() else {
         return (StatusCode::SERVICE_UNAVAILABLE, "too many lists at once").into_response();
     };
-    let root = match download::allowed(q.get("root").map(String::as_str).unwrap_or_default(), only.as_deref()).await {
+    let root = match download::allowed(root, only.as_deref()).await {
         Ok(r) => r,
         Err(no) => return no.into_response(),
     };
@@ -1184,10 +1264,10 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                     _ => continue,
                 };
                 let Ok(mut req) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
-                if rx.too_large() {
+                if let Some(why) = rx.refused() {
                     // It would wait for an answer: gone, it asks again.
                     if req["op"].is_null() { break; }
-                    if let Some(no) = too_large(&req) {
+                    if let Some(no) = refused(&req, why) {
                         if tx.send_text(no).await.is_err() { break; }
                     }
                     continue;
@@ -1208,7 +1288,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                 }
                 // For another computer of the group.
                 if let Some(guest) = &mut guest {
-                    match guest.pass_on(&mut req).await {
+                    match guest.pass_on(&mut req, &mut text, || rx.room()).await {
                         Passed::Here => {}
                         Passed::Named => text = req.to_string().into(),
                         Passed::On => continue,
@@ -1441,7 +1521,7 @@ fn rpc_answer(rid: &serde_json::Value, answer: Result<serde_json::Value, String>
     .to_string()
 }
 
-async fn news_of(guest: &mut Option<Guest>, out: &crate::outbox::Outbox) -> Option<String> {
+async fn news_of(guest: &mut Option<Guest>, out: &crate::outbox::Outbox) -> Option<crate::outbox::Answer> {
     guest.as_mut()?.news(out).await
 }
 
@@ -1489,12 +1569,13 @@ fn history_refusal(req: &serde_json::Value, view_only: bool) -> Option<serde_jso
 
 /// Engine only: the answer to a request that is larger than any that is taken in,
 /// if it has one. Of `req` there is only its start.
-fn too_large(req: &serde_json::Value) -> Option<String> {
+fn refused(req: &serde_json::Value, why: &str) -> Option<String> {
     let mut no = match req["op"].as_str()? {
-        "rpc" => json!({ "ev": "rpc_result", "rid": req["rid"], "ok": false, "error": "request too large" }),
+        "rpc" => json!({ "ev": "rpc_result", "rid": req["rid"], "ok": false, "error": why }),
         "ui_send" => {
             let cid = req["cid"].as_str().filter(|c| cid_ok(c))?;
-            json!({ "ev": "ui_ack", "id": ui_id(req)?, "cid": cid, "ok": false, "why": "big" })
+            let why = if why == crate::ws::BUSY_TEXT { "busy" } else { "big" };
+            json!({ "ev": "ui_ack", "id": ui_id(req)?, "cid": cid, "ok": false, "why": why })
         }
         _ => return None,
     };
@@ -1627,8 +1708,12 @@ mod halves {
             std::mem::take(&mut self.room)
         }
 
-        pub fn too_large(&self) -> bool {
-            matches!(self.room, Room::TooLarge)
+        /// Why there is only the start of the last message.
+        pub fn refused(&self) -> Option<&'static str> {
+            match self.room {
+                Room::No(why) => Some(why),
+                _ => None,
+            }
         }
     }
 }

@@ -8,7 +8,7 @@
 use crate::api::{Api, Parts};
 use crate::demo::{Content, Demo};
 use crate::engine::{state, Mode};
-use crate::group::{About, Group, Master, Online, Through, Wanted};
+use crate::group::{About, Fetched, Group, Master, Online, Reach, Through, Wanted};
 use crate::home::Home;
 use crate::key::{node_of, Key};
 use crate::life::Life;
@@ -16,11 +16,11 @@ use crate::lock::Lock;
 use crate::log;
 use crate::remote::control::Control;
 use crate::remote::devices::{now, write_private};
-use crate::remote::web::{client, inside, AppState, Who, ANSWER_WITHIN};
+use crate::remote::web::{client, fetched, inside, AppState, Line, Who, ANSWER_WITHIN};
 use crate::scenario::Scenario;
 use crate::settings::Settings;
 use rand::Rng;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -338,23 +338,45 @@ impl Server {
     }
 
     fn online(&self) -> Online {
-        let (state, view) = (self.state.clone(), self.view);
         Online {
             about: about(),
             home: Some(self.demo.dir.display().to_string()),
             groups: SERVER_GROUPS.to_vec(),
-            view,
+            view: self.view,
             latency_ms: 18,
-            open: Arc::new(move |through| {
-                let through = Through {
-                    view_only: through.view_only || view,
-                    ..through
-                };
-                let (ours, its) = inside();
-                let who = Who::Through(through);
-                tokio::spawn(client(its, state.clone(), who, "", true, true));
-                ours
+            to: Arc::new(Inside {
+                state: self.state.clone(),
+                view: self.view,
             }),
         }
+    }
+}
+
+/// The server is in this very process.
+struct Inside {
+    state: AppState,
+    view: bool,
+}
+
+impl Inside {
+    fn through(&self, through: Through) -> Through {
+        Through {
+            view_only: through.view_only || self.view,
+            ..through
+        }
+    }
+}
+
+impl Reach for Inside {
+    fn open(&self, through: Through, _files: bool) -> Line {
+        let (ours, its) = inside();
+        let who = Who::Through(self.through(through));
+        tokio::spawn(client(its, self.state.clone(), who, "", true, true));
+        ours
+    }
+
+    fn fetch(&self, through: Through, what: Value) -> Fetched {
+        let (state, through) = (self.state.clone(), self.through(through));
+        Box::pin(async move { Some(fetched(&state, &through, &what).await) })
     }
 }

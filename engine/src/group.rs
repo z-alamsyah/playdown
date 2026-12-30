@@ -12,8 +12,11 @@ use crate::remote::bridge::Hub;
 use crate::remote::devices::{clean_name, clean_platform, now, write_private};
 use crate::remote::pairing::plain;
 use crate::remote::web::Line;
+use axum::response::Response;
 use serde_json::{json, Value};
+use std::future::Future;
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use tokio::sync::{mpsc, oneshot, watch};
 
@@ -87,9 +90,20 @@ pub struct Through {
 pub struct Way {
     /// Another number for every time that it came online.
     pub serial: u64,
-    /// Opens a connection to it, as its own clients have one.
-    pub open: Arc<dyn Fn(Through) -> Line + Send + Sync>,
+    pub to: Arc<dyn Reach>,
 }
+
+pub trait Reach: Send + Sync {
+    /// A connection to it, as its own clients have one. One for `files` is for
+    /// those commands only: what is large on it is in nobody's way.
+    fn open(&self, through: Through, files: bool) -> Line;
+
+    /// What it answers to a `GET /file` or `GET /files` (`web::fetched`). `None`:
+    /// it does not answer.
+    fn fetch(&self, through: Through, what: Value) -> Fetched;
+}
+
+pub type Fetched = Pin<Box<dyn Future<Output = Option<Response>> + Send>>;
 
 /// What a Member says when it comes online.
 pub struct Online {
@@ -99,7 +113,7 @@ pub struct Online {
     /// It lets its Master only look.
     pub view: bool,
     pub latency_ms: u64,
-    pub open: Arc<dyn Fn(Through) -> Line + Send + Sync>,
+    pub to: Arc<dyn Reach>,
 }
 
 /// Why a computer cannot be reached.
@@ -445,12 +459,15 @@ impl Group {
         inner.member(node).is_some_and(|m| m.there.is_some())
     }
 
-    /// Why there is no way to `node`.
-    pub fn why_not(&self, node: &str) -> Why {
+    /// The way to `node`, or why there is none.
+    pub fn way(&self, node: &str) -> Result<Way, Why> {
         match self.inner.lock().unwrap().member(node) {
-            None => Why::Unknown,
-            Some(member) if member.old => Why::Update,
-            Some(_) => Why::Offline,
+            None => Err(Why::Unknown),
+            Some(member) => match &member.there {
+                Some(there) => Ok(there.way.clone()),
+                None if member.old => Err(Why::Update),
+                None => Err(Why::Offline),
+            },
         }
     }
 
@@ -595,7 +612,7 @@ impl Group {
         member.there = Some(There {
             way: Way {
                 serial,
-                open: online.open,
+                to: online.to,
             },
             home: online.home,
             groups: online.groups,
@@ -907,7 +924,19 @@ mod tests {
             groups: vec!["hold", "limits", "settings"],
             view,
             latency_ms: 18,
-            open: Arc::new(|_| crate::remote::web::inside().0),
+            to: Arc::new(Nowhere),
+        }
+    }
+
+    struct Nowhere;
+
+    impl Reach for Nowhere {
+        fn open(&self, _: Through, _: bool) -> Line {
+            crate::remote::web::inside().0
+        }
+
+        fn fetch(&self, _: Through, _: Value) -> Fetched {
+            Box::pin(std::future::ready(None))
         }
     }
 
@@ -973,10 +1002,10 @@ mod tests {
         group.lost(THERE, again, false);
         assert_eq!(group.serial_of(THERE), Some(0));
         group.lost(THERE, None, true);
-        assert_eq!(group.why_not(THERE), Why::Update);
+        assert_eq!(group.way(THERE).err(), Some(Why::Update));
         group.lost(THERE, None, false);
-        assert_eq!(group.why_not(THERE), Why::Offline);
-        assert_eq!(group.why_not("0000"), Why::Unknown);
+        assert_eq!(group.way(THERE).err(), Some(Why::Offline));
+        assert_eq!(group.way("0000").err(), Some(Why::Unknown));
         assert_eq!(group.connected("0000", online(false)), None);
     }
 

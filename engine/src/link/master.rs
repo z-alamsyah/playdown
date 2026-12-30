@@ -2,11 +2,12 @@
 
 use super::*;
 use crate::api::Api;
-use crate::group::{About, Group, Online, Through};
+use crate::group::{About, Fetched, Group, Online, Reach, Through};
 use crate::key::Key;
 use crate::outbox::passage;
 use crate::remote::web::{Line as Connection, ANSWER_WITHIN};
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tokio::sync::{oneshot, Semaphore};
@@ -43,8 +44,7 @@ impl Computers {
         let who = async {
             let (tls, key) = self.key.accept(stream).await.ok()?;
             let node = self.group.member_with(&key);
-            let most = if node.is_some() { LARGE } else { SMALL };
-            let mut wire = wire(tls, Role::Server, most).await;
+            let mut wire = wire(tls, Role::Server).await;
             let first = hear(&mut wire).await?;
             Some((wire, key, node, first))
         };
@@ -146,14 +146,18 @@ impl Computers {
         }
         let (asks, mut asked) = mpsc::unbounded_channel::<Value>();
         let online = |hello: &Value, latency_ms: u64| {
-            let (me, of, asks) = (self.clone(), node.to_string(), asks.clone());
+            let to = Arc::new(Calls {
+                computers: self.clone(),
+                node: node.to_string(),
+                asks: asks.clone(),
+            });
             Online {
                 about: About::read(&hello["about"]),
                 home: hello["home"].as_str().map(str::to_string),
                 groups: crate::api::known(&hello["groups"]),
                 view: hello["view"] == true,
                 latency_ms,
-                open: Arc::new(move |through| me.open(&of, through, &asks)),
+                to,
             }
         };
         let Some(mut latency) = far(&mut wire).await else {
@@ -223,40 +227,6 @@ impl Computers {
         }
     }
 
-    /// A connection to Member `node`, for a client here. It is there at once;
-    /// when the Member does not come for it in time, it ends.
-    fn open(
-        self: &Arc<Self>,
-        node: &str,
-        through: Through,
-        asks: &mpsc::UnboundedSender<Value>,
-    ) -> Connection {
-        let (id, (comes, came)) = (secret(), oneshot::channel());
-        self.asked
-            .lock()
-            .unwrap()
-            .insert(id.clone(), (node.to_string(), comes));
-        let _ = asks.send(json!({
-            "open": {
-                "line": id,
-                "page": through.page,
-                "view_only": through.view_only,
-                "desktop": through.desktop,
-                "by": through.by,
-            },
-        }));
-        let ((to, says), (hears, from)) = (mpsc::channel(256), passage());
-        let me = self.clone();
-        tokio::spawn(async move {
-            let came = tokio::time::timeout(ANSWERS_WITHIN, came).await;
-            me.asked.lock().unwrap().remove(&id);
-            if let Ok(Ok(wire)) = came {
-                carry(wire, says, hears).await;
-            }
-        });
-        (to, from)
-    }
-
     /// The Member comes for a client.
     fn line(&self, wire: Wire, node: &str, id: &str) {
         let mut asked = self.asked.lock().unwrap();
@@ -265,6 +235,63 @@ impl Computers {
                 let _ = comes.send(wire);
             }
         }
+    }
+}
+
+/// Asks a Member that is online for connections.
+struct Calls {
+    computers: Arc<Computers>,
+    node: String,
+    asks: mpsc::UnboundedSender<Value>,
+}
+
+impl Calls {
+    /// `None`: the Member does not come for it in time.
+    fn call(
+        &self,
+        through: Through,
+        what: &str,
+        of: Value,
+    ) -> impl Future<Output = Option<Wire>> + Send + 'static {
+        let (id, (comes, came)) = (secret(), oneshot::channel());
+        let computers = self.computers.clone();
+        let asked = (self.node.clone(), comes);
+        computers.asked.lock().unwrap().insert(id.clone(), asked);
+        let mut open = json!({
+            "line": id,
+            "page": through.page,
+            "view_only": through.view_only,
+            "desktop": through.desktop,
+            "by": through.by,
+        });
+        open[what] = of;
+        let _ = self.asks.send(json!({ "open": open }));
+        async move {
+            let came = tokio::time::timeout(ANSWERS_WITHIN, came).await;
+            computers.asked.lock().unwrap().remove(&id);
+            came.ok()?.ok()
+        }
+    }
+}
+
+impl Reach for Calls {
+    /// It is there at once, and ends when the Member does not come for it.
+    fn open(&self, through: Through, files: bool) -> Connection {
+        let came = self.call(through, "files", files.into());
+        let ((to, says), (hears, from)) = (mpsc::channel(256), passage());
+        tokio::spawn(async move {
+            match came.await {
+                Some(wire) if files => carry(wire, says, Files(hears)).await,
+                Some(wire) => carry(wire, says, hears).await,
+                None => {}
+            }
+        });
+        (to, from)
+    }
+
+    fn fetch(&self, through: Through, what: Value) -> Fetched {
+        let came = self.call(through, "fetch", what);
+        Box::pin(async move { fetch::receive(came.await?).await })
     }
 }
 
@@ -336,7 +363,7 @@ mod tests {
             let (near, far) = tokio::io::duplex(64 * 1024);
             tokio::spawn(self.computers.clone().come_in(far));
             let (tls, _) = key.connect(near).await.unwrap();
-            let mut wire = wire(tls, Role::Client, SMALL).await;
+            let mut wire = wire(tls, Role::Client).await;
             say(&mut wire, first).await.unwrap();
             wire
         }
@@ -487,7 +514,7 @@ mod tests {
             desktop: false,
             by: "Phone".into(),
         };
-        let (to, mut from) = (ways[&one.node()].open)(through);
+        let (to, mut from) = ways[&one.node()].to.open(through, false);
         let open = hear_soon(&mut wire).await.unwrap()["open"].clone();
         assert_eq!(
             (&open["view_only"], &open["page"]),
@@ -498,10 +525,8 @@ mod tests {
         assert!(is_over(&mut other).await);
         let mut its = place.call(&one, line.clone()).await;
         say(&mut its, json!({ "ev": "hello" })).await.unwrap();
-        assert_eq!(
-            from.recv().await.unwrap().into_text().unwrap(),
-            r#"{"ev":"hello"}"#
-        );
+        let hello = from.pass_on().await.unwrap();
+        assert_eq!(&*hello, r#"{"ev":"hello"}"#);
         to.send((
             Ok(Connected::Text("{\"op\":\"ping\"}".into())),
             Room::Little,

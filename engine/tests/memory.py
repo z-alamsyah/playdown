@@ -298,7 +298,7 @@ def all_of(threads):
         thread.join()
 
 
-def u3(engine):
+def u3(engine, member=None):
     """6 terminals, full, with 12 that watch, and files."""
     terminals = Terminals(engine)
     # Many that come and go first: nothing of them may stay.
@@ -319,37 +319,48 @@ def u3(engine):
     for term in six:
         late.send(json.dumps({"op": "attach", "id": term}).encode())
     ended(late, six, b"END\r\n")
-    asleep = files(engine)
+    asleep = files(engine, member)
     left = [child for child in engine.children()]
     assert len(left) == 6, f"six terminals, but {left}"
     return watch, late, terminals, asleep
 
 
-def files(engine):
+def files(engine, member=None):
     """The largest files there and back, for several at the same time, one of whom
-    does not read; and changes in a folder of many."""
-    folder = f"{engine.home}/files"
-    for n in range(500):
-        os.makedirs(f"{folder}/{n % 20}/{n}")
-        open(f"{folder}/{n % 20}/{n}/a.txt", "w").close()
-    with open(f"{folder}/a.png", "wb") as f:
-        f.write(os.urandom(25 * MB))
+    does not read; and changes in a folder of many. Half of it on the `member`."""
+    places = [(None, engine.home), member or (None, engine.home)]
+    for home in {home for _, home in places}:
+        folder = f"{home}/files"
+        for n in range(500):
+            os.makedirs(f"{folder}/{n % 20}/{n}")
+            open(f"{folder}/{n % 20}/{n}/a.txt", "w").close()
+        with open(f"{folder}/a.png", "wb") as f:
+            f.write(os.urandom(25 * MB))
     text = "a line of a text that is not short\n" * (10 * MB // 35)
-    asleep = Client(engine.connect())
-    asleep.say({"op": "rpc", "rid": 1, "cmd": "read_image_data_url", "args": {"path": f"{folder}/a.png"}})
-    time.sleep(0.5)
-    asleep.ws.sock.close()
+
+    def client_of(node):
+        client = Client(engine.connect())
+        if node:
+            client.ask("nodes_watch", on=True)
+            client.until(lambda e: e["ev"] == "nodes" and any(n["node"] == node and n["status"] == "online" for n in e["nodes"]))
+        return client
+    for node, home in places:
+        asleep = client_of(node)
+        asleep.say({"op": "rpc", "rid": 9, "cmd": "read_image_data_url", "args": {"path": f"{home}/files/a.png"}}, node)
+        time.sleep(0.5)
+        asleep.ws.sock.close()
 
     def work(n):
-        client = Client(engine.connect())
-        client.ask("fs_watch", path=folder)
-        client.ask("write_file", path=f"{folder}/{n}.txt", contents=text)
+        node, home = places[n % 2]
+        client, folder = client_of(node), f"{home}/files"
+        client.ask("fs_watch", node, path=folder)
+        client.ask("write_file", node, path=f"{folder}/{n}.txt", contents=text)
         for _ in range(3):
-            assert client.ask("read_file", path=f"{folder}/{n}.txt") == text
-            assert len(client.ask("read_image_data_url", path=f"{folder}/a.png")) > 33 * MB
-            client.ask("list_dir_tree", path=folder)
-            client.ask("search_in_files", root=folder, query="nowhere")
-        client.ask("git_status", root=folder)
+            assert client.ask("read_file", node, path=f"{folder}/{n}.txt") == text
+            assert len(client.ask("read_image_data_url", node, path=f"{folder}/a.png")) > 33 * MB
+            client.ask("list_dir_tree", node, path=folder)
+            client.ask("search_in_files", node, root=folder, query="nowhere")
+        client.ask("git_status", node, root=folder)
         mine.append(client)
     mine = []
     all_of([threading.Thread(target=work, args=(n,)) for n in range(4)])
@@ -412,7 +423,17 @@ def u9(engine):
     return desktop, terminals
 
 
-CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U8": (u8, 15), "U9": (u9, 3)}
+def u11(engine):
+    """As U3, and as a Master, with files of a Member."""
+    engine.run("remote", "on")
+    desktop = Client(engine.connect())
+    other = engine.another()
+    member = Client(other.connect())
+    node = join(desktop, member)
+    return desktop, member, u3(engine, (node, other.home))
+
+
+CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U8": (u8, 15), "U9": (u9, 3), "U11": (u11, 115)}
 
 
 def measure(name, program, limit):

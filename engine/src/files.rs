@@ -10,7 +10,7 @@ mod tree;
 mod watch;
 
 use crate::desk::{off_the_loop, VIEW_ONLY};
-use crate::outbox::{Answer, Held, Large};
+use crate::outbox::{Answer, Held, ROOM};
 use crate::remote::bridge::Hub;
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::read::DecoderReader;
@@ -51,7 +51,6 @@ pub struct Files {
     /// The home folder of the person.
     person: PathBuf,
     working: Arc<Semaphore>,
-    large: Large,
     watches: Watches,
 }
 
@@ -60,7 +59,6 @@ impl Files {
         Files {
             person,
             working: Arc::new(Semaphore::new(AT_ONCE)),
-            large: Large::default(),
             watches: Watches::new(hub),
         }
     }
@@ -91,7 +89,7 @@ impl Files {
             Ok::<_, String>((weight(&cmd, &args), cmd, args))
         };
         let (weight, cmd, args) = self.work(look).await??;
-        let held = self.large.room(weight).await?;
+        let held = ROOM.room(weight).await?;
         let result = match cmd.as_str() {
             "fs_watch" => {
                 let keep = args["keep"].as_bool().unwrap_or(false);

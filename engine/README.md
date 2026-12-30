@@ -81,7 +81,8 @@ playdown-engine group remove <id>           # on the Master
   their address is. An engine that is started with another folder is another
   computer.
 - A client that opens a terminal of a Member has a connection of its own to it,
-  through the Master. One that is slow is in nobody's way.
+  through the Master. One that is slow is in nobody's way. Files go over another
+  one, so typing does not wait for them. The Master keeps nothing of a file.
 
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
 `PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
@@ -208,7 +209,8 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   git says of them.
   - A text is opened up to 16 MB, a picture up to 25 MB. Large answers wait for each
     other, so that they stay within the memory the engine may take. One that has to
-    wait for more than 20 seconds is refused, with `try again`.
+    wait for more than 20 seconds is refused, with `try again`. The same goes for
+    large requests, and for what comes from a Member.
   - What is deleted goes to the trash of the computer: on a Mac as Finder does it
     (without "Put Back" in some versions of macOS), on Linux to the folder that file
     managers there use.

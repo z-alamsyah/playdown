@@ -12,12 +12,14 @@ use crate::launch;
 use crate::life::{Life, Quit};
 use crate::lock::{Lock, Running};
 use crate::nodes::{self, Nodes};
-use crate::outbox::Outbox;
+use crate::outbox::{Answer, Outbox};
 use crate::remote::bridge::Hub;
 use crate::remote::control::{self, Control};
 use crate::remote::devices::now;
 use crate::remote::https::State;
 use crate::settings::{self, By, Settings};
+use crate::ws::Room;
+use axum::extract::ws::Utf8Bytes;
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -392,7 +394,11 @@ impl Api {
         Ok(())
     }
 
-    #[cfg(test)]
+    /// The ID of this computer.
+    pub fn node(&self) -> &str {
+        &self.node
+    }
+
     pub fn group(&self) -> Option<Arc<Group>> {
         self.group.clone()
     }
@@ -541,7 +547,7 @@ impl Guest {
     /// The next event for this connection. `None`: some went by unseen, and it
     /// has to start over. What Members have for it waits until it has read most
     /// of what is on its way to it (`out`).
-    pub async fn news(&mut self, out: &Outbox) -> Option<String> {
+    pub async fn news(&mut self, out: &Outbox) -> Option<Answer> {
         loop {
             tokio::select! {
                 // In the order it happened: what this computer says of a change
@@ -551,7 +557,7 @@ impl Guest {
                     let news = news.ok()?;
                     let watched = |of| self.watched.contains(of);
                     if self.rights >= news.to && news.usage.as_ref().is_none_or(watched) {
-                        return Some(news.line);
+                        return Some(news.line.into());
                     }
                 }
                 line = async {
@@ -562,8 +568,14 @@ impl Guest {
         }
     }
 
-    /// Hand `req` to the computer that it names, if that is another one.
-    pub async fn pass_on(&mut self, req: &mut Value) -> Passed {
+    /// Hand a request to the computer that it names, if that is another one. The
+    /// `text` of it goes as it is, with the `room` that it takes.
+    pub async fn pass_on(
+        &mut self,
+        req: &mut Value,
+        text: &mut Utf8Bytes,
+        room: impl FnOnce() -> Room,
+    ) -> Passed {
         let Some(node) = req.as_object_mut().and_then(|req| req.remove("node")) else {
             return Passed::Here;
         };
@@ -572,9 +584,16 @@ impl Guest {
             Some(node) => node,
             None => return Passed::No(nodes::refusal("", req, Why::Unknown)),
         };
+        // A file would be here twice until it is on its way.
+        let mut about = json!({});
+        for name in ["op", "rid", "cmd", "id", "cid"] {
+            about[name] = req[name].take();
+        }
+        *req = Value::Null;
+        let text = std::mem::take(text);
         let passed = match &mut self.nodes {
-            Some(nodes) => nodes.pass_on(node, req).await,
-            None => Err(nodes::refusal(node, req, Why::Unknown)),
+            Some(nodes) => nodes.pass_on(node, &about, text, room()).await,
+            None => Err(nodes::refusal(node, &about, Why::Unknown)),
         };
         passed.map_or_else(Passed::No, |()| Passed::On)
     }
@@ -711,7 +730,7 @@ impl Guest {
 }
 
 /// The next line of a Member, if there can be one.
-async fn of_members(nodes: &mut Option<Nodes>) -> String {
+async fn of_members(nodes: &mut Option<Nodes>) -> Answer {
     match nodes {
         Some(nodes) => nodes.next().await,
         None => std::future::pending().await,
@@ -769,6 +788,10 @@ pub mod tests {
     }
 
     /// Who may come in, and whether the engine runs, is decided at the computer.
+    async fn news(guest: &mut Guest) -> Option<String> {
+        Some(guest.news(&outbox().0).await?.line)
+    }
+
     #[tokio::test]
     async fn a_device_gets_nothing_that_belongs_to_the_computer() {
         let api = api("rights", ALL);
@@ -832,11 +855,11 @@ pub mod tests {
         let ev = |line: Option<String>| {
             serde_json::from_str::<Value>(&line.unwrap()).unwrap()["ev"].clone()
         };
-        assert_eq!(ev(all.news(&outbox().0).await), "engine");
-        assert_eq!(ev(full.news(&outbox().0).await), "settings");
-        assert_eq!(ev(full.news(&outbox().0).await), "engine");
+        assert_eq!(ev(news(&mut all).await), "engine");
+        assert_eq!(ev(news(&mut full).await), "settings");
+        assert_eq!(ev(news(&mut full).await), "engine");
         for want in ["remote", "remote", "settings", "engine"] {
-            assert_eq!(ev(socket.news(&outbox().0).await), want);
+            assert_eq!(ev(news(&mut socket).await), want);
         }
     }
 
@@ -874,15 +897,15 @@ pub mod tests {
         say(Some(None), "whole");
         say(Some(Some("t1".into())), "t1");
         say(None, "all");
-        assert_eq!(none.news(&outbox().0).await.unwrap(), "all");
+        assert_eq!(news(&mut none).await.unwrap(), "all");
         for (guest, watched) in [(&mut whole, "whole"), (&mut one, "t1")] {
-            assert_eq!(guest.news(&outbox().0).await.unwrap(), watched);
-            assert_eq!(guest.news(&outbox().0).await.unwrap(), "all");
+            assert_eq!(news(guest).await.unwrap(), watched);
+            assert_eq!(news(guest).await.unwrap(), "all");
         }
         assert_eq!(one.ask("usage_watch", &t1(false)), done);
         say(Some(Some("t1".into())), "t1");
         say(None, "all");
-        assert_eq!(one.news(&outbox().0).await.unwrap(), "all");
+        assert_eq!(news(&mut one).await.unwrap(), "all");
     }
 
     #[tokio::test]
@@ -923,13 +946,18 @@ pub mod tests {
             let api = api("node", groups);
             let mut guest = come(&api, For::Socket);
             let mut plain = json!({ "op": "attach", "id": "t1" });
-            assert_eq!(guest.pass_on(&mut plain).await, Passed::Here);
+            let mut pass = async |req: &mut Value| {
+                let mut text = req.to_string().into();
+                let passed = guest.pass_on(req, &mut text, || Room::Little).await;
+                (passed, text.to_string())
+            };
+            assert_eq!(pass(&mut plain).await.0, Passed::Here);
             let mut named = json!({ "op": "attach", "id": "t1", "node": "0123456789abcdef" });
-            assert_eq!(guest.pass_on(&mut named).await, Passed::Named);
+            assert_eq!(pass(&mut named).await.0, Passed::Named);
             assert_eq!(named, plain);
             for node in [json!("fedcba9876543210"), json!(7), json!(null)] {
                 let mut other = json!({ "op": "rpc", "rid": 4, "cmd": "stat", "node": node });
-                let Passed::No(line) = guest.pass_on(&mut other).await else {
+                let (Passed::No(line), _) = pass(&mut other).await else {
                     panic!("{node} was taken for this computer");
                 };
                 let said: Value = serde_json::from_str(&line).unwrap();
