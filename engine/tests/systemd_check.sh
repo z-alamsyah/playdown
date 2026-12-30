@@ -70,7 +70,8 @@ kill -9 "$(is pid)"
 playdown-engine stop
 sleep 2.5
 [ "$(is running)" = false ] || fail "it is there again after a crash and stop"
-[ -z "$(systemctl --user --no-legend list-units --all 'playdown*')" ] || fail "systemd still has something of it"
+[ -z "$(systemctl --user --no-legend list-units --all 'playdown-engine-*-now.service')" ] || fail "systemd still has something of it"
+systemctl --user --quiet is-failed "$service" && fail "systemd takes it for failed"
 ok "stopped is stopped"
 
 # What a restart of the computer is to the services of a person who lingers.
