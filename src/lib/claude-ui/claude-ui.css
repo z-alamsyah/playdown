@@ -190,6 +190,9 @@
   margin-top: 18px;
 }
 .cu-turn-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--text-faint);
   font-size: 11px;
   margin: 2px 0 0 2px;
@@ -1052,6 +1055,40 @@
   border-color: var(--danger);
   background: rgba(248, 81, 73, 0.12);
   font-weight: 600;
+}
+.cu-meta.high {
+  color: var(--danger);
+}
+.cu-queued {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 0;
+  font-size: 12px;
+}
+.cu-queued-label {
+  flex: none;
+  color: var(--text-faint);
+}
+.cu-queued-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cu-queued-x {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.cu-view.dropping {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
 }
 .cu-composer.bypass {
   border-color: var(--danger);

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, setContext, tick } from "svelte";
   import { terminal } from "../stores/terminal.svelte";
+  import { drag } from "../stores/drag.svelte";
   import type { MenuItem } from "../stores/ui.svelte";
   import { copyText } from "../tauri/clipboard";
   import { claudeUi } from "./store.svelte";
@@ -125,7 +126,10 @@
   let ro: ResizeObserver | undefined;
   onMount(() => {
     // A picture opened full size hides the message box: Ctrl+C only closes it.
-    if (session) session.ctrlC = () => (lightbox ? (lightbox = null) : composer?.ctrlC());
+    if (session) {
+      session.ctrlC = () => (lightbox ? (lightbox = null) : composer?.ctrlC());
+      session.attach = (paths) => void composer?.attach(paths);
+    }
     ro = new ResizeObserver(() => {
       if (stick && scroller) scroller.scrollTop = scroller.scrollHeight;
       schedulePin();
@@ -157,7 +161,7 @@
   onDestroy(() => {
     ro?.disconnect();
     if (pinRaf) cancelAnimationFrame(pinRaf);
-    if (session) session.ctrlC = null;
+    if (session) session.ctrlC = session.attach = null;
     void claudeUi.dispose(id);
   });
 </script>
@@ -165,6 +169,8 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="term-view cu-view"
+  data-chat={id}
+  class:dropping={drag.chatDrop === id}
   class:hidden={!visible}
   class:split-pane={layout !== ""}
   class:focused={layout !== "" && focused}
@@ -250,12 +256,19 @@
               <Rows rows={t.rows} {session} />
             {/if}
             {#if t.done && !lr}
+              {@const reply = t.rows.flatMap((r) => (r.kind === "text" ? [r.text] : [])).join("\n\n").trim()}
               {@const parts = [
                 t.endAt ? fmtClock(t.endAt) : "",
                 t.result?.durationMs ? fmtDuration(t.result.durationMs) : "",
                 t.result?.durationMs && t.result.costUsd ? `$${t.result.costUsd.toFixed(2)} total` : "",
               ].filter(Boolean)}
-              {#if parts.length}<div class="cu-turn-meta" title={t.endAt ? fmtFull(t.endAt) : undefined}>{parts.join(" · ")}</div>{/if}
+              {#if parts.length || reply}
+                <div class="cu-turn-meta" title={t.endAt ? fmtFull(t.endAt) : undefined}>
+                  <!-- Not while this reply is still being written. -->
+                  {#if reply && !(session.chat.busy && i === session.chat.turns.length - 1)}<CopyButton text={reply} title="Copy reply" />{/if}
+                  {parts.join(" · ")}
+                </div>
+              {/if}
             {/if}
           </div>
         {/each}

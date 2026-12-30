@@ -264,9 +264,21 @@ export function modelChoices(fromCli: ModelInfo[]): ModelChoice[] {
 export function splitAttached(text: string): { body: string; files: { name: string; path: string }[] } {
   const m = /\n*Attached files?: (\S[^\n]*)$/.exec(text);
   if (!m) return { body: text, files: [] };
-  const paths = m[1].split(", ").filter((p) => p.includes("/playdown-uploads/"));
+  const all = m[1].split(", ");
+  // A phone's uploads, or files attached on this computer (every one a full path).
+  const full = all.every((p) => /^(\/|[A-Za-z]:[\\/])/.test(p));
+  const paths = full ? all : all.filter((p) => p.includes("/playdown-uploads/"));
   if (!paths.length) return { body: text, files: [] };
-  return { body: text.slice(0, m.index), files: paths.map((path) => ({ path, name: path.slice(path.lastIndexOf("/") + 1) })) };
+  return { body: text.slice(0, m.index), files: paths.map((path) => ({ path, name: fileName(path) })) };
+}
+
+export const fileName = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+
+/** A message with files of this computer: Claude reads them by their path. */
+export function withFiles(text: string, files: string[]): string {
+  if (!files.length) return text;
+  const line = `Attached file${files.length > 1 ? "s" : ""}: ${files.join(", ")}`;
+  return text.trim() ? `${text.trim()}\n\n${line}` : line;
 }
 
 /** What an agent is doing: its newest tool call. */

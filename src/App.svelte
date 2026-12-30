@@ -105,6 +105,18 @@
       const hitAt = (pos?: { x: number; y: number } | null) =>
         pos ? resolveDropTarget(pos.x / scale, pos.y / scale, null) : null;
 
+      // Files dropped on a chat are attached to its next message.
+      const chatAt = (pos: { x: number; y: number }) =>
+        document.elementFromPoint(pos.x / scale, pos.y / scale)?.closest<HTMLElement>(".cu-view")?.dataset.chat ?? null;
+      const chat = e.payload.type === "leave" ? null : chatAt(e.payload.position);
+      drag.chatDrop = e.payload.type === "drop" ? null : chat;
+      if (chat) {
+        drag.dropPath = null;
+        drag.dropLabel = "";
+        if (e.payload.type === "drop") claudeUi.get(chat)?.attach?.(e.payload.paths);
+        return;
+      }
+
       // Show the destination while the OS drag is still in the air, the same
       // highlight an in-app drag gets.
       if (e.payload.type === "enter" || e.payload.type === "over") {

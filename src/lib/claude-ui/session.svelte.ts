@@ -20,11 +20,20 @@ import {
   type Line,
   type PermissionRequest,
 } from "./protocol";
+import { withFiles } from "./tools";
 
 /** How long to wait for Claude to take up a finished background agent (it starts in about 0.1 s). */
 const WAKE_MS = 3000;
 
 export type UiStatus = "idle" | "working" | "blocked" | "done";
+
+/** A message written in the composer, not yet sent. */
+export interface Draft {
+  text: string;
+  images: { mediaType: string; data: string; name: string }[];
+  /** Full paths of attached files. */
+  files: string[];
+}
 
 export interface SessionHooks {
   /** Status changed (drives the dot in the terminal list). */
@@ -68,6 +77,11 @@ export class ClaudeUiSession {
 
   /** Text to put in the composer when the view opens (a forked message). */
   draft = $state("");
+  /** Written while Claude worked: sent when the turn ends. `held`: it did not
+   *  end well (stopped, failed), so the composer takes the message back. */
+  queued = $state.raw<(Draft & { held?: boolean }) | null>(null);
+  /** Attach files dropped on the chat (set by its view, called by App.svelte). */
+  attach: ((paths: string[]) => void) | null = null;
   /** What Ctrl+C does (set by the chat's view, called by App.svelte's shortcuts). */
   ctrlC: (() => void) | null = null;
   /** A session forked from another: where it starts (nothing before `at` is kept out). */
@@ -131,7 +145,7 @@ export class ClaudeUiSession {
     if (!this.waking) return;
     this.wakeTimer = setTimeout(() => {
       this.waking = false;
-      this.emitStatus();
+      if (!this.flush()) this.emitStatus();
     }, WAKE_MS);
   }
   /** A background agent ended while the turn was still going. */
@@ -230,6 +244,7 @@ export class ClaudeUiSession {
     } catch (e) {
       this.running = false;
       this.error = String(e);
+      this.holdQueued();
       this.dropListeners();
       throw e;
     } finally {
@@ -263,6 +278,19 @@ export class ClaudeUiSession {
     }
   }
 
+  /** Send the queued message, if nothing is running anymore. */
+  private flush(): boolean {
+    const q = this.queued;
+    if (!q || q.held || this.disposed || this.chat.busy || this.starting || this.waking) return false;
+    this.queued = null;
+    void this.send(withFiles(q.text, q.files), q.images.map(({ mediaType, data }) => ({ mediaType, data })));
+    return true;
+  }
+
+  private holdQueued() {
+    if (this.queued) this.queued = { ...this.queued, held: true };
+  }
+
   /** Keep the model pill in step with /model and /effort, however they were sent. */
   private trackCommand(t: string) {
     let m: RegExpExecArray | null;
@@ -274,6 +302,7 @@ export class ClaudeUiSession {
   async interrupt() {
     if (!this.running) return;
     this.chat.stopRequested = true;
+    this.holdQueued();
     // Pending prompts are moot once the turn stops.
     for (const p of this.pending) void this.write(denyLine(p, "Interrupted by the user.", true)).catch(() => {});
     this.pending = [];
@@ -376,9 +405,11 @@ export class ClaudeUiSession {
       this.awaitWake(!this.chat.stopRequested); // stopped by you: nothing follows
     }
     if (line.type === "result") {
-      this.hooks.status(this.status === "idle" ? "done" : this.status);
+      if (line.is_error || (line.subtype && line.subtype !== "success")) this.holdQueued();
+      // With a message waiting there is no "finished" in between.
+      if (!this.flush()) this.hooks.status(this.status === "idle" ? "done" : this.status);
       void this.refreshTitle();
-    } else if (this.status !== before) this.emitStatus();
+    } else if (!this.flush() && this.status !== before) this.emitStatus();
     if (this.chat.wfTools.length) untrack(() => this.tellExtras());
   }
 
@@ -439,6 +470,7 @@ export class ClaudeUiSession {
     this.exitedSeq = this.startSeq;
     this.pending = [];
     this.awaitWake(false);
+    this.holdQueued();
     this.dropListeners();
     if (this.disposed) return;
     const bad = p.code !== 0 && p.code !== null;

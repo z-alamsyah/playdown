@@ -16,6 +16,8 @@ class DragStore {
   dropPath = $state<string | null>(null);
   /** Display name of dropPath, shown on the drag ghost. */
   dropLabel = $state("");
+  /** The chat that files dragged from outside are over (its session id). */
+  chatDrop = $state<string | null>(null);
 }
 
 export const drag = new DragStore();

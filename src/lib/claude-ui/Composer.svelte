@@ -1,18 +1,23 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
-  import type { ClaudeUiSession } from "./session.svelte";
+  import { onDestroy, untrack } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { open } from "@tauri-apps/plugin-dialog";
+  import type { ClaudeUiSession, Draft } from "./session.svelte";
   import { claudeUi } from "./store.svelte";
   import { PERMISSION_MODES, modeLabel } from "./protocol";
-  import { fmtTokens, prettyModel, sentTexts } from "./tools";
+  import { fileName, fmtTokens, prettyModel, sentTexts, withFiles } from "./tools";
   import { fuzzyScore } from "../fuzzy";
   import { workspace } from "../stores/workspace.svelte";
+  import { sameModel } from "./usage";
   import ModelMenu from "./ModelMenu.svelte";
   import ModeMenu from "./ModeMenu.svelte";
 
   let { session }: { session: ClaudeUiSession } = $props();
 
   let text = $state("");
-  let images = $state<{ mediaType: string; data: string; name: string }[]>([]);
+  let images = $state<Draft["images"]>([]);
+  let files = $state<string[]>([]);
+  const empty = $derived(!text.trim() && !images.length && !files.length);
   let ta: HTMLTextAreaElement;
   let sel = $state(0);
   /** The row was chosen with the arrow keys. */
@@ -176,15 +181,58 @@
   // ---- sending -------------------------------------------------------------
   function send() {
     if (/^\s*\/(exit|quit)\s*$/.test(text)) return claudeUi.exit(session.id);
-    if (busy || (!text.trim() && !images.length)) return;
+    // One message waits at a time: what comes after it stays in the box.
+    if (empty || session.queued) return;
     if (recall) keep(recall.draft);
     kept = kept.filter((k) => k.text.trim() !== text.trim());
-    void session.send(text, images.map(({ mediaType, data }) => ({ mediaType, data })));
+    if (busy) session.queued = { text, images, files };
+    else void session.send(withFiles(text, files), images.map(({ mediaType, data }) => ({ mediaType, data })));
+    clear();
+  }
+  function clear() {
     text = "";
     images = [];
+    files = [];
     caret = 0;
     recall = null;
     queueMicrotask(grow);
+  }
+
+  /** Put the waiting message back in the box, before what is there now. */
+  function unqueue() {
+    const q = session.queued;
+    if (!q) return;
+    session.queued = null;
+    text = [q.text, text].filter((t) => t.trim()).join("\n\n");
+    images = [...q.images, ...images];
+    files = [...new Set([...q.files, ...files])];
+    recall = null;
+    toEnd();
+  }
+  // The turn was stopped or failed: the message is not sent on its own.
+  $effect(() => {
+    if (session.queued?.held) untrack(unqueue);
+  });
+
+  // ---- attachments ---------------------------------------------------------
+  /** What Claude takes as a picture, and how large one may be. */
+  const PICTURE = /\.(png|jpe?g|gif|webp)$/i;
+  const MAX_PICTURE = 5 * 1024 * 1024;
+
+  /** Pictures go with the message; any other file is named by its path. */
+  export async function attach(paths: string[]) {
+    for (const path of paths) {
+      const url = PICTURE.test(path) ? await invoke<string>("read_image_data_url", { path }).catch(() => "") : "";
+      const data = url.slice(url.indexOf(",") + 1);
+      if (url && data.length * 0.75 <= MAX_PICTURE) {
+        images = [...images, { mediaType: url.slice(5, url.indexOf(";")), data, name: fileName(path) }];
+      } else if (!files.includes(path)) files = [...files, path];
+    }
+    ta?.focus();
+  }
+  async function pick() {
+    const picked = await open({ multiple: true, title: "Attach files" });
+    if (picked) await attach([picked].flat());
   }
 
   /** Ctrl+C on an empty box asks for a second one, which exits. */
@@ -202,14 +250,10 @@
   export function ctrlC() {
     if (chat.busy && session.running && !chat.stopRequested) {
       void session.interrupt();
-    } else if (text || images.length) {
+    } else if (!empty) {
       if (recall) keep(recall.draft);
       keep(text);
-      recall = null;
-      text = "";
-      images = [];
-      caret = 0;
-      queueMicrotask(grow);
+      clear();
     } else if (exitArmed) {
       armExit(false);
       claudeUi.exit(session.id);
@@ -280,6 +324,12 @@
     }
   }
 
+  const ctxPct = $derived(
+    chat.contextTokens && chat.contextWindow && sameModel(chat.contextFor, chat.model)
+      ? Math.min(100, Math.round((chat.contextTokens / chat.contextWindow) * 100))
+      : null,
+  );
+
   // ---- model -----------------------------------------------------------------
   let modelOpen = $state(false);
   const modelName = $derived.by(() => {
@@ -313,10 +363,21 @@
     <ul class="cu-menu"><li class="cu-faint">{session.starting ? "Loading commands…" : "No commands"}</li></ul>
   {/if}
 
-  {#if images.length}
+  {#if session.queued}
+    <div class="cu-queued">
+      <span class="cu-queued-label">Sends when Claude is done</span>
+      <span class="cu-queued-text" title={session.queued.text}>{session.queued.text.trim() || "Attachments"}</span>
+      <button class="cu-queued-x" onclick={unqueue} title="Put it back in the box">Cancel</button>
+    </div>
+  {/if}
+
+  {#if images.length || files.length}
     <div class="cu-imgs">
       {#each images as im, n (n)}
         <span class="cu-chip">🖼 {im.name}<button class="cu-chip-x" onclick={() => (images = images.filter((_, k) => k !== n))} aria-label="Remove image">×</button></span>
+      {/each}
+      {#each files as path (path)}
+        <span class="cu-chip" title={path}>📄 {fileName(path)}<button class="cu-chip-x" onclick={() => (files = files.filter((p) => p !== path))} aria-label="Remove file">×</button></span>
       {/each}
     </div>
   {/if}
@@ -325,7 +386,7 @@
     bind:this={ta}
     bind:value={text}
     rows="1"
-    placeholder={exitArmed ? exitHint : busy ? "Claude is working… (Esc to stop)" : "Ask Claude… ( / commands, @ files, ↑ earlier messages, Shift+Enter new line)"}
+    placeholder={exitArmed ? exitHint : busy ? "Claude is working… (Enter to send after this, Esc to stop)" : "Ask Claude… ( / commands, @ files, ↑ earlier messages, Shift+Enter new line)"}
     spellcheck="false"
     onkeydown={onKey}
     oninput={() => { caret = ta.selectionStart; moved = false; armExit(false); grow(); }}
@@ -335,6 +396,9 @@
   ></textarea>
 
   <div class="cu-bar">
+    <button class="cu-pill" title="Attach files (or drop them on the chat)" aria-label="Attach files" onclick={pick}>
+      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10" /></svg>
+    </button>
     <button
       class="cu-pill"
       class:open={modeOpen}
@@ -346,12 +410,13 @@
     >{modeLabel(chat.permissionMode)}</button>
     <button class="cu-pill" class:open={modelOpen} title="Model and effort" aria-haspopup="dialog" aria-expanded={modelOpen} onclick={toggleModel}>{modelName}</button>
     <span class="cu-spacer"></span>
-    {#if chat.contextTokens}<span class="cu-meta" title="Tokens in context">{fmtTokens(chat.contextTokens)} tokens</span>{/if}
+    {#if chat.contextTokens}<span class="cu-meta" class:high={ctxPct !== null && ctxPct >= 80} title={ctxPct === null ? "Tokens in context" : `Context: ${fmtTokens(chat.contextTokens)} of ${fmtTokens(chat.contextWindow)} tokens`}>{fmtTokens(chat.contextTokens)} tokens{ctxPct === null ? "" : ` · ${ctxPct}%`}</span>{/if}
     {#if chat.costUsd}<span class="cu-meta" title="Cost of this run">${chat.costUsd.toFixed(2)}</span>{/if}
     {#if busy}
       <button class="cu-send stop" title="Stop (Esc)" onclick={() => session.interrupt()} aria-label="Stop">■</button>
-    {:else}
-      <button class="cu-send" title="Send (Enter)" disabled={!text.trim() && !images.length} onclick={send} aria-label="Send">↑</button>
+    {/if}
+    {#if !busy || (!empty && !session.queued)}
+      <button class="cu-send" title={busy ? "Send when Claude is done (Enter)" : "Send (Enter)"} disabled={empty || !!session.queued} onclick={send} aria-label="Send">↑</button>
     {/if}
   </div>
 </div>
