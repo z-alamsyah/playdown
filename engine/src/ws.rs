@@ -319,12 +319,11 @@ impl Head {
             }
         }
         let mask = u32::from_ne_bytes(self.mask);
-        let mut fours = into.chunks_exact_mut(4);
-        for four in &mut fours {
-            let word = u32::from_ne_bytes([four[0], four[1], four[2], four[3]]);
-            four.copy_from_slice(&(word ^ mask).to_ne_bytes());
+        let (fours, rest) = into.as_chunks_mut::<4>();
+        for four in fours {
+            *four = (u32::from_ne_bytes(*four) ^ mask).to_ne_bytes();
         }
-        for (byte, mask) in fours.into_remainder().iter_mut().zip(self.mask) {
+        for (byte, mask) in rest.iter_mut().zip(self.mask) {
             *byte ^= mask;
         }
         Ok(())
