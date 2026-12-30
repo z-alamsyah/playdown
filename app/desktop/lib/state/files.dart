@@ -22,7 +22,7 @@ class FileEntry {
 
 /// Why a file is not shown, or not changed, like the others.
 enum FileFact {
-  /// Over 10 MB.
+  /// More than the engine opens: 16 MB of text, a picture of 25 MB.
   tooLarge,
 
   /// Not text, and no picture.

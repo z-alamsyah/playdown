@@ -98,6 +98,17 @@ class LiveFiles extends FilesCubit {
     }
 
     add(got['nodes']);
+    // Of a very large folder only the upper levels are listed: a file that was
+    // opened deeper down is still there, unless reading it says otherwise.
+    final cut = got['truncated'] == true;
+    if (cut) {
+      if (!was.known) _say('${p.name} is very large: folders deep inside look empty');
+      for (final path in was.saved.keys) {
+        if (saved.containsKey(path) || !_stamps.containsKey((p, path))) continue;
+        saved[path] = was.saved[path];
+        if (!again) unawaited(_check(p, path));
+      }
+    }
     // A file with typed text stays open when it is gone: the strip says so.
     for (final path in was.drafts.keys) {
       if (!saved.containsKey(path)) {
@@ -133,6 +144,12 @@ class LiveFiles extends FilesCubit {
     final p = _looked.where((p) => p.node == on.node && on.pathOf(p) == e['root']).firstOrNull;
     if (p == null) return;
     for (final path in e['paths'] is List ? e['paths'] as List : const []) {
+      // The folder itself: more has changed than the system could tell.
+      if (path == e['root']) {
+        for (final (at, open) in [..._stamps.keys]) {
+          if (at == p) unawaited(_check(p, open));
+        }
+      }
       if (!'$path'.startsWith('${_on(p).pathOf(p)}/')) continue;
       final rel = _within(p, '$path');
       if (_stamps.containsKey((p, rel))) unawaited(_check(p, rel));

@@ -3,7 +3,8 @@
 //
 //   PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 
-import 'dart:io';
+import 'dart:io' hide Process;
+import 'dart:io' as io show Process;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/caps.dart';
@@ -38,9 +39,9 @@ void main() {
 
   test('what it can do', () {
     final caps = deps.read<Caps>();
-    expect(caps.has(Cap.group), isTrue);
+    expect((caps.has(Cap.group), caps.has(Cap.files)), (true, true));
     // Each of these is to be looked at here once the engine has it.
-    for (final c in [Cap.chat, Cap.files, Cap.load, Cap.limits, Cap.setup, Cap.voice]) {
+    for (final c in [Cap.chat, Cap.load, Cap.limits, Cap.setup, Cap.voice]) {
       expect(caps.has(c), isFalse, reason: c.name);
     }
   });
@@ -57,10 +58,67 @@ void main() {
     expect(places.state.where((p) => p.name == 'web-shop'), [shop]);
     expect(said, isEmpty);
     await expectLater(places.real(Place('mac', '${demo.home.path}/nothing')), throwsA(isA<Refused>()));
-    // The picker looks at the disk itself.
     expect(await places.inside('mac', shop.path), ['${shop.path}/src']);
     await stop.cancel();
   });
+
+  // Deleting is not tried: it goes to the real trash of whoever runs this.
+  test('files: read, saved, changed outside, made, moved, searched', () async {
+    final files = deps.read<FilesCubit>(), disk = files.diskPath(shop);
+    File('$disk/README.md').writeAsStringSync('# Web shop');
+    File('$disk/src/list.ts').writeAsStringSync('one\nconst cart = 1');
+    File('$disk/blob.bin').writeAsBytesSync([1, 255, 254, 0]);
+    File('$disk/large.txt').writeAsBytesSync(List.filled((16 << 20) + 1, 97));
+    await until(() => files.of(shop).exists('large.txt') && files.of(shop).exists('src/list.ts'), 'the tree');
+    await files.load(shop, 'README.md');
+    expect(files.of(shop).text('README.md'), '# Web shop');
+    files.edit(shop, 'README.md', '# Shop');
+    expect(await files.save(shop, 'README.md'), SaveResult.saved);
+    expect(File('$disk/README.md').readAsStringSync(), '# Shop');
+
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    File('$disk/README.md').writeAsStringSync('from outside');
+    files.edit(shop, 'README.md', 'typed');
+    expect(await files.save(shop, 'README.md'), SaveResult.conflict);
+    expect(File('$disk/README.md').readAsStringSync(), 'from outside');
+
+    await files.load(shop, 'blob.bin');
+    await files.load(shop, 'large.txt');
+    expect(files.of(shop).facts, {'blob.bin': FileFact.notText, 'large.txt': FileFact.tooLarge});
+
+    expect(files.create(shop, 'src/new.ts', text: 'const cart = 2'), isTrue);
+    await until(() => File('$disk/src/new.ts').existsSync(), 'the new file');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(files.move(shop, 'src/new.ts', 'moved.ts'), isTrue);
+    await until(() => File('$disk/moved.ts').existsSync(), 'the moved file');
+    final lines = await files.linesWith(shop, 'cart');
+    expect({for (final l in lines) (l.path, l.line)}, {('moved.ts', 1), ('src/list.ts', 2)});
+  });
+
+  test('a very large folder: what is open deep inside stays open', () async {
+    final files = deps.read<FilesCubit>(), said = <String>[];
+    final stop = files.troubles.stream.listen(said.add);
+    // 60,000 is the most the engine lists.
+    Directory('${demo.home.path}/huge/a/b/d1').createSync(recursive: true);
+    io.Process.runSync('zsh', [
+      '-fc',
+      r'cd $1/huge/a/b && (cd d1 && for i in {1..601}; do : > f$i; done) && for d in {2..100}; do cp -Rc d1 d$d; done',
+      'make',
+      demo.home.path,
+    ]);
+    final huge = await deps.read<PlacesCubit>().real(Place('mac', '${demo.home.path}/huge'));
+    files.of(huge);
+    await until(() => files.of(huge).known, 'the tree');
+    expect(said.single, contains('very large'));
+    const deep = 'a/b/d1/f1';
+    expect(files.of(huge).exists(deep), isFalse);
+    await files.load(huge, deep);
+    expect(files.of(huge).text(deep), '');
+    File('${files.diskPath(huge)}/new').writeAsStringSync('');
+    await until(() => files.of(huge).exists('new'), 'the tree again');
+    expect(files.of(huge).text(deep), '');
+    await stop.cancel();
+  }, timeout: const Timeout(Duration(minutes: 1)));
 
   test('one that is not there yet takes any size', () {
     terms.screen('soon')

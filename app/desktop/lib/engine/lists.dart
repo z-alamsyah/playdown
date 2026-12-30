@@ -2,13 +2,10 @@
 // computer, and the limits.
 
 import 'dart:async';
-import 'dart:io' show Directory, FileSystemException;
 
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
-import '../data/caps.dart';
 import '../data/models.dart';
-import '../data/sample/data.dart' show thisNode;
 import '../state/accounts.dart';
 import '../state/work.dart';
 import 'group.dart';
@@ -63,19 +60,6 @@ class LivePlaces extends PlacesCubit {
           if (e is Map && e['is_dir'] == true) on.placeOf('${e['path']}').path,
       ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     } on Refused {
-      return node == thisNode && !on.can(Cap.files) ? _onThisDisk(on.pathOf(Place(node, folder)), on) : const [];
-    }
-  }
-
-  /// For an engine without files: this app runs as the same person on the same
-  /// computer.
-  static Future<List<String>> _onThisDisk(String folder, Engine on) async {
-    try {
-      return [
-        await for (final e in Directory(folder).list())
-          if (e is Directory) on.placeOf(e.path).path,
-      ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    } on FileSystemException {
       return const [];
     }
   }

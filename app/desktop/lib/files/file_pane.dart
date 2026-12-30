@@ -51,7 +51,7 @@ class FilePane extends StatelessWidget {
       return NoFileView(
         icon: Ic.warn,
         title: 'Too large to open',
-        text: '$name is over 10 MB.',
+        text: '$name is too large to open.',
         buttons: [
           reveal,
           Btn(

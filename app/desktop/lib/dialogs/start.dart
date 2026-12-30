@@ -98,8 +98,8 @@ class NoTabs extends StatelessWidget {
               Btn('New terminal', icon: Ic.term, keys: '⌘T', onTap: () => context.run('terminal.new')),
           ],
         ),
-        const _Rule(),
         if (running.isNotEmpty) ...[
+          const _Rule(),
           _Head('Running in ${place!.name}'),
           for (final s in running)
             SessionCard(
