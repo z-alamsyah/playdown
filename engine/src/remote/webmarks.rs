@@ -5,8 +5,8 @@
 //! The file is read each time it is needed: it is small, and a change made to
 //! it by hand is not written over.
 
-use crate::devices::write_private;
-use crate::webtab::address;
+use crate::remote::devices::write_private;
+use crate::remote::webtab::address;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 

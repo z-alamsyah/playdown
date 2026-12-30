@@ -535,7 +535,7 @@ impl Devices {
         let mut inner = self.inner.lock().unwrap();
         self.refresh(&mut inner);
         let device = inner.list.iter().find(|d| d.id == id)?;
-        if !crate::web::same_secret(&given, &device.key) {
+        if !crate::remote::web::same_secret(&given, &device.key) {
             return None;
         }
         Some(Self::info(&inner, device))

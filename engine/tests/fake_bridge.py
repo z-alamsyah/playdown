@@ -33,6 +33,10 @@ Environment:
                         {"ev":"error","msg":"unknown op"}, no `redraw` on
                         attach. Implied by FAKE_OLD_DESKTOP=1.
     FAKE_TAIL_EVERY     seconds between lines of `tail <id> on` (0.5)
+    FAKE_ONLY_OWN=1     file commands reach only what is in FAKE_DIR, also for
+                        a device that may do everything (the engine's demo)
+    FAKE_STOP_WITH_STDIN=1  stop when stdin closes: whoever started this one
+                        is gone, however it ended (the engine's demo)
   files and meters (waves 4 and 5, FB-8 / FB-9):
     FAKE_BEFORE_W4=1    act like a Playdown before wave 4: no git_status, no
                         stat (both "not available remotely: <cmd>"); fs_watch
@@ -102,7 +106,7 @@ every half second):
     codex on|off            limits says Codex is logged in (with its windows)
     {...}                   any JSON line, sent to every companion as it is
 """
-import asyncio, base64, collections, json, os, re, struct, sys, shutil, time, zlib
+import asyncio, base64, collections, json, os, re, struct, sys, shutil, threading, time, zlib
 
 SOCK = sys.argv[1]
 DIR = os.environ.get("FAKE_DIR") or os.path.dirname(os.path.abspath(SOCK))
@@ -1540,10 +1544,30 @@ def looked_at(cmd, a):
     return []
 
 
+ONLY_OWN = os.environ.get("FAKE_ONLY_OWN") == "1"
+NOT_OWN = "the demo has only its own files"
+
+
+def only_own(cmd, a):
+    """FAKE_ONLY_OWN=1: no path outside FAKE_DIR, whatever it is for, and
+    links are followed first. `git_head_content` names a file of the project
+    in `root`, and refuses any other itself."""
+    top = os.path.realpath(DIR)
+    for key in ("path", "root", "from", "to", "dir"):
+        p = a.get(key)
+        if not isinstance(p, str) or (cmd == "git_head_content" and key == "path"):
+            continue
+        real = os.path.realpath(p)
+        if real != top and not real.startswith(top + os.sep):
+            raise RpcError(NOT_OWN)
+
+
 def check(cmd, a, ro):
     """Playdown's checks before a command runs, with its texts."""
     if cmd not in READ and cmd not in WRITE:
         raise RpcError(f"not available remotely: {cmd}")
+    if ONLY_OWN:
+        only_own(cmd, a)
     if ro:
         if cmd in WRITE:
             raise RpcError(VIEW_ONLY)
@@ -2160,8 +2184,8 @@ def watch_rpc(conn, m):
     devices = {k[0] for k in conn.watches}
     if cid not in devices and len(devices) >= WATCH_DEVICES:
         raise RpcError("too many watched folders")
-    if ro:
-        check("fs_watch", a, True)
+    if ro or ONLY_OWN:
+        check("fs_watch", a, ro)
     if not isinstance(path, str):
         raise RpcError("missing argument: path")
     if W4 and not os.path.isabs(path):
@@ -2645,6 +2669,7 @@ async def serve2(conn, r, w):
             print("WORKSPACE_OPEN", path, "ro=" + str(m.get("ro")), flush=True)
             if m.get("ro") or conn.view_only: res = {"ok": False, "error": "this device is view-only"}
             elif not os.path.isabs(path) or not os.path.isdir(path): res = {"ok": False, "error": "no such folder"}
+            elif ONLY_OWN and not (os.path.realpath(path) + os.sep).startswith(os.path.realpath(DIR) + os.sep): res = {"ok": False, "error": NOT_OWN}
             else:
                 real = os.path.realpath(path)
                 hit = [ws for ws, r in ROOTS.items() if os.path.realpath(r) == real]
@@ -2689,14 +2714,24 @@ async def serve2(conn, r, w):
         await w.drain()
 
 
+def stop_with_stdin():
+    """FAKE_STOP_WITH_STDIN=1: nothing is ever sent, so it reads until the
+    other end closes."""
+    while sys.stdin.buffer.read(4096):
+        pass
+    os._exit(0)
+
+
 async def main():
-    if os.path.expanduser("~/.playdown") in os.path.abspath(SOCK):
+    if os.path.abspath(SOCK).startswith(os.path.expanduser("~/.playdown") + os.sep):
         sys.exit("refusing to listen inside ~/.playdown: that is the real Playdown's place; use a temp folder")
     if os.path.exists(SOCK):
         os.remove(SOCK)
     # A request may be 16 MiB (the companion's cap) plus its newline.
     srv = await asyncio.start_unix_server(serve, SOCK, limit=2 ** 25)
     print("fake bridge on", SOCK, "(old desktop)" if OLD else "(chat sync v2)", flush=True)
+    if os.environ.get("FAKE_STOP_WITH_STDIN") == "1":
+        threading.Thread(target=stop_with_stdin, daemon=True).start()
     asyncio.ensure_future(streamer())
     asyncio.ensure_future(poll_cmd())
     async with srv:

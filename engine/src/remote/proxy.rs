@@ -344,7 +344,7 @@ fn parse(s: &str) -> Option<Way> {
     };
     let socks = scheme.starts_with("socks");
     let default = if socks { 1080 } else { 80 };
-    let (host, port) = crate::tunnel::target(at).or_else(|| crate::tunnel::target(&format!("{at}:{default}")))?;
+    let (host, port) = crate::remote::tunnel::target(at).or_else(|| crate::remote::tunnel::target(&format!("{at}:{default}")))?;
     let server = Server { host, port, login };
     match scheme {
         "http" => Some(Way::Http(server)),

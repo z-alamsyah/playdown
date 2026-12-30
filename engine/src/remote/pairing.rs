@@ -125,7 +125,7 @@ impl Pairing {
     fn check_with(&self, code: &str, now: u64, right: impl Fn(&Window) -> &String) -> Check {
         let mut inner = self.inner.lock().unwrap();
         let Some(w) = inner.0.as_mut().filter(|w| now < w.expires) else { return Check::Closed };
-        if crate::web::same_secret(code, right(w)) {
+        if crate::remote::web::same_secret(code, right(w)) {
             return Check::Ok;
         }
         w.wrong += 1;

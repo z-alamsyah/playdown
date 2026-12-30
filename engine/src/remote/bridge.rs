@@ -335,10 +335,8 @@ fn ui_op(op: &str, id: &str) -> String {
     serde_json::json!({ "op": op, "id": id }).to_string()
 }
 
-/// `view_only`: this companion lets nobody write. Said in `hello`, so
-/// Playdown refuses every write of an `rpc` on its side as well.
-pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
-    let (to_tx, mut to_rx) = mpsc::channel::<String>(256);
+fn new_hub() -> (Arc<Hub>, mpsc::Receiver<String>) {
+    let (to_tx, to_rx) = mpsc::channel::<String>(256);
     let hub = Arc::new(Hub {
         to_bridge: to_tx,
         events: broadcast::channel(512).0,
@@ -351,14 +349,29 @@ pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
         askers: Mutex::new(HashMap::new()),
         viewing: Mutex::new(HashMap::new()),
     });
+    (hub, to_rx)
+}
 
+/// A hub with no sessions behind it, for an engine that has none yet: clients
+/// are told `playdown: false`, and what they ask for is refused or dropped.
+pub fn without_sessions() -> Arc<Hub> {
+    let (hub, mut to_rx) = new_hub();
+    // Taken, or a client would wait for room in the queue for ever.
+    tokio::spawn(async move { while to_rx.recv().await.is_some() {} });
+    hub
+}
+
+/// `view_only`: this companion lets nobody write. Said in `hello`, so
+/// Playdown refuses every write of an `rpc` on its side as well.
+pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
+    let (hub, mut to_rx) = new_hub();
     let hub2 = hub.clone();
     tokio::spawn(async move {
         loop {
             match UnixStream::connect(&socket_path).await {
                 Ok(stream) => {
                     hub2.set_up(true);
-                    eprintln!("[bridge] connected");
+                    crate::log::line("[bridge] connected");
                     let (read_half, mut write) = stream.into_split();
                     // Introduce ourselves so Playdown's Settings can name this
                     // connection, and re-report viewers after a reconnect.
@@ -386,16 +399,11 @@ pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
                             line = lines.next_line() => {
                                 match line {
                                     Ok(Some(line)) => {
-                                        // Playdown dropped us on purpose (the user
-                                        // hit Disconnect): stop, don't reconnect -
-                                        // that is the whole point of the button.
+                                        // The other side ends this connection. The
+                                        // companion leaves here; the engine is not
+                                        // its to end, and connects again.
                                         if line.contains("\"ev\":\"bye\"") {
-                                            use std::io::Write;
-                                            let _ = writeln!(
-                                                std::io::stderr(),
-                                                "[bridge] disconnected by Playdown - exiting"
-                                            );
-                                            std::process::exit(0);
+                                            break;
                                         }
                                         // Playdown saying hello to us: not for the apps.
                                         if is_playdown_greeting(&line) {
@@ -440,7 +448,7 @@ pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
                         }
                     }
                     hub2.set_up(false);
-                    eprintln!("[bridge] disconnected — retrying");
+                    crate::log::line("[bridge] disconnected, trying again");
                 }
                 Err(_) => { /* Playdown not running or bridge off */ }
             }

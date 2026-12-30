@@ -5,9 +5,9 @@
 //! event per line from our stdout. At a terminal the same things are typed as
 //! words and answered as text.
 
-use crate::devices::{self, Access, DeviceInfo, Devices, Kind};
-use crate::https;
-use crate::pairing::{self, Check, Pairing};
+use crate::remote::devices::{self, Access, DeviceInfo, Devices, Kind};
+use crate::remote::https;
+use crate::remote::pairing::{self, Check, Pairing};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -139,7 +139,7 @@ fn pairing_open_event(open: &pairing::Open, base: Option<&str>, invite: &Invite)
         "expires": open.expires,
         "app": {
             "code": open.app_code,
-            "qr": crate::qr_art(&link),
+            "qr": crate::remote::qr_art(&link),
             "link": link,
             "addrs": invite.addrs.iter().map(|(addr, kind)| json!({ "addr": addr, "kind": kind })).collect::<Vec<_>>(),
             "name": invite.name,
@@ -148,7 +148,7 @@ fn pairing_open_event(open: &pairing::Open, base: Option<&str>, invite: &Invite)
     if let Some(base) = base {
         let url = pair_url(base, &open.code);
         event["code"] = json!(open.code);
-        event["qr"] = json!(crate::qr_art(&url));
+        event["qr"] = json!(crate::remote::qr_art(&url));
         event["url"] = json!(url);
     }
     event
@@ -285,7 +285,7 @@ impl Control {
     }
 
     fn invite(&self) -> Invite {
-        Invite { addrs: crate::app_addrs(self.port), name: crate::computer_name() }
+        Invite { addrs: crate::remote::app_addrs(self.port), name: crate::remote::computer_name() }
     }
 
     /// Not println!: it panics when the pipe to a supervisor is gone.
@@ -311,7 +311,7 @@ impl Control {
     /// `wss://`). Six at most. An app keeps these over the ones it was paired
     /// with, which go stale when the network hands out a new address.
     pub fn reach(&self) -> Value {
-        let mut addrs: Vec<(String, &str)> = crate::app_addrs(self.port);
+        let mut addrs: Vec<(String, &str)> = crate::remote::app_addrs(self.port);
         if let Some(host) = self.https_url().as_deref().and_then(https_host) {
             if addrs.len() == 6 {
                 addrs.pop();
@@ -348,7 +348,7 @@ impl Control {
             https::State::Ready { url } => {
                 let link = format!("{url}#t={}", self.token);
                 self.say(&format!("\n  {link}  (tailscale https)"));
-                if let Some(art) = crate::qr_art(&link) {
+                if let Some(art) = crate::remote::qr_art(&link) {
                     self.say(&format!("\n  ▼ TAILSCALE HTTPS (works anywhere)\n{art}"));
                 }
                 self.say(
@@ -405,7 +405,7 @@ impl Control {
             Some(base) => {
                 let url = pair_url(&base, &open.code);
                 self.say(&format!("\n  ▼ IN A BROWSER  code {}\n  {url}", open.code));
-                if let Some(art) = crate::qr_art(&url) {
+                if let Some(art) = crate::remote::qr_art(&url) {
                     self.say(&art);
                 }
             }
@@ -413,7 +413,7 @@ impl Control {
         }
         let addrs: Vec<&str> = invite.addrs.iter().map(|(addr, _)| addr.as_str()).collect();
         self.say(&format!("\n  ▼ IN THE PLAYDOWN APP  code {}  at {}", open.app_code, addrs.join(" or ")));
-        if let Some(art) = crate::qr_art(&invite.link(&open.app_code)) {
+        if let Some(art) = crate::remote::qr_art(&invite.link(&open.app_code)) {
             self.say(&art);
         }
         self.say("  An app is let in only after you say so here. Type done to close pairing.");

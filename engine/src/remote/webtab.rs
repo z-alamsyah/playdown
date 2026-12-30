@@ -22,7 +22,7 @@ use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
 use base64::Engine;
 use futures_util::{SinkExt, StreamExt};
-use crate::webmarks::Marks;
+use crate::remote::webmarks::Marks;
 use serde_json::{json, Value};
 use std::collections::{HashMap, VecDeque};
 use std::os::fd::{AsRawFd, OwnedFd, RawFd};
@@ -755,7 +755,7 @@ impl Keeper {
         }
     }
 
-    fn say_marks(&mut self, marks: Result<Vec<crate::webmarks::Mark>, String>) {
+    fn say_marks(&mut self, marks: Result<Vec<crate::remote::webmarks::Mark>, String>) {
         match marks {
             Ok(list) => {
                 let list: Vec<Value> = list.iter().map(|m| json!({ "url": m.url, "title": m.title })).collect();

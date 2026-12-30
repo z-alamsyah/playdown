@@ -17,7 +17,7 @@
 //! terminal, so this opens nothing it could not reach already. A device that
 //! may look only is refused, and so is a browser: it has no `dt`.
 
-use crate::proxy::{self, Server, Way};
+use crate::remote::proxy::{self, Server, Way};
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
 use axum::http::StatusCode;

@@ -6,7 +6,7 @@
 //! public endpoint, no third-party relay. Fail-closed: without an
 //! allowlisted chat id the bot only replies with pairing instructions.
 
-use crate::bridge::Hub;
+use crate::remote::bridge::Hub;
 use base64::Engine;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -149,7 +149,7 @@ fn tail_snippet(st: &State, id: &str, max_lines: usize) -> Option<String> {
     // Redact the whole screen, not just the lines we keep: a private key's
     // BEGIN line can sit above the cut, and a token must be seen whole before
     // the 3200-byte cut below can split it.
-    let contents = if st.cfg.redact { crate::redact::redact(&contents) } else { contents };
+    let contents = if st.cfg.redact { crate::remote::redact::redact(&contents) } else { contents };
     let lines: Vec<String> = contents.lines().map(clean_line).filter(|l| !l.is_empty()).collect();
     let take = lines.len().min(max_lines);
     let mut snip = lines[lines.len() - take..].join("\n");

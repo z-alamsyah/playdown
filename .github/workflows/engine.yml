@@ -1,0 +1,43 @@
+name: Engine
+
+# Tests for engine/ (Playdown 2.0) on every change to it.
+on:
+  push:
+    paths: ["engine/**", ".github/workflows/engine.yml"]
+  pull_request:
+    paths: ["engine/**", ".github/workflows/engine.yml"]
+
+# Build scripts and dependencies run in this job; read-only is enough.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runners are often all taken: there only what was merged is tested.
+        os: ${{ fromJSON(github.ref == 'refs/heads/main' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # cargo build.rs scripts and proc macros run in this job.
+          persist-credentials: false
+      # Pinned on master, not on the action's `stable` branch: see server.yml.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "./engine -> target"
+      - run: cargo fmt --check
+      # Without the demo, as it is released, and with it.
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --features demo -- -D warnings
+      - run: cargo test --locked --features demo
+      - run: tests/demo_check.sh

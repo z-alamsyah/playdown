@@ -6,11 +6,11 @@
 //! requests that came through the HTTPS address (Tailscale Serve on this
 //! computer).
 
-use crate::bridge::Hub;
-use crate::control::{Asked, Control, Decision, Paired};
-use crate::devices::{Access, DeviceInfo, Kind, Standing};
-use crate::webtab::{self, WebTab};
-use crate::{download, listing, quiet, shape, tunnel};
+use crate::remote::bridge::Hub;
+use crate::remote::control::{Asked, Control, Decision, Paired};
+use crate::remote::devices::{Access, DeviceInfo, Kind, Standing};
+use crate::remote::webtab::{self, WebTab};
+use crate::remote::{download, listing, quiet, shape, tunnel};
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{ConnectInfo, DefaultBodyLimit, Query, State};
@@ -25,18 +25,18 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 const PAGE: &str = include_str!("page.html");
-const XTERM_JS: &str = include_str!("../assets/xterm.js");
-const XTERM_CSS: &str = include_str!("../assets/xterm.css");
-const FIT_JS: &str = include_str!("../assets/addon-fit.js");
-const WEBGL_JS: &str = include_str!("../assets/addon-webgl.js");
+const XTERM_JS: &str = include_str!("../../assets/xterm.js");
+const XTERM_CSS: &str = include_str!("../../assets/xterm.css");
+const FIT_JS: &str = include_str!("../../assets/addon-fit.js");
+const WEBGL_JS: &str = include_str!("../../assets/addon-webgl.js");
 // What makes the page an app on the home screen: its description, the script
 // that keeps a copy of the page on the phone, and the icons.
-const MANIFEST: &str = include_str!("../assets/manifest.webmanifest");
+const MANIFEST: &str = include_str!("../../assets/manifest.webmanifest");
 const SW_JS: &str = include_str!("sw.js");
-const ICON_180: &[u8] = include_bytes!("../assets/icons/icon-180.png");
-const ICON_192: &[u8] = include_bytes!("../assets/icons/icon-192.png");
-const ICON_512: &[u8] = include_bytes!("../assets/icons/icon-512.png");
-const ICON_MASKABLE: &[u8] = include_bytes!("../assets/icons/icon-maskable-512.png");
+const ICON_180: &[u8] = include_bytes!("../../assets/icons/icon-180.png");
+const ICON_192: &[u8] = include_bytes!("../../assets/icons/icon-192.png");
+const ICON_512: &[u8] = include_bytes!("../../assets/icons/icon-512.png");
+const ICON_MASKABLE: &[u8] = include_bytes!("../../assets/icons/icon-maskable-512.png");
 
 /// The cookie of a paired device. `__Host-` makes the browser hold it to this
 /// host over HTTPS only, whatever the attributes say.
@@ -246,8 +246,19 @@ const ANSWER_WITHIN: std::time::Duration = std::time::Duration::from_secs(120);
 /// 400 days, the longest a browser keeps a cookie. Renewed on every visit.
 const COOKIE_AGE: u64 = 34_560_000;
 
+/// Who is at the other end of a connection.
+pub(crate) enum Who {
+    /// Someone with the link of this run: the browser page.
+    Link,
+    /// A paired app or browser.
+    Device(DeviceInfo),
+    /// A program of the person this engine runs as, on this computer, through
+    /// the engine's own socket. Nothing to pair, and it may do everything.
+    Owner,
+}
+
 #[derive(Clone)]
-struct AppState {
+pub(crate) struct AppState {
     hub: Arc<Hub>,
     token: Arc<String>,
     view_only: bool,
@@ -260,6 +271,24 @@ struct AppState {
     web: Arc<WebTab>,
     /// Room for lists of a folder's files (`listing.rs`).
     lists: Arc<tokio::sync::Semaphore>,
+    /// The home folder, as `hello` names it.
+    home: Option<String>,
+}
+
+impl AppState {
+    pub(crate) fn new(token: String, hub: Arc<Hub>, view_only: bool, ctl: Arc<Control>, web: WebTab, home: Option<String>) -> AppState {
+        AppState {
+            hub,
+            token: Arc::new(token),
+            view_only,
+            ctl,
+            tunnels: Arc::new(tokio::sync::Semaphore::new(tunnel::MOST)),
+            downloads: Arc::new(tokio::sync::Semaphore::new(download::MOST)),
+            web: Arc::new(web),
+            lists: Arc::new(tokio::sync::Semaphore::new(listing::MOST)),
+            home,
+        }
+    }
 }
 
 /// Bind the port up front so a conflict fails fast, before any URLs print.
@@ -286,16 +315,7 @@ pub async fn serve(
     ctl: Arc<Control>,
     web: WebTab,
 ) {
-    let state = AppState {
-        hub,
-        token: Arc::new(token),
-        view_only,
-        ctl,
-        tunnels: Arc::new(tokio::sync::Semaphore::new(tunnel::MOST)),
-        downloads: Arc::new(tokio::sync::Semaphore::new(download::MOST)),
-        web: Arc::new(web),
-        lists: Arc::new(tokio::sync::Semaphore::new(listing::MOST)),
-    };
+    let state = AppState::new(token, hub, view_only, ctl, web, home_folder());
     let app = Router::new()
         .route("/", get(page))
         .route("/assets/xterm.js", get(|| async { js(XTERM_JS) }))
@@ -356,8 +376,8 @@ fn way_in(peer: &SocketAddr, headers: &HeaderMap) -> &'static str {
     // Tailscale's addresses are 100.64.0.0/10. A network may hand those out
     // itself (some providers do): when our own address on the network is one
     // of them, such a peer proves nothing, and is taken for the lesser.
-    let lan_is_cgnat = matches!(local_ip_address::local_ip(), Ok(std::net::IpAddr::V4(own)) if cgnat(own) && !crate::tailscale_ips().contains(&std::net::IpAddr::V4(own)));
-    if cgnat(ip) && !crate::tailscale_ips().is_empty() && !lan_is_cgnat {
+    let lan_is_cgnat = matches!(crate::remote::local_ip(), Some(std::net::IpAddr::V4(own)) if cgnat(own) && !crate::remote::tailscale_ips().contains(&std::net::IpAddr::V4(own)));
+    if cgnat(ip) && !crate::remote::tailscale_ips().is_empty() && !lan_is_cgnat {
         "tailscale"
     } else {
         "lan"
@@ -511,12 +531,12 @@ async fn api_unpair(ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderM
 /// A paired app that sends its token (`?dt=`) is also told where to find
 /// this computer now (`addrs`); nobody else is, as the Tailscale address is
 /// shown only to those let in (see `hello`).
-async fn info(Query(q): Query<HashMap<String, String>>, State(st): State<AppState>) -> Response {
+pub(crate) async fn info(Query(q): Query<HashMap<String, String>>, State(st): State<AppState>) -> Response {
     let mut body = json!({
-        "name": crate::computer_name(),
+        "name": crate::remote::computer_name(),
         "proto": PROTO,
         "version": env!("CARGO_PKG_VERSION"),
-        "pairing": st.ctl.pairing.status(crate::devices::now()).is_some(),
+        "pairing": st.ctl.pairing.status(crate::remote::devices::now()).is_some(),
     });
     if q.get("dt").is_some_and(|dt| app_of(&st, dt).is_some()) {
         body["addrs"] = st.ctl.reach();
@@ -598,14 +618,14 @@ async fn app_pair(
                         "token": token,
                         "access": access.as_str(),
                         "deviceId": device.id,
-                        "computerName": crate::computer_name(),
+                        "computerName": crate::remote::computer_name(),
                         // Where to find this computer, which may be more than
                         // the link had (the HTTPS address).
                         "addrs": st.ctl.reach(),
                     }),
                 )
             }
-            Err(crate::devices::Full) => {
+            Err(crate::remote::devices::Full) => {
                 waiting.end = "full";
                 no(StatusCode::CONFLICT, "full")
             }
@@ -714,7 +734,7 @@ async fn ws_upgrade(
         if !same_secret(given, &st.token) {
             return (StatusCode::UNAUTHORIZED, "bad token").into_response();
         }
-        return ws.on_upgrade(move |socket| client(socket, st, None, "", unseen));
+        return ws.on_upgrade(move |socket| client(socket, st, Who::Link, "", unseen));
     }
     // A paired app: the token it was given when a person let it in. Good on
     // every address. A cookie device's secret is not accepted here: it never
@@ -722,14 +742,14 @@ async fn ws_upgrade(
     if let Some(given) = q.get("dt") {
         let via = way_in(&peer, &headers);
         return match app_of(&st, given) {
-            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Some(device), via, unseen)),
+            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), via, unseen)),
             None => (StatusCode::UNAUTHORIZED, "not paired").into_response(),
         };
     }
     // A paired device: its cookie, through the HTTPS address, from our page.
     if same_origin(&headers) {
         if let Some((_, device)) = device_of(&peer, &headers, &st) {
-            return ws.on_upgrade(move |socket| client(socket, st, Some(device), "https", unseen));
+            return ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), "https", unseen));
         }
     }
     (StatusCode::UNAUTHORIZED, "bad token").into_response()
@@ -838,7 +858,17 @@ async fn tunnel_upgrade(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, St
     }
 }
 
-async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via: &'static str, unseen: bool) {
+pub(crate) async fn client(socket: WebSocket, st: AppState, who: Who, via: &'static str, unseen: bool) {
+    // The page, on the link of this run or as a paired device: it only looks,
+    // and only into the folders open in Playdown (`RPC_PAGE`).
+    let (device, page) = match who {
+        Who::Link => (None, true),
+        Who::Device(d) => {
+            let page = d.kind != Kind::App;
+            (Some(d), page)
+        }
+        Who::Owner => (None, false),
+    };
     // Fixed for the life of this connection: when what the device may do is
     // changed, its connections are closed and it comes back in the new mode.
     let view_only = looks_only(&st, device.as_ref());
@@ -858,7 +888,7 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
     // Count this device for as long as it is attached, and tell Playdown.
     // The guard fires on every exit path below, so a phone closing its tab
     // (or losing signal) can't leave a phantom device in Settings.
-    struct ViewerGuard(std::sync::Arc<crate::bridge::Hub>);
+    struct ViewerGuard(std::sync::Arc<crate::remote::bridge::Hub>);
     impl Drop for ViewerGuard {
         fn drop(&mut self) {
             self.0.viewers.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
@@ -872,9 +902,6 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
     // Playdown answers files and meters (`rpc`) to the one who asked. Held to
     // the end: dropping it tells Playdown this device left.
     let (asker, mut answers) = st.hub.asker();
-    // The page, on the link of this run or as a paired device: it only looks,
-    // and only into the folders open in Playdown (`RPC_PAGE`).
-    let page = !device.as_ref().is_some_and(|d| d.kind == Kind::App);
 
     let (mut tx, mut rx) = {
         use futures_util_split::split_ws;
@@ -884,7 +911,7 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
     // Where "localhost" links can be reached over Tailscale, for a phone that
     // came in over the LAN. Sent only after the token check, so the page
     // itself never shows this address to anyone.
-    let tailscale = crate::tailscale_ips().first().map(|ip| ip.to_string());
+    let tailscale = crate::remote::tailscale_ips().first().map(|ip| ip.to_string());
     // Listening starts here, before `hello` and the replayed lists: what
     // Playdown says from now on is not missed, and whether it is there is
     // read in the same step (see `Hub::subscribe`), so `playdown` in `hello`
@@ -910,7 +937,7 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
         "playdown": playdown,
         // The home folder of the person on this computer (proto 5), so an
         // app can show `~/…` and start a folder browser there.
-        "home": home_folder(),
+        "home": st.home.as_deref(),
         // Why the page's Web tab does not work on this connection, or null.
         "web": web_refusal(looks_only(&st, device.as_ref()), unseen),
     });
@@ -945,7 +972,7 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
     // Chat-UI sessions this phone watches, released on every exit path.
     // With each, whether it attached the old way (no `have`): the hub holds
     // back replies with only some turns while such a phone watches.
-    struct UiWatch(std::sync::Arc<crate::bridge::Hub>, HashMap<String, bool>);
+    struct UiWatch(std::sync::Arc<crate::remote::bridge::Hub>, HashMap<String, bool>);
     impl Drop for UiWatch {
         fn drop(&mut self) {
             for (id, plain) in self.1.drain() {
@@ -957,7 +984,7 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
     // Of those, the chats this app takes in parts (`shape.rs`).
     let mut shapes: HashMap<String, shape::Shape> = HashMap::new();
 
-    let mut parts = crate::parts::Parts::default();
+    let mut parts = crate::remote::parts::Parts::default();
     let mut limit = IDLE_LIMIT;
     let mut last_heard = std::time::Instant::now();
     let mut idle = tokio::time::interval(IDLE_CHECK);
@@ -1079,8 +1106,8 @@ async fn client(socket: WebSocket, st: AppState, device: Option<DeviceInfo>, via
                 // the whole had come at once.
                 if req["op"] == "part" {
                     let (whole, answer) = match parts.take(&req) {
-                        crate::parts::Got::Kept(answer) => (None, answer),
-                        crate::parts::Got::Whole(whole, answer) => (Some(whole), answer),
+                        crate::remote::parts::Got::Kept(answer) => (None, answer),
+                        crate::remote::parts::Got::Whole(whole, answer) => (Some(whole), answer),
                     };
                     if tx.send_text(answer.to_string()).await.is_err() { break; }
                     let Some(whole) = whole else { continue };
@@ -1438,8 +1465,8 @@ mod futures_util_split {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::devices::Devices;
-    use crate::https;
+    use crate::remote::devices::Devices;
+    use crate::remote::https;
     use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 
     fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {
@@ -1555,7 +1582,7 @@ mod tests {
         // A short name: a socket path has room for about a hundred bytes.
         let socket = dir.join("b.sock");
         let bridge = playdown.then(|| tokio::net::UnixListener::bind(&socket).unwrap());
-        let hub = crate::bridge::start(socket.to_string_lossy().into_owned(), view_only);
+        let hub = crate::remote::bridge::start(socket.to_string_lossy().into_owned(), view_only);
         // No test starts a real browser.
         let web = WebTab::new(dir.join("web-profile"), Some(dir.join("no-browser")));
         tokio::spawn(serve(listener, TOKEN.into(), hub.clone(), view_only, ctl.clone(), web));
@@ -1635,7 +1662,7 @@ mod tests {
 
         fn open_pairing(&self) -> String {
             self.ctl.open_pairing();
-            self.ctl.pairing.status(crate::devices::now()).unwrap().code
+            self.ctl.pairing.status(crate::remote::devices::now()).unwrap().code
         }
 
         /// Pair a device and return its cookie as the browser would send it.
@@ -1826,7 +1853,7 @@ mod tests {
         assert!(list.iter().all(|d| d.online), "{list:?}");
 
         let phone_id = list.iter().find(|d| d.name == "iPhone").unwrap().id.clone();
-        s.ctl.run(crate::control::Command::Revoke(phone_id));
+        s.ctl.run(crate::remote::control::Command::Revoke(phone_id));
         assert!(closes(&mut phone_socket).await);
         assert!(!closes(&mut tablet_socket).await);
         assert!(!closes(&mut link_socket).await);
@@ -1917,7 +1944,7 @@ mod tests {
 
     impl Server {
         fn app_code(&self) -> String {
-            self.ctl.pairing.status(crate::devices::now()).unwrap().app_code
+            self.ctl.pairing.status(crate::remote::devices::now()).unwrap().app_code
         }
 
         /// What an app sends to be let in, straight to the port as from the
@@ -1931,7 +1958,7 @@ mod tests {
             let asking = tokio::spawn(self.ask(code).send());
             while !asking.is_finished() {
                 tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-                self.ctl.run(crate::control::Command::Decide { pid: None, approve, access });
+                self.ctl.run(crate::remote::control::Command::Decide { pid: None, approve, access });
             }
             let res = asking.await.unwrap().unwrap();
             (res.status().as_u16(), res.json().await.unwrap())
@@ -1982,7 +2009,7 @@ mod tests {
         assert_eq!((now.online, now.via), (true, "lan"));
 
         // Removed on the computer: cut off, and the token is of no use.
-        s.ctl.run(crate::control::Command::Revoke(now.id.clone()));
+        s.ctl.run(crate::remote::control::Command::Revoke(now.id.clone()));
         assert!(closes(&mut socket).await);
         assert_eq!(s.ws_status(&format!("/ws?dt={token}"), &[]).await, 401);
     }
@@ -1998,7 +2025,7 @@ mod tests {
         let code = s.app_code();
         wrong(told(s.ask("AAAA-AAAA").send().await.unwrap()).await);
         // The digits of the page are not the app's code.
-        wrong(told(s.ask(&s.ctl.pairing.status(crate::devices::now()).unwrap().code).send().await.unwrap()).await);
+        wrong(told(s.ask(&s.ctl.pairing.status(crate::remote::devices::now()).unwrap().code).send().await.unwrap()).await);
         // Something to make the digits from is required.
         for body in [format!(r#"{{"code":"{code}","deviceName":"x"}}"#), format!(r#"{{"code":"{code}","nonce":"short"}}"#), "not json".into()] {
             let res = s.http.post(format!("{}/pair", s.base)).body(body).send().await.unwrap();
@@ -2040,7 +2067,7 @@ mod tests {
             tokio::time::sleep(std::time::Duration::from_millis(40)).await;
             let asking = tokio::spawn(s.ask(&code).send());
             tokio::time::sleep(std::time::Duration::from_millis(60)).await;
-            s.ctl.run(crate::control::Command::Decide { pid: None, approve: false, access: Access::View });
+            s.ctl.run(crate::remote::control::Command::Decide { pid: None, approve: false, access: Access::View });
             status = asking.await.unwrap().unwrap().status().as_u16();
             if status != 429 {
                 break;
@@ -2097,7 +2124,7 @@ mod tests {
         assert_eq!(s.ctl.devices.snapshot()[0].via, "https");
 
         let phone_id = s.ctl.devices.snapshot().iter().find(|d| d.name == "iPhone").unwrap().id.clone();
-        s.ctl.run(crate::control::Command::Access { id: phone_id.clone(), access: Access::View });
+        s.ctl.run(crate::remote::control::Command::Access { id: phone_id.clone(), access: Access::View });
         // Its connection is closed, so that it comes back and is told. The other one stays.
         assert!(closes(&mut phone_socket).await);
         assert!(!closes(&mut tablet_socket).await);
@@ -2111,7 +2138,7 @@ mod tests {
         assert!(!page_mode(tablet.clone()).await);
         assert!(!s.http.get(format!("{}/", s.base)).send().await.unwrap().text().await.unwrap().contains("const VIEW_ONLY = true;"));
         // The same again changes nothing and closes nothing.
-        s.ctl.run(crate::control::Command::Access { id: phone_id, access: Access::View });
+        s.ctl.run(crate::remote::control::Command::Access { id: phone_id, access: Access::View });
         assert!(!closes(&mut again).await);
     }
 
@@ -2754,7 +2781,7 @@ mod tests {
         assert_eq!(status(format!("dt=0000&token={TOKEN}")).await, 401);
         assert_eq!(status(format!("token={TOKEN}")).await, 204);
         let id = s.ctl.devices.snapshot().iter().find(|d| d.kind == Kind::App).unwrap().id.clone();
-        s.ctl.run(crate::control::Command::Revoke(id));
+        s.ctl.run(crate::remote::control::Command::Revoke(id));
         assert_eq!(status(format!("dt={token}")).await, 401);
     }
 
@@ -2842,7 +2869,7 @@ mod tests {
         assert_eq!(way_in(&from("[::1]:50000"), &none), "lan");
         assert_eq!(way_in(&from("100.128.0.1:50000"), &none), "lan", "just outside Tailscale's range");
         // A peer in Tailscale's range counts only when this computer is on a tailnet.
-        let expect = if crate::tailscale_ips().is_empty() { "lan" } else { "tailscale" };
+        let expect = if crate::remote::tailscale_ips().is_empty() { "lan" } else { "tailscale" };
         assert_eq!(way_in(&from("100.90.1.2:50000"), &none), expect);
         assert_eq!(way_in(&from("[::ffff:100.90.1.2]:50000"), &none), expect);
     }
@@ -3041,19 +3068,19 @@ mod tests {
 
         // What it may do changed: told the new access, and it comes back in.
         let mut socket = s.connected(&format!("/ws?dt={token}"), &[]).await;
-        s.ctl.run(crate::control::Command::Access { id: id.clone(), access: Access::View });
+        s.ctl.run(crate::remote::control::Command::Access { id: id.clone(), access: Access::View });
         assert_eq!(first_frame(&mut socket).await, json!({ "ev": "bye", "why": "access", "access": "view" }));
         assert!(closes(&mut socket).await);
         let (status, mut socket) = s.ws(&format!("/ws?dt={token}"), &[]).await;
         assert_eq!(status, 101);
         assert_eq!(first_frame(&mut socket).await["view_only"], true);
-        s.ctl.run(crate::control::Command::Access { id: id.clone(), access: Access::Full });
+        s.ctl.run(crate::remote::control::Command::Access { id: id.clone(), access: Access::Full });
         assert_eq!(first_frame(&mut socket).await, json!({ "ev": "bye", "why": "access", "access": "full" }));
         assert!(closes(&mut socket).await);
 
         // Removed on the computer: told so, and the token is of no use.
         let mut socket = s.connected(&format!("/ws?dt={token}"), &[]).await;
-        s.ctl.run(crate::control::Command::Revoke(id));
+        s.ctl.run(crate::remote::control::Command::Revoke(id));
         assert_eq!(first_frame(&mut socket).await, json!({ "ev": "bye", "why": "revoked" }));
         assert!(closes(&mut socket).await);
         assert_eq!(s.ws_status(&format!("/ws?dt={token}"), &[]).await, 401);
@@ -3275,8 +3302,8 @@ mod tests {
         let s = server().await;
         let token = s.app(Access::Full).await;
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let server = crate::proxy::Server { host: "127.0.0.1".into(), port: l.local_addr().unwrap().port(), login: None };
-        crate::proxy::tests::SET.lock().unwrap().push(("by-proxy.test".into(), crate::proxy::Way::Http(server)));
+        let server = crate::remote::proxy::Server { host: "127.0.0.1".into(), port: l.local_addr().unwrap().port(), login: None };
+        crate::remote::proxy::tests::SET.lock().unwrap().push(("by-proxy.test".into(), crate::remote::proxy::Way::Http(server)));
         let asked = tokio::spawn(async move {
             let (mut c, _) = l.accept().await.unwrap();
             let mut all = vec![];

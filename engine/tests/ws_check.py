@@ -3,6 +3,11 @@
 companion over its WebSocket, with tests/fake_bridge.py behind it.
 
     python3 tests/ws_check.py <port> <token> <fake dir> [--pair] [--sessions] [--chat] [--terminal] [--files] [--meters]
+    python3 tests/ws_check.py <engine.sock> - <fake dir> [--sessions] [--chat] [--terminal] [--files] [--meters]
+
+With the path of a socket it checks the engine (`playdown-engine start --demo`)
+through its own socket. There everyone is the computer's owner: nobody pairs and
+nobody may only look, so those parts are left out, and said so (SKIP).
 
 Proves: an attach with `have` gets the window from the first turn it lacks,
 paging reaches ix 0, a message's `cid` comes back on its turn, a busy chat
@@ -37,14 +42,22 @@ limits, agent_login and meta.ctx/t0. Standard library only (no websockets packag
 """
 import base64, json, os, socket, struct, sys, time
 
-PORT, TOKEN, FAKE_DIR = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+SOCK = sys.argv[1] if "/" in sys.argv[1] else None
+PORT, TOKEN, FAKE_DIR = None if SOCK else int(sys.argv[1]), sys.argv[2], sys.argv[3]
+LINK = "/ws" if SOCK else f"/ws?token={TOKEN}"
+skipped = []
 
 
 class Ws:
     def __init__(self, path):
-        self.s = socket.create_connection(("127.0.0.1", PORT), timeout=10)
+        if SOCK:
+            self.s = socket.socket(socket.AF_UNIX)
+            self.s.settimeout(10)
+            self.s.connect(SOCK)
+        else:
+            self.s = socket.create_connection(("127.0.0.1", PORT), timeout=10)
         key = base64.b64encode(os.urandom(16)).decode()
-        self.s.sendall((f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\nConnection: Upgrade\r\n"
+        self.s.sendall((f"GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n"
                         f"Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n").encode())
         head = b""
         while not head.endswith(b"\r\n\r\n"):
@@ -110,7 +123,12 @@ def ok(msg):
     print("PASS", msg, flush=True)
 
 
-phone = Ws(f"/ws?token={TOKEN}")
+def skip(msg):
+    skipped.append(msg)
+    print("SKIP", msg, flush=True)
+
+
+phone = Ws(LINK)
 hello = phone.wait(lambda e: e.get("ev") == "hello", what="hello")
 assert hello["proto"] >= 3, hello
 ok(f"hello proto={hello['proto']}")
@@ -239,7 +257,37 @@ def pair_app(name, access="full"):
     return answer
 
 
+def two_apps(name):
+    """A connection that may do everything and one that may only look, and
+    what `unpair` needs to end them. On the engine's socket the first is any
+    connection, and there is no second (None)."""
+    if SOCK:
+        skip(f"{name}: the rules for a device that may only look (nobody is one on the engine's socket)")
+        return Ws("/ws"), None, []
+    answers = [pair_app(f"{name} full", "full"), pair_app(f"{name} view", "view")]
+    return (*(Ws(f"/ws?dt={a['token']}") for a in answers), answers)
+
+
+def unpair(answers):
+    for a in answers:
+        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/unpair", json.dumps({"dt": a["token"]}).encode(), {"content-type": "application/json"})
+        assert urllib.request.urlopen(req, timeout=10).status == 204
+
+
+if SOCK:
+    # The engine's own socket: who it takes us for, and what it does not have.
+    assert hello["proto"] == 12 and hello["view_only"] is False and hello["device"] is None and hello["playdown"] is True, hello
+    assert hello["addrs"] == [] and hello["home"] == FAKE_DIR.rstrip("/"), hello
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(SOCK)
+    s.sendall(b"GET /info HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+    head, _, body = b"".join(iter(lambda: s.recv(65536), b"")).partition(b"\r\n\r\n")
+    info = json.loads(body)
+    assert b" 200 " in head.split(b"\r\n")[0] and info["proto"] == 12 and info["pairing"] is False and "addrs" not in info, info
+    ok(f"the engine's socket: owner, proto 12, no address given out, /info {json.dumps(info)}")
+
 if "--pair" in sys.argv:
+    assert not SOCK, "nobody pairs on the engine's socket"
     answer = pair_app("ws_check")
     app = Ws(f"/ws?dt={answer['token']}")
     app_hello = app.wait(lambda e: e.get("ev") == "hello")
@@ -313,7 +361,7 @@ if "--sessions" in sys.argv:
     assert hello["proto"] >= 5, f"--sessions needs a companion with proto 5, this one has {hello['proto']}"
     root = FAKE_DIR.rstrip("/")
     # A fresh connection, so the lists come right after hello.
-    s1 = Ws(f"/ws?token={TOKEN}")
+    s1 = Ws(LINK)
     h1 = s1.wait(lambda e: e.get("ev") == "hello")
     assert h1["playdown"] is True and isinstance(h1.get("home"), str) and h1["home"].startswith("/"), h1
     ok(f"hello: playdown={h1['playdown']} home={h1['home']}")
@@ -429,10 +477,9 @@ if "--sessions" in sys.argv:
     ok("rename a chat (cleaned to 'Renamed chat', empty restores), close chats and terminals")
 
     # S-C10 + list_dir, with a full and a view-only app.
-    full_ans, view_ans = pair_app("ws_check full", "full"), pair_app("ws_check view", "view")
-    full, view = Ws(f"/ws?dt={full_ans['token']}"), Ws(f"/ws?dt={view_ans['token']}")
+    full, view, answers = two_apps("ws_check")
     full.wait(lambda e: e.get("ev") == "hello")
-    assert view.wait(lambda e: e.get("ev") == "hello")["view_only"] is True
+    assert not view or view.wait(lambda e: e.get("ev") == "hello")["view_only"] is True
     res = rpc(full, 1, "list_dir", {"path": root})
     assert res["ok"], res
     names = [e["name"] for e in res["result"]]
@@ -442,39 +489,39 @@ if "--sessions" in sys.argv:
     assert dirs == sorted(dirs, reverse=True), "folders first"
     readme = next(e for e in rpc(full, 2, "list_dir", {"path": f"{root}/proj"})["result"] if e["name"] == "README.md")
     assert readme["is_dir"] is False and readme["size"] > 0 and readme["path"] == f"{root}/proj/README.md", readme
-    no = rpc(view, 3, "list_dir", {"path": root})
-    assert (no["ok"], no["error"]) == (False, "outside the folders open in Playdown"), no
-    assert rpc(view, 4, "list_dir", {"path": f"{root}/proj"})["ok"]
     assert rpc(full, 5, "list_dir", {"path": "proj"})["error"] == "the folder must be a full path"
-    ok(f"list_dir: home has {len(names)} entries (folders first), proj/README.md size {readme['size']}; view-only refused outside the open folders")
-    refused = history(view, {"cwd": f"{root}/code/side-project", "q": "v1"})
-    assert refused == {"ev": "ui_history", "q": "v1", "cwd": f"{root}/code/side-project", "sessions": [], "error": "this device is view-only"}, refused
-    assert len(history(view, {"ws": "win-1", "q": "v2"})["sessions"]) == 3
+    ok(f"list_dir: home has {len(names)} entries (folders first), proj/README.md size {readme['size']}")
     assert len(history(full, {"cwd": f"{root}/code/notes", "q": "v3"})["sessions"]) == 4
-    ok("ui_history cwd: refused by the companion for view-only, answered for full; ws for view-only")
-    for a in (full_ans, view_ans):
-        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/unpair", json.dumps({"dt": a["token"]}).encode(), {"content-type": "application/json"})
-        assert urllib.request.urlopen(req, timeout=10).status == 204
+    if view:
+        no = rpc(view, 3, "list_dir", {"path": root})
+        assert (no["ok"], no["error"]) == (False, "outside the folders open in Playdown"), no
+        assert rpc(view, 4, "list_dir", {"path": f"{root}/proj"})["ok"]
+        refused = history(view, {"cwd": f"{root}/code/side-project", "q": "v1"})
+        assert refused == {"ev": "ui_history", "q": "v1", "cwd": f"{root}/code/side-project", "sessions": [], "error": "this device is view-only"}, refused
+        assert len(history(view, {"ws": "win-1", "q": "v2"})["sessions"]) == 3
+        ok("view-only: list_dir refused outside the open folders, ui_history cwd refused by the companion, ws answered")
+    unpair(answers)
 
     # S-C4: Playdown goes away and comes back.
     import signal, subprocess
     pid_file = os.path.join(FAKE_DIR, "fake.pid")
     os.kill(int(open(pid_file).read()), signal.SIGTERM)
     s1.wait(lambda e: e == {"ev": "playdown", "up": False}, 5, "playdown up:false")
-    late = Ws(f"/ws?token={TOKEN}")
+    late = Ws(LINK)
     lh = late.wait(lambda e: e.get("ev") == "hello")
     assert lh["playdown"] is False, lh
     assert late.quiet(lambda e: e.get("ev") in ("sessions", "workspaces"), 1.0), "a newcomer got the lists of a Playdown that is gone"
     ok("fake Playdown stopped: up:false to everyone, a newcomer has playdown=false and no lists")
-    here = os.path.dirname(os.path.abspath(__file__))
-    log = open(os.path.join(FAKE_DIR, "fake.log"), "a")
-    proc = subprocess.Popen([sys.executable, os.path.join(here, "fake_bridge.py"), os.path.join(FAKE_DIR, "b.sock")],
-                            stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
-    open(pid_file, "w").write(f"{proc.pid}\n")
+    if not SOCK:  # the engine starts its own again
+        here = os.path.dirname(os.path.abspath(__file__))
+        log = open(os.path.join(FAKE_DIR, "fake.log"), "a")
+        proc = subprocess.Popen([sys.executable, os.path.join(here, "fake_bridge.py"), os.path.join(FAKE_DIR, "b.sock")],
+                                stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+        open(pid_file, "w").write(f"{proc.pid}\n")
     for w in (s1, late):
         w.wait(lambda e: e == {"ev": "playdown", "up": True}, 8, "playdown up:true")
         w.wait(lambda e: e.get("ev") == "sessions", 5, "sessions again")
-    ok(f"fake Playdown started again (pid {proc.pid} in fake.pid): up:true, then the lists")
+    ok(f"fake Playdown started again (pid {open(pid_file).read().strip()} in fake.pid): up:true, then the lists")
 
 def log_mark():
     """Where fake.log ends now: `log_wait` looks only past it."""
@@ -511,7 +558,7 @@ def rows_deep(rows):
 
 if "--chat" in sys.argv:
     # FB-6, the chat fixtures of wave 3. Run on a fake that was just started.
-    c = Ws(f"/ws?token={TOKEN}")
+    c = Ws(LINK)
     c.wait(lambda e: e.get("ev") == "hello")
     c.send({"op": "ui_attach", "id": "c1", "v": 2, "have": []})
     ui = c.wait(lambda e: e.get("ev") == "ui" and e.get("id") == "c1", what="ui c1")
@@ -641,6 +688,8 @@ if "--chat" in sys.argv:
         req = urllib.request.Request(f"http://127.0.0.1:{PORT}/unpair", json.dumps({"dt": view_ans["token"]}).encode(), {"content-type": "application/json"})
         assert urllib.request.urlopen(req, timeout=10).status == 204
         ok("a view-only app's ui_send: the companion answers readonly")
+    elif SOCK:
+        skip("ws_check chat: a view-only app's ui_send (nobody is one on the engine's socket)")
 
 
 def term_frames(ws, tid, secs, ev="output"):
@@ -655,7 +704,7 @@ def term_frames(ws, tid, secs, ev="output"):
 if "--terminal" in sys.argv:
     # FB-7 and S-C8/S-C9 (needs a companion with proto 6). Run on a fake that was just started.
     assert hello["proto"] >= 6, f"--terminal needs a companion with proto 6, this one has {hello['proto']}"
-    a, b = Ws(f"/ws?token={TOKEN}"), Ws(f"/ws?token={TOKEN}")
+    a, b = Ws(LINK), Ws(LINK)
     a.wait(lambda e: e.get("ev") == "hello")
     b.wait(lambda e: e.get("ev") == "hello")
     replay = lambda ws, tid: ws.wait(lambda e: e.get("ev") == "scrollback" and e.get("id") == tid, 5, f"scrollback {tid}")
@@ -787,20 +836,13 @@ def rpc_err(ws, rid, cmd, args):
     return res["error"]
 
 
-def unpair(*answers):
-    for a in answers:
-        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/unpair", json.dumps({"dt": a["token"]}).encode(), {"content-type": "application/json"})
-        assert urllib.request.urlopen(req, timeout=10).status == 204
-
-
 if "--files" in sys.argv:
     # FB-8 (files) and S-C10 for wave 4 of playdown-mobile, through the companion,
     # with a full and a view-only app. Run on a fake folder made by this tree's fake.
     P = FAKE_DIR.rstrip("/") + "/proj"
-    full_ans, view_ans = pair_app("ws_check files full", "full"), pair_app("ws_check files view", "view")
-    F, V = Ws(f"/ws?dt={full_ans['token']}"), Ws(f"/ws?dt={view_ans['token']}")
+    F, V, answers = two_apps("ws_check files")
     F.wait(lambda e: e.get("ev") == "hello")
-    assert V.wait(lambda e: e.get("ev") == "hello")["view_only"] is True
+    assert not V or V.wait(lambda e: e.get("ev") == "hello")["view_only"] is True
     first = rpc(F, 100, "git_status", {"root": P})
     assert first["ok"] or "not available remotely" not in first["error"], "this companion does not pass git_status on (S-C10): build it from this tree"
     st = first["result"]
@@ -898,24 +940,46 @@ if "--files" in sys.argv:
     assert F.quiet(lambda e: e.get("ev") == "fs_change", 1.2), "fs_unwatch should stop them"
     ok(f"fs_watch: a change on the host arrives in {took:.2f} s with root; a plain watch replaces; keep adds (8 at most, again = restart); fs_unwatch path / all; answers {{watching}}")
 
-    assert rpc_err(V, 140, "read_file", {"path": FAKE_DIR.rstrip("/") + "/code/notes/todo.md"}) == "outside the folders open in Playdown"
-    assert rpc_err(V, 141, "git_status", {"root": FAKE_DIR.rstrip("/") + "/code"}) == "outside the folders open in Playdown"
-    assert rpc_err(V, 142, "fs_watch", {"path": FAKE_DIR.rstrip("/") + "/code"}) == "outside the folders open in Playdown"
-    assert rpc_ok(V, 143, "git_status", {"root": P})["branch"] == "main" and rpc_ok(V, 144, "stat", {"path": P + "/src/list.ts"})["text"]
-    for i, (cmd, args) in enumerate([("create_file", {"path": P + "/v.ts"}), ("delete_path", {"path": P + "/README.md"}),
-                                     ("import_file", {"dir": P, "name": "v.png", "dataBase64": "eA=="}), ("agent_login", {"provider": "claude"})]):
-        assert rpc_err(V, 145 + i, cmd, args) == "this device is view-only", cmd
     assert rpc_err(F, 150, "quota_read", {}) == "not available remotely"
-    ok("view-only: reads only inside the open folders (git_status, stat, fs_watch too), every write refused; unknown rpc refused")
-    unpair(full_ans, view_ans)
+    if V:
+        assert rpc_err(V, 140, "read_file", {"path": FAKE_DIR.rstrip("/") + "/code/notes/todo.md"}) == "outside the folders open in Playdown"
+        assert rpc_err(V, 141, "git_status", {"root": FAKE_DIR.rstrip("/") + "/code"}) == "outside the folders open in Playdown"
+        assert rpc_err(V, 142, "fs_watch", {"path": FAKE_DIR.rstrip("/") + "/code"}) == "outside the folders open in Playdown"
+        assert rpc_ok(V, 143, "git_status", {"root": P})["branch"] == "main" and rpc_ok(V, 144, "stat", {"path": P + "/src/list.ts"})["text"]
+        for i, (cmd, args) in enumerate([("create_file", {"path": P + "/v.ts"}), ("delete_path", {"path": P + "/README.md"}),
+                                         ("import_file", {"dir": P, "name": "v.png", "dataBase64": "eA=="}), ("agent_login", {"provider": "claude"})]):
+            assert rpc_err(V, 145 + i, cmd, args) == "this device is view-only", cmd
+        ok("view-only: reads only inside the open folders (git_status, stat, fs_watch too), every write refused; unknown rpc refused")
+    if SOCK:
+        # The demo: made-up files only. A folder next to it stands for the person's own.
+        import shutil, tempfile
+        out = tempfile.mkdtemp(prefix="pde-outside-")
+        mine = os.path.join(out, "mine.txt")
+        open(mine, "w").write("mine\n")
+        link = P + "/way-out"
+        os.symlink(out, link)
+        tries = [("read_file", {"path": mine}), ("read_file", {"path": link + "/mine.txt"}), ("read_file", {"path": P + "/../../../mine.txt"}),
+                 ("fs_read_stamped", {"path": mine}), ("read_image_data_url", {"path": mine}), ("stat", {"path": mine}), ("is_dir", {"path": out}),
+                 ("list_dir", {"path": out}), ("list_dir_tree", {"path": out}), ("search_in_files", {"root": out, "query": "mine"}),
+                 ("is_git_repo", {"path": out}), ("git_status", {"root": out}), ("git_head_content", {"root": out, "path": mine}),
+                 ("write_file", {"path": mine, "contents": "x"}), ("fs_write_stamped", {"path": mine, "contents": "x", "expect": None}),
+                 ("create_file", {"path": out + "/new"}), ("create_dir", {"path": out + "/new"}), ("rename_path", {"from": mine, "to": P + "/taken"}),
+                 ("rename_path", {"from": P + "/README.md", "to": out + "/new"}), ("delete_path", {"path": mine}),
+                 ("import_file", {"dir": out, "name": "new", "dataBase64": "eA=="}), ("fs_watch", {"path": out}), ("workspace_open", {"path": out})]
+        for i, (cmd, args) in enumerate(tries):
+            assert rpc_err(F, 300 + i, cmd, args) == "the demo has only its own files", (cmd, args)
+        assert os.listdir(out) == ["mine.txt"] and open(mine).read() == "mine\n", os.listdir(out)
+        os.remove(link)
+        shutil.rmtree(out)
+        ok(f"the demo keeps to its own folder: {len(tries)} ways out refused, a link and .. among them")
+    unpair(answers)
 
 
 if "--meters" in sys.argv:
     # FB-9 (meters) and S-C10 for wave 5 of playdown-mobile.
-    full_ans, view_ans = pair_app("ws_check meters full", "full"), pair_app("ws_check meters view", "view")
-    F, V = Ws(f"/ws?dt={full_ans['token']}"), Ws(f"/ws?dt={view_ans['token']}")
+    F, V, answers = two_apps("ws_check meters")
     F.wait(lambda e: e.get("ev") == "hello")
-    V.wait(lambda e: e.get("ev") == "hello")
+    assert not V or V.wait(lambda e: e.get("ev") == "hello")
     a = rpc_ok(F, 200, "sys_sample", {})
     b = rpc_ok(F, 201, "sys_sample", {})
     assert a["cpu_busy"] is None and isinstance(b["cpu_busy"], float) and a["cores"] == 10 and a["mem_total"] == 32 << 30, (a, b)
@@ -949,7 +1013,7 @@ if "--meters" in sys.argv:
     assert rpc_err(F, 206, "kill_process", {"pid": own["pid"], "started": own["started"], "force": False}) == "that process cannot be ended from here"
     assert rpc_err(F, 207, "kill_process", {"pid": node["pid"], "started": node["started"] + 1, "force": False}) == "the process has already ended"
     assert rpc_err(F, 208, "kill_process", {"pid": 424242, "started": 1, "force": False}) == "the process has already ended, or is not yours"
-    assert rpc_err(V, 209, "kill_process", {"pid": node["pid"], "started": node["started"], "force": False}) == "this device is view-only"
+    assert not V or rpc_err(V, 209, "kill_process", {"pid": node["pid"], "started": node["started"], "force": False}) == "this device is view-only"
     assert rpc_ok(F, 210, "kill_process", {"pid": stuck["pid"], "started": stuck["started"], "force": False}) is None
     assert "stuck-worker" in [r["name"] for r in rpc_ok(F, 211, "top_processes", {"limit": 50})["rows"]], "SIGTERM must not end it"
     assert rpc_ok(F, 212, "kill_process", {"pid": stuck["pid"], "started": stuck["started"], "force": True}) is None
@@ -977,7 +1041,7 @@ if "--meters" in sys.argv:
     fake_cmd("limits off")
     time.sleep(1.0)
     assert rpc_ok(F, 218, "agent_meters", {"ids": ["t4"]})[0]["five_hour"] is None
-    assert rpc_ok(V, 219, "limits", {})["claude"] == {"five_hour": None, "seven_day": None, "src": None}
+    assert rpc_ok(V or F, 219, "limits", {})["claude"] == {"five_hour": None, "seven_day": None, "src": None}
     fake_cmd("limits 72 41")
     time.sleep(0.6)
     fake_cmd("codex on")
@@ -992,7 +1056,7 @@ if "--meters" in sys.argv:
     assert login == {"cmd": "claude auth login", "ws": "main"}, login
     rows = F.wait(lambda e: e.get("ev") == "sessions" and any(r.get("title") == "claude auth login" for r in e["sessions"]), 5, "the login terminal")
     login_id = next(r["id"] for r in rows["sessions"] if r.get("title") == "claude auth login")
-    assert rpc_err(V, 222, "agent_login", {"provider": "claude"}) == "this device is view-only"
+    assert not V or rpc_err(V, 222, "agent_login", {"provider": "claude"}) == "this device is view-only"
     assert rpc_err(F, 223, "agent_login", {"provider": "gemini"}) == "unknown provider: gemini"
     assert rpc_err(F, 224, "agent_login", {}) == "missing argument: provider"
     F.send({"op": "ui_attach", "id": "c1", "v": 2, "have": []})
@@ -1001,6 +1065,6 @@ if "--meters" in sys.argv:
     assert meta["in"] > 0 and meta["out"] > 0, meta
     F.send({"op": "close", "id": login_id})
     ok(f"agent_login -> {login}, a terminal {login_id}; refused view-only, unknown/missing provider; meta ctx/t0/in/out on c1")
-    unpair(full_ans, view_ans)
+    unpair(answers)
 
-print("ALL PASS", flush=True)
+print("ALL PASS" + (f" ({len(skipped)} left out, see SKIP)" if skipped else ""), flush=True)
