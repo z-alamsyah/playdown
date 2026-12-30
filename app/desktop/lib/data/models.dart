@@ -242,6 +242,8 @@ class ComputerLoad {
     required this.cpu,
     required this.memUsed,
     required this.memTotal,
+    required this.cores,
+    this.swap,
     this.cpuTrend = const [],
     this.memTrend = const [],
     this.processes = const [],
@@ -252,6 +254,10 @@ class ComputerLoad {
 
   /// GB.
   final double memUsed, memTotal;
+  final int cores;
+
+  /// GB of its memory that is on the disk; null when nobody tells.
+  final double? swap;
 
   /// 0 to 1, oldest first, equally far apart.
   final List<double> cpuTrend, memTrend;
@@ -261,10 +267,22 @@ class ComputerLoad {
 
   int get memPercent => (memUsed / memTotal * 100).round();
 
+  /// '3.4', of [cores].
+  String get coresUsed => (cpu / 100 * cores).toStringAsFixed(1);
+
+  /// '1.2 GB', '310 MB'
+  String? get swapWords => switch (swap) {
+    null => null,
+    final s when s < 1 => '${(s * 1024).round()} MB',
+    final s => '${s.toStringAsFixed(1)} GB',
+  };
+
   ComputerLoad now({required int cpu, required double memUsed}) => ComputerLoad(
     cpu: cpu,
     memUsed: (memUsed * 10).round() / 10,
     memTotal: memTotal,
+    cores: cores,
+    swap: swap,
     cpuTrend: cpuTrend,
     memTrend: memTrend,
     processes: processes,

@@ -5,7 +5,7 @@
 
 import 'dart:convert';
 import 'dart:io' hide Process;
-import 'dart:io' as io show Process;
+import 'dart:io' as io show Platform, Process;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/caps.dart';
@@ -187,6 +187,10 @@ void main() {
     await until(() => loads.state['mac'] != null, 'the first point');
     final now = loads.state['mac']!;
     expect(now.memUsed, inExclusiveRange(0, now.memTotal));
+    expect(now.cores, io.Platform.numberOfProcessors);
+    final swap = '${io.Process.runSync('sysctl', ['-n', 'vm.swapusage']).stdout}';
+    final used = double.parse(RegExp(r'used = ([\d.]+)M').firstMatch(swap)![1]!) / 1024;
+    expect(now.swap, closeTo(used, .5));
     expect(loads.rowsOf('mac'), isNotEmpty);
     await loads.history('mac', 1);
     stop();

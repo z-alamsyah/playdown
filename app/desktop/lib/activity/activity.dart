@@ -136,7 +136,7 @@ class _LoadState extends State<_Load> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 14,
             children: [
-              half('CPU', load.cpu, '', load.cpuTrend, PdColors.primary),
+              half('CPU', load.cpu, '${load.coresUsed} of\n${load.cores} cores', load.cpuTrend, PdColors.primary),
               half(
                 'RAM',
                 load.memPercent,
@@ -146,8 +146,17 @@ class _LoadState extends State<_Load> {
               ),
             ],
           ),
-          if (busiest != null) ...[
+          if (load.swapWords case final swap?) ...[
             const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: Text('Swap', style: grey)),
+                Text(swap, style: text),
+              ],
+            ),
+          ],
+          if (busiest != null) ...[
+            SizedBox(height: load.swap == null ? 10 : 5),
             Row(
               spacing: 7,
               children: [

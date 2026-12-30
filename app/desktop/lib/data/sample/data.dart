@@ -228,6 +228,8 @@ final Map<String, ComputerLoad> sampleLoads = {
     cpu: 34,
     memUsed: 11.2,
     memTotal: 16,
+    cores: 8,
+    swap: 1.2,
     cpuTrend: [
       for (final y in const [26, 24, 27, 22, 25, 18, 21, 14, 19, 23, 12, 16, 9, 15, 20, 13, 17, 22, 19, 25]) _up(y),
     ],
@@ -245,6 +247,7 @@ final Map<String, ComputerLoad> sampleLoads = {
     cpu: 62,
     memUsed: 7.7,
     memTotal: 16,
+    cores: 8,
     cpuTrend: [
       for (final y in const [20, 18, 22, 15, 17, 12, 14, 10, 13, 16, 9, 12, 11, 15]) _up(y),
     ],

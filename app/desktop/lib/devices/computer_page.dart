@@ -101,6 +101,7 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
         LoadChart(
           name: 'CPU',
           value: '${load.cpu}%',
+          unit: 'of ${load.cores} cores',
           points: h.cpu,
           ticks: h.ticks,
           color: PdColors.primary,
@@ -110,7 +111,7 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
         LoadChart(
           name: 'Memory',
           value: '${load.memUsed}',
-          unit: 'of ${load.memTotal.round()} GB',
+          unit: 'of ${load.memTotal.round()} GB${load.swapWords == null ? '' : ' · swap ${load.swapWords}'}',
           points: h.memory,
           ticks: h.ticks,
           color: PdColors.codeFunction,

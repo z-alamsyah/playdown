@@ -6,10 +6,12 @@ import 'dart:async';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../state/accounts.dart';
 import '../state/work.dart';
 import 'group.dart';
 import 'local.dart';
+import 'swap.dart';
 
 /// The folders that are open in the engine, and those opened here.
 class LivePlaces extends PlacesCubit {
@@ -371,6 +373,11 @@ class _Load {
     cpu: ((p['cpu'] as num) / cores * 100).round().clamp(0, 100),
     memUsed: ((p['mem'] as num) / (1 << 30) * 10).round() / 10,
     memTotal: ram / (1 << 30),
+    cores: cores.round(),
+    swap: switch (engine.node == thisNode ? swapUsed() : null) {
+      null => null,
+      final bytes => bytes / (1 << 30),
+    },
     cpuTrend: [...cpu],
     memTrend: [...mem],
     processes: top,
