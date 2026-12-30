@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/activity/activity.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
-import 'package:playdown_desktop/dialogs/dialogs.dart';
+import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
@@ -110,7 +110,7 @@ void main() {
   testWindow('start and engine', (tester) async {
     final app = await pumpWindow(tester, place: null);
     await app.shot('start');
-    app.read<SettingsCubit>().set(claudeState, ClaudeState.missing);
+    app.read<AccountsCubit>().pretend(ClaudeState.missing);
     await app.settle();
     await app.shot('start-no-claude');
     app.window.openPlace(docsSite);

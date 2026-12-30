@@ -7,6 +7,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../kit/kit.dart';
+import '../state/accounts.dart';
 import '../state/panes.dart';
 import '../state/settings.dart';
 import '../state/terminals.dart';
@@ -127,4 +128,21 @@ Future<SessionRef> resumeInTerminal(SessionsCubit sessions, TerminalsCubit terms
   }
   final term = await terms.open(e.place, name: 'claude', agent: true);
   return sessions.start(place: e.place, name: e.name, kind: SessionKind.terminal, terminal: term);
+}
+
+/// Signs in to Claude Code, in a terminal of the front window; [a] is another
+/// account than the default one.
+Future<void> signIn(BuildContext context, [ExtraAccount? a]) async {
+  final deps = context.deps, here = context.window, command = context.read<AccountsCubit>().signIn(a);
+  if (command == null) return;
+  final front = deps.read<WindowsCubit>().frontWork;
+  final work = front == null ? null : deps.read<WindowCubit>(front), place = work?.state.place;
+  if (work == null || place == null) {
+    return here.toast('Open a folder first: the sign-in runs in a terminal', bad: true);
+  }
+  final terms = deps.read<TerminalsCubit>(), id = await here.orSay(terms.open(place, name: 'Log in'));
+  if (id == null) return;
+  work.showTerminal(id);
+  terms.run(id, command);
+  if (work != here) here.toast('Go on in the terminal of ${place.name}, then check again');
 }

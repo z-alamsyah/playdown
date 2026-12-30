@@ -1,14 +1,15 @@
 // Editor, Terminal and Updates.
 
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
+import '../state/links.dart';
 import '../state/settings.dart';
+import '../state/tools.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'parts.dart';
@@ -79,95 +80,91 @@ class _TerminalSectionState extends State<TerminalSection> {
         ),
         const SetSwitch('Mark failed commands', ToolSettings.markFailed, note: 'New terminals only'),
         const SetSwitch('Meters in the status bar', ToolSettings.meters),
-        SetRow(
-          'playdown command',
-          note: cli ? '/opt/homebrew/bin/playdown' : 'Open a folder from any terminal',
-          noteIsCode: cli,
-          value: cli ? 'Installed' : null,
-          children: [
-            Btn(cli ? 'Uninstall' : 'Install', small: true, onTap: () => settings.set(ToolSettings.cli, !cli)),
-          ],
-        ),
+        if (context.read<Caps>().imports)
+          SetRow(
+            'playdown command',
+            note: cli ? '/opt/homebrew/bin/playdown' : 'Open a folder from any terminal',
+            noteIsCode: cli,
+            value: cli ? 'Installed' : null,
+            children: [
+              Btn(cli ? 'Uninstall' : 'Install', small: true, onTap: () => settings.set(ToolSettings.cli, !cli)),
+            ],
+          ),
       ],
     );
   }
 }
 
-enum _Update { none, checking, found, loading, ready }
-
-/// Kept over a change of section: a download goes on.
-const _update = Setting<_Update>('updates.step', _Update.none);
-const _version = Setting<String>('updates.version', '1.0.0');
-
 class UpdatesSection extends StatelessWidget {
   const UpdatesSection({super.key});
 
+  Future<void> _restart(BuildContext context) async {
+    final window = context.window, updates = context.read<UpdatesCubit>(), engine = context.read<EngineCubit>();
+    final sessions = context.read<SessionsCubit>();
+    if (!await restartApp(window, updates.state.latest, updates.restartNote)) return;
+    final busy = await window.orSay(updates.restart().then((ids) => (ids,)));
+    if (busy == null) return;
+    if (busy.$1 case final ids?) {
+      final n = ids.length;
+      final yes = await askFirst(
+        window,
+        title: 'Agents are still working',
+        text: '$n ${n == 1 ? 'session stops' : 'sessions stop'}. Chats can be resumed.',
+        yes: 'Stop and restart',
+        danger: true,
+      );
+      if (yes) await window.did(updates.restart(force: true));
+      return;
+    }
+    // The new app brings a new engine, which waits its turn.
+    if (sessions.state.isNotEmpty) engine.newer();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsCubit>(), step = settings.get(_update), version = settings.get(_version);
+    final updates = context.watch<UpdatesCubit>(), now = updates.state, latest = now.latest;
     final engine = context.watch<EngineCubit>(), window = context.window, deps = context.deps;
-    void later(int ms, _Update to) => Timer(Duration(milliseconds: ms), () {
-      if (!settings.isClosed) settings.set(_update, to);
-    });
-    void check() {
-      settings.set(_update, _Update.checking);
-      later(900, version == '1.0.0' ? _Update.found : _Update.none);
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        switch (step) {
-          _Update.none => SetRow(
-            'Playdown $version',
+        switch (now.step) {
+          UpdateStep.none => SetRow(
+            'Playdown ${now.version}',
             note: 'Checks only when you click',
-            value: 'Up to date',
-            children: [Btn('Check for update', small: true, onTap: check)],
+            value: now.checked ? 'Up to date' : null,
+            children: [Btn('Check for update', small: true, onTap: () => window.did(updates.check()))],
           ),
-          _Update.checking => SetRow(
-            'Playdown $version',
+          UpdateStep.checking => SetRow(
+            'Playdown ${now.version}',
             children: [Text('Checking…', style: ui(12, color: Ink.muted))],
           ),
-          _Update.found => SetRow(
-            '1.1.0 is available',
-            note: 'Sessions keep running; a restart finishes it',
+          UpdateStep.found => SetRow(
+            '$latest is available',
+            note: now.byHand ? 'This copy has to be replaced by hand' : 'A restart finishes it',
             children: [
-              Btn(
-                'Update to 1.1.0',
-                small: true,
-                kind: BtnKind.primary,
-                onTap: () {
-                  settings.set(_update, _Update.loading);
-                  later(1500, _Update.ready);
-                },
-              ),
+              if (now.byHand)
+                Btn(
+                  'Open the download page',
+                  small: true,
+                  onTap: () => openInBrowser(deps, window, 'https://github.com/z-alamsyah/playdown/releases/latest'),
+                )
+              else
+                Btn(
+                  'Update to $latest',
+                  small: true,
+                  kind: BtnKind.primary,
+                  onTap: () => window.did(updates.install()),
+                ),
             ],
           ),
-          _Update.loading => const SetRow(
-            'Downloading 1.1.0',
-            children: [
-              SizedBox(width: 150, child: Bar(.62)),
-              Btn('Updating…', small: true, onTap: null),
-            ],
+          UpdateStep.loading => SetRow(
+            'Downloading $latest',
+            children: const [Btn('Updating…', small: true, onTap: null)],
           ),
-          _Update.ready => SetRow(
-            '1.1.0 is installed',
-            note: 'The engine keeps your sessions running',
-            children: [
-              Btn(
-                'Restart to finish',
-                small: true,
-                kind: BtnKind.primary,
-                onTap: () async {
-                  if (!await restartApp(window, '1.1.0')) return;
-                  settings
-                    ..set(_version, '1.1.0')
-                    ..set(_update, _Update.none);
-                  // The new app brings a new engine, which waits its turn.
-                  engine.show(EngineState.updateWaiting);
-                },
-              ),
-            ],
+          UpdateStep.ready => SetRow(
+            '$latest is installed',
+            note: updates.restartNote,
+            children: [Btn('Restart to finish', small: true, kind: BtnKind.primary, onTap: () => _restart(context))],
           ),
         },
         if (engine.state == EngineState.updateWaiting)

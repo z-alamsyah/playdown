@@ -13,6 +13,7 @@ import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/shell/pace.dart';
 import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
+import 'package:playdown_desktop/state/touch.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/features/composer/drafts.dart' show draftKey;
 import 'package:playdown_mobile/features/composer/unsent_files.dart' show UnsentFiles;
@@ -242,6 +243,12 @@ void main() {
     await app.settle(const Duration(milliseconds: 500));
     expect(seen, hasLength(1));
     expect(t.widget<Ring>(find.byType(Ring).first).words, '${seen.single}%');
+    // Nobody there: the next one is drawn at once, and nothing goes on moving.
+    await t.pump(Awake.rest);
+    await t.pump(LoadsCubit.every);
+    await t.pump();
+    expect(t.binding.transientCallbackCount, 0);
+    seen.removeRange(1, seen.length);
     app.run('view.right');
     await app.settle();
     seen.clear();

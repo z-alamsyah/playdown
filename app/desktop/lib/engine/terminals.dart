@@ -3,6 +3,7 @@
 // longer, so a terminal nobody sees costs nothing here.
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 import 'package:playdown_mobile/features/terminal/pd_terminal.dart';
@@ -132,6 +133,10 @@ class LiveTerminals extends TerminalsCubit {
 
   @override
   void interrupt(String id) => _engine.link.send({'op': 'interrupt', 'id': id});
+
+  @override
+  void run(String id, String command) =>
+      _engine.link.send({'op': 'input', 'id': id, 'data': base64Encode(utf8.encode('$command\r'))});
 
   /// The screen here, and ⌃L so that the program draws its line again.
   @override

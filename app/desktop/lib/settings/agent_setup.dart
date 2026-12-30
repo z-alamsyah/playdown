@@ -1,15 +1,21 @@
 // Agent setup: a table of what every agent reads. A click on a mark gives or
 // takes it; a click on a name opens the row.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../kit/kit.dart';
 import '../state/settings.dart';
+import '../state/setup.dart';
 import '../state/window.dart';
 import 'parts.dart';
 import 'setup_dialogs.dart';
-import 'setup_state.dart';
+
+abstract final class SetupSettings {
+  static const allAgents = Setting<bool>('setup.allAgents', false);
+}
 
 class AgentSetupSection extends StatefulWidget {
   const AgentSetupSection({super.key});
@@ -23,15 +29,24 @@ class _AgentSetupSectionState extends State<AgentSetupSection> {
   bool _managed = false;
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(context.read<SetupCubit>().refresh().then((_) {}, onError: (_) {}));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsCubit>(), window = context.window;
-    final acts = SetupActions(settings, window), rows = acts.rows;
-    final project = settings.get(SetupSettings.project);
-    final agents = [...setupAgents, if (settings.get(SetupSettings.allAgents)) ...moreAgents];
+    final setup = context.watch<SetupCubit>(), now = setup.state;
+    final all = settings.get(SetupSettings.allAgents);
+    final agents = [
+      for (final a in now.agents)
+        if (all || a.present) a,
+    ];
 
     List<Widget> table(String title, SetupKind kind) {
       final own = [
-        for (final r in rows)
+        for (final r in now.rows)
           if (r.kind == kind) r,
       ];
       return [
@@ -42,9 +57,9 @@ class _AgentSetupSectionState extends State<AgentSetupSection> {
             agents: agents,
             open: _open == '$kind${r.name}',
             onOpen: () => setState(() => _open = _open == '$kind${r.name}' ? null : '$kind${r.name}'),
-            onMark: (agent) => _mark(acts, r, agent),
+            onMark: (agent) => _mark(setup, r, agent),
           ),
-          if (_open == '$kind${r.name}') _RowDetails(r, acts),
+          if (_open == '$kind${r.name}') _RowDetails(r, setup),
         ],
         if (own.isEmpty)
           SizedBox(
@@ -68,86 +83,95 @@ class _AgentSetupSectionState extends State<AgentSetupSection> {
           child: Row(
             spacing: 10,
             children: [
-              Seg(
-                name: 'Where',
-                items: const [SegItem('Global'), SegItem('Project: web-app')],
-                index: project ? 1 : 0,
-                onPick: (i) => settings.set(SetupSettings.project, i == 1),
-              ),
+              if (now.project.isNotEmpty)
+                Seg(
+                  name: 'Where',
+                  items: [const SegItem('Global'), SegItem('Project: ${now.project}')],
+                  index: now.inProject ? 1 : 0,
+                  onPick: (i) => window.did(setup.look(project: i == 1)),
+                ),
               const Spacer(),
               Text('beta', style: ui(12, color: Ink.muted)),
-              Btn('Refresh', small: true, onTap: () => window.toast('Read the folders again')),
-              Btn('Install skills…', small: true, kind: BtnKind.primary, onTap: () => installSkills(window, acts)),
+              Btn('Refresh', small: true, onTap: () => window.did(setup.refresh(), 'Read the folders again')),
+              Btn('Install skills…', small: true, kind: BtnKind.primary, onTap: () => installSkills(window, setup)),
             ],
           ),
         ),
-        const SetSwitch('Show all agents', SetupSettings.allAgents),
-        const SizedBox(height: 18),
-        ...table('Skills', SetupKind.skill),
-        ...table('Rules', SetupKind.rule),
-        Container(
-          constraints: const BoxConstraints(minHeight: 40),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: Ink.line)),
+        if (now.trouble.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(now.trouble, style: Tx.rowMuted),
           ),
-          child: Row(
+        if (now.trouble.isEmpty) ...[
+          const SetSwitch('Show all agents', SetupSettings.allAgents),
+          const SizedBox(height: 18),
+          ...table('Skills', SetupKind.skill),
+          ...table('Rules', SetupKind.rule),
+          Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: Ink.line)),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: Text('● reads it   ○ does not   ≠ different copy   ? not known', style: Tx.rowMuted)),
+                Btn('Add a rule', small: true, onTap: () => editRule(window, setup)),
+              ],
+            ),
+          ),
+          ...table('Subagents', SetupKind.subagent),
+          Row(
             children: [
-              Expanded(child: Text('● reads it   ○ does not   ≠ different copy   ? not known', style: Tx.rowMuted)),
-              Btn('Add a rule', small: true, onTap: () => editRule(window, acts)),
+              Expanded(
+                child: now.managed.isEmpty
+                    ? const SizedBox(height: 40)
+                    : Tap(
+                        onTap: () => setState(() => _managed = !_managed),
+                        radius: 4,
+                        builder: (_, _) => SizedBox(
+                          height: 40,
+                          child: Row(
+                            spacing: 9,
+                            children: [
+                              PdIcon(_managed ? Ic.down : Ic.right, size: 14, color: PdColors.text),
+                              Text('Managed by Claude Code (${now.managed.length})', style: Tx.body),
+                            ],
+                          ),
+                        ),
+                      ),
+              ),
+              if (now.keepsBackups) Btn('Backups…', small: true, onTap: () => showBackups(window, setup)),
             ],
           ),
-        ),
-        ...table('Subagents', SetupKind.subagent),
-        Row(
-          children: [
-            Expanded(
-              child: Tap(
-                onTap: () => setState(() => _managed = !_managed),
-                radius: 4,
-                builder: (_, _) => SizedBox(
-                  height: 40,
-                  child: Row(
-                    spacing: 9,
-                    children: [
-                      PdIcon(_managed ? Ic.down : Ic.right, size: 14, color: PdColors.text),
-                      Text('Managed by Claude Code (4)', style: Tx.body),
-                    ],
-                  ),
-                ),
+          if (_managed)
+            for (final name in now.managed)
+              Container(
+                height: 30,
+                padding: const EdgeInsets.only(left: 23),
+                alignment: Alignment.centerLeft,
+                child: Text(name, style: Tx.rowMuted),
               ),
-            ),
-            Btn('Backups…', small: true, onTap: () => showBackups(window, acts)),
-          ],
-        ),
-        if (_managed)
-          for (final name in const ['general-purpose', 'Explore', 'Plan', 'statusline-setup'])
-            Container(
-              height: 30,
-              padding: const EdgeInsets.only(left: 23),
-              alignment: Alignment.centerLeft,
-              child: Text(name, style: Tx.rowMuted),
-            ),
+        ],
       ],
     );
   }
 
-  Future<void> _mark(SetupActions acts, SetupRow r, int agent) async {
-    final name = [...setupAgents, ...moreAgents][agent].replaceAll('Antigrav.', 'Antigravity');
-    switch (r.marks[agent]) {
-      case 'y':
-        if (await removeFrom(acts, r, agent, name)) acts.mark(r, agent, 'n', 'Removed ${r.name} from $name');
-      case 'd':
-        final yes = await askFirst(
-          acts.window,
-          title: 'Keep one copy?',
-          text: '$name has a copy of ${r.name} with other content. It gets the main copy.',
-          yes: 'Use the main copy',
-        );
-        if (yes) acts.mark(r, agent, 'y', 'One copy of ${r.name}');
-      default:
-        acts.mark(r, agent, 'y', 'Gave ${r.name} to $name');
-    }
-  }
+  Future<void> _mark(SetupCubit setup, SetupRow r, SetupAgent agent) => switch (r.marks[agent.id]) {
+    SetupMark.on => changeSetup(
+      context.window,
+      setup,
+      GiveTo(r, agent, on: false),
+      title: 'Remove ${r.name} from ${agent.name}?',
+    ),
+    SetupMark.differs => changeSetup(
+      context.window,
+      setup,
+      KeepMain(r),
+      title: 'Keep one copy?',
+      text: '${agent.name} has a copy of ${r.name} with other content. It gets the main copy.',
+    ),
+    _ => changeSetup(context.window, setup, GiveTo(r, agent, on: true), title: 'Give ${r.name} to ${agent.name}?'),
+  };
 }
 
 double _column(int agents) => agents > 5 ? 56 : 74;
@@ -156,7 +180,7 @@ class _TableHead extends StatelessWidget {
   const _TableHead(this.title, this.agents);
 
   final String title;
-  final List<String> agents;
+  final List<SetupAgent> agents;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -173,7 +197,7 @@ class _TableHead extends StatelessWidget {
           SizedBox(
             width: _column(agents.length),
             child: Text(
-              a,
+              a.head,
               style: ui(11.5, color: Ink.muted),
               textAlign: TextAlign.center,
               softWrap: false,
@@ -188,12 +212,17 @@ class _TableRow extends StatelessWidget {
   const _TableRow(this.row, {required this.agents, required this.open, required this.onOpen, required this.onMark});
 
   final SetupRow row;
-  final List<String> agents;
+  final List<SetupAgent> agents;
   final bool open;
   final VoidCallback onOpen;
-  final ValueChanged<int> onMark;
+  final ValueChanged<SetupAgent> onMark;
 
-  static const _words = {'y': 'reads it', 'n': 'does not read it', 'd': 'has a different copy', 'u': 'not known'};
+  static const _words = {
+    SetupMark.on: 'reads it',
+    SetupMark.off: 'does not read it',
+    SetupMark.differs: 'has a different copy',
+    SetupMark.unknown: 'not known',
+  };
 
   @override
   Widget build(BuildContext context) => Container(
@@ -222,28 +251,27 @@ class _TableRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (row.marks.contains('d')) Text('2 copies', style: ui(12, color: Ink.muted)),
-                  if (row.kind == SetupKind.subagent) Text('read only', style: ui(12, color: Ink.muted)),
+                  if (row.isDivided) Text('2 copies', style: ui(12, color: Ink.muted)),
+                  if (row.locked.isNotEmpty) Text('read only', style: ui(12, color: Ink.muted)),
                 ],
               ),
             ),
           ),
         ),
-        for (final (i, name) in agents.indexed)
+        for (final a in agents)
           SizedBox(
             width: _column(agents.length),
             child: Center(
               child: Tap(
-                // Subagents belong to Claude Code alone.
-                onTap: row.kind == SetupKind.subagent ? null : () => onMark(i),
-                label: '$name ${_words[row.marks[i]]}: ${row.name}',
+                onTap: row.locked.isEmpty ? () => onMark(a) : null,
+                label: '${a.name} ${_words[row.marks[a.id] ?? SetupMark.unknown]}: ${row.name}',
                 radius: 12,
                 builder: (_, s) => Container(
                   width: 24,
                   height: 24,
                   alignment: Alignment.center,
                   decoration: s.hovered && s.enabled ? BoxDecoration(color: Ink.hover, shape: BoxShape.circle) : null,
-                  child: ExcludeSemantics(child: _Mark(row.marks[i])),
+                  child: ExcludeSemantics(child: _Mark(row.marks[a.id] ?? SetupMark.unknown)),
                 ),
               ),
             ),
@@ -256,22 +284,22 @@ class _TableRow extends StatelessWidget {
 class _Mark extends StatelessWidget {
   const _Mark(this.mark);
 
-  final String mark;
+  final SetupMark mark;
 
   @override
   Widget build(BuildContext context) => switch (mark) {
-    'd' => Text(
+    SetupMark.differs => Text(
       '≠',
       style: ui(13, w: FontWeight.w600, color: Ink.warn),
     ),
-    'u' => Text('?', style: ui(13, color: Ink.muted)),
+    SetupMark.unknown => Text('?', style: ui(13, color: Ink.muted)),
     final m => Container(
       width: 11,
       height: 11,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: m == 'y' ? PdColors.ok : null,
-        border: m == 'y' ? null : Border.all(color: Ink.muted, width: 1.3),
+        color: m == SetupMark.on ? PdColors.ok : null,
+        border: m == SetupMark.on ? null : Border.all(color: Ink.muted, width: 1.3),
       ),
     ),
   };
@@ -279,14 +307,14 @@ class _Mark extends StatelessWidget {
 
 /// Under a row: where it is, where it came from, what it says.
 class _RowDetails extends StatelessWidget {
-  const _RowDetails(this.row, this.acts);
+  const _RowDetails(this.row, this.setup);
 
   final SetupRow row;
-  final SetupActions acts;
+  final SetupCubit setup;
 
   @override
   Widget build(BuildContext context) {
-    final r = row, window = context.window, path = setupPath(r, 0), rule = r.kind == SetupKind.rule;
+    final r = row, window = context.window, path = r.path, rule = r.kind == SetupKind.rule;
     Widget line(String name, String text, List<Widget> buttons) => SizedBox(
       height: 30,
       child: Row(
@@ -320,27 +348,38 @@ class _RowDetails extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (rule) ...[
-                Btn('Edit…', small: true, onTap: () => editRule(window, acts, r)),
+              if (rule && r.locked.isEmpty) ...[
+                Btn('Edit…', small: true, onTap: () => editRule(window, setup, r)),
                 Btn(
                   'Give to all',
                   small: true,
                   tip: 'Every agent in the table gets this rule',
-                  onTap: () => acts.change('Gave ${r.name} to all', [
-                    for (final x in acts.rows)
-                      x == r ? (kind: r.kind, name: r.name, text: r.text, source: r.source, marks: 'yyyyyyy') : x,
-                  ]),
+                  onTap: () => changeSetup(window, setup, GiveAll(r), title: 'Give ${r.name} to all?'),
                 ),
               ],
-              if (r.kind != SetupKind.subagent)
-                Btn('Delete…', small: true, kind: BtnKind.danger, onTap: () => acts.delete(r)),
+              if (r.locked.isEmpty)
+                Btn(
+                  'Delete…',
+                  small: true,
+                  kind: BtnKind.danger,
+                  onTap: () => changeSetup(
+                    window,
+                    setup,
+                    DeleteRow(r),
+                    title: 'Delete ${r.name}?',
+                    text: rule
+                        ? 'No agent reads it afterwards.'
+                        : 'No agent reads it afterwards. The folder goes to the Trash.',
+                  ),
+                ),
             ],
           ),
           if (r.source.isNotEmpty)
-            line('Source', 'Installed from ${r.source}', [
-              Btn('Update…', small: true, onTap: () => installSkills(window, acts, from: r.source)),
+            line('Source', r.locked.isEmpty ? 'Installed from ${r.source}' : r.locked, [
+              if (r.locked.isEmpty)
+                Btn('Update…', small: true, onTap: () => installSkills(window, setup, from: r.source)),
             ]),
-          line('Text', r.text, [Btn('Open', small: true, onTap: () => showSetupText(window, r))]),
+          line('Text', r.about, [Btn('Open', small: true, onTap: () => showSetupText(window, r))]),
         ],
       ),
     );

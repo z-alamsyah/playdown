@@ -4,6 +4,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../data/sample/data.dart';
 import '../kit/kit.dart';
@@ -12,7 +13,6 @@ import '../state/terminals.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
-import 'sample_history.dart';
 
 abstract final class DeviceSettings {
   /// The device whose page is open.
@@ -30,22 +30,11 @@ abstract final class DeviceSettings {
   /// The chat that gets a message when an agent needs a person; '' is off.
   static const telegram = Setting<String>('devices.telegram', '');
 
+  /// Of the bot that sends it. The engine keeps it and never tells it again.
+  static const telegramToken = Setting<String>('devices.telegramToken', '');
+
   /// 0: 1 h, 1: 24 h, 2: 7 d
   static const range = Setting<int>('devices.range', 1, keep: true);
-
-  /// 'mini/psql': processes ended in this run.
-  static const ended = Setting<List<String>>('devices.ended', []);
-
-  /// Cleared in Settings, General.
-  static const historyCleared = Setting<bool>('devices.historyCleared', false);
-}
-
-class Machine {
-  const Machine({this.direct = '', this.address = '', required this.cores, required this.memory});
-
-  /// 'direct, 18 ms'
-  final String direct, address;
-  final int cores, memory;
 }
 
 /// Asked before HTTPS goes on, on the page of this Mac and while pairing.
@@ -63,65 +52,24 @@ const sampleJoinEnds = {
   'FAKEFAKE': JoinEnd.fingerprint,
 };
 
-const engineVersion = '0.9.2';
-
-Machine machineOf(String node) => switch (node) {
-  thisNode => const Machine(cores: 8, memory: 16),
-  'studio' => const Machine(direct: 'direct, 24 ms', address: '100.84.12.9', cores: 10, memory: 16),
-  _ => const Machine(direct: 'direct, 18 ms', address: '100.84.12.7', cores: 8, memory: 16),
-};
-
 /// The load now; null while the computer cannot be asked.
 ComputerLoad? loadOf(BuildContext context, Device d) {
   final all = context.watch<LoadsCubit>().state;
   return d.isUp && d.isOpen ? all[d.id] ?? all['mini'] : null;
 }
 
-/// CPU and memory of the last day, thousandths, -1 for no record.
-(List<int>, List<int>) dayOf(String node) => node == thisNode ? (macCpu, macMemory) : (miniCpu, miniMemory);
-
-/// A row of 'Top processes': name, session, CPU, memory.
-typedef ProcessRow = (String name, String session, int cpu, String memory);
-
-List<ProcessRow> _processes(String node) => switch (node) {
-  thisNode => const [
-    ('node', 'pnpm dev', 41, '512 MB'),
-    ('claude', 'Wave 2 build', 12, '418 MB'),
-    ('claude', 'Fix paging', 9, '396 MB'),
-    ('playdown-engine', '', 3, '204 MB'),
-    ('zsh', '', 0, '8 MB'),
-  ],
-  'mini' => const [
-    ('psql', 'Migrate users', 38, '240 MB'),
-    ('claude', 'Migrate users', 14, '402 MB'),
-    ('postgres', '', 7, '1.3 GB'),
-    ('playdown-engine', '', 2, '188 MB'),
-    ('node', 'Nightly evals', 1, '96 MB'),
-  ],
-  _ => const [('playdown-engine', '', 2, '188 MB'), ('zsh', '', 0, '8 MB')],
-};
-
-List<ProcessRow> processesOf(BuildContext context, String node) {
-  final ended = context.select((SettingsCubit s) => s.get(DeviceSettings.ended));
-  return [
-    for (final p in _processes(node))
-      if (!ended.contains('$node/${p.$1}/${p.$2}')) p,
-  ];
-}
-
 Future<void> endProcess(BuildContext context, String node, ProcessRow p) async {
-  final window = context.window, settings = context.read<SettingsCubit>();
-  if (p.$1 == 'playdown-engine') return window.toast('The engine cannot be ended from here', bad: true);
+  final window = context.window, loads = context.read<LoadsCubit>();
+  if (p.own) return window.toast('The engine cannot be ended from here', bad: true);
   final yes = await askFirst(
     window,
-    title: 'End ${p.$1}?',
-    text: p.$2.isEmpty ? 'What it has not saved is lost.' : '“${p.$2}” may stop.',
+    title: 'End ${p.name}?',
+    text: p.session.isEmpty ? 'What it has not saved is lost.' : '“${p.session}” may stop.',
     yes: 'End',
     danger: true,
   );
   if (!yes) return;
-  settings.set(DeviceSettings.ended, [...settings.get(DeviceSettings.ended), '$node/${p.$1}/${p.$2}']);
-  window.toast('Ended ${p.$1}');
+  await window.did(loads.endProcess(node, p), 'Ended ${p.name}');
 }
 
 /// Shows the page of a device.
@@ -130,11 +78,17 @@ void showDevice(WindowCubit window, Deps deps, String id) {
   window.show(MainView.devices);
 }
 
+/// The name of this Mac is one of its group; without one it is macOS that has it.
+bool canRename(BuildContext context, Device d) => !d.isMaster && (!d.isThis || context.read<Caps>().group);
+
 Future<void> renameDevice(BuildContext context, Device d) async {
-  final devices = context.read<DevicesCubit>();
-  final name = await askText(context.window, title: 'Rename device', text: d.name);
-  if (name != null) devices.change(d.id, (d) => d.copyWith(name: name));
+  final devices = context.read<DevicesCubit>(), window = context.window;
+  final name = await askText(window, title: 'Rename device', text: d.name);
+  if (name != null) await window.did(devices.rename(d.id, name));
 }
+
+Future<void> allowDevice(BuildContext context, Device d, {required bool viewOnly}) =>
+    context.window.did(context.read<DevicesCubit>().allow(d.id, viewOnly: viewOnly));
 
 /// Takes a computer out with its sessions and folders. They keep running
 /// there; this Mac no longer sees them.
@@ -170,7 +124,11 @@ Future<void> removeDevice(BuildContext context, Device d) async {
     danger: true,
   );
   if (!yes) return;
-  d.isComputer ? _drop(deps, d.id) : devices.remove(d.id);
+  if (d.isComputer) {
+    _drop(deps, d.id);
+  } else if (!await window.did(devices.revoke(d.id))) {
+    return;
+  }
   deps.read<SettingsCubit>().set(DeviceSettings.selected, thisNode);
   window.toast('Removed ${d.name}');
 }

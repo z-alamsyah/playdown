@@ -90,6 +90,9 @@ class TerminalsCubit extends AppCubit<List<Term>> {
 
   void clear(String id) => _shells[id]?.clear();
 
+  /// Types [command] and Return.
+  void run(String id, String command) => _shells[id]?.typed('$command\r');
+
   /// Ends the shell and what runs in it.
   void end(String id) {
     _shells.remove(id);

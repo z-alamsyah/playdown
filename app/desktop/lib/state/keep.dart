@@ -30,6 +30,7 @@ class Keep {
   Map<String, Object?> _all = {};
   final Map<String, Object? Function()> _later = {};
   Timer? _soon;
+  bool _closed = false;
 
   Object? operator [](String key) => _all[key];
 
@@ -43,11 +44,18 @@ class Keep {
 
   /// Something that was given to [ask] is different.
   void changed() {
-    if (file == null) return;
+    if (file == null || _closed) return;
     _soon ??= Timer(const Duration(milliseconds: 500), write);
   }
 
+  /// Those that [ask] was given are gone: nothing is written any more.
+  void close() {
+    _closed = true;
+    _soon?.cancel();
+  }
+
   void write() {
+    if (_closed) return;
     _soon?.cancel();
     _soon = null;
     final to = file;

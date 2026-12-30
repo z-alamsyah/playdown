@@ -7,36 +7,9 @@ import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
 import '../data/sample/data.dart' show thisNode;
+import '../state/accounts.dart';
 import '../state/work.dart';
 import 'local.dart';
-
-class LiveDevices extends DevicesCubit {
-  LiveDevices(this._engine)
-    : super.of(const [
-        Device(
-          id: thisNode,
-          name: 'This Mac',
-          kind: DeviceKind.laptop,
-          state: DeviceState.on,
-          status: 'This Mac',
-          isThis: true,
-        ),
-      ]) {
-    onClose(_engine.link.on('hello', (_) => unawaited(_ask())));
-  }
-
-  final LocalEngine _engine;
-
-  Future<void> _ask() async {
-    try {
-      final all = (await _engine.call<Json>('group_state'))['computers'];
-      final me = all is List ? all.whereType<Map<String, dynamic>>().where((c) => c['self'] == true).firstOrNull : null;
-      if (me != null && !isClosed) change(thisNode, (d) => d.copyWith(name: '${me['name']}'));
-    } on Refused {
-      // An engine without groups has no name for it.
-    }
-  }
-}
 
 /// The folders that are open in the engine, and those opened here.
 class LivePlaces extends PlacesCubit {
@@ -80,6 +53,14 @@ class LivePlaces extends PlacesCubit {
     _forgotten.add(p);
     _follow();
   }
+}
+
+/// 'Just now', '12 m ago', '2 h ago', then the day.
+String agoOf(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'Just now';
+  if (d.inHours < 1) return '${d.inMinutes} m ago';
+  return d.inHours < 12 ? '${d.inHours} h ago' : dayOfTime(t);
 }
 
 /// 'Today', 'Yesterday', 'Mon', '26 Dec'
@@ -152,7 +133,8 @@ class LiveLoads extends LoadsCubit {
   num _cores = 1, _ram = 1;
   final _cpu = <double>[], _mem = <double>[];
   List<Process> _top = const [];
-  int _points = 0;
+  List<ProcessRow> _rows = const [];
+  int _points = 0, _looking = 0;
 
   /// The line under a ring has this many points at most.
   static const _shown = 60;
@@ -194,18 +176,96 @@ class LiveLoads extends LoadsCubit {
 
   Future<void> _processes() async {
     try {
-      final rows = (await _engine.call<Json>('top_processes'))['rows'];
-      _top = [
-        for (final p in (rows as List).take(5).cast<Map<String, dynamic>>())
-          Process(
-            '${p['app'] ?? p['name']}',
+      final rows = (await _engine.call<Json>('top_processes', {'by': 'cpu', 'limit': 8}))['rows'];
+      _rows = [
+        for (final p in (rows as List).cast<Map<String, dynamic>>())
+          ProcessRow(
+            '${p['name']}',
+            p['app'] is String && p['app'] != p['name'] ? '${p['app']}' : '',
             ((p['cpu'] as num? ?? 0) * 100 / _cores).round(),
-            '${((p['mem'] as num) / (1 << 30)).toStringAsFixed(1)} GB',
+            _size(p['mem'] as num? ?? 0),
+            own: p['own'] == true,
+            pid: p['pid'] as int,
+            started: p['started'] as int,
           ),
       ];
+      _top = [for (final p in _rows.take(5)) Process(p.session.isEmpty ? p.name : p.session, p.cpu, p.memory)];
     } on Refused {
+      _rows = const [];
       _top = const [];
     }
+  }
+
+  static String _size(num bytes) =>
+      bytes < 1 << 30 ? '${(bytes / (1 << 20)).round()} MB' : '${(bytes / (1 << 30)).toStringAsFixed(1)} GB';
+
+  @override
+  List<ProcessRow> rowsOf(String node) => _rows;
+
+  @override
+  void Function() watchRows() {
+    _looking++;
+    return () => _looking--;
+  }
+
+  @override
+  Future<void> endProcess(String node, ProcessRow p) async {
+    await _engine.call<Object?>('kill_process', {'pid': p.pid, 'started': p.started});
+    _rows = [
+      for (final x in _rows)
+        if (x.pid != p.pid) x,
+    ];
+    if (!isClosed) emit({...state});
+  }
+
+  @override
+  Future<void> clearHistory() => _engine.call<Object?>('usage_clear');
+
+  /// Points of the line on the page of a computer.
+  static const _wide = 240;
+
+  @override
+  Future<LoadHistory> history(String node, int range) async {
+    final got = await _engine.call<Json>('usage_history', {
+      'range': const ['1h', '24h', '7d'][range],
+    });
+    final span = const [3600, 86400, 604800][range], end = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final cores = got['cores'] as num, ram = got['ram'] as num, step = got['step'] as int;
+    final cpu = List.filled(_wide, 0.0), mem = List.filled(_wide, 0.0), n = List.filled(_wide, 0);
+    for (final p in (got['points'] as List).cast<Map<String, dynamic>>()) {
+      final i = (((p['t'] as int) - end + span) * _wide / span).floor();
+      if (i < 0) continue;
+      final at = i.clamp(0, _wide - 1);
+      cpu[at] += (p['cpu'] as num) / cores;
+      mem[at] += (p['mem'] as num) / ram;
+      n[at]++;
+    }
+    // A slot that is empty only because the points are further apart than the
+    // slots goes on as before; a real gap is longer than two steps.
+    final gap = (2 * step * _wide / span).ceil();
+    List<double> line(List<double> sum) {
+      final out = List.filled(_wide, -1.0);
+      var last = -1;
+      for (var i = 0; i < _wide; i++) {
+        if (n[i] == 0) continue;
+        out[i] = (sum[i] / n[i]).clamp(0, 1);
+        if (last >= 0 && i - last <= gap) out.fillRange(last + 1, i, out[last]);
+        last = i;
+      }
+      if (last >= 0 && _wide - 1 - last <= gap) out.fillRange(last + 1, _wide, out[last]);
+      return out;
+    }
+
+    return LoadHistory(line(cpu), line(mem), [
+      for (var i = 0; i < 4; i++)
+        _tick(DateTime.fromMillisecondsSinceEpoch((end - span + span * i ~/ 4) * 1000), range),
+      'now',
+    ]);
+  }
+
+  static String _tick(DateTime t, int range) {
+    String two(int v) => '$v'.padLeft(2, '0');
+    return range == 2 ? dayOfTime(t) : '${two(t.hour)}:${two(t.minute)}';
   }
 
   void _point(Json e) {
@@ -217,7 +277,10 @@ class LiveLoads extends LoadsCubit {
       _mem.add((p['mem'] as num) / _ram);
       if (_cpu.length > _shown) _cpu.removeAt(0);
       if (_mem.length > _shown) _mem.removeAt(0);
-      unawaited(_processes());
+    }
+    // Often while somebody looks at them.
+    if (_looking > 0 || _points % 12 == 0) {
+      unawaited(_processes().then((_) => isClosed ? null : _show(p)));
     }
     _show(p);
   }
@@ -235,7 +298,7 @@ class LiveLoads extends LoadsCubit {
 }
 
 class LiveLimits extends LimitsCubit {
-  LiveLimits(this._engine) : super.of(const []) {
+  LiveLimits(this._engine, this._accounts) : super.of(const []) {
     onClose(_engine.link.on('hello', (_) => unawaited(_ask())));
     final often = Timer.periodic(const Duration(minutes: 3), (_) => _engine.up ? unawaited(_ask()) : null);
     onClose(often.cancel);
@@ -243,9 +306,10 @@ class LiveLimits extends LimitsCubit {
 
   final LocalEngine _engine;
 
-  /// The engine does not say which plan it is.
+  final AccountsCubit _accounts;
+
   @override
-  String get plan => '';
+  String get plan => _accounts.state.plan;
 
   Future<void> _ask() async {
     try {

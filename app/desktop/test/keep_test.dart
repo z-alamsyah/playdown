@@ -141,7 +141,11 @@ void main() {
     final w = e.read<WindowCubit>('w4').state;
     expect(w.place, isNull);
     expect(w.leftWidth, lessThan(1000));
+    // A change just before the end does not write after it.
+    final text = file.readAsStringSync();
     await e.close();
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(file.readAsStringSync(), text);
   });
 
   testWindow('it writes by itself a moment after a change', (t) async {

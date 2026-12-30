@@ -282,6 +282,58 @@ class Process {
   final String memory;
 }
 
+/// A row of 'Top processes' on a computer's page.
+@immutable
+class ProcessRow {
+  const ProcessRow(this.name, this.session, this.cpu, this.memory, {this.own = false, this.pid = 0, this.started = 0});
+
+  /// [session] is what it belongs to, or ''.
+  final String name, session;
+
+  /// Percent of the computer.
+  final int cpu;
+  final String memory;
+
+  /// Playdown itself: it cannot be ended from here.
+  final bool own;
+
+  /// Both together are one process; a number alone is used again.
+  final int pid, started;
+}
+
+/// The computer itself.
+@immutable
+class Machine {
+  const Machine({
+    this.direct = '',
+    this.address = '',
+    this.engine = '0.9.2',
+    required this.cores,
+    required this.memory,
+  });
+
+  /// 'direct, 18 ms'
+  final String direct, address;
+
+  /// The version of its engine.
+  final String engine;
+
+  /// GB.
+  final int cores, memory;
+}
+
+/// CPU and memory over time.
+@immutable
+class LoadHistory {
+  const LoadHistory(this.cpu, this.memory, this.ticks);
+
+  /// 0 to 1, oldest first, equally far apart; -1 where nothing was written down.
+  final List<double> cpu, memory;
+
+  /// Words under it, equally far apart.
+  final List<String> ticks;
+}
+
 /// What is left of a limit of the Claude plan.
 @immutable
 class Limit {

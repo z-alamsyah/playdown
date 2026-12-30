@@ -1,46 +1,67 @@
 // The dialogs of Agent setup: what a removal does, a rule, the backups,
 // skills from a repository.
 
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import '../kit/kit.dart';
+import '../state/setup.dart';
+import '../state/sources.dart' show Refused;
 import '../state/window.dart';
-import 'setup_state.dart';
 
-/// Shows what taking [r] from an agent does; true to go on.
-Future<bool> removeFrom(SetupActions acts, SetupRow r, int agent, String name) {
-  final readers = [
-    for (final (i, a) in setupAgents.indexed)
-      if (i != agent && r.marks[i] == 'y') a,
-  ];
-  Widget row(String text) => Padding(padding: const EdgeInsets.only(top: 4), child: Text(text));
-  return askFirst(
-    acts.window,
-    title: 'Remove ${r.name} from $name?',
-    yes: 'Remove',
-    danger: true,
-    child: Column(
+/// Plans [change], shows what it does when that is not simple, and does it.
+Future<void> changeSetup(
+  WindowCubit window,
+  SetupCubit setup,
+  SetupChange change, {
+  required String title,
+  String text = '',
+}) async {
+  final plan = await window.orSay(setup.plan(change));
+  if (plan == null) return;
+  if (plan.blocked.isNotEmpty) return window.toast(plan.blocked, bad: true);
+  if (!plan.simple) {
+    final yes = await askFirst(window, title: title, yes: plan.yes, danger: plan.destructive, child: _Plan(plan, text));
+    if (!yes) return;
+  }
+  final said = await window.orSay(setup.apply(plan));
+  if (said != null) window.toast(said);
+}
+
+class _Plan extends StatelessWidget {
+  const _Plan(this.plan, this.text);
+
+  final SetupPlan plan;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String text, [TextStyle? style]) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(text, style: style),
+    );
+    return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(color: Ink.pit, borderRadius: BorderRadius.circular(5)),
-          child: Text(
-            'delete ${r.kind == SetupKind.rule ? 'rule' : 'link'}  ${setupPath(r, agent)}',
-            style: mono(11.5),
+        if (text.isNotEmpty) row(text),
+        if (plan.steps.isNotEmpty) ...[
+          if (text.isNotEmpty) const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            constraints: const BoxConstraints(maxHeight: 180),
+            decoration: BoxDecoration(color: Ink.pit, borderRadius: BorderRadius.circular(5)),
+            child: SingleChildScrollView(child: Text(plan.steps.join('\n'), style: mono(11.5))),
           ),
-        ),
-        const SizedBox(height: 6),
-        if (readers.isNotEmpty) row('Read by afterwards: ${readers.join(', ')}'),
-        row('No longer read by: $name'),
+          const SizedBox(height: 6),
+        ],
+        if (plan.after.isNotEmpty) row('Read by afterwards: ${plan.after.join(', ')}'),
+        if (plan.lost.isNotEmpty) row('No longer read by: ${plan.lost.join(', ')}'),
+        for (final w in plan.warnings) row(w, ui(12.5, color: Ink.warn)),
         const SizedBox(height: 6),
         Text('Backup first, in ~/.playdown/backups/agentcfg', style: Tx.small),
       ],
-    ),
-  );
+    );
+  }
 }
 
 void showSetupText(WindowCubit window, SetupRow r) => window.open(
@@ -56,11 +77,12 @@ void showSetupText(WindowCubit window, SetupRow r) => window.open(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          Text(setupPath(r, 0), style: mono(11.5, color: Ink.muted)),
+          Text(r.path, style: mono(11.5, color: Ink.muted)),
           Container(
             padding: const EdgeInsets.all(12),
+            constraints: const BoxConstraints(maxHeight: 420),
             decoration: BoxDecoration(color: Ink.pit, borderRadius: BorderRadius.circular(6)),
-            child: Text(r.text, style: Tx.code),
+            child: SingleChildScrollView(child: Text(r.text.isEmpty ? r.about : r.text, style: Tx.code)),
           ),
         ],
       ),
@@ -68,9 +90,9 @@ void showSetupText(WindowCubit window, SetupRow r) => window.open(
   ),
 );
 
-void showBackups(WindowCubit window, SetupActions acts) => window.open(
+void showBackups(WindowCubit window, SetupCubit setup) => window.open(
   Popup('backups', dim: true, (context) {
-    final all = acts.settings.get(SetupSettings.backups);
+    final all = setup.state.backups;
     return DialogFrame(
       title: 'Backups',
       width: 520,
@@ -107,7 +129,9 @@ void showBackups(WindowCubit window, SetupActions acts) => window.open(
                               text: 'As it was before: ${b.what}. The current files are backed up first.',
                               yes: 'Restore',
                             );
-                            if (yes) acts.restore(b);
+                            if (yes) {
+                              await window.did(setup.restore(b), 'Done. Some agents only notice in a new session.');
+                            }
                           },
                         ),
                       ],
@@ -125,13 +149,13 @@ void showBackups(WindowCubit window, SetupActions acts) => window.open(
 );
 
 /// Adds a rule, or changes [old].
-void editRule(WindowCubit window, SetupActions acts, [SetupRow? old]) =>
-    window.open(Popup('rule', dim: true, stays: true, (_) => _RuleForm(acts, old)));
+void editRule(WindowCubit window, SetupCubit setup, [SetupRow? old]) =>
+    window.open(Popup('rule', dim: true, stays: true, (_) => _RuleForm(setup, old)));
 
 class _RuleForm extends StatefulWidget {
-  const _RuleForm(this.acts, this.old);
+  const _RuleForm(this.setup, this.old);
 
-  final SetupActions acts;
+  final SetupCubit setup;
   final SetupRow? old;
 
   @override
@@ -141,9 +165,14 @@ class _RuleForm extends StatefulWidget {
 class _RuleFormState extends State<_RuleForm> {
   late final _title = TextEditingController(text: widget.old?.name);
   late final _text = TextEditingController(text: widget.old?.text);
-  late final List<bool> _for = [
-    for (var i = 0; i < setupAgents.length; i++) widget.old == null ? i < 3 : widget.old!.marks[i] == 'y',
+  late final _agents = [
+    for (final a in widget.setup.state.agents)
+      if (a.present) a,
   ];
+  late final _for = {
+    for (final (i, a) in _agents.indexed)
+      if (widget.old == null ? i < 3 : const {SetupMark.on, SetupMark.differs}.contains(widget.old!.marks[a.id])) a.id,
+  };
   bool _leaving = false;
 
   @override
@@ -153,24 +182,25 @@ class _RuleFormState extends State<_RuleForm> {
     super.dispose();
   }
 
-  bool get _ok => _title.text.trim().isNotEmpty && _text.text.trim().isNotEmpty && _for.contains(true);
+  bool get _ok => _title.text.trim().isNotEmpty && _text.text.trim().isNotEmpty && _for.isNotEmpty;
   bool get _changed => _title.text != (widget.old?.name ?? '') || _text.text != (widget.old?.text ?? '');
 
   void _cancel() => _changed && !_leaving ? setState(() => _leaving = true) : context.window.closePopup();
 
-  void _save() {
-    final old = widget.old, acts = widget.acts;
-    final row = (
-      kind: SetupKind.rule,
-      name: _title.text.trim(),
-      text: _text.text.trim(),
-      source: '',
-      marks: '${[for (final on in _for) on ? 'y' : 'n'].join()}${old?.marks.substring(setupAgents.length) ?? 'nn'}',
+  Future<void> _save() async {
+    final window = context.window, old = widget.old, title = _title.text.trim();
+    // Those that are not in the table keep it.
+    final others = [
+      for (final MapEntry(:key, :value) in old?.marks.entries ?? const <MapEntry<String, SetupMark>>[])
+        if (value == SetupMark.on && _agents.every((a) => a.id != key)) key,
+    ];
+    window.closePopup();
+    await changeSetup(
+      window,
+      widget.setup,
+      PutRule(title, _text.text.trim(), [..._for, ...others], old),
+      title: old == null ? 'Add “$title”?' : 'Change “${old.name}”?',
     );
-    context.window.closePopup();
-    old == null
-        ? acts.add(row)
-        : acts.change('Edited the rule “${old.name}”', [for (final x in acts.rows) x == old ? row : x]);
   }
 
   @override
@@ -211,8 +241,12 @@ class _RuleFormState extends State<_RuleForm> {
                 spacing: 14,
                 runSpacing: 4,
                 children: [
-                  for (final (i, a) in setupAgents.indexed)
-                    _Check(a.replaceAll('Antigrav.', 'Antigravity'), _for[i], () => setState(() => _for[i] = !_for[i])),
+                  for (final a in _agents)
+                    _Check(
+                      a.name,
+                      _for.contains(a.id),
+                      () => setState(() => _for.contains(a.id) ? _for.remove(a.id) : _for.add(a.id)),
+                    ),
                 ],
               ),
             ],
@@ -250,13 +284,13 @@ class _Check extends StatelessWidget {
 }
 
 /// Skills from a repository: address, fetch, choose, install.
-void installSkills(WindowCubit window, SetupActions acts, {String from = ''}) =>
-    window.open(Popup('install', dim: true, stays: true, (_) => _InstallForm(acts, from)));
+void installSkills(WindowCubit window, SetupCubit setup, {String from = ''}) =>
+    window.open(Popup('install', dim: true, stays: true, (_) => _InstallForm(setup, from)));
 
 class _InstallForm extends StatefulWidget {
-  const _InstallForm(this.acts, this.from);
+  const _InstallForm(this.setup, this.from);
 
-  final SetupActions acts;
+  final SetupCubit setup;
   final String from;
 
   @override
@@ -265,59 +299,65 @@ class _InstallForm extends StatefulWidget {
 
 class _InstallFormState extends State<_InstallForm> {
   late final _from = TextEditingController(text: widget.from);
-  Timer? _fetching;
-  bool _fetched = false, _none = false;
+  late final _setup = widget.setup;
+  List<RepoSkill>? _skills;
+  bool _fetching = false, _installed = false;
+  String _trouble = '';
   final _picked = <String>{};
-
-  static const _skills = [
-    ('release-notes', 'Write release notes from the changelog.'),
-    ('changelog', 'Keep CHANGELOG.md up to date.'),
-    ('sql-style', 'How SQL is written here.'),
-  ];
 
   @override
   void dispose() {
-    _fetching?.cancel();
+    if (!_installed) _setup.forgetFetch();
     _from.dispose();
     super.dispose();
   }
 
-  void _fetch() => setState(() {
-    _none = false;
-    _fetching = Timer(const Duration(milliseconds: 1200), () {
-      setState(() {
-        _fetching = null;
-        _none = !_from.text.contains('/');
-        _fetched = !_none;
-        if (_fetched) _picked.add('changelog');
-      });
+  Future<void> _fetch() async {
+    setState(() {
+      _trouble = '';
+      _fetching = true;
     });
-  });
+    List<RepoSkill>? got;
+    var trouble = '';
+    try {
+      got = await _setup.fetch(_from.text.trim());
+      if (got.isEmpty) trouble = 'No skill was found there: no folder with a SKILL.md.';
+    } on Refused catch (e) {
+      trouble = e.words;
+    }
+    if (!mounted) return;
+    setState(() {
+      _fetching = false;
+      _trouble = trouble;
+      if (trouble.isNotEmpty) return;
+      _skills = got;
+      _picked.addAll([
+        for (final s in got!)
+          if (!s.isThere && s.blocked.isEmpty) s.name,
+      ]);
+    });
+  }
 
-  void _install() {
-    final acts = widget.acts, n = _picked.length;
-    acts.change('Installed $n ${n == 1 ? 'skill' : 'skills'}', [
-      for (final r in acts.rows)
-        if (r.kind != SetupKind.skill || !_picked.contains(r.name)) r,
-      for (final (name, text) in _skills)
-        if (_picked.contains(name))
-          (kind: SetupKind.skill, name: name, text: text, source: _from.text.trim(), marks: 'yyynnnn'),
-    ]);
-    context.window.closePopup();
+  Future<void> _install() async {
+    final window = context.window;
+    final picks = [
+      for (final s in _skills!)
+        if (_picked.contains(s.name)) s,
+    ];
+    _installed = true;
+    window.closePopup();
+    final said = await window.orSay(_setup.install(picks));
+    if (said != null) window.toast(said);
   }
 
   @override
   Widget build(BuildContext context) {
-    final there = {
-      for (final r in widget.acts.rows)
-        if (r.kind == SetupKind.skill) r.name,
-    };
-    final n = _picked.length;
+    final n = _picked.length, skills = _skills;
     return DialogFrame(
-      title: _fetched ? 'Choose skills' : 'Install skills',
+      title: skills != null ? 'Choose skills' : 'Install skills',
       actions: [
         Btn('Cancel', small: true, onTap: context.window.closePopup),
-        if (_fetched)
+        if (skills != null)
           Btn(
             n == 1 ? 'Install' : 'Install $n skills',
             small: true,
@@ -326,49 +366,62 @@ class _InstallFormState extends State<_InstallForm> {
           )
         else
           Btn(
-            _fetching == null ? 'Fetch' : 'Fetching…',
+            _fetching ? 'Fetching…' : 'Fetch',
             small: true,
             kind: BtnKind.primary,
-            onTap: _fetching != null || _from.text.trim().isEmpty ? null : _fetch,
+            onTap: _fetching || _from.text.trim().isEmpty ? null : _fetch,
           ),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!_fetched) ...[
+          if (skills == null) ...[
             Field(
               controller: _from,
               name: 'Where the skills are',
               hint: 'acme/skills or a link',
               autofocus: true,
-              onChanged: (_) => setState(() => _none = false),
+              onChanged: (_) => setState(() => _trouble = ''),
               onSubmitted: (_) => _from.text.trim().isEmpty ? null : _fetch(),
             ),
             const SizedBox(height: 8),
-            if (_none)
-              Text('No skill was found there: no folder with a SKILL.md.', style: ui(12.5, color: Ink.bad))
+            if (_trouble.isNotEmpty)
+              Text(_trouble, style: ui(12.5, color: Ink.bad))
             else
               Text(
                 'Skills are instructions and scripts your agents run. Playdown does not scan them.',
                 style: Tx.rowMuted,
               ),
           ] else
-            for (final (name, text) in _skills) ...[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _Check(
-                  name,
-                  _picked.contains(name),
-                  () => setState(() => _picked.contains(name) ? _picked.remove(name) : _picked.add(name)),
-                  note: there.contains(name) ? 'installed, gets replaced' : 'new',
-                ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final s in skills) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _Check(
+                        s.name,
+                        _picked.contains(s.name),
+                        s.blocked.isEmpty
+                            ? () => setState(
+                                () => _picked.contains(s.name) ? _picked.remove(s.name) : _picked.add(s.name),
+                              )
+                            : null,
+                        note: s.blocked.isNotEmpty
+                            ? 'cannot be installed'
+                            : (s.isThere ? 'installed, gets replaced' : 'new'),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 22, bottom: 6),
+                      child: Text(s.blocked.isEmpty ? s.about : s.blocked, style: Tx.small),
+                    ),
+                  ],
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(left: 22, bottom: 6),
-                child: Text(text, style: Tx.small),
-              ),
-            ],
+            ),
         ],
       ),
     );

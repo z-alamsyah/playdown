@@ -1,16 +1,18 @@
 // The page of one computer: its load at the left, what is on it and who may
 // open it at the right.
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
-import '../data/sample/data.dart' show samplePairAddress;
 import '../dialogs/folder_dialog.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
 import '../sessions/filter_column.dart' show sessionGroups;
+import '../state/access.dart';
 import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
@@ -20,38 +22,62 @@ import 'device_state.dart';
 import 'load_chart.dart';
 import 'parts.dart';
 import 'processes.dart';
+import 'telegram.dart';
 
-class ComputerLoadView extends StatelessWidget {
+class ComputerLoadView extends StatefulWidget {
   const ComputerLoadView({super.key, required this.device});
 
   final Device device;
 
-  static const _ticks = [
-    ['09:42', '09:57', '10:12', '10:27', 'now'],
-    ['Tue 10:42', '16:00', '22:00', '04:00', 'now'],
-    ['Wed', 'Fri', 'Sun', 'Tue', 'now'],
-  ];
+  @override
+  State<ComputerLoadView> createState() => _ComputerLoadViewState();
+}
+
+class _ComputerLoadViewState extends State<ComputerLoadView> {
+  /// The history is asked for again when a new load comes and it is this old.
+  static const _fresh = Duration(seconds: 30);
+
+  late final LoadsCubit _loads = context.read<LoadsCubit>();
+  late final void Function() _stop;
+  LoadHistory? _history;
+  int _range = -1;
+  DateTime _asked = DateTime(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _stop = _loads.watch(widget.device.id);
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  void _ask(int range) {
+    final now = DateTime.now();
+    if (range == _range && _history != null && now.difference(_asked) < _fresh) return;
+    _range = range;
+    _asked = now;
+    _loads.history(widget.device.id, range).then((h) {
+      // Not from build: the sample answers at once.
+      scheduleMicrotask(() => mounted && range == _range ? setState(() => _history = h) : null);
+    }, onError: (_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
-    final load = loadOf(context, device);
+    final load = loadOf(context, widget.device);
     if (load == null) {
-      return const DeviceLine('Trying again', note: 'Its sessions keep running there');
+      return DeviceLine(
+        widget.device.isThis ? 'Reading the load…' : 'Trying again',
+        note: widget.device.isThis ? null : 'Its sessions keep running there',
+      );
     }
-    final settings = context.watch<SettingsCubit>();
-    final range = settings.get(DeviceSettings.range), cleared = settings.get(DeviceSettings.historyCleared);
-    final (cpuDay, memDay) = dayOf(device.id);
-    List<double> points(List<double> hour, List<int> day) => cleared
-        ? const []
-        : switch (range) {
-            0 => hour,
-            1 => [for (final v in day) v < 0 ? -1.0 : v / 1000],
-            // The sample has one day; the week repeats it, each day a bit off.
-            _ => [
-              for (var d = 6; d >= 0; d--)
-                for (var i = 0; i < day.length; i += 4) day[i] < 0 && d > 0 ? .04 : (day[i] / 1000 - d * .02),
-            ].map((v) => v < -.5 ? -1.0 : v.clamp(.02, 1.0)).toList(),
-          };
+    final settings = context.watch<SettingsCubit>(), range = settings.get(DeviceSettings.range);
+    _ask(range);
+    final h = _history ?? const LoadHistory([], [], []);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -71,8 +97,8 @@ class ComputerLoadView extends StatelessWidget {
         LoadChart(
           name: 'CPU',
           value: '${load.cpu}%',
-          points: points(load.cpuTrend, cpuDay),
-          ticks: _ticks[range],
+          points: h.cpu,
+          ticks: h.ticks,
           color: PdColors.primary,
           words: (v) => '${(v * 100).round()}%',
         ),
@@ -81,8 +107,8 @@ class ComputerLoadView extends StatelessWidget {
           name: 'Memory',
           value: '${load.memUsed}',
           unit: 'of ${load.memTotal.round()} GB',
-          points: points(load.memTrend, memDay),
-          ticks: _ticks[range],
+          points: h.memory,
+          ticks: h.ticks,
           color: PdColors.codeFunction,
           words: (v) => '${(v * load.memTotal).toStringAsFixed(1)} GB',
         ),
@@ -209,7 +235,7 @@ class ThisComputerSide extends StatelessWidget {
     final settings = context.watch<SettingsCubit>(), window = context.window;
     final master = settings.get(DeviceSettings.master), masterName = context.read<DevicesCubit>().nameOf(master);
     final remote = settings.get(DeviceSettings.remote), https = settings.get(DeviceSettings.https);
-    final telegram = settings.get(DeviceSettings.telegram);
+    final telegram = settings.get(DeviceSettings.telegram), access = context.watch<AccessCubit>().state;
     void copy(String text) {
       Clipboard.setData(ClipboardData(text: text));
       window.toast('Address copied');
@@ -254,17 +280,26 @@ class ThisComputerSide extends StatelessWidget {
                   ),
                 ],
               ),
-              if (remote) ...[
+              if (remote && access.trouble.isNotEmpty) DeviceLine('Address', note: access.trouble),
+              if (remote && access.trouble.isEmpty) ...[
                 DeviceLine(
                   'Address',
-                  note: '$samplePairAddress:7423',
-                  children: [Btn('Copy', small: true, onTap: () => copy('$samplePairAddress:7423'))],
+                  note: access.address.isEmpty ? 'Waiting for Tailscale…' : access.address,
+                  children: [
+                    if (access.address.isNotEmpty) Btn('Copy', small: true, onTap: () => copy(access.address)),
+                  ],
                 ),
                 DeviceLine(
                   'HTTPS through Tailscale',
-                  note: https ? 'https://$samplePairAddress' : 'Browsers need it to pair',
+                  note: !https
+                      ? 'Browsers need it to pair'
+                      : access.webTrouble.isNotEmpty
+                      ? access.webTrouble
+                      : access.webStarting || access.web.isEmpty
+                      ? 'Getting a certificate…'
+                      : access.web,
                   children: [
-                    if (https) Btn('Copy', small: true, onTap: () => copy('https://$samplePairAddress')),
+                    if (https && access.web.isNotEmpty) Btn('Copy', small: true, onTap: () => copy(access.web)),
                     Switcher(
                       name: 'HTTPS through Tailscale',
                       on: https,
@@ -280,26 +315,18 @@ class ThisComputerSide extends StatelessWidget {
               ],
               DeviceLine(
                 'Telegram messages',
-                note: telegram.isEmpty ? 'When an agent needs you or finishes' : 'To $telegram',
+                note: telegram.isEmpty ? 'When an agent needs you or finishes' : 'To chat $telegram',
                 children: [
                   if (telegram.isEmpty)
-                    Btn(
-                      'Set up…',
-                      small: true,
-                      onTap: () async {
-                        final chat = await askText(
-                          window,
-                          title: 'Telegram messages',
-                          hint: 'Your Telegram name, @dina',
-                          yes: 'Turn on',
-                        );
-                        if (chat == null) return;
-                        settings.set(DeviceSettings.telegram, chat);
-                        window.toast('Messages go to $chat');
-                      },
-                    )
+                    Btn('Set up…', small: true, onTap: () => setUpTelegram(window))
                   else
-                    Btn('Turn off', small: true, onTap: () => settings.set(DeviceSettings.telegram, '')),
+                    Btn(
+                      'Turn off',
+                      small: true,
+                      onTap: () => settings
+                        ..set(DeviceSettings.telegram, '')
+                        ..set(DeviceSettings.telegramToken, ''),
+                    ),
                 ],
               ),
             ],

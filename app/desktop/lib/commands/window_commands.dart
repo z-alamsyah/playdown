@@ -3,8 +3,8 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 
-import '../devices/device_state.dart' show engineVersion;
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
 import '../state/commands.dart';
@@ -75,15 +75,18 @@ class _About extends StatelessWidget {
   const _About();
 
   @override
-  Widget build(BuildContext context) => DialogFrame(
-    title: 'Playdown',
-    width: 320,
-    actions: [
-      Btn('Copy', small: true, onTap: () => copyWords(context.window, 'Playdown 1.0.0, engine $engineVersion')),
-      Btn('OK', small: true, kind: BtnKind.primary, autofocus: true, onTap: context.window.closePopup),
-    ],
-    child: const Text('Version 1.0.0\nEngine $engineVersion'),
-  );
+  Widget build(BuildContext context) {
+    final engine = context.watch<EngineCubit>().version;
+    return DialogFrame(
+      title: 'Playdown',
+      width: 320,
+      actions: [
+        Btn('Copy', small: true, onTap: () => copyWords(context.window, 'Playdown $appVersion, engine $engine')),
+        Btn('OK', small: true, kind: BtnKind.primary, autofocus: true, onTap: context.window.closePopup),
+      ],
+      child: Text('Version $appVersion\nEngine ${engine.isEmpty ? 'not running' : engine}'),
+    );
+  }
 }
 
 class _Help extends StatelessWidget {

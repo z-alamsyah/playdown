@@ -6,6 +6,9 @@
 // An area may have its own: any `const Setting('area.name', first)`. With
 // `keep: true` it is still there after a restart; an enum also gives its values.
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import 'keep.dart';
@@ -73,9 +76,17 @@ abstract final class Settings {
 }
 
 class SettingsCubit extends AppCubit<Map<String, Object>> {
-  SettingsCubit([Keep? keep]) : _keep = keep ?? Keep(), super(const {});
+  SettingsCubit([Keep? keep]) : _keep = keep ?? Keep(), super(const {}) {
+    onClose(troubles.close);
+  }
 
   final Keep _keep;
+
+  /// Words for a person when a change was not taken.
+  final troubles = StreamController<String>.broadcast();
+
+  @protected
+  void say(String words) => troubles.isClosed ? null : troubles.add(words);
 
   T get<T extends Object>(Setting<T> s) =>
       state[s.id] as T? ?? (s.keep ? s._from(_keep['set.${s.id}']) : null) ?? s.initial;

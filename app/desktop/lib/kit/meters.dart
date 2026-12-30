@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
+import '../state/touch.dart';
 import '../theme/theme.dart';
 
 /// [value] 0 to 1; [low]: little is left, in the warning colour.
@@ -33,7 +34,8 @@ class Bar extends StatelessWidget {
   );
 }
 
-/// Slides to a new [value], at the pace of the screen.
+/// Slides to a new [value], at the pace of the screen. While nobody is there it
+/// jumps: a load is new every second or two, and would never let the window rest.
 class _Slide extends StatelessWidget {
   const _Slide(this.value, this.builder);
 
@@ -41,11 +43,14 @@ class _Slide extends StatelessWidget {
   final Widget Function(double shown) builder;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween(end: value.clamp(0.0, 1.0)),
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
-    curve: Curves.easeInOutCubic,
-    builder: (_, shown, _) => builder(shown),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: awake,
+    builder: (context, here, _) => TweenAnimationBuilder(
+      tween: Tween(end: value.clamp(0.0, 1.0)),
+      duration: here && !MediaQuery.disableAnimationsOf(context) ? const Duration(milliseconds: 700) : Duration.zero,
+      curve: Curves.easeInOutCubic,
+      builder: (_, shown, _) => builder(shown),
+    ),
   );
 }
 

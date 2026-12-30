@@ -7,17 +7,14 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
+import '../settings/tools.dart' show ToolSettings;
 import '../state/commands.dart';
+import '../state/accounts.dart';
 import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'folder_dialog.dart';
 import 'place_switcher.dart';
-
-enum ClaudeState { ready, missing, signedOut }
-
-/// How the Claude Code of this Mac is; Settings, Accounts shows it too.
-const claudeState = Setting<ClaudeState>('claude.state', ClaudeState.ready);
 
 /// In the centre of a window with no folder open.
 class StartScreen extends StatelessWidget {
@@ -60,11 +57,9 @@ class StartScreen extends StatelessWidget {
           const _Head('Recent'),
           for (final p in recent) PlaceCard(p, computer: many ? devices.nameOf(p.node) : null),
         ],
-        if (context.read<Caps>().setup) ...const [
-          _Head('This Mac'),
-          _ClaudeLine(),
-          _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
-        ],
+        if (context.watch<AccountsCubit>().state.claude != null) ...[const _Head('This Mac'), const _ClaudeLine()],
+        if (context.read<Caps>().imports)
+          const _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
         const _Rule(top: 18, bottom: 9),
         const _Keys([
           ('Open folder', 'place.open'),
@@ -191,12 +186,16 @@ class _ClaudeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsCubit>(), state = settings.get(claudeState);
+    final accounts = context.watch<AccountsCubit>(), now = accounts.state, state = now.claude;
     if (state == ClaudeState.ready) {
-      return const _Line(Ic.check, 'Claude Code 2.1', 'Signed in · Max plan');
+      return _Line(
+        Ic.check,
+        'Claude Code ${now.version}'.trim(),
+        ['Signed in', now.plan].where((t) => t.isNotEmpty).join(' · '),
+      );
     }
     final missing = state == ClaudeState.missing, window = context.window;
-    void ok() => settings.set(claudeState, ClaudeState.ready);
+    void check() => window.did(accounts.check(), 'Checked just now');
     final command = missing ? 'claude --version' : 'claude /login';
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
@@ -218,7 +217,7 @@ class _ClaudeLine extends StatelessWidget {
           ),
           const SizedBox(height: 9),
           Text(
-            missing ? 'Check that this works in a terminal:' : 'Version 2.1 is installed. Sign in once in a terminal.',
+            missing ? 'Check that this works in a terminal:' : 'It is installed. Sign in once in a terminal.',
             style: Tx.rowMuted,
           ),
           const SizedBox(height: 8),
@@ -234,13 +233,16 @@ class _ClaudeLine extends StatelessWidget {
             runSpacing: 6,
             children: [
               if (missing) ...[
-                Btn('Check again', small: true, kind: BtnKind.primary, onTap: ok),
+                Btn('Check again', small: true, kind: BtnKind.primary, onTap: check),
                 Btn(
                   'Set command path…',
                   small: true,
                   onTap: () async {
+                    final settings = context.read<SettingsCubit>();
                     final path = await askText(window, title: 'Command path', text: '~/.local/bin/claude', yes: 'Set');
-                    if (path != null) ok();
+                    if (path == null) return;
+                    settings.set(ToolSettings.command, path);
+                    check();
                   },
                 ),
                 Btn(
@@ -252,8 +254,8 @@ class _ClaudeLine extends StatelessWidget {
                   },
                 ),
               ] else ...[
-                Btn('Log in', small: true, kind: BtnKind.primary, onTap: ok),
-                Btn('Check again', small: true, onTap: ok),
+                Btn('Log in', small: true, kind: BtnKind.primary, onTap: () => signIn(context)),
+                Btn('Check again', small: true, onTap: check),
               ],
             ],
           ),

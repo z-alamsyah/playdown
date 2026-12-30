@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/kit/kit.dart' show Switcher;
-import 'package:playdown_desktop/settings/setup_state.dart';
 import 'package:playdown_desktop/state/commands.dart';
+import 'package:playdown_desktop/state/setup.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 
@@ -46,7 +46,7 @@ void main() {
     final app = await page(tester, 'mac');
     app.read<DevicesCubit>().add(sampleNewDevice);
     app.run('devices.pair');
-    await seconds(tester, app, 601);
+    await seconds(tester, app, 602);
     expect(find.text('The code expired.'), findsOneWidget);
     await tester.tap(find.text('New code'));
     await app.settle();
@@ -262,20 +262,20 @@ void main() {
 
   testWindow('agent setup: take, give back, add and restore', (tester) async {
     final app = await settings(tester, 'Agent setup');
-    String marks() => app.read<SettingsCubit>().get(SetupSettings.global).first.marks;
+    SetupMark? codex() => app.read<SetupCubit>().state.rows.first.marks['codex'];
     await tester.tap(find.bySemanticsLabel('Codex reads it: release-notes'));
     await app.settle();
     expect(find.text('Remove release-notes from Codex?'), findsOneWidget);
     await tester.tap(find.text('Remove'));
     await app.settle();
-    expect(marks()[1], 'n');
+    expect(codex(), SetupMark.off);
     await tester.tap(find.text('Backups…'));
     await app.settle();
     await tester.tap(find.text('Restore'));
     await app.settle();
     await tester.tap(find.text('Restore').last);
     await app.settle();
-    expect(marks()[1], 'y');
+    expect(codex(), SetupMark.on);
     await tester.tap(find.text('Add a rule'));
     await app.settle();
     await tester.enterText(find.byType(EditableText).at(1), 'Small files');

@@ -8,10 +8,14 @@ import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
 import '../data/sample/data.dart';
+import '../data/sample/history.dart';
 import 'sources.dart';
 import 'touch.dart';
 
 export 'sources.dart' show Refused, SessionSource, SessionUse;
+
+/// Of this app, as a person reads it.
+const appVersion = '1.0.0';
 
 /// Every session on every computer, the newest first. What a person does goes
 /// through here, and comes back as a new state.
@@ -108,6 +112,17 @@ class DevicesCubit extends AppCubit<List<Device>> {
       if (d.id != id) d,
   ]);
   void change(String id, Device Function(Device d) how) => emit([for (final d in state) d.id == id ? how(d) : d]);
+
+  /// Null when nothing is known of it.
+  Machine? machineOf(String node) => sampleMachines[node];
+
+  // What a person does with a device. They throw [Refused].
+
+  Future<void> rename(String id, String name) async => change(id, (d) => d.copyWith(name: name));
+  Future<void> allow(String id, {required bool viewOnly}) async => change(id, (d) => d.copyWith(viewOnly: viewOnly));
+
+  /// It has to be paired again.
+  Future<void> revoke(String id) async => remove(id);
 }
 
 /// How busy the computers are. Still pictures in this round: nothing moves by
@@ -141,6 +156,58 @@ class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
       _watched.remove(node);
       if (_watched.isEmpty) _stop();
     };
+  }
+
+  // ---- the page of a computer ----
+
+  final _ended = <ProcessRow>{};
+  bool _cleared = false;
+
+  /// [range] 0: an hour, 1: a day, 2: a week.
+  Future<LoadHistory> history(String node, int range) {
+    const ticks = [
+      ['09:42', '09:57', '10:12', '10:27', 'now'],
+      ['Tue 10:42', '16:00', '22:00', '04:00', 'now'],
+      ['Wed', 'Fri', 'Sun', 'Tue', 'now'],
+    ];
+    final load = state[node] ?? sampleLoads['mini']!, mac = node == thisNode;
+    List<double> points(List<double> hour, List<int> day) => switch (range) {
+      _ when _cleared => const [],
+      0 => hour,
+      1 => [for (final v in day) v < 0 ? -1.0 : v / 1000],
+      // The sample has one day; the week repeats it, each day a bit off.
+      _ => [
+        for (var d = 6; d >= 0; d--)
+          for (var i = 0; i < day.length; i += 4) day[i] < 0 && d > 0 ? .04 : (day[i] / 1000 - d * .02),
+      ].map((v) => v < -.5 ? -1.0 : v.clamp(.02, 1.0)).toList(),
+    };
+    return SynchronousFuture(
+      LoadHistory(
+        points(load.cpuTrend, mac ? macCpu : miniCpu),
+        points(load.memTrend, mac ? macMemory : miniMemory),
+        ticks[range],
+      ),
+    );
+  }
+
+  /// Forgets the history of this computer.
+  Future<void> clearHistory() async {
+    _cleared = true;
+    emit({...state});
+  }
+
+  /// Its busiest processes now.
+  List<ProcessRow> rowsOf(String node) => [
+    for (final p in sampleProcesses[node] ?? const <ProcessRow>[])
+      if (!_ended.contains(p)) p,
+  ];
+
+  /// While somebody looks at [rowsOf]; what it returns ends that.
+  void Function() watchRows() => () {};
+
+  Future<void> endProcess(String node, ProcessRow p) async {
+    _ended.add(p);
+    emit({...state});
   }
 
   /// Whether a value that comes now is worth a frame.
@@ -232,6 +299,8 @@ class EngineCubit extends AppCubit<EngineState> {
   /// What it is, for a person: '0.9.2 · 212 MB'.
   String get about => '0.9.2 · 212 MB';
 
+  String get version => '0.9.2';
+
   /// Why it did not start.
   String get trouble => 'Port 7423 is in use by another program.';
 
@@ -244,6 +313,9 @@ class EngineCubit extends AppCubit<EngineState> {
       if (!isClosed && state == EngineState.starting) show(EngineState.ready);
     });
   }
+
+  /// A newer one is in place and waits until nothing is open.
+  void newer() => show(EngineState.updateWaiting);
 
   /// With everything that works in it.
   Future<void> stop() async => show(EngineState.stopped);

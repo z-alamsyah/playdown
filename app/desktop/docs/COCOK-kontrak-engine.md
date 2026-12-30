@@ -4,7 +4,7 @@
 
 ## Ringkasan
 
-**Kontraknya cukup untuk menyambungkan terminal, chat, dan file sekarang.** Pemeriksa kontrak di Mac kami: 39 lolos, 0 gagal, 15 dilewati karena demo tidak membuka port. Ada **4 hal yang kami minta ditambahkan** dan 6 usulan kecil. Tidak ada yang menahan pekerjaan kami: terminal, chat, dan file sudah tersambung ke mode demo.
+**Kontraknya cukup untuk menyambungkan terminal, chat, dan file sekarang.** Pemeriksa kontrak di Mac kami: 39 lolos, 0 gagal, 15 dilewati karena demo tidak membuka port. Ada **4 hal yang kami minta ditambahkan** dan beberapa usulan kecil. Tidak ada yang menahan pekerjaan kami: terminal, chat, file, Devices, pairing, dan Settings sudah tersambung ke mode demo.
 
 ## Yang diminta
 
@@ -24,7 +24,10 @@
 | 7 | `stat` menyebut file di atas 2 MB bukan teks, sedangkan editor Desktop mampu 10 MB | Tidak perlu diubah. Kami ikuti 2 MB, kecuali mudah dinaikkan untuk `engine=1` |
 | 8 | Di mode demo, `hello.tailscale` berisi alamat Tailscale asli dan `nodes` berisi nama asli komputer, padahal README menyebut alamat demo bukan milik siapa pun | Isi dengan nilai buatan. Rekaman atau screenshot dari demo bisa masuk repo publik |
 | 9 | `search_in_files` hanya mencari teks biasa. Desktop punya pilihan regex | Pilihan `regex: true`. Sampai ada, Desktop menulis bahwa engine belum bisa |
-| 10 | Belum ada pesan tentang Claude Code di komputer ini: versi, sudah login atau belum, dan nama paketnya | Satu perintah, misalnya `claude_status` → `{found, version?, signed_in?, plan?}`. Sampai ada, layar awal tidak menampilkannya |
+| 10 | `agent_providers` menyebut akun, login, dan paket Claude Code, tapi tidak versinya | Tambah `version` di barisnya. Sampai ada, versinya tidak ditampilkan |
+| 11 | `agentcfg_apply` membuat cadangan, tapi tidak ada perintah untuk melihat daftarnya dan mengembalikannya | `agentcfg_backups` → `[{id, when, what}]` dan `agentcfg_restore {id}`. Sampai ada, tombol "Backups…" disembunyikan |
+| 12 | whisper.cpp dan modelnya bisa dipasang, tapi tidak bisa dihapus | `voice_remove {what: cli\|model}`. Sampai ada, tombol hapusnya disembunyikan |
+| 13 | Tidak ada perintah untuk memasang perintah `playdown` di terminal, dan menyalin setelan Playdown versi lama | Perlu diputuskan siapa yang mengerjakan. Sampai itu, barisnya disembunyikan |
 
 ## Yang sudah cocok
 
@@ -39,6 +42,7 @@
 | CPU, RAM, dan grafik | `usage_watch`, `usage_history`, `top_processes`, `session_detail` |
 | Sisa limit | `limits`, `quota_read` |
 | Pairing dan komputer lain | `remote_*`, `group_*`, `nodes_watch` |
+| Akun agent dan pembaca limit | `agent_providers`, `claude_meter_connect`, `agent_folder_add`, `agent_folders_found`, `quota_*` |
 | Settings, skill, voice, update, keep awake, preview HTML | `settings_*`, `agentcfg_*`, `voice_*`, `app_update_*`, `keep_awake_*`, `html_preview_file` |
 
 ## Cara Desktop menyambung

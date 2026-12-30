@@ -7,7 +7,8 @@ import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../sessions/actions.dart' show placeText;
 import '../settings/setup_dialogs.dart' show showSetupText;
-import '../settings/setup_state.dart';
+import '../state/setup.dart';
+import '../state/skills.dart';
 import '../state/commands.dart';
 import '../state/files.dart';
 import '../state/panes.dart';
@@ -32,18 +33,6 @@ class PaletteItem {
   final (String, String)? command;
   final SkillItem? skill;
 }
-
-typedef SkillItem = ({String kind, String name, String text, String scope});
-
-const _skills = <SkillItem>[
-  (kind: 'Skill', name: 'release-notes', text: 'Write release notes from the changelog', scope: 'project'),
-  (kind: 'Agent', name: 'test-runner', text: 'Runs the tests and reports what failed', scope: 'project'),
-  (kind: 'Command', name: '/deploy', text: 'Build and put on the test server', scope: 'project'),
-  (kind: 'Skill', name: 'db-migrate', text: 'Write and check a migration', scope: 'user'),
-  (kind: 'Agent', name: 'reviewer', text: 'Reads a change before it is done', scope: 'user'),
-  (kind: 'Command', name: '/standup', text: 'What was done since yesterday', scope: 'user'),
-  (kind: 'Skill', name: 'figma-check', text: 'Compare a screen with its design', scope: 'design-kit'),
-];
 
 /// All words of [query] are in [text], in any order.
 bool _has(String text, String query) => query.toLowerCase().split(' ').every((w) => text.toLowerCase().contains(w));
@@ -126,20 +115,23 @@ List<PaletteItem> paletteItems(BuildContext context, PaletteMode mode, String qu
   }
 
   if (mode == PaletteMode.skills) {
-    for (final s in _skills) {
+    for (final s in context.watch<SkillsCubit>().state) {
       if (!_has('${s.kind} ${s.name} ${s.text}', q)) continue;
       out.add(
         PaletteItem(
           'Skills, agents and commands',
           skill: s,
           () => go(
-            () => showSetupText(window, (
-              kind: s.kind == 'Agent' ? SetupKind.subagent : SetupKind.skill,
-              name: s.name,
-              text: s.text,
-              source: '',
-              marks: 'ynnnnnn',
-            )),
+            () => showSetupText(
+              window,
+              SetupRow(
+                kind: s.kind == 'Agent' ? SetupKind.subagent : SetupKind.skill,
+                name: s.name,
+                text: s.text,
+                path: s.path,
+                marks: const {},
+              ),
+            ),
           ),
           beside: s.kind == 'Agent' ? null : () => go(() => _type(window, '/${s.name.replaceAll('/', '')} ')),
         ),

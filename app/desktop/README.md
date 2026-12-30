@@ -33,7 +33,7 @@ Demo mode has made-up projects and agents: no `claude`, none of your files, no p
 
 Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data) and `PLAYDOWN_ENGINE_HOME`. `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
 
-Still sample data with an engine: Devices and pairing, agent setup, most of Settings, the version numbers, voice.
+Not there yet with an engine: other computers (groups), and voice in the composer, which needs the microphone. What the contract lacks is hidden: backups of agent setup, removing speech to text, the `playdown` command, settings of the old Playdown.
 
 A test of your area goes into `test/<your folder>/`:
 

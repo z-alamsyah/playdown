@@ -6,11 +6,20 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart' hide Process;
+import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/engine/engine.dart';
 import 'package:playdown_desktop/files/desk.dart';
+import 'package:playdown_desktop/settings/general.dart' show GeneralSettings;
+import 'package:playdown_desktop/settings/tools.dart' show ToolSettings;
 import 'package:playdown_desktop/shell/app.dart';
+import 'package:playdown_desktop/state/access.dart';
+import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
+import 'package:playdown_desktop/state/settings.dart';
+import 'package:playdown_desktop/state/setup.dart';
+import 'package:playdown_desktop/state/skills.dart';
 import 'package:playdown_desktop/state/terminals.dart';
+import 'package:playdown_desktop/state/tools.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
@@ -83,6 +92,186 @@ void main() {
     final loads = deps.read<LoadsCubit>(), stop = loads.watch('mac');
     await until(() => loads.state['mac'] != null, 'the load');
     expect(loads.state['mac']!.cpuTrend, isNotEmpty);
+    stop();
+  });
+
+  test('settings that the engine keeps', () async {
+    final settings = deps.read<SettingsCubit>();
+    final troubles = <String>[], stop = settings.troubles.stream.listen(troubles.add);
+    expect(settings.get(DeviceSettings.remote), isFalse);
+    expect(settings.get(Settings.awake), AwakePick.off);
+    settings.set(Settings.awake, AwakePick.hours2);
+    settings.set(ToolSettings.command, 'claude --verbose');
+    settings.set(GeneralSettings.notifyDone, false);
+    final e = deps.read<LocalEngine>();
+    await until(() => settings.get(Settings.awake) == AwakePick.hours2, 'awake');
+    expect((await e.call<Map<String, dynamic>>('keep_awake_get'))['mode'], 120);
+    expect((await e.call<Map<String, dynamic>>('settings_get'))['agentCommand'], 'claude --verbose');
+    // Somebody else changes one.
+    await e.call<Object?>('settings_set', {'key': 'shellIntegration', 'value': false});
+    await until(() => !settings.get(ToolSettings.markFailed), 'the change of another');
+    // One that is refused goes back, and says why.
+    settings.set(DeviceSettings.telegramToken, 'two\nlines');
+    await until(() => troubles.isNotEmpty, 'the refusal');
+    expect(settings.get(DeviceSettings.telegramToken), '');
+    settings.set(Settings.awake, AwakePick.off);
+    await stop.cancel();
+  });
+
+  test('a phone is let in, may only look, and goes again', () async {
+    final settings = deps.read<SettingsCubit>(), access = deps.read<AccessCubit>(), devices = deps.read<DevicesCubit>();
+    expect(devices.machineOf('mac')!.cores, greaterThan(0));
+    settings.set(DeviceSettings.remote, true);
+    // Before Tailscale is there: it opens by itself then.
+    await access.open();
+    await until(() => access.state.code != null, 'the code');
+    final code = access.state.code!;
+    expect(code.code, matches(r'^[A-Z0-9]{4}-[A-Z0-9]{4}$'));
+    expect(code.computerLink, contains('&f='));
+    expect(code.browserCode, '');
+    expect(code.seconds, inInclusiveRange(60, 600));
+    expect(code.qr.length, code.qr.first.length);
+    expect(code.qr.first, startsWith('#######.'));
+    expect(code.qr.last, startsWith('#######.'));
+    settings.set(DeviceSettings.https, true);
+    await until(() => access.state.code?.browserCode.isNotEmpty ?? false, 'the code for a browser');
+    expect(access.state.code!.browserLink, startsWith('${access.state.web}/#pair='));
+    await until(() => access.state.asking != null, 'the phone');
+    await access.answer(access.state.asking!, yes: true);
+    await until(() => devices.state.length == 2, 'the device');
+    final phone = devices.state.last;
+    expect((phone.kind, phone.viewOnly, phone.isUp), (DeviceKind.phone, false, true));
+    await devices.allow(phone.id, viewOnly: true);
+    await devices.rename(phone.id, 'My phone');
+    await until(() => devices.state.last.viewOnly && devices.state.last.name == 'My phone', 'the changes');
+    await devices.revoke(phone.id);
+    await until(() => devices.state.length == 1, 'it gone');
+    await expectLater(devices.revoke(phone.id), throwsA(isA<Refused>()));
+    access.shut();
+    await until(() => access.state.code == null, 'pairing closed');
+    settings.set(DeviceSettings.remote, false);
+    await until(() => access.state.address.isEmpty, 'nobody can connect');
+  });
+
+  test('accounts and who reads their limits', () async {
+    final accounts = deps.read<AccountsCubit>(), limits = deps.read<LimitsCubit>();
+    await accounts.check();
+    var a = accounts.state;
+    expect((a.claude, a.account, a.plan), (ClaudeState.ready, 'dev@example.com', 'Max plan'));
+    expect(limits.plan, 'Max plan');
+    expect((a.reader, a.needsNode), (false, false));
+    expect(a.found, ['~/.claude-work']);
+    expect(a.providers.map((p) => p.id), isNot(contains('claude')));
+    await accounts.connectClaude(on: false);
+    expect(accounts.state.statusLine, isFalse);
+    await accounts.connectClaude(on: true);
+    expect(accounts.state.statusLine, isTrue);
+    await accounts.installReader(on: true);
+    a = accounts.state;
+    expect((a.reader, a.readerVersion, a.busy), (true, '0.1.74', ''));
+    expect((a.providers.first.id, a.providers.first.found), ('codex', true));
+    await accounts.connect(a.providers.first, on: true);
+    expect(accounts.state.providers.first.note, '5 hours 72% left');
+    await accounts.add('~/.claude-work');
+    a = accounts.state;
+    expect((a.extra.single.name, a.extra.single.folder), ('work', '~/.claude-work'));
+    expect(a.found, isEmpty);
+    expect(accounts.signIn(), 'claude auth login');
+    expect(accounts.signIn(a.extra.single), matches(r"^CLAUDE_CONFIG_DIR='/.*/\.claude-work' claude auth login$"));
+    await accounts.remove(a.extra.single);
+    expect(accounts.state.extra, isEmpty);
+    await accounts.connect(accounts.state.providers.first, on: false);
+    await accounts.installReader(on: false);
+    expect(accounts.state.reader, isFalse);
+  });
+
+  test('speech to text and updates', () async {
+    final voice = deps.read<VoiceCubit>(), updates = deps.read<UpdatesCubit>();
+    await voice.check();
+    expect((voice.state.engine, voice.state.model), (false, ''));
+    await voice.install();
+    await voice.download();
+    final v = voice.state;
+    expect((v.engine, v.installing, v.model, v.loading), (true, false, 'large-v3-turbo', false));
+    await updates.check();
+    expect((updates.state.step, updates.state.latest, updates.state.byHand), (UpdateStep.found, '9.9.9', false));
+    await updates.install();
+    expect(updates.state.step, UpdateStep.ready);
+    // Not while something works.
+    expect(await updates.restart(), isNotEmpty);
+    expect(engine.state, EngineState.ready);
+  });
+
+  test('skills, rules and subagents', () async {
+    final setup = deps.read<SetupCubit>(), skills = deps.read<SkillsCubit>();
+    SetupRow row(SetupKind kind, String name) => setup.state.rows.firstWhere((r) => r.kind == kind && r.name == name);
+    await setup.refresh();
+    expect((setup.state.trouble, setup.state.keepsBackups), ('', false));
+    expect(setup.state.agents.map((a) => a.id), containsAll(['claude', 'codex', 'opencode']));
+    final open = setup.state.agents.firstWhere((a) => a.id == 'opencode');
+    var r = row(SetupKind.skill, 'code-review');
+    expect((r.marks['claude'], r.marks['opencode'], r.source), (SetupMark.on, SetupMark.off, 'example/skills'));
+    expect(r.path, '~/.agents/skills/code-review');
+    var plan = await setup.plan(GiveTo(r, open, on: true));
+    expect((plan.simple, plan.blocked, plan.steps.length), (true, '', 1));
+    expect(await setup.apply(plan), isNotEmpty);
+    r = row(SetupKind.skill, 'code-review');
+    expect(r.marks['opencode'], SetupMark.on);
+    plan = await setup.plan(GiveTo(r, open, on: false));
+    await setup.apply(plan);
+    expect(row(SetupKind.skill, 'code-review').marks['opencode'], SetupMark.off);
+
+    // Not over changes that are not saved.
+    const home = Place('mac', '~');
+    files.edit(home, '.claude/CLAUDE.md', 'mine');
+    plan = await setup.plan(const PutRule('Tone', 'Short words.', ['claude']));
+    expect(plan.warnings, ['CLAUDE.md is open with changes that are not saved.']);
+    files.discard(home, '.claude/CLAUDE.md');
+    expect((await setup.plan(const PutRule('Tone', 'Short words.', ['claude']))).warnings, isEmpty);
+
+    // A rule: made, renamed, given to all, deleted.
+    await setup.apply(await setup.plan(const PutRule('Tone', 'Short words.', ['claude'])));
+    r = row(SetupKind.rule, 'Tone');
+    expect((r.text.trim(), r.marks['claude'], r.marks['codex']), ('Short words.', SetupMark.on, SetupMark.off));
+    await setup.apply(await setup.plan(PutRule('Voice', 'Long words.', const ['claude'], r)));
+    expect(setup.state.rows.where((x) => x.name == 'Tone'), isEmpty);
+    r = row(SetupKind.rule, 'Voice');
+    await setup.apply(await setup.plan(GiveAll(r)));
+    r = row(SetupKind.rule, 'Voice');
+    expect((r.text.trim(), r.marks['codex']), ('Long words.', SetupMark.on));
+    await setup.apply(await setup.plan(DeleteRow(r)));
+    expect(setup.state.rows.where((x) => x.name == 'Voice'), isEmpty);
+
+    // From a repository.
+    final got = await setup.fetch('example/skills');
+    expect(got.map((s) => (s.name, s.isThere, s.blocked.isEmpty)), [
+      ('code-review', true, true),
+      ('release-notes', false, true),
+      ('deploy', false, false),
+    ]);
+    await setup.install([got[1]]);
+    expect(row(SetupKind.skill, 'release-notes').marks.values, contains(SetupMark.on));
+
+    await skills.look(proj);
+    expect(skills.state, isNotEmpty);
+    expect(skills.state.map((s) => s.kind).toSet(), everyElement(isIn(['Skill', 'Agent', 'Command'])));
+  });
+
+  test('the page of this computer', () async {
+    final loads = deps.read<LoadsCubit>(), stop = loads.watch('mac'), rows = loads.watchRows();
+    await until(() => loads.rowsOf('mac').isNotEmpty, 'the processes');
+    for (var range = 0; range < 3; range++) {
+      final h = await loads.history('mac', range);
+      expect(h.cpu.length, h.memory.length);
+      expect(h.cpu.where((v) => v >= 0).length, greaterThan(h.cpu.length ~/ 2), reason: '$range');
+      expect(h.ticks, hasLength(5));
+    }
+    final p = loads.rowsOf('mac').firstWhere((p) => !p.own);
+    await loads.endProcess('mac', p);
+    expect(loads.rowsOf('mac').any((x) => x.pid == p.pid), isFalse);
+    await loads.clearHistory();
+    expect((await loads.history('mac', 1)).cpu.where((v) => v >= 0).length, lessThan(5));
+    rows();
     stop();
   });
 

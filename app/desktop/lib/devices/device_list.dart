@@ -175,7 +175,7 @@ class _DeviceRow extends StatelessWidget {
     return Tap(
       onTap: () => context.read<SettingsCubit>().set(DeviceSettings.selected, d.id),
       onSecondary: (at) => showMenuAt(context, at, [
-        if (!d.isMaster) MenuItem('Rename…', onTap: () => renameDevice(context, d)),
+        if (canRename(context, d)) MenuItem('Rename…', onTap: () => renameDevice(context, d)),
         if (!d.isThis && master.isEmpty) MenuItem('Remove…', danger: true, onTap: () => removeDevice(context, d)),
       ]),
       selected: selected,

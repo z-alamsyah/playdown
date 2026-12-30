@@ -31,10 +31,10 @@ Future<bool> stopEngine(Deps deps, WindowCubit window) async {
 }
 
 /// 'Restart into 1.1.0?'; true when it was done.
-Future<bool> restartApp(WindowCubit window, String version) => askFirst(
+Future<bool> restartApp(WindowCubit window, String version, String note) => askFirst(
   window,
   title: 'Restart into $version?',
-  text: 'Every Playdown window closes and opens again. The engine keeps your sessions running.',
+  text: 'Every Playdown window closes and opens again. $note',
   yes: 'Restart',
   no: 'Later',
 );

@@ -1,0 +1,315 @@
+// Accounts, speech to text and updates, from the engine (contract, K6.6:
+// "quota", "voice", "update").
+
+import 'dart:async';
+
+import 'package:playdown_mobile/data/sync/models.dart' show Json;
+import 'package:playdown_mobile/features/composer/voice.dart' show VoiceEngine;
+
+import '../state/accounts.dart';
+import '../state/sources.dart' show Refused;
+import '../state/tools.dart';
+import '../state/work.dart' show EngineCubit, EngineState;
+import 'local.dart';
+
+/// Things that are downloaded or built take as long as they take.
+const _long = Duration(minutes: 30);
+
+List<Json> _rowsOf(Object? all) => all is List ? all.whereType<Map<String, dynamic>>().toList() : const [];
+
+class LiveAccounts extends AccountsCubit {
+  LiveAccounts(this._engine) : super.of(const Accounts()) {
+    onClose(_engine.link.on('hello', (_) => unawaited(_claude().then((_) {}, onError: (_) {}))));
+  }
+
+  final LocalEngine _engine;
+  String _login = 'claude auth login';
+
+  String _short(String path) => _engine.placeOf(path).path;
+  String _whole(String path) => path.startsWith('~') ? '${_engine.home}${path.substring(1)}' : path;
+
+  /// The default account of Claude Code.
+  Future<void> _claude() async {
+    final all = _rowsOf(await _engine.call<Object?>('agent_providers'));
+    final c = all.where((p) => p['id'] == 'claude').firstOrNull;
+    if (isClosed || c == null) return;
+    if (c['login_cmd'] is String) _login = c['login_cmd'] as String;
+    final plan = '${c['plan'] ?? ''}';
+    emit(
+      state.copyWith(
+        claude: c['installed'] != true
+            ? ClaudeState.missing
+            : (c['logged_in'] == true ? ClaudeState.ready : ClaudeState.signedOut),
+        account: '${c['account'] ?? ''}',
+        plan: plan.isEmpty ? '' : '${plan[0].toUpperCase()}${plan.substring(1)} plan',
+        statusLine: c['connected'] == true,
+      ),
+    );
+  }
+
+  Future<Json> _settings() => _engine.call<Json>('settings_get');
+
+  static List<String> _folders(Object? all) => [for (final f in (all as Map?)?['claude'] as List? ?? const []) '$f'];
+
+  @override
+  Future<void> check() async {
+    await _claude();
+    final (
+      settings,
+      status,
+      found,
+    ) = await (_settings(), _engine.call<Json>('quota_status'), _engine.call<Json>('agent_folders_found')).wait
+        .onError<ParallelWaitError<Object?, Object?>>((e, _) => throw const Refused('The accounts could not be read'));
+    final own = _folders(settings['agentFolders']), on = [...?settings['meterProviders'] as List?].cast<String>();
+    final reader = status['installed'] is String;
+    // Without the reader nobody can say who is signed in.
+    var auth = const <Json>[], read = const <Json>[];
+    if (reader) {
+      auth = _rowsOf(await _engine.call<Object?>('quota_auth'));
+      if (on.isNotEmpty) {
+        try {
+          read = _rowsOf(await _engine.call<Object?>('quota_read', const {}, const Duration(minutes: 2)));
+        } on Refused {
+          // Shown without what is left.
+        }
+      }
+    }
+    if (isClosed) return;
+    bool there(Json a) => a['state'] != 'none';
+    emit(
+      state.copyWith(
+        extra: [
+          for (final f in own)
+            ExtraAccount(accountName(f), _short(f), signedIn: auth.any((a) => a['folder'] == f && there(a))),
+        ],
+        found: [
+          for (final f in _folders(found))
+            if (!own.contains(f)) _short(f),
+        ],
+        // Claude has a place of its own above.
+        providers: [
+          for (final p in _rowsOf(status['providers']))
+            if (p['id'] != 'claude')
+              Provider(
+                '${p['id']}',
+                '${p['name']}',
+                found: auth.any((a) => a['id'] == p['id'] && there(a)),
+                on: on.contains(p['id']),
+                note: _note(read.where((r) => r['id'] == p['id']).firstOrNull),
+              ),
+        ]..sort((a, b) => (b.on || b.found ? 1 : 0) - (a.on || a.found ? 1 : 0)),
+        reader: reader,
+        readerVersion: '${status['installed'] ?? status['version'] ?? ''}',
+        needsNode: status['node_ok'] != true,
+        busy: status['installing'] == true ? 'Installing…' : '',
+      ),
+    );
+  }
+
+  /// '5-hour 72% left', or why not.
+  static String _note(Json? row) {
+    if (row == null) return '';
+    final w = _rowsOf(row['windows']).where((w) => w['left'] is num).firstOrNull;
+    if (w != null) return '${w['label']} ${((w['left'] as num) * 100).round()}% left';
+    return row['not_set_up'] == true || row['status'] == 'auth_required' ? 'Sign in again' : '${row['error'] ?? ''}';
+  }
+
+  @override
+  Future<void> connectClaude({required bool on}) async {
+    await _engine.call<Object?>('claude_meter_connect', {'on': on});
+    await _claude();
+  }
+
+  Future<void> _keep(List<String> Function(List<String> now) how) async {
+    final all = (await _settings())['agentFolders'] as Map<String, dynamic>? ?? const {};
+    await _engine.call<Object?>('settings_set', {
+      'key': 'agentFolders',
+      'value': {...all, 'claude': how(_folders(all))},
+    });
+    await check();
+  }
+
+  @override
+  Future<void> add(String folder) async {
+    final made = await _engine.call<String>('agent_folder_add', {'provider': 'claude', 'input': _whole(folder)});
+    await _keep((now) => [...now.where((f) => f != made), made]);
+  }
+
+  @override
+  Future<void> remove(ExtraAccount a) => _keep((now) => [...now.where((f) => f != _whole(a.folder))]);
+
+  @override
+  Future<void> connect(Provider p, {required bool on}) async {
+    final now = [...?(await _settings())['meterProviders'] as List?].cast<String>();
+    await _engine.call<Object?>('settings_set', {
+      'key': 'meterProviders',
+      'value': [...now.where((id) => id != p.id), if (on) p.id],
+    });
+    await check();
+  }
+
+  @override
+  Future<void> installReader({required bool on}) async {
+    emit(state.copyWith(busy: on ? 'Installing…' : 'Removing…'));
+    try {
+      await _engine.call<Object?>(on ? 'quota_install' : 'quota_uninstall', const {}, _long);
+    } on Refused catch (e) {
+      // The person stopped it.
+      if (e.words.toLowerCase() != 'stopped') rethrow;
+    } finally {
+      if (!isClosed) emit(state.copyWith(busy: ''));
+    }
+    await check();
+  }
+
+  @override
+  void stop() => _engine.tell('quota_setup_stop', {'job': 'install'});
+
+  @override
+  String signIn([ExtraAccount? a]) =>
+      a == null ? _login : "CLAUDE_CONFIG_DIR='${_whole(a.folder).replaceAll("'", r"'\''")}' $_login";
+}
+
+class LiveVoice extends VoiceCubit {
+  LiveVoice(this._engine) : super.of(const Voice());
+
+  final LocalEngine _engine;
+
+  /// The engine installs them, and has no command to take them away.
+  @override
+  bool get removes => false;
+
+  static bool _stopped(Refused e) => e.words.toLowerCase() == 'stopped';
+
+  @override
+  Future<void> check() async {
+    final s = await _engine.call<Json>('voice_status');
+    if (isClosed) return;
+    final models = s['models'];
+    emit(
+      state.copyWith(
+        engine: s['cli'] is String,
+        installing: s['installing'] == true,
+        model: models is List && models.isNotEmpty ? _name(models.first) : '',
+        loading: s['downloading'] == true,
+      ),
+    );
+  }
+
+  /// 'ggml-large-v3-turbo-q5_0.bin' is 'large-v3-turbo'.
+  static String _name(Object? model) => '${model is Map ? model['name'] : model}'
+      .split('/')
+      .last
+      .replaceFirst('ggml-', '')
+      .replaceFirst(RegExp(r'(-q\d.*)?\.bin$'), '');
+
+  @override
+  Future<void> install() async {
+    emit(state.copyWith(installing: true));
+    try {
+      await _engine.call<Object?>('voice_install_cli', const {}, _long);
+    } on Refused catch (e) {
+      if (!_stopped(e)) rethrow;
+    } finally {
+      if (!isClosed) emit(state.copyWith(installing: false));
+    }
+    await check();
+  }
+
+  @override
+  Future<void> download() async {
+    emit(state.copyWith(loading: true, done: 0));
+    final often = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_progress()));
+    try {
+      await _engine.call<Object?>('voice_download_model', const {}, _long);
+    } on Refused catch (e) {
+      if (!_stopped(e)) rethrow;
+    } finally {
+      often.cancel();
+      if (!isClosed) emit(state.copyWith(loading: false));
+    }
+    await check();
+  }
+
+  Future<void> _progress() async {
+    try {
+      final p = await _engine.call<Json>('voice_download_progress');
+      final done = (p['done'] as num? ?? 0) ~/ 1000000, total = (p['total'] as num? ?? 0) ~/ 1000000;
+      if (!isClosed && state.loading && total > 0) emit(state.copyWith(done: done, total: total));
+    } on Refused {
+      // The next one.
+    }
+  }
+
+  @override
+  void stopInstall() => _engine.tell('voice_setup_stop', {'job': 'install'});
+  @override
+  void stopDownload() => _engine.tell('voice_setup_stop', {'job': 'download'});
+}
+
+class LiveUpdates extends UpdatesCubit {
+  LiveUpdates(this._engine, this._health);
+
+  final LocalEngine _engine;
+  final EngineCubit _health;
+
+  @override
+  String get restartNote => 'Sessions stop; chats can be resumed.';
+
+  @override
+  Future<void> check() async {
+    emit(state.copyWith(step: UpdateStep.checking));
+    try {
+      final got = await _engine.call<Json>('app_update_check', const {}, const Duration(minutes: 1));
+      if (isClosed) return;
+      emit(
+        got['newer'] == true
+            ? state.copyWith(step: UpdateStep.found, latest: '${got['latest']}', byHand: got['way'] != 'install')
+            : state.copyWith(step: UpdateStep.none, checked: true),
+      );
+    } on Refused {
+      if (!isClosed) emit(state.copyWith(step: UpdateStep.none));
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> install() async {
+    emit(state.copyWith(step: UpdateStep.loading));
+    try {
+      final now = await _engine.call<Object?>('app_update_install', const {}, _long);
+      if (!isClosed) emit(state.copyWith(step: UpdateStep.ready, latest: '$now'));
+    } on Refused {
+      if (!isClosed) emit(state.copyWith(step: UpdateStep.found));
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<String>?> restart({bool force = false}) async {
+    final got = await _engine.call<Json>('app_update_restart', {'force': force});
+    if (got['busy'] case final List<dynamic> ids) return [for (final id in ids) '$id'];
+    if (!isClosed) _health.show(EngineState.stopped);
+    return null;
+  }
+}
+
+/// Speech to text needs the microphone of this Mac, which nothing reads yet:
+/// the composer points at the dictation key instead.
+class NoVoice implements VoiceEngine {
+  @override
+  Future<bool> start({
+    required String language,
+    required void Function(String words, bool isFinal) onWords,
+    required void Function(double level) onLevel,
+    required void Function(String error, bool permanent) onError,
+    required void Function() onDone,
+  }) async => false;
+
+  @override
+  Future<void> setLanguage(String language) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> cancel() async {}
+}

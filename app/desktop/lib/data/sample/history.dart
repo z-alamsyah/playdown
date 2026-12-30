@@ -1,5 +1,7 @@
-// Fictional load of the last day and the picture of the pairing code, taken
-// from the design (O2-Computers, O2-Devices).
+// Fictional load of the last day, taken from the design (O2-Computers), and
+// what else the pages of the computers show.
+
+import '../models.dart';
 
 /// Thousandths of the whole, every 15 minutes; -1: the engine was off.
 const macCpu = [
@@ -37,31 +39,26 @@ const miniMemory = [
   549, 600, 600, 600, 580, 535, 546, 496, 464, 455, 466, 430, 381, 420, 401, 449, //
 ];
 
-/// A drawing of a QR code, not one that can be scanned.
-const sampleQr = [
-  '#######.#.##.#..#.#######',
-  '#.....#..#####....#.....#',
-  '#.###.##.#.#..#.#.#.###.#',
-  '#.###.#...........#.###.#',
-  '#.###.#.#.#.#.#.#.#.###.#',
-  '#.....#####......##.....#',
-  '#######.##.#..#..########',
-  '##...###...##...###...##.',
-  '..##..##..#..##..##..#..#',
-  '.##..##..#..##..##..#..##',
-  '.###...##...###...##...##',
-  '#.#..#..#.##.#..#..#.##.#',
-  '###......#####......#####',
-  '#..#.#.#.#.#..#.#.#.#.#..',
-  '.........................',
-  '.#.#.#..#.#.#.#.#..#.#.#.',
-  '......#####......#####...',
-  '#..#..#.##.#..#..#.##.#..',
-  '########...##...###...##.',
-  '#.....##..#..##..##..#..#',
-  '#.###.#..#..##..##..#..##',
-  '#.###.###...###...##...##',
-  '#.###.#.#.##.#..#..#.##.#',
-  '#.....#..#####......#####',
-  '########.#.#..#.#.#.#.#..',
-];
+const sampleMachines = {
+  'mac': Machine(cores: 8, memory: 16),
+  'studio': Machine(direct: 'direct, 24 ms', address: '100.84.12.9', cores: 10, memory: 16),
+  'mini': Machine(direct: 'direct, 18 ms', address: '100.84.12.7', cores: 8, memory: 16),
+};
+
+const sampleProcesses = {
+  'mac': [
+    ProcessRow('node', 'pnpm dev', 41, '512 MB'),
+    ProcessRow('claude', 'Wave 2 build', 12, '418 MB'),
+    ProcessRow('claude', 'Fix paging', 9, '396 MB'),
+    ProcessRow('playdown-engine', '', 3, '204 MB', own: true),
+    ProcessRow('zsh', '', 0, '8 MB'),
+  ],
+  'mini': [
+    ProcessRow('psql', 'Migrate users', 38, '240 MB'),
+    ProcessRow('claude', 'Migrate users', 14, '402 MB'),
+    ProcessRow('postgres', '', 7, '1.3 GB'),
+    ProcessRow('playdown-engine', '', 2, '188 MB', own: true),
+    ProcessRow('node', 'Nightly evals', 1, '96 MB'),
+  ],
+  'studio': [ProcessRow('playdown-engine', '', 2, '188 MB', own: true), ProcessRow('zsh', '', 0, '8 MB')],
+};

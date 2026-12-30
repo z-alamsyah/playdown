@@ -16,11 +16,16 @@ import '../data/sample/engine.dart';
 import '../data/sample/voice.dart';
 import '../kit/kit.dart';
 import '../settings/settings.dart';
+import '../state/access.dart';
+import '../state/accounts.dart';
 import '../state/commands.dart';
 import '../state/files.dart';
 import '../state/keep.dart';
 import '../state/settings.dart';
+import '../state/setup.dart';
+import '../state/skills.dart';
 import '../state/terminals.dart';
+import '../state/tools.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
@@ -48,6 +53,12 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
       ..lazy<SessionsCubit>((d) => SessionsCubit(d.read<SessionSource>()))
       ..lazy<HistoryCubit>((d) => HistoryCubit(group: d.read<Caps>().group))
       ..lazy<DevicesCubit>((d) => DevicesCubit(group: d.read<Caps>().group))
+      ..lazy<AccessCubit>((d) => AccessCubit(d.read<DevicesCubit>(), group: d.read<Caps>().group))
+      ..lazy<AccountsCubit>((_) => AccountsCubit())
+      ..lazy<VoiceCubit>((_) => VoiceCubit())
+      ..lazy<UpdatesCubit>((_) => UpdatesCubit())
+      ..lazy<SetupCubit>((_) => SetupCubit())
+      ..lazy<SkillsCubit>((_) => SkillsCubit())
       ..lazy<LoadsCubit>((_) => LoadsCubit())
       ..lazy<LimitsCubit>((_) => LimitsCubit())
       ..lazy<PlacesCubit>((d) => PlacesCubit(group: d.read<Caps>().group))

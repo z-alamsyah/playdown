@@ -18,6 +18,7 @@ import '../theme/metrics.dart';
 import 'files.dart';
 import 'keep.dart';
 import 'panes.dart';
+import 'settings.dart';
 import 'terminals.dart';
 import 'window_keep.dart';
 import 'window_scope.dart';
@@ -42,6 +43,7 @@ class WindowCubit extends AppCubit<WindowState> {
     final terms = _deps.listen((TerminalsCubit c) => c.state, _terminalsChanged);
     onClose(terms.close);
     follow(files.troubles.stream, (words) => toast(words, bad: true));
+    follow(_deps.read<SettingsCubit>().troubles.stream, (words) => toast(words, bad: true));
     if (place != null) openPlace(place);
   }
 
@@ -330,6 +332,18 @@ class WindowCubit extends AppCubit<WindowState> {
       if (!isClosed) toast(e.words, bad: true);
       return null;
     }
+  }
+
+  /// Waits for [act], and says [done] or why not.
+  Future<bool> did(Future<void> act, [String done = '']) async {
+    try {
+      await act;
+    } on Refused catch (e) {
+      if (!isClosed) toast(e.words, bad: true);
+      return false;
+    }
+    if (done.isNotEmpty && !isClosed) toast(done);
+    return true;
   }
 
   /// A few words at the bottom, gone by themselves.

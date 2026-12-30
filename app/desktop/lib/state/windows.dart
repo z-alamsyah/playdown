@@ -83,6 +83,7 @@ class NativeWindows {
 
 class WindowsCubit extends AppCubit<WindowsState> {
   WindowsCubit(this._deps) : super(const WindowsState()) {
+    onClose(_keep.close);
     _keep.ask(
       'windows',
       () => [

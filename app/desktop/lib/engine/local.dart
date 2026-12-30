@@ -35,6 +35,40 @@ class LocalEngine {
     home.isNotEmpty && (root == home || root.startsWith('$home/')) ? '~${root.substring(home.length)}' : root,
   );
 
+  // ---- remote access: how it is now, then every change ----
+
+  final _remote = <void Function(Json line)>[];
+  bool _follows = false;
+
+  /// Calls [f] with the lines of `remote_state`, and with each that comes later.
+  void Function() onRemote(void Function(Json line) f) {
+    if (!_follows) {
+      _follows = true;
+      link
+        ..on('remote', (e) => e['line'] is Map<String, dynamic> ? _tellRemote(e['line'] as Json) : null)
+        ..on('hello', (_) => unawaited(_askRemote()));
+    }
+    _remote.add(f);
+    return () => _remote.remove(f);
+  }
+
+  void _tellRemote(Json line) {
+    for (final f in [..._remote]) {
+      f(line);
+    }
+  }
+
+  Future<void> _askRemote() async {
+    try {
+      final lines = (await call<Json>('remote_state'))['lines'];
+      for (final l in lines is List ? lines : const []) {
+        if (l is Map<String, dynamic>) _tellRemote(l);
+      }
+    } on Refused {
+      // An engine without remote access.
+    }
+  }
+
   Workspace? workspaceAt(Place p) {
     final root = pathOf(p);
     return link.status.workspaces.where((w) => w.root == root).firstOrNull;
@@ -75,7 +109,7 @@ class LiveEngineCubit extends EngineCubit {
   static const _tries = 3;
 
   final LocalEngine _engine;
-  String _trouble = '', _about = '';
+  String _trouble = '', _about = '', _version = '';
   int? _started;
   bool _wanted = false, _reviving = false;
   final _revived = <DateTime>[];
@@ -85,6 +119,8 @@ class LiveEngineCubit extends EngineCubit {
 
   @override
   String get about => _about;
+  @override
+  String get version => _version;
   @override
   String get trouble => _trouble;
 
@@ -128,7 +164,8 @@ class LiveEngineCubit extends EngineCubit {
       final started = s['started'] as int?, was = _started;
       again = was != null && started != was;
       _started = started;
-      _about = '${s['version']} · ${((s['memory'] as num) / 1048576).round()} MB';
+      _version = '${s['version']}';
+      _about = '$_version · ${((s['memory'] as num) / 1048576).round()} MB';
     } on Refused {
       // An engine without `engine_status`.
     }

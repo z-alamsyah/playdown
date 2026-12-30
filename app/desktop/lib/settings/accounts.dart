@@ -1,26 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
-import '../dialogs/start.dart';
 import '../kit/kit.dart';
-import '../state/settings.dart';
+import '../sessions/actions.dart' show signIn;
+import '../state/accounts.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'parts.dart';
-
-abstract final class AccountSettings {
-  static const statusLine = Setting<bool>('accounts.statusLine', true, keep: true);
-
-  /// Name, folder, whether a login is there.
-  static const extra = Setting<List<(String, String, bool)>>('accounts.extra', [('work', '~/.claude-work', true)]);
-  static const providers = Setting<List<String>>('accounts.providers', []);
-  static const reader = Setting<bool>('accounts.reader', true, keep: true);
-}
-
-const _others = [
-  'Amp', 'Aider', 'Augment', 'Cline', 'Copilot', 'Continue', 'Crush', 'Droid', 'Gemini', 'Goose', 'Grok', //
-  'Kilo', 'Kimi', 'OpenCode', 'Qwen', 'Roo', 'Warp',
-];
 
 class AccountsSection extends StatefulWidget {
   const AccountsSection({super.key});
@@ -33,79 +21,74 @@ class _AccountsSectionState extends State<AccountsSection> {
   final _name = TextEditingController();
   bool _adding = false, _wrong = false, _all = false;
 
-  static const _found = ('client', '~/.claude-client');
-
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
   }
 
-  void _checked() => context.window.toast('Checked just now');
+  @override
+  void initState() {
+    super.initState();
+    // What the engine says may take a moment, so it is asked for only here.
+    unawaited(context.read<AccountsCubit>().check().then((_) {}, onError: (_) {}));
+  }
 
-  void _add(String name, String folder) {
-    final settings = context.read<SettingsCubit>(), now = settings.get(AccountSettings.extra);
-    if (now.every((a) => a.$2 != folder)) settings.set(AccountSettings.extra, [...now, (name, folder, false)]);
+  void _checked() => context.window.did(context.read<AccountsCubit>().check(), 'Checked just now');
+
+  Future<void> _add(String folder) async {
+    final ok = await context.window.did(context.read<AccountsCubit>().add(folder));
+    if (!ok || !mounted) return;
     _name.clear();
     setState(() => _adding = _wrong = false);
   }
 
   void _typed() {
-    final v = _name.text.trim();
-    if (RegExp(r'^[A-Za-z0-9_-]{1,24}$').hasMatch(v)) return _add(v, '~/.claude-$v');
-    if (RegExp(r'^[~/][^\s]*[^\s/]$').hasMatch(v)) return _add(v.split('/').last, v);
-    setState(() => _wrong = true);
+    final folder = accountFolder(_name.text);
+    folder == null ? setState(() => _wrong = true) : _add(folder);
   }
 
-  Future<void> _remove((String, String, bool) a) async {
-    final settings = context.read<SettingsCubit>();
+  Future<void> _remove(ExtraAccount a) async {
+    final accounts = context.read<AccountsCubit>(), window = context.window;
     final yes = await askFirst(
-      context.window,
-      title: 'Remove “${a.$1}”?',
-      text: 'Playdown forgets the account. ${a.$2} stays.',
+      window,
+      title: 'Remove “${a.name}”?',
+      text: 'Playdown forgets the account. ${a.folder} stays.',
       yes: 'Remove',
       danger: true,
     );
-    if (!yes) return;
-    settings.set(AccountSettings.extra, [
-      for (final x in settings.get(AccountSettings.extra))
-        if (x != a) x,
-    ]);
+    if (yes) await window.did(accounts.remove(a));
   }
 
-  Widget _provider(SettingsCubit settings, String name, {required bool found}) {
-    final on = settings.get(AccountSettings.providers), connected = on.contains(name);
-    return SetRow(
-      name,
-      value: connected ? 'Connected' : (found ? 'Login found' : 'Not set up on this computer'),
-      children: [
-        if (found)
-          Btn(
-            connected ? 'Disconnect' : 'Connect',
-            small: true,
-            onTap: () => settings.set(AccountSettings.providers, [
-              for (final x in on)
-                if (x != name) x,
-              if (!connected) name,
-            ]),
-          ),
-      ],
-    );
-  }
+  Widget _provider(Provider p) => SetRow(
+    p.name,
+    value: p.on
+        ? (p.note.isEmpty ? 'Connected' : p.note)
+        : (p.found
+              ? 'Login found'
+              : (context.read<AccountsCubit>().state.reader ? 'Not set up on this computer' : 'Not known yet')),
+    children: [
+      if (p.found || p.on)
+        Btn(
+          p.on ? 'Disconnect' : 'Connect',
+          small: true,
+          onTap: () => context.window.did(context.read<AccountsCubit>().connect(p, on: !p.on)),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsCubit>(), limits = context.watch<LimitsCubit>();
-    final claude = settings.get(claudeState), line = settings.get(AccountSettings.statusLine);
-    final extra = settings.get(AccountSettings.extra), reader = settings.get(AccountSettings.reader);
-    void ok() => settings.set(claudeState, ClaudeState.ready);
+    final cubit = context.watch<AccountsCubit>(), now = cubit.state, limits = context.watch<LimitsCubit>();
+    final claude = now.claude, line = now.statusLine, reader = now.reader, window = context.window;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SetGroup('Claude Code', first: true),
         switch (claude) {
+          null => const SetRow('Claude Code', value: 'Checking…'),
           ClaudeState.ready => SetRow(
-            'dina@example.com · ${limits.plan}',
+            [now.account, now.plan].where((t) => t.isNotEmpty).join(' · '),
             note: 'Default account, ~/.claude',
             value: 'Logged in',
             children: [Btn('Check again', small: true, onTap: _checked)],
@@ -113,12 +96,15 @@ class _AccountsSectionState extends State<AccountsSection> {
           ClaudeState.signedOut => SetRow(
             'Claude Code',
             value: 'Not logged in',
-            children: [Btn('Log in', small: true, kind: BtnKind.primary, onTap: ok)],
+            children: [
+              Btn('Check again', small: true, onTap: _checked),
+              Btn('Log in', small: true, kind: BtnKind.primary, onTap: () => signIn(context)),
+            ],
           ),
           ClaudeState.missing => SetRow(
             'Claude Code',
             note: 'Claude Code was not found on this computer.',
-            children: [Btn('Check again', small: true, onTap: ok)],
+            children: [Btn('Check again', small: true, onTap: _checked)],
           ),
         },
         if (claude == ClaudeState.ready) ...[
@@ -142,27 +128,20 @@ class _AccountsSectionState extends State<AccountsSection> {
               Btn(
                 line ? 'Disconnect' : 'Connect',
                 small: true,
-                onTap: () => settings.set(AccountSettings.statusLine, !line),
+                onTap: () => window.did(cubit.connectClaude(on: !line)),
               ),
             ],
           ),
         ],
         const SetGroup('Extra accounts'),
-        for (final a in extra)
+        for (final a in now.extra)
           SetRow(
-            a.$1,
-            note: a.$2,
+            a.name,
+            note: a.folder,
             noteIsCode: true,
-            value: a.$3 ? 'Login found' : 'No login yet',
+            value: a.signedIn ? 'Login found' : 'No login yet',
             children: [
-              if (!a.$3)
-                Btn(
-                  'Log in',
-                  small: true,
-                  kind: BtnKind.primary,
-                  onTap: () =>
-                      settings.set(AccountSettings.extra, [for (final x in extra) x == a ? (a.$1, a.$2, true) : x]),
-                ),
+              if (!a.signedIn) Btn('Log in', small: true, kind: BtnKind.primary, onTap: () => signIn(context, a)),
               Btn('Remove', small: true, kind: BtnKind.danger, onTap: () => _remove(a)),
             ],
           ),
@@ -185,41 +164,44 @@ class _AccountsSectionState extends State<AccountsSection> {
               Btn('Cancel', small: true, onTap: () => setState(() => _adding = _wrong = false)),
             ],
           ),
-          if (extra.every((a) => a.$2 != _found.$2))
+          for (final folder in now.found)
             SetRow(
               'Found on this computer',
-              note: _found.$2,
+              note: folder,
               noteIsCode: true,
-              children: [Btn('Add', small: true, onTap: () => _add(_found.$1, _found.$2))],
+              children: [Btn('Add', small: true, onTap: () => _add(folder))],
             ),
         ],
         const SetGroup('Other providers'),
-        _provider(settings, 'Codex', found: true),
-        _provider(settings, 'Cursor', found: false),
-        if (_all)
-          for (final p in _others) _provider(settings, p, found: false),
+        for (final p in _all ? now.providers : now.providers.take(2)) _provider(p),
         SetRow(
-          '${_others.length + 2} providers',
+          '${now.providers.length} providers',
           children: [
-            Btn(
-              _all ? 'Show fewer' : 'Show all ${_others.length + 2}',
-              small: true,
-              onTap: () => setState(() => _all = !_all),
-            ),
+            if (now.providers.length > 2)
+              Btn(
+                _all ? 'Show fewer' : 'Show all ${now.providers.length}',
+                small: true,
+                onTap: () => setState(() => _all = !_all),
+              ),
             Btn('Check again', small: true, onTap: _checked),
           ],
         ),
         const SetGroup('Limit reader'),
         SetRow(
-          'quota-axi 0.1.74',
-          note: reader ? 'Reads plan limits. In ~/.playdown/tools' : 'About 5 MB from npm',
-          value: reader ? 'Installed' : null,
+          'quota-axi ${now.readerVersion}'.trim(),
+          note: reader
+              ? 'Reads plan limits. In ~/.playdown/tools'
+              : (now.needsNode ? 'Needs Node.js 22.19 or newer' : 'About 5 MB from npm'),
+          value: now.busy.isNotEmpty ? now.busy : (reader ? 'Installed' : null),
           children: [
-            Btn(
-              reader ? 'Uninstall' : 'Install',
-              small: true,
-              onTap: () => settings.set(AccountSettings.reader, !reader),
-            ),
+            if (now.busy.isNotEmpty)
+              Btn('Stop', small: true, onTap: cubit.stop)
+            else
+              Btn(
+                reader ? 'Uninstall' : 'Install',
+                small: true,
+                onTap: !reader && now.needsNode ? null : () => window.did(cubit.installReader(on: !reader)),
+              ),
           ],
         ),
         const SizedBox(height: 14),

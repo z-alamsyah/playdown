@@ -1,10 +1,14 @@
 // The palette (⌘K, ⌘P, ⇧⌘P, ⌘G) and the list of skills: one field, one list.
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:playdown_mobile/app/di/di.dart';
 
 import '../kit/kit.dart';
 import '../sessions/actions.dart' show placeText;
+import '../state/skills.dart';
 import '../state/window.dart';
 import 'commands.dart';
 import 'palette_items.dart';
@@ -23,6 +27,13 @@ class _CommandPaletteState extends State<CommandPalette> {
   final _scroll = ScrollController();
   final _current = GlobalKey();
   int _at = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.mode != PaletteMode.skills) return;
+    unawaited(context.read<SkillsCubit>().look(context.window.state.place).then((_) {}, onError: (_) {}));
+  }
 
   @override
   void dispose() {

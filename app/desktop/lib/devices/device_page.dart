@@ -74,7 +74,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final master = context.select((SettingsCubit s) => s.get(DeviceSettings.master));
-    final devices = context.watch<DevicesCubit>(), m = machineOf(d.id);
+    final devices = context.watch<DevicesCubit>(), m = devices.machineOf(d.id);
     final computers = devices.state.where((x) => x.isComputer).length, others = computers - 1;
     final about = switch (d) {
       Device(isComputer: false) => [
@@ -86,11 +86,15 @@ class _Header extends StatelessWidget {
         else if (others > 0)
           'Master of $others ${others == 1 ? 'computer' : 'computers'}',
         'On',
-        'Engine $engineVersion',
-        '${m.cores} cores · ${m.memory} GB',
+        if (m != null) ...['Engine ${m.engine}', '${m.cores} cores · ${m.memory} GB'],
       ],
       Device(isMaster: true) => ['Master of this Mac'],
-      Device(isUp: true) => [m.direct, m.address, 'Engine $engineVersion', '${m.cores} cores · ${m.memory} GB'],
+      Device(isUp: true) when m != null => [
+        m.direct,
+        m.address,
+        'Engine ${m.engine}',
+        '${m.cores} cores · ${m.memory} GB',
+      ],
       _ => ['Last seen 3 h ago'],
     };
     // In a narrow window the buttons say less and the name stays readable.
@@ -124,7 +128,7 @@ class _Header extends StatelessWidget {
                               if (i > 0) const WidgetSpan(child: SizedBox(width: 16)),
                               TextSpan(
                                 text: part,
-                                style: part == m.address ? mono(12, color: Ink.muted) : null,
+                                style: part == m?.address ? mono(12, color: Ink.muted) : null,
                               ),
                             ],
                           ],
@@ -153,7 +157,7 @@ class _Header extends StatelessWidget {
                     context.read<WindowsCubit>().openWork(place);
                   },
                 ),
-              if (!d.isMaster) Btn('Rename', onTap: () => renameDevice(context, d)),
+              if (canRename(context, d)) Btn('Rename', onTap: () => renameDevice(context, d)),
               if (master.isNotEmpty && d.isThis)
                 Btn('Leave', onTap: () => leaveMaster(context))
               else if (!d.isThis && master != d.id)
@@ -199,7 +203,7 @@ class _Viewer extends StatelessWidget {
             name: 'Access',
             items: const [SegItem('Everything'), SegItem('View only')],
             index: d.viewOnly ? 1 : 0,
-            onPick: (i) => context.read<DevicesCubit>().change(d.id, (d) => d.copyWith(viewOnly: i == 1)),
+            onPick: (i) => allowDevice(context, d, viewOnly: i == 1),
           ),
         ],
       ),

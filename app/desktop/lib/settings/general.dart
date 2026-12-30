@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
-import '../devices/device_state.dart' show DeviceSettings;
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
 import '../state/settings.dart';
@@ -47,7 +46,6 @@ class GeneralSection extends StatelessWidget {
         : context.select((WindowCubit c) => c.state.dockSide, windows.first.id);
     final engine = context.watch<EngineCubit>();
     final sessions = context.select((SessionsCubit c) => c.state.where((s) => s.ref.node == 'mac').length);
-    final cleared = settings.get(DeviceSettings.historyCleared);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -197,9 +195,13 @@ class GeneralSection extends StatelessWidget {
         const SetSwitch('Start at login', GeneralSettings.atLogin),
         SetRow(
           'CPU and memory history',
-          value: cleared ? 'Cleared' : '7 days kept',
+          value: '7 days kept',
           children: [
-            Btn('Clear', small: true, onTap: cleared ? null : () => settings.set(DeviceSettings.historyCleared, true)),
+            Btn(
+              'Clear',
+              small: true,
+              onTap: () => context.window.did(context.read<LoadsCubit>().clearHistory(), 'History cleared'),
+            ),
           ],
         ),
       ],

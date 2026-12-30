@@ -10,14 +10,13 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/caps.dart';
 import '../data/models.dart';
-import '../data/sample/data.dart';
 import '../dialogs/pointed.dart';
 import '../kit/kit.dart';
+import '../state/access.dart';
 import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import 'device_state.dart';
-import 'sample_history.dart' show sampleQr;
 
 const _id = 'pair';
 
@@ -28,7 +27,7 @@ void openPairing(WindowCubit window) {
   window.open(Popup(_id, anchor: at, dim: at == null, stays: true, (_) => const PairDialog()));
 }
 
-enum _Step { code, https, request, join, waiting, ended }
+enum _Step { code, https, join, waiting, ended }
 
 class PairDialog extends StatefulWidget {
   const PairDialog({super.key});
@@ -38,33 +37,27 @@ class PairDialog extends StatefulWidget {
 }
 
 class _PairDialogState extends State<PairDialog> {
-  /// The sample; the engine says when the codes end (`expires`).
-  static const _open = 600;
+  late final AccessCubit _access;
   Timer? _tick;
-  int _left = _open, _codes = 0, _waits = 0, _browserIn = 0;
+  int _left = 0, _waits = 0;
+  PairCode? _shown;
+  Set<String> _known = {};
+  String _trouble = '';
   JoinEnd? _end;
   _Step _step = _Step.code;
-  bool _viewOnly = false, _wrong = false;
+  bool _viewOnly = false, _wrong = false, _answering = false;
   final _address = TextEditingController(), _code = TextEditingController();
 
   @override
   void initState() {
     super.initState();
+    _access = context.read<AccessCubit>();
+    _known = {for (final d in context.read<DevicesCubit>().state) d.id};
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_step == _Step.waiting && --_waits == 0) return _answered();
-      if (_left == 0) return;
-      setState(() {
-        _left--;
-        if (_step != _Step.code) return;
-        // The sample: the browser that got the link comes in after three
-        // seconds, and an app scans the code after five.
-        if (_browserIn > 0 && --_browserIn == 0) {
-          context.read<DevicesCubit>().add(sampleNewBrowser);
-          context.window.toast('Paired ${sampleNewBrowser.name}');
-        }
-        if (_browserIn == 0 && _codes == 0 && _left == _open - 5 && _asking != null) _step = _Step.request;
-      });
+      if (_left > 0) setState(() => _left--);
     });
+    scheduleMicrotask(_open);
   }
 
   @override
@@ -72,52 +65,43 @@ class _PairDialogState extends State<PairDialog> {
     _tick?.cancel();
     _address.dispose();
     _code.dispose();
+    // Not now: who watches it cannot be drawn while this goes away.
+    scheduleMicrotask(_access.shut);
     super.dispose();
+  }
+
+  /// A code, when there may be one.
+  Future<void> _open() async {
+    if (!mounted) return;
+    final settings = context.read<SettingsCubit>();
+    if (!settings.get(DeviceSettings.remote) || settings.get(DeviceSettings.master).isNotEmpty) return;
+    var trouble = '';
+    try {
+      await _access.open();
+    } on Refused catch (e) {
+      trouble = e.words;
+    }
+    if (mounted) setState(() => _trouble = trouble);
   }
 
   void _close() => context.window.closePopup(_id);
 
-  /// Who asks: the new tablet, and after it a computer that was removed.
-  Device? get _asking {
-    final devices = context.read<DevicesCubit>();
-    if (devices.find(sampleNewDevice.id) == null) return sampleNewDevice;
-    if (context.read<Caps>().group && devices.find('studio') == null) {
-      return const Device(
-        id: 'studio',
-        name: 'Studio',
-        kind: DeviceKind.desktop,
-        state: DeviceState.connected,
-        status: 'Connected',
-        about: 'Computer · macOS',
-        paired: 'Today',
-      );
-    }
-    return null;
+  Future<void> _answer(Asking a, bool yes) async {
+    if (_answering) return;
+    final window = context.window, settings = context.read<SettingsCubit>(), devices = context.read<DevicesCubit>();
+    setState(() => _answering = true);
+    final ok = await window.did(_access.answer(a, yes: yes, viewOnly: _viewOnly));
+    if (mounted) _close();
+    if (!ok) return;
+    final fresh = devices.state.where((d) => !_known.contains(d.id)).firstOrNull;
+    if (yes && fresh != null) settings.set(DeviceSettings.selected, fresh.id);
+    window.toast(yes ? 'Paired ${a.name}' : '${a.name} was turned away.', bad: !yes);
   }
-
-  void _answer(Device d, bool yes) {
-    final window = context.window, settings = context.read<SettingsCubit>();
-    if (yes) {
-      context.read<DevicesCubit>().add(d.isComputer ? d : d.copyWith(viewOnly: _viewOnly));
-      settings.set(DeviceSettings.selected, d.id);
-    }
-    _close();
-    window.toast(yes ? 'Paired ${d.name}' : '${d.name} was turned away.', bad: !yes);
-  }
-
-  String get _appCode => _codes.isEven ? samplePairCode : 'M4TR-8HWP';
-  String get _browserCode => _codes.isEven ? sampleBrowserCode : '093 615';
 
   void _copy(String text, String said) {
     Clipboard.setData(ClipboardData(text: text));
     context.window.toast(said);
   }
-
-  /// As the link for phones, with `f`: how the other computer knows this one.
-  void _copyComputerLink() => _copy(
-    '${Uri(scheme: 'playdown', host: 'pair', queryParameters: {'c': _bare(_appCode), 'a': '$samplePairAddress:7423', 'n': 'MacBook', 'f': '3b9c51e07a42'})}',
-    'Link copied',
-  );
 
   static String _bare(String code) => code.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
 
@@ -138,6 +122,7 @@ class _PairDialogState extends State<PairDialog> {
   }
 
   void _ask() => setState(() {
+    _access.joining();
     _waits = 3;
     _step = _Step.waiting;
   });
@@ -157,9 +142,30 @@ class _PairDialogState extends State<PairDialog> {
     });
   }
 
+  /// Devices that came in while this is open and were not asked about: browsers.
+  void _welcome(List<Device> all) {
+    for (final d in all) {
+      if (_known.contains(d.id) || _answering) continue;
+      _known.add(d.id);
+      final window = context.window;
+      if (!d.isComputer) scheduleMicrotask(() => window.toast('Paired ${d.name}'));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => switch (_step) {
-    _Step.code => _codeStep(context),
+  Widget build(BuildContext context) {
+    final access = context.watch<AccessCubit>().state;
+    _welcome(context.watch<DevicesCubit>().state);
+    if (access.code != _shown) {
+      _shown = access.code;
+      _left = _shown?.seconds ?? 0;
+    }
+    if (_step == _Step.code && access.asking != null) return _requestStep(access.asking!);
+    return _stepOf(context, access);
+  }
+
+  Widget _stepOf(BuildContext context, Access access) => switch (_step) {
+    _Step.code => _codeStep(context, access),
     _Step.https => DialogFrame(
       title: httpsQuestion,
       actions: [
@@ -176,7 +182,6 @@ class _PairDialogState extends State<PairDialog> {
       ],
       child: Text(httpsNote, style: Tx.row),
     ),
-    _Step.request => _requestStep(_asking!),
     _Step.join => _joinStep(context),
     _Step.waiting => DialogFrame(
       title: 'Approve on Mac mini',
@@ -202,11 +207,11 @@ class _PairDialogState extends State<PairDialog> {
     ),
   };
 
-  Widget _codeStep(BuildContext context) {
+  Widget _codeStep(BuildContext context, Access access) {
     final devices = context.watch<DevicesCubit>().state;
     final settings = context.watch<SettingsCubit>();
     final group = context.read<Caps>().group;
-    final live = settings.get(DeviceSettings.remote) && _left > 0;
+    final code = access.code, live = settings.get(DeviceSettings.remote) && code != null && _left > 0;
     final alone = settings.get(DeviceSettings.master).isEmpty && devices.where((d) => d.isComputer).length == 1;
     final body = Column(
       mainAxisSize: MainAxisSize.min,
@@ -221,22 +226,26 @@ class _PairDialogState extends State<PairDialog> {
           Row(
             children: [
               Expanded(child: Text('Remote access is off, so there is no code.', style: Tx.row)),
-              Btn('Turn on', small: true, onTap: () => settings.set(DeviceSettings.remote, true)),
+              Btn(
+                'Turn on',
+                small: true,
+                onTap: () {
+                  settings.set(DeviceSettings.remote, true);
+                  _open();
+                },
+              ),
             ],
+          )
+        else if (code == null || access.trouble.isNotEmpty)
+          Text(
+            [access.trouble, _trouble].firstWhere((t) => t.isNotEmpty, orElse: () => 'Waiting for Tailscale…'),
+            style: Tx.row,
           )
         else if (_left == 0)
           Row(
             children: [
               Expanded(child: Text('The code expired.', style: Tx.row)),
-              Btn(
-                'New code',
-                small: true,
-                kind: BtnKind.primary,
-                onTap: () => setState(() {
-                  _left = _open;
-                  _codes++;
-                }),
-              ),
+              Btn('New code', small: true, kind: BtnKind.primary, onTap: _open),
             ],
           )
         else
@@ -244,21 +253,21 @@ class _PairDialogState extends State<PairDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 16,
             children: [
-              const _Qr(),
+              _Qr(code.qr),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Pairing code of this Mac', style: Tx.small),
-                    Text(_appCode, style: mono(28, w: FontWeight.w500, line: 38, spacing: 1)),
+                    Text(code.code, style: mono(28, w: FontWeight.w500, line: 38, spacing: 1)),
                     const SizedBox(height: 6),
                     Text('Address', style: Tx.small),
                     Row(
                       children: [
                         Expanded(
-                          child: Text(samplePairAddress, style: mono(12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text(access.address, style: mono(12), maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
-                        Btn('Copy', small: true, onTap: () => _copy(samplePairAddress, 'Address copied')),
+                        Btn('Copy', small: true, onTap: () => _copy(access.address, 'Address copied')),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -274,16 +283,24 @@ class _PairDialogState extends State<PairDialog> {
           ..._line(),
           _Way(
             'Browser',
-            note: settings.get(DeviceSettings.https) ? 'https://$samplePairAddress' : 'Needs HTTPS through Tailscale',
-            children: settings.get(DeviceSettings.https)
+            note: !settings.get(DeviceSettings.https)
+                ? 'Needs HTTPS through Tailscale'
+                : access.webTrouble.isNotEmpty
+                ? access.webTrouble
+                : code.browserCode.isEmpty
+                ? 'Getting a certificate…'
+                : access.web,
+            children: settings.get(DeviceSettings.https) && code.browserCode.isEmpty
+                ? const []
+                : settings.get(DeviceSettings.https)
                 ? [
-                    Text(_browserCode, style: mono(17, w: FontWeight.w500)),
+                    Text(code.browserCode, style: mono(17, w: FontWeight.w500)),
                     Btn(
                       'Copy link',
                       small: true,
                       onTap: () {
-                        _copy('https://$samplePairAddress/#pair=${_bare(_browserCode)}', 'Link copied');
-                        if (context.read<DevicesCubit>().find(sampleNewBrowser.id) == null) _browserIn = 3;
+                        _copy(code.browserLink, 'Link copied');
+                        _access.linkCopied();
                       },
                     ),
                   ]
@@ -294,7 +311,7 @@ class _PairDialogState extends State<PairDialog> {
             _Way(
               'Computer',
               note: 'Joins with the code above. This Mac becomes its master',
-              children: [Btn('Copy link', small: true, onTap: _copyComputerLink)],
+              children: [Btn('Copy link', small: true, onTap: () => _copy(code.computerLink, 'Link copied'))],
             ),
           ],
         ],
@@ -344,7 +361,7 @@ class _PairDialogState extends State<PairDialog> {
     const SizedBox(height: 12),
   ];
 
-  Widget _requestStep(Device d) => DialogFrame(
+  Widget _requestStep(Asking d) => DialogFrame(
     title: d.isComputer ? 'Let “${d.name}” join?' : 'Let “${d.name}” connect?',
     actions: [
       Btn('Deny', small: true, onTap: () => _answer(d, false)),
@@ -354,9 +371,9 @@ class _PairDialogState extends State<PairDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(d.isComputer ? d.about : 'Tablet · Android app', style: Tx.rowMuted),
+        Text(d.about, style: Tx.rowMuted),
         const SizedBox(height: 10),
-        _Number(d.isComputer ? '071 936' : '258 204', 'Approve only if “${d.name}” shows the same number.'),
+        _Number(d.confirm, 'Approve only if “${d.name}” shows the same number.'),
         const SizedBox(height: 12),
         if (d.isComputer)
           Text('This Mac and its devices can open it. It cannot open this Mac.', style: Tx.row)
@@ -454,7 +471,9 @@ class _Number extends StatelessWidget {
 }
 
 class _Qr extends StatelessWidget {
-  const _Qr();
+  const _Qr(this.rows);
+
+  final List<String> rows;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -464,22 +483,24 @@ class _Qr extends StatelessWidget {
       height: 148,
       padding: const EdgeInsets.all(11.5),
       decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(8)),
-      child: const CustomPaint(painter: _QrPainter()),
+      child: CustomPaint(painter: _QrPainter(rows)),
     ),
   );
 }
 
 class _QrPainter extends CustomPainter {
-  const _QrPainter();
+  const _QrPainter(this.rows);
+
+  final List<String> rows;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = size.width / sampleQr.length, ink = Paint();
+    final cell = size.width / rows.length, ink = Paint();
     // Hard edges, so that no light shows between two dark squares.
     ink
       ..isAntiAlias = false
       ..color = const Color(0xFF0D1117);
-    for (final (y, row) in sampleQr.indexed) {
+    for (final (y, row) in rows.indexed) {
       for (var x = 0; x < row.length; x++) {
         if (row[x] == '#') canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell, cell), ink);
       }
@@ -487,5 +508,5 @@ class _QrPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_QrPainter old) => false;
+  bool shouldRepaint(_QrPainter old) => old.rows != rows;
 }
