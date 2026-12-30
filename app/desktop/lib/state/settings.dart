@@ -94,7 +94,8 @@ class SettingsCubit extends AppCubit<Map<String, Object>> {
   void set<T extends Object>(Setting<T> s, T value) {
     if (get(s) == value) return;
     if (s.keep) _keep['set.${s.id}'] = Setting._plain(value);
-    emit({...state, s.id: value});
+    // `set(zoom, 1)`: Dart takes the 1 for a whole number.
+    emit({...state, s.id: s._from(value) ?? value});
   }
 
   /// Back to its first value, as if it had never been set.

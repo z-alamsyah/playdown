@@ -111,7 +111,8 @@ class _FieldState extends State<Field> {
     child: ListenableBuilder(
       listenable: Listenable.merge([_focus, _text]),
       builder: (context, _) {
-        final style = widget.code ? mono(12) : Tx.row;
+        final large = widget.height >= Sz.searchField;
+        final style = widget.code ? mono(large ? 13 : 12) : (large ? ui(14.5) : Tx.row);
         return Container(
           height: widget.lines > 1 ? widget.lines * 18 + 14 : widget.height,
           padding: EdgeInsets.symmetric(horizontal: widget.pit ? 7 : 9),
@@ -137,7 +138,7 @@ class _FieldState extends State<Field> {
                     style: style,
                     cursorColor: PdColors.primary,
                     cursorWidth: 1.5,
-                    cursorHeight: 15,
+                    cursorHeight: large ? 17 : 15,
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,

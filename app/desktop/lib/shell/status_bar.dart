@@ -15,6 +15,7 @@ import '../state/files.dart';
 import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/work.dart';
+import 'status_popups.dart';
 
 class StatusBar extends StatelessWidget {
   const StatusBar({super.key});
@@ -30,8 +31,8 @@ class StatusBar extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) => Row(
         children: [
-          Expanded(child: _OpenFile(room: box.maxWidth - 560)),
-          _Right(narrow: box.maxWidth < 860),
+          Expanded(child: _OpenFile(room: box.maxWidth - 640)),
+          _Right(narrow: box.maxWidth < 940),
         ],
       ),
     ),
@@ -62,9 +63,9 @@ class _OpenFile extends StatelessWidget {
             children: [
               FileIcon(file, size: 14),
               Flexible(
-                child: Text(file, style: mono(11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(file, style: mono(11.5), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              if (unsaved) ...[const UnsavedDot(size: 6), Text('Unsaved', style: ui(11.5))],
+              if (unsaved) ...[const UnsavedDot(size: 6), Text('Unsaved', style: ui(12))],
             ],
           ),
         ),
@@ -101,16 +102,14 @@ class _Right extends StatelessWidget {
     return Row(
       children: [
         if ((!work || !right || settings.get(ToolSettings.meters)) && load != null && !narrow) ...[
-          Builder(
-            builder: (context) => _Item(
-              onTap: () => LoadPopover.open(context),
-              children: [
-                Text('CPU ${load.cpu}%'),
-                const SizedBox(width: 2),
-                Text('RAM ${load.memPercent}%'),
-                if (plan != null) ...[const SizedBox(width: 2), Text('Plan $plan% left')],
-              ],
-            ),
+          _Item(
+            opens: ('load', const LoadPopover()),
+            children: [
+              Text('CPU ${load.cpu}%'),
+              const SizedBox(width: 2),
+              Text('RAM ${load.memPercent}%'),
+              if (plan != null) ...[const SizedBox(width: 2), Text('Plan $plan% left')],
+            ],
           ),
           const _Line(),
         ],
@@ -122,7 +121,7 @@ class _Right extends StatelessWidget {
               const StateGlyph(SessionState.ask, size: 10),
               Text(
                 asks == 1 ? '1 needs you' : '$asks need you',
-                style: ui(11.5, w: FontWeight.w600, color: Ink.warn),
+                style: ui(12, w: FontWeight.w600, color: Ink.warn),
               ),
             ],
           ),
@@ -134,80 +133,53 @@ class _Right extends StatelessWidget {
           ),
         const _Line(),
         _Item(
-          menu: (context) => [
-            for (final d in devices)
-              if (d.isComputer && !d.isThis)
-                MenuItem(d.name, note: d.status.toLowerCase(), onTap: () => window.show(MainView.devices)),
-            const MenuLine(),
-            for (final d in devices)
-              if (!d.isComputer)
-                MenuItem(d.name, note: d.status.toLowerCase(), onTap: () => window.show(MainView.devices)),
-            const MenuLine(),
-            MenuItem.command(context, 'devices.pair'),
-            MenuItem.command(context, 'view.devices', text: 'Show devices'),
-          ],
+          opens: ('devices', const DevicesPopover()),
           children: [
-            PdIcon(Ic.devices, size: 14, color: Ink.muted),
+            PdIcon(Ic.devices, size: 15, color: Ink.muted),
             Text(near == 1 ? '1 device' : '$near devices'),
           ],
         ),
         if (context.can(Cap.awake))
           _Item(
-            menu: (context) => [
-              const MenuHead('Closing the lid still sleeps'),
-              for (final a in AwakePick.values)
-                MenuItem(
-                  a.label,
-                  checked: a == settings.get(Settings.awake),
-                  onTap: () => settings.set(Settings.awake, a),
-                ),
-              const MenuLine(),
-              MenuItem(
-                'Keep the screen on too',
-                checked: settings.get(Settings.awakeScreen),
-                onTap: () => settings.set(Settings.awakeScreen, !settings.get(Settings.awakeScreen)),
-              ),
-            ],
+            opens: ('awake', const AwakePopover()),
             children: [
-              PdIcon(awake ? Ic.coffee : Ic.sleep, size: 14, color: awake ? PdColors.text : Ink.muted),
-              Text(awake ? 'Awake' : 'May sleep', style: awake ? ui(11.5) : null),
+              PdIcon(awake ? Ic.coffee : Ic.sleep, size: 15, color: awake ? PdColors.text : Ink.muted),
+              Text(awake ? 'Awake' : 'May sleep', style: awake ? ui(12) : null),
             ],
           ),
         _Item(
-          menu: (context) => [
-            for (final t in ThemePick.values)
-              MenuItem(t.label, checked: t == theme, onTap: () => settings.set(Settings.theme, t)),
-          ],
+          opens: ('theme', const ThemePopover()),
           children: [
-            PdIcon(
-              switch (theme) {
-                ThemePick.light => Ic.light,
-                ThemePick.auto => Ic.auto,
-                _ => Ic.dark,
-              },
-              size: 14,
-              color: Ink.muted,
-            ),
+            PdIcon(themeIcon(theme), size: 15, color: Ink.muted),
             Text(theme.short),
           ],
         ),
-        const _Line(),
-        _ColumnButton(
-          'Left column',
-          Ic.sidebar,
-          command: swap ? 'view.right' : 'view.left',
-          on: work && (swap ? right : left),
-          enabled: work,
-          flip: true,
+        _Item(
+          opens: ('zoom', const ZoomPopover()),
+          tip: 'Zoom',
+          children: [
+            PdIcon(Ic.zoomin, size: 15, color: Ink.muted),
+            Text(zoomWords(settings.get(Settings.zoom))),
+          ],
         ),
-        _ColumnButton('Dock', Ic.dockb, command: 'view.dock', on: work && dock, enabled: work),
-        _ColumnButton(
-          'Right column',
-          Ic.sidebar,
-          command: swap ? 'view.left' : 'view.right',
-          on: work && (swap ? left : right),
-          enabled: work,
-        ),
+        // They are of the Work view only.
+        if (work) ...[
+          const _Line(),
+          _ColumnButton(
+            'Left column',
+            Ic.sidebar,
+            command: swap ? 'view.right' : 'view.left',
+            on: swap ? right : left,
+            flip: true,
+          ),
+          _ColumnButton('Dock', Ic.dockb, command: 'view.dock', on: dock),
+          _ColumnButton(
+            'Right column',
+            Ic.sidebar,
+            command: swap ? 'view.left' : 'view.right',
+            on: swap ? left : right,
+          ),
+        ],
         const SizedBox(width: 4),
       ],
     );
@@ -215,17 +187,10 @@ class _Right extends StatelessWidget {
 }
 
 class _ColumnButton extends StatelessWidget {
-  const _ColumnButton(
-    this.name,
-    this.icon, {
-    required this.command,
-    required this.on,
-    required this.enabled,
-    this.flip = false,
-  });
+  const _ColumnButton(this.name, this.icon, {required this.command, required this.on, this.flip = false});
 
   final String name, icon, command;
-  final bool on, enabled, flip;
+  final bool on, flip;
 
   /// No files, no column for them.
   bool _offered(BuildContext context) =>
@@ -237,21 +202,21 @@ class _ColumnButton extends StatelessWidget {
       : Padding(
           padding: const EdgeInsets.symmetric(horizontal: 1),
           child: Tap(
-            onTap: enabled ? () => context.run(command) : null,
+            onTap: () => context.run(command),
             label: name,
             tip: name,
             keys: keysLabel(context.read<Commands>().find(command)?.shortcut),
             selected: on,
             radius: 4,
             builder: (context, s) => Container(
-              width: 24,
-              height: 20,
+              width: 26,
+              height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: on ? PdColors.highest : (s.hovered ? Ink.hover : null),
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: PdIcon(icon, size: 15, flip: flip, color: on ? PdColors.text : (s.enabled ? Ink.muted : Ink.dim)),
+              child: PdIcon(icon, size: 15, flip: flip, color: on ? PdColors.text : Ink.muted),
             ),
           ),
         );
@@ -266,28 +231,30 @@ class _Line extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.children, this.onTap, this.menu, this.tip});
+  const _Item({required this.children, this.onTap, this.opens, this.tip});
 
   final List<Widget> children;
   final VoidCallback? onTap;
-  final List<MenuEntry> Function(BuildContext context)? menu;
+
+  /// What is shown above it, and its name.
+  final (String, Widget)? opens;
   final String? tip;
 
   @override
   Widget build(BuildContext context) {
     Widget body(bool hovered) => Container(
-      height: 25,
+      height: 29,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       color: hovered ? Ink.hover : null,
       child: DefaultTextStyle(
-        style: ui(11.5, color: Ink.muted),
+        style: ui(12, color: Ink.muted),
         maxLines: 1,
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: children),
       ),
     );
-    if (onTap == null && menu == null) return body(false);
+    if (onTap == null && opens == null) return body(false);
     return Tap(
-      onTap: onTap ?? () => showMenuUnder(context, menu!(context), up: true, end: true),
+      onTap: onTap ?? () => openAbove(context, opens!.$1, opens!.$2),
       tip: tip,
       radius: 3,
       builder: (_, s) => body(s.hovered),

@@ -92,7 +92,7 @@ class _CommandPaletteState extends State<CommandPalette> {
     return KeyEventResult.handled;
   }
 
-  static const _pastRow = 33.0;
+  static const _pastRow = 41.0;
 
   void _move(int to) {
     setState(() => _at = to);
@@ -133,7 +133,7 @@ class _CommandPaletteState extends State<CommandPalette> {
             child: Container(
               width: 640,
               margin: const EdgeInsets.fromLTRB(16, 48, 16, 16),
-              constraints: BoxConstraints(maxHeight: (box.maxHeight - 96).clamp(120, 560)),
+              constraints: BoxConstraints(maxHeight: (box.maxHeight - 96).clamp(120, 620)),
               decoration: BoxDecoration(
                 color: PdColors.high,
                 border: Border.all(color: PdColors.outline),
@@ -197,13 +197,13 @@ class _CommandPaletteState extends State<CommandPalette> {
   }
 
   Widget _input(PaletteMode mode) => SizedBox(
-    height: 42,
+    height: 50,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         spacing: 10,
         children: [
-          PdIcon(mode == PaletteMode.line ? Ic.hash : Ic.search, size: 16, color: Ink.muted),
+          PdIcon(mode == PaletteMode.line ? Ic.hash : Ic.search, size: 18, color: Ink.muted),
           Expanded(
             child: PlainField(
               controller: _field,
@@ -247,13 +247,13 @@ class _PlainFieldState extends State<PlainField> {
       children: [
         if (widget.controller.text.isEmpty)
           ExcludeSemantics(
-            child: Text(widget.hint, style: ui(14, color: Ink.muted)),
+            child: Text(widget.hint, style: ui(16, color: Ink.muted)),
           ),
         EditableText(
           controller: widget.controller,
           focusNode: _focus,
           autofocus: true,
-          style: ui(14),
+          style: ui(16),
           cursorColor: PdColors.text,
           backgroundCursorColor: PdColors.outline,
           selectionColor: PdColors.primary.withValues(alpha: .35),
@@ -279,7 +279,7 @@ class PaletteRow extends StatelessWidget {
       selected: current,
       radius: 6,
       builder: (context, s) => Container(
-        constraints: const BoxConstraints(minHeight: 30),
+        constraints: const BoxConstraints(minHeight: 38),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
           color: current ? PdColors.sc : PdColors.elev,
@@ -292,7 +292,7 @@ class PaletteRow extends StatelessWidget {
   );
 
   Widget _content(BuildContext context) {
-    final grey = ui(12, color: Ink.muted);
+    final grey = ui(12.5, color: Ink.muted);
     Widget text(String t, TextStyle style) => Text(t, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
     if (item.session case final s?) {
       return Padding(
@@ -305,7 +305,10 @@ class PaletteRow extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [text(s.name, Tx.strong), PlaceLine(placeText(context, s.place))],
+                children: [
+                  text(s.name, ui(14, w: FontWeight.w600)),
+                  PlaceLine(placeText(context, s.place)),
+                ],
               ),
             ),
             Text(s.age, style: grey),
@@ -319,7 +322,7 @@ class PaletteRow extends StatelessWidget {
         spacing: 9,
         children: [
           FileIcon(f, size: 16),
-          Expanded(child: text(f.substring(cut + 1), ui(13, w: FontWeight.w500))),
+          Expanded(child: text(f.substring(cut + 1), ui(14, w: FontWeight.w500))),
           Text(cut < 0 ? '' : f.substring(0, cut), style: grey),
         ],
       );
@@ -329,10 +332,10 @@ class PaletteRow extends StatelessWidget {
         spacing: 12,
         children: [
           PdIcon(Ic.history, size: 14, color: Ink.muted),
-          Expanded(child: text(h.name, Tx.body)),
-          SizedBox(width: 130, child: PlaceLine(place)),
+          Expanded(child: text(h.name, ui(14))),
+          SizedBox(width: 140, child: PlaceLine(place)),
           SizedBox(
-            width: 62,
+            width: 66,
             child: Text(h.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
           ),
         ],
@@ -343,7 +346,7 @@ class PaletteRow extends StatelessWidget {
         spacing: 9,
         children: [
           SizedBox(width: 62, child: Text(s.kind, style: grey)),
-          SizedBox(width: 120, child: text(s.name, ui(13, w: FontWeight.w500))),
+          SizedBox(width: 130, child: text(s.name, ui(14, w: FontWeight.w500))),
           Expanded(child: text(s.text, grey)),
           Text(s.scope, style: grey),
         ],
@@ -353,7 +356,7 @@ class PaletteRow extends StatelessWidget {
     return Row(
       spacing: 9,
       children: [
-        Expanded(child: text(words, Tx.body)),
+        Expanded(child: text(words, ui(14))),
         if (keys.isNotEmpty) Text(keys, style: keys.contains('/') ? mono(11.5, color: Ink.muted) : grey),
       ],
     );
@@ -388,7 +391,7 @@ class _Foot extends StatelessWidget {
             },
           'esc close',
         ].join('     '),
-        style: ui(11.5, color: Ink.muted),
+        style: ui(12, color: Ink.muted),
       ),
     );
   }

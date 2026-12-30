@@ -87,7 +87,9 @@ class _Place extends MultiChildLayoutDelegate {
       final x = at.left.clamp(8.0, max(8.0, all.width - box.width - 8)).toDouble();
       final y = at.top - 10 - box.height;
       positionChild(0, Offset(x, y));
-      positionChild(1, Offset(x + 28, y + box.height - 1));
+      // Under the middle of what opened it, wherever the window's edge put the box.
+      final to = (at.center.dx - arrow.width / 2).clamp(x + 12, max(x + 12, x + box.width - arrow.width - 12));
+      positionChild(1, Offset(to.toDouble(), y + box.height - 1));
     } else {
       final x = min(at.right + 25, all.width - box.width - 8);
       final y = (at.center.dy - box.height / 2).clamp(8.0, max(8.0, all.height - box.height - 34)).toDouble();

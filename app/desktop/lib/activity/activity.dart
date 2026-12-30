@@ -97,9 +97,6 @@ class _Load extends StatelessWidget {
 class LoadPopover extends StatelessWidget {
   const LoadPopover({super.key});
 
-  static void open(BuildContext context) =>
-      context.window.open(Popup('load', anchor: context.anchor, (_) => const LoadPopover()));
-
   @override
   Widget build(BuildContext context) {
     final node = _nodeOf(context), window = context.window, deps = context.deps;

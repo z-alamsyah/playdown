@@ -41,7 +41,7 @@ void main() {
     await app((d, _) {
       d.read<SettingsCubit>()
         ..set(Settings.theme, ThemePick.light)
-        ..set(Settings.zoom, 1.0)
+        ..set(Settings.zoom, 1)
         ..zoomBy(.2)
         ..set(Settings.editorSize, 14.0)
         ..set(GeneralSettings.notifyDone, false)

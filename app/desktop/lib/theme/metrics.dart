@@ -2,7 +2,7 @@
 
 abstract final class Sz {
   static const double titleBar = 40;
-  static const double statusBar = 26;
+  static const double statusBar = 30;
   static const double tabStrip = 34; // .ts, .ct
   static const double toolRow = 34; // .ft
   static const double findBar = 38; // .fb
@@ -23,6 +23,7 @@ abstract final class Sz {
 
   static const double btn = 26, btnSm = 22;
   static const double field = 28;
+  static const double searchField = 36; // of a popup, with larger words
   static const double menuRow = 26;
 
   static const double glyph = 12;

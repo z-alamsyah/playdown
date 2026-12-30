@@ -152,6 +152,7 @@ class _FolderDialogState extends State<FolderDialog> {
             controller: _path,
             hint: '~/code/…',
             name: 'Path',
+            height: Sz.searchField,
             code: true,
             autofocus: true,
             onChanged: (_) => _typed(),
@@ -176,7 +177,7 @@ class _FolderDialogState extends State<FolderDialog> {
                       selected: _place?.path == path,
                       radius: 5,
                       builder: (_, s) => Container(
-                        height: 28,
+                        height: 34,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
                           color: _place?.path == path ? PdColors.sc : (s.hovered ? Ink.hover : null),
@@ -186,7 +187,7 @@ class _FolderDialogState extends State<FolderDialog> {
                           spacing: 8,
                           children: [
                             PdIcon(Ic.folder, size: 15, color: Ink.muted),
-                            Text(path.split('/').last, style: Tx.body),
+                            Text(path.split('/').last, style: ui(14)),
                             Expanded(
                               child: Text(
                                 path,

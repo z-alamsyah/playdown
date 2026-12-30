@@ -441,6 +441,7 @@ class _FilesBoxState extends State<_FilesBox> {
             controller: _query,
             hint: 'Find a file',
             name: 'Find a file',
+            height: Sz.searchField,
             autofocus: true,
             onChanged: (_) => setState(() => _at = 0),
             onSubmitted: (_) => found.isEmpty ? null : take(found[_at]),
@@ -456,7 +457,7 @@ class _FilesBoxState extends State<_FilesBox> {
               child: ListView.builder(
                 shrinkWrap: true,
                 itemCount: found.length,
-                itemExtent: 28,
+                itemExtent: 34,
                 itemBuilder: (context, i) {
                   final path = found[i], cut = path.lastIndexOf('/');
                   return Tap(
@@ -474,11 +475,11 @@ class _FilesBoxState extends State<_FilesBox> {
                         spacing: 8,
                         children: [
                           FileIcon(path),
-                          Text(path.substring(cut + 1), style: Tx.row),
+                          Text(path.substring(cut + 1), style: ui(14)),
                           Expanded(
                             child: Text(
                               cut < 0 ? '' : path.substring(0, cut),
-                              style: Tx.tiny,
+                              style: Tx.small,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

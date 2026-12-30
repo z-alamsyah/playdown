@@ -154,7 +154,7 @@ class _Zoomed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zoom = context.select((SettingsCubit s) => s.get(Settings.zoom));
-    if (zoom == 1) return child;
+    // The same widgets at 100% too: else everything in the window would start anew.
     final media = MediaQuery.of(context), size = media.size / zoom;
     return MediaQuery(
       data: media.copyWith(size: size),

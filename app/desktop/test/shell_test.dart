@@ -82,6 +82,19 @@ void main() {
     await tester.tap(find.text('Off'));
     await app.settle();
     expect(find.text('May sleep'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    await tester.tap(find.text('2 devices'));
+    await app.settle();
+    await app.shot('shell-devices');
+    expect(find.text('Pair a device'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    await tester.tap(find.text('Dark'));
+    await app.settle();
+    await app.shot('shell-theme');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
     await tester.tap(find.text('Fix paging'), buttons: kSecondaryButton);
     await app.settle();
     await app.shot('shell-tab-menu');
@@ -97,6 +110,35 @@ void main() {
     app.run('agent.new');
     await app.settle();
     await app.shot('shell-new-agent');
+  });
+
+  testWindow('zoom in the status bar: its buttons stay under the mouse', (tester) async {
+    final app = await pumpWindow(tester);
+    await tester.tap(find.text('100%'));
+    await app.settle();
+    final more = find.bySemanticsLabel('Zoom in'), at = tester.getCenter(more);
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(at);
+      await app.settle();
+      expect((tester.getCenter(more) - at).distance, lessThan(1));
+    }
+    expect(find.text('130%'), findsNWidgets(2));
+    await app.shot('shell-zoom');
+    await tester.tap(find.text('Reset to 100%'));
+    await app.settle();
+    expect(app.read<SettingsCubit>().get(Settings.zoom), 1);
+  });
+
+  testWindow('the buttons of the columns are there in Work only', (tester) async {
+    final app = await pumpWindow(tester);
+    expect(find.bySemanticsLabel('Dock'), findsWidgets);
+    for (final v in [MainView.sessions, MainView.devices]) {
+      app.window.show(v);
+      await app.settle();
+      for (final name in ['Left column', 'Dock', 'Right column']) {
+        expect(find.bySemanticsLabel(name), findsNothing);
+      }
+    }
   });
 
   testWindow('the chat answers a permission, and the bar follows', (tester) async {
