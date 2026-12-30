@@ -31,7 +31,6 @@ pub fn open(path: &Path) -> std::io::Result<File> {
 }
 
 /// A line of the command line's own, while no engine runs.
-#[cfg(target_os = "macos")]
 pub fn note(home: &crate::home::Home, text: &str) {
     if let Ok(mut file) = open(&home.log()) {
         let _ = writeln!(file, "{} {text}", stamp(SystemTime::now()));

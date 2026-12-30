@@ -99,7 +99,11 @@ fn many_starts_at_once_make_one_engine() {
 #[test]
 fn engine_mode_can_be_set_from_a_terminal() {
     let place = Place::new("mode");
-    let said = |keep, login| format!("Engine mode: {keep}\nStart at login: {login}\n");
+    let start = match cfg!(target_os = "macos") {
+        true => "Start at login",
+        false => "Start with the computer",
+    };
+    let said = |keep, login| format!("Engine mode: {keep}\n{start}: {login}\n");
     assert_eq!(place.ok("mode"), said("off", "off"));
     assert!(!place.0.exists(), "only asking made the folder");
     assert_eq!(place.ok("mode on"), said("on", "off"));
@@ -129,6 +133,18 @@ mod launchd {
             .then(|| String::from_utf8_lossy(&done.stdout).into_owned())
     }
 
+    /// `launchd` lets go of it a moment after its process has ended.
+    fn is_forgotten(label: &str) -> bool {
+        let end = std::time::Instant::now() + Duration::from_secs(5);
+        while launchctl(&["list", label]).is_some() {
+            if std::time::Instant::now() > end {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        true
+    }
+
     fn label(place: &Place) -> String {
         let plist = std::fs::read_to_string(place.0.join("launchd.plist")).unwrap();
         let rest = plist.split_once("<key>Label</key><string>").unwrap().1;
@@ -143,7 +159,7 @@ mod launchd {
         let known = launchctl(&["list", &label]).expect("a job of launchd");
         assert!(known.contains(&format!("\"PID\" = {pid};")), "{known}");
         place.ok("stop");
-        assert_eq!(launchctl(&["list", &label]), None);
+        assert!(is_forgotten(&label));
 
         // After a crash the job is still there. `stop` tidies up, and so does
         // the next `start`.
@@ -155,7 +171,7 @@ mod launchd {
             place.ok(next);
         }
         place.ok("stop");
-        assert_eq!(launchctl(&["list", &label]), None);
+        assert!(is_forgotten(&label));
         assert!(!place.0.join("start.out").exists());
     }
 

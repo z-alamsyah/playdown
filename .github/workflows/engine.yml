@@ -3,9 +3,9 @@ name: Engine
 # Tests for engine/ (Playdown 2.0) on every change to it or to the contract.
 on:
   push:
-    paths: ["engine/**", "contract/**", ".github/workflows/engine.yml"]
+    paths: ["engine/**", "contract/**", ".github/workflows/engine*.yml"]
   pull_request:
-    paths: ["engine/**", "contract/**", ".github/workflows/engine.yml"]
+    paths: ["engine/**", "contract/**", ".github/workflows/engine*.yml"]
 
 # Build scripts and dependencies run in this job; read-only is enough.
 permissions:
@@ -46,3 +46,9 @@ jobs:
       - run: tests/memory.py target/release/playdown-engine
       # A limit that is too low has to be reported, or the step above shows nothing.
       - run: tests/memory.py target/release/playdown-engine U1 --limit U1=1 | tee /dev/stderr | grep -q 'takes more than 1 MB'
+
+  # As it is released, and on a computer that systemd runs.
+  build:
+    uses: ./.github/workflows/engine-build.yml
+    with:
+      version: dev

@@ -16,7 +16,7 @@ playdown-engine status --json     # {"running","pid","version","sock","mode"}
 playdown-engine logs --lines 50   # also while it is off
 playdown-engine stop
 playdown-engine start --hold      # as Playdown Desktop starts it, see below
-playdown-engine mode on --login   # goes on without Desktop; starts after you logged in
+playdown-engine mode on --login   # goes on without Desktop; starts by itself
 playdown-engine remote on         # phones and browsers can come in, over Tailscale
 playdown-engine remote https on   # and an https address for browsers
 playdown-engine pair              # let one in: shows the codes, and asks you
@@ -32,6 +32,29 @@ started it: folders it may open, and how long it lives, are its own matter
 (`src/launch.rs`). "Start at login" is a file in `~/Library/LaunchAgents`; it can
 also be switched off in System Settings, General, Login Items. The demo is a
 plain process.
+
+## On a Linux server
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/z-alamsyah/playdown/main/engine/install.sh | sh
+playdown-engine remote on && playdown-engine pair    # over SSH: shows the codes, and asks you
+```
+
+(Once there is a release. Until then: `PLAYDOWN_ENGINE_FILE=<a .tar.gz> engine/install.sh`,
+with the file that the workflow "Engine" built.)
+
+It needs no root and no Desktop: the program goes to `~/.local/bin`, and
+`mode on --login` makes it a service of `systemd --user` that starts with the
+computer, with nobody logged in. For that systemd has to keep what you run while
+you are logged out, which it is told to ("lingering"; `mode off` leaves that as it
+is, `loginctl disable-linger` takes it back). After a crash systemd starts it again.
+
+- Without lingering `start` runs a plain process: systemd would end it with your last
+  login. Most systems let a plain process go on, but not after a restart.
+- `stop` ends the terminals. What you let go of in one (tmux, `nohup`) goes on.
+- A newer one: the same command again. The one that runs goes on until you
+  `stop` and `start` it.
+- Fedora and others with SELinux were not tried out yet.
 
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
 `PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
@@ -165,6 +188,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 ```bash
 cargo test --features demo        # unit tests, and the real program in temporary folders
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
+# tests/systemd_check.sh: installed on Linux, and there after a restart. Only in CI
 cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 ../contract/check.py real target/debug/playdown-engine      # and the engine itself
@@ -184,7 +208,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/group.rs` | The group: Master, Members, joining |
 | `src/nodes.rs` | The Members, as one client of the Master sees them |
 | `src/life.rs` | How long the engine lives: held by Desktop, or Engine mode |
-| `src/launch.rs` | How it is started: launchd on a Mac; start at login |
+| `src/launch.rs`, `src/launch/` | How it is started: launchd on a Mac, systemd on Linux; start at login, or with the computer |
 | `src/client.rs` | The command line as a client of the engine that runs |
 | `src/settings.rs` | The settings it keeps for every client |
 | `src/store.rs` | `state.db`: what is open, for after a restart |

@@ -54,8 +54,9 @@ COMMANDS:
   status [--json]   Whether it runs, its process, version, mode and socket
   logs [--lines N]  The last lines of its log (100), also while it is off
   mode              Whether it goes on without Playdown Desktop (Engine mode)
-  mode on|off       Change that. With --login it also starts by itself after
-                    you logged in to this computer; off ends both
+  mode on|off       Change that. With --login it also starts by itself: after you
+                    logged in to this computer, on Linux with the computer.
+                    off ends both
   remote            Whether phones, tablets and browsers can come in, and where.
                     Only over Tailscale, never from the network around
   remote on|off     Change that
@@ -415,6 +416,8 @@ fn stop(home: &Home) -> Result<(), String> {
         say("playdown-engine stopped");
         return Ok(());
     }
+    // The system may start one again that did not end by itself.
+    launch::forget(home);
     signal(libc::SIGKILL);
     if gone(Duration::from_secs(2)) {
         say("playdown-engine did not stop by itself and was ended");
@@ -454,8 +457,9 @@ fn mode(home: &Home, demo: bool, set: Option<bool>, login: bool) -> Result<(), S
         false => launch::at_login(home).unwrap_or(false),
     };
     say(&format!(
-        "Engine mode: {}\nStart at login: {}",
+        "Engine mode: {}\n{}: {}",
         word(settings.is_on("keep")),
+        launch::AT_START,
         word(login)
     ));
     Ok(())
