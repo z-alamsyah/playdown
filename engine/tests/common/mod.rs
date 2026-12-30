@@ -42,6 +42,9 @@ impl Place {
         command
             .args(line.split_whitespace())
             .env("HOME", self.person())
+            // Never those of whoever runs the tests.
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
             .env("PLAYDOWN_ENGINE_HOME", &self.0)
             // Without a port of a test's own there is no Tailscale either.
             .env("PLAYDOWN_ENGINE_TAILNET", self.tailnet());
@@ -180,6 +183,24 @@ impl Net {
         stream
     }
 
+    /// A phone that was let in, and may only look from then on.
+    pub fn who_looks(&self) -> Phone {
+        let mut pair = self.at_a_terminal("pair");
+        let code = pair.line("IN THE PLAYDOWN APP, code ");
+        let code = code.split_whitespace().nth(5).unwrap().to_string();
+        let phone = json!({ "code": code, "deviceName": "Phone", "platform": "x", "nonce": "0123456789abcdef" });
+        let asks = self.post("/pair", phone);
+        pair.line("asks to be let in");
+        pair.types("y\n");
+        let mut answer = String::new();
+        std::io::Read::read_to_string(&mut { asks }, &mut answer).unwrap();
+        let answer: Value = serde_json::from_str(answer.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert!(pair.worked());
+        let id = answer["deviceId"].as_str().unwrap();
+        self.ok(&format!("devices access {id} view"));
+        self.phone(answer["token"].as_str().unwrap()).unwrap()
+    }
+
     /// A phone's connection, with its token.
     pub fn phone(&self, token: &str) -> Result<Phone, String> {
         Phone::come_in(self.connect().unwrap(), token)
@@ -305,7 +326,7 @@ impl Desktop {
         assert_eq!(
             hello["engine"]["caps"],
             json!([
-                "engine", "files", "group", "hold", "lost", "nodes", "remote", "settings",
+                "engine", "files", "group", "hold", "lost", "nodes", "quota", "remote", "settings",
                 "terminal"
             ])
         );

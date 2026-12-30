@@ -215,8 +215,12 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   - Who may only look is not led out of the open folders by a link either.
   - Linux watches a folder one by one, 20,000 at most, without `node_modules`,
     `target` and most of `.git`.
-- **Not there yet:** meters and chats. `caps` says so, and what is asked for
-  all the same is answered with `not in this engine yet`.
+- Meters: what the agents used comes from the files they write themselves, plan
+  limits from Claude's status line (`shell/pd-meter`, when the person connects it)
+  or from quota-axi. That one is installed only when asked for, into
+  `tools/quota-axi`, needs Node.js 22.19 or later, and runs only for one answer at a time.
+- **Not there yet:** the history of processor and memory, and chats. `caps` says so,
+  and what is asked for all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone.
@@ -243,7 +247,9 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/files.rs`, `src/files/` | Files: read and written, whole folders, searching, the trash, git, changes |
 | `src/ws.rs` | The engine's end of a WebSocket: large files go through it without copies that stay |
 | `src/alloc.rs` | Large blocks of memory, which go back to the system at once |
-| `src/tool.rs` | Programs that are run for an answer, such as git |
+| `src/meters.rs`, `src/meters/` | This computer, what the agents used, their accounts and plan limits, quota-axi |
+| `src/procs.rs` | The processes of this computer: what each one works and takes |
+| `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
 | `src/term/` | The terminals: the system's end of one, what is kept of its output, who shows it, its status |
 | `src/proc.rs` | The programs in a terminal, and ending them |
 | `src/outbox.rs` | What waits to go to a client, counted in bytes; room for large answers |

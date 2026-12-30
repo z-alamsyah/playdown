@@ -28,6 +28,7 @@ const NOT_PASSED_ON: &[&str] = &[
     "MEMORY_PRESSURE_WRITE",
     "NOTIFY_SOCKET",
     "OLDPWD",
+    "PLAYDOWN_METER_DIR",
     "PWD",
     "SHLVL",
     "SSH_CLIENT",
@@ -61,6 +62,8 @@ pub struct Shell {
     program: PathBuf,
     /// The folder with `ZSHENV`, for a zsh that is to say how commands ended.
     zdotdir: Option<PathBuf>,
+    /// Where `pd-meter` puts what Claude Code says of itself (`meters/`).
+    meters: Option<PathBuf>,
 }
 
 impl Shell {
@@ -83,7 +86,16 @@ impl Shell {
                         false
                     }
                 });
-        Shell { program, zdotdir }
+        Shell {
+            program,
+            zdotdir,
+            meters: None,
+        }
+    }
+
+    pub fn with_meters(mut self, folder: &Path) -> Shell {
+        self.meters = Some(folder.into());
+        self
     }
 
     /// What a new terminal is called until its program says a title.
@@ -106,6 +118,9 @@ impl Shell {
             .env("TERM", "xterm-256color")
             .env("COLORTERM", "truecolor")
             .env("PLAYDOWN_TERM_ID", id);
+        if let Some(folder) = &self.meters {
+            command.env("PLAYDOWN_METER_DIR", folder);
+        }
         let says_letters = |name| std::env::var_os(name).is_some_and(|value| !value.is_empty());
         if !["LC_ALL", "LC_CTYPE", "LANG"].into_iter().any(says_letters) {
             command.env("LANG", UTF8);

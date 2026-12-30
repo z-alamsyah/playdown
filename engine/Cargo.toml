@@ -42,6 +42,9 @@ qrcode = "0.14"
 # Not 0.41 or later: these need functions that the SQLite of macOS 12 does not have.
 rusqlite = { version = "0.40", default-features = false }
 if-addrs = "0.16"
+# To look through the files of Claude Code quickly. Already in the tree
+# (serde_json uses it).
+memchr = "2"
 # Tells of changes in folders that a client watches.
 notify = "9"
 # Telegram bot (long polling). rustls so Linux builds don't need OpenSSL.

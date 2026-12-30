@@ -35,7 +35,7 @@ pub const BUSY: &str = "busy";
 
 /// What the engine has of CONTRACT.md K6 so far.
 const GROUPS: &[&str] = &[
-    "engine", "files", "group", "hold", "lost", "nodes", "remote", "settings", "terminal",
+    "engine", "files", "group", "hold", "lost", "nodes", "quota", "remote", "settings", "terminal",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -371,7 +371,7 @@ impl Source {
             _ => {
                 let person = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
                 let at = person.clone().unwrap_or_else(|| "/".into());
-                let desk = Desk::start(settings.clone(), home.shell(), at.into(), home.state())?;
+                let desk = Desk::start(settings.clone(), home, at.into())?;
                 Ok(Source {
                     hub: desk.desk.hub().clone(),
                     groups: GROUPS,

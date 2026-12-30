@@ -3,6 +3,8 @@
 //! as Playdown did through its bridge before 2.0 (`remote/bridge.rs`).
 
 use crate::files::Files;
+use crate::home::Home;
+use crate::meters::{self, Meters};
 use crate::outbox::Answer;
 use crate::remote::bridge::{self, Hub, Request};
 use crate::settings::Settings;
@@ -160,6 +162,7 @@ pub struct Desk {
     /// There may be something new to keep.
     unsaved: Notify,
     files: Files,
+    meters: Meters,
 }
 
 /// The desk, and the tasks that serve it.
@@ -178,27 +181,22 @@ impl Running {
         self.looking.abort();
         let _ = self.stop.send(());
         let _ = self.keeping.await;
-        self.desk.hub.terminals.end().await;
+        tokio::join!(self.desk.meters.end(), self.desk.hub.terminals.end());
     }
 }
 
 impl Desk {
-    /// `state`: the file with what was open before.
-    pub fn start(
-        settings: Arc<Settings>,
-        reports: PathBuf,
-        person: PathBuf,
-        state: PathBuf,
-    ) -> Result<Running, String> {
+    pub fn start(settings: Arc<Settings>, home: &Home, person: PathBuf) -> Result<Running, String> {
         let (hub, asked) = bridge::of_the_engine();
-        let (store, found) = Store::open(state, hub.clone())?;
+        let (store, found) = Store::open(home.state(), hub.clone())?;
         let mut open = Open::default();
         open.take_in(found);
         let desk = Arc::new(Desk {
             files: Files::new(person.clone(), hub.clone()),
+            meters: Meters::new(home, &person, settings.clone()),
             hub,
             settings,
-            reports,
+            reports: home.shell(),
             person,
             open: Mutex::new(open),
             changed: Notify::new(),
@@ -383,7 +381,7 @@ impl Desk {
             "sessions" => self.hub.say_sessions_again(),
             "open" => {
                 let ws = req["ws"].as_str().filter(|ws| ws.len() <= 32);
-                if let Err(why) = self.open_for_device(ws, req["agent"] == true) {
+                if let Err(why) = self.open_for_device(ws, req["agent"] == true, None) {
                     crate::log::line(&format!("[terminal] {why}"));
                 }
             }
@@ -413,7 +411,12 @@ impl Desk {
             let cmd = cmd.to_string();
             self.files.answer(cid, cmd, args, open, good).await
         } else {
-            let result = self.rpc(cmd, &args, look_only).await;
+            let result = if Meters::knows(cmd) {
+                let open = look_only.then(|| self.roots());
+                self.meters.answer(cmd, &args, open).await
+            } else {
+                self.rpc(cmd, &args, look_only).await
+            };
             result.map(|result| Answer::from(format!("{good}{result}}}")))
         };
         drop(room);
@@ -476,8 +479,17 @@ impl Desk {
                     }
                     None => self.start_in(&root),
                 };
-                let id = self.open_terminal(&ws, &cwd, agent)?;
+                let id = self.open_terminal(&ws, &cwd, agent, None)?;
                 Ok(json!({ "id": id }))
+            }
+            // The person logs in there.
+            "agent_login" => {
+                let provider = args["provider"].as_str();
+                let provider = provider.ok_or("missing argument: provider")?;
+                let command = meters::login_command(provider)?;
+                let ws = text(args, "ws")?.filter(|ws| !ws.is_empty());
+                let ws = self.open_for_device(ws.as_deref(), false, Some(command))?;
+                Ok(json!({ "cmd": command, "ws": ws }))
             }
             "session_move" => {
                 let id = args["id"].as_str().ok_or(BAD)?;
@@ -516,9 +528,14 @@ impl Desk {
         }
     }
 
-    /// A phone asks for a terminal, and may not say where. It has no answer but
-    /// the next list.
-    fn open_for_device(&self, ws: Option<&str>, agent: bool) -> Result<(), String> {
+    /// A phone asks for a terminal, and may not say where: the workspace that it is
+    /// in now.
+    fn open_for_device(
+        &self,
+        ws: Option<&str>,
+        agent: bool,
+        first: Option<&str>,
+    ) -> Result<String, String> {
         let (ws, root) = {
             let mut open = self.open.lock().unwrap();
             let ws = match ws {
@@ -532,8 +549,8 @@ impl Desk {
             let root = open.root(&ws).ok_or(NO_WORKSPACE)?.to_string();
             (ws, root)
         };
-        self.open_terminal(&ws, &self.start_in(&root), agent)?;
-        Ok(())
+        self.open_terminal(&ws, &self.start_in(&root), agent, first)?;
+        Ok(ws)
     }
 
     /// Where a terminal of a workspace begins: in its folder, as long as that is
@@ -547,7 +564,14 @@ impl Desk {
         }
     }
 
-    fn open_terminal(&self, ws: &str, cwd: &Path, agent: bool) -> Result<String, String> {
+    /// `first`: a command that it begins with.
+    fn open_terminal(
+        &self,
+        ws: &str,
+        cwd: &Path,
+        agent: bool,
+        first: Option<&str>,
+    ) -> Result<String, String> {
         let session = store::Session {
             id: new_id(),
             kind: Kind::Terminal,
@@ -559,12 +583,12 @@ impl Desk {
             opened: now_ms(),
         };
         let id = session.id.clone();
-        let session = self.start_shell(session, cwd)?;
+        let session = self.start_shell(session, cwd, first)?;
         let mut open = self.open.lock().unwrap();
         // Closed in the meantime.
         if open.root(ws).is_none() {
             drop(open);
-            self.hub.close_terminal(&id);
+            self.shut(&id);
             return Err(NO_WORKSPACE.into());
         }
         open.sessions.push(session);
@@ -572,11 +596,17 @@ impl Desk {
         Ok(id)
     }
 
-    fn start_shell(&self, kept: store::Session, cwd: &Path) -> Result<Session, String> {
+    fn start_shell(
+        &self,
+        kept: store::Session,
+        cwd: &Path,
+        first: Option<&str>,
+    ) -> Result<Session, String> {
         let reports = self.settings.is_on("shellIntegration");
-        let shell = Shell::of_person(reports.then(|| self.reports.clone()));
+        let shell = Shell::of_person(reports.then(|| self.reports.clone()))
+            .with_meters(self.meters.of_terminals());
         let command = self.settings.get("agentCommand");
-        let first = command.as_str().filter(|_| kept.agent);
+        let first = first.or(command.as_str().filter(|_| kept.agent));
         self.hub.terminals.open(&kept.id, &shell, cwd, first)?;
         Ok(Session {
             kept,
@@ -606,7 +636,7 @@ impl Desk {
             } else {
                 self.start_in(open.root(&session.ws).unwrap_or_default())
             };
-            match self.start_shell(session.clone(), &cwd) {
+            match self.start_shell(session.clone(), &cwd, None) {
                 Ok(session) => back.push(session),
                 Err(why) => {
                     stay.push(session);
@@ -624,9 +654,14 @@ impl Desk {
         wrong.map_or(Ok(()), Err)
     }
 
+    fn shut(&self, id: &str) {
+        self.hub.close_terminal(id);
+        self.meters.closed(id);
+    }
+
     fn close(&self, id: &str) {
         if self.open.lock().unwrap().remove(id) {
-            self.hub.close_terminal(id);
+            self.shut(id);
             self.changed.notify_one();
         }
     }
@@ -666,7 +701,7 @@ impl Desk {
         let gone: Vec<Session> = gone;
         drop(open);
         for session in gone {
-            self.hub.close_terminal(&session.id);
+            self.shut(&session.id);
         }
         self.changed.notify_one();
         Ok(())

@@ -168,7 +168,7 @@ fn the_master_opens_a_terminal_on_a_member_and_never_the_other_way() {
     let node = row["node"].clone();
     assert_eq!(
         row["caps"],
-        json!(["engine", "files", "lost", "settings", "terminal"])
+        json!(["engine", "files", "lost", "quota", "settings", "terminal"])
     );
     let home = server.net.place.person();
     assert_eq!(row["home"], json!(home));

@@ -6,7 +6,7 @@ Everything is made up and stays in memory, but for a few files in FAKE_DIR that
 can be looked at. Nothing is installed, fetched or started, whatever a command is
 called. Who may ask was settled by the engine before a command comes here.
 """
-import asyncio, base64, copy, json, os, struct, time, traceback, zlib
+import asyncio, base64, copy, json, os, re, struct, time, traceback, zlib
 
 import __main__ as fake
 from __main__ import CHATS, DIR, ORDER, ROOTS, SESS, SINCE, TERMS, RpcError
@@ -798,9 +798,16 @@ async def agent_folder_add(a):
     pid, given = arg(a, "provider", str), arg(a, "input", str).strip()
     if pid not in FOLDER_OF:
         raise RpcError("this provider has one account only")
-    if not given:
-        raise RpcError(BAD)
-    path = DIR + given[1:] if given.startswith("~/") else os.path.join(DIR, given)
+    if given.startswith("~/"):
+        path = DIR + given[1:]
+    elif given.startswith("/"):
+        path = given
+    elif re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,39}", given):
+        path = os.path.join(DIR, FOLDER_OF[pid] + "-" + given)
+    else:
+        raise RpcError(
+            "a short name (letters, digits, - and _), or the full path of a folder"
+        )
     path = must_be_own(os.path.normpath(path))
     if path in (DIR, os.path.join(DIR, FOLDER_OF[pid])):
         raise RpcError("this is the default account")

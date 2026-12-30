@@ -105,7 +105,7 @@ fn parent(pid: libc::pid_t) -> Option<libc::pid_t> {
 }
 
 #[cfg(target_os = "macos")]
-fn all() -> Vec<libc::pid_t> {
+pub fn all() -> Vec<libc::pid_t> {
     // SAFETY: without a buffer it only says how many there are.
     let count = unsafe { libc::proc_listallpids(std::ptr::null_mut(), 0) };
     // Room for some that begin right now.
@@ -119,7 +119,7 @@ fn all() -> Vec<libc::pid_t> {
 
 /// Has it ended, and only waits for whoever started it to notice?
 #[cfg(target_os = "macos")]
-fn has_ended(pid: libc::pid_t) -> bool {
+pub fn has_ended(pid: libc::pid_t) -> bool {
     // SAFETY: a structure of plain numbers, filled in by the system.
     let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
     let size = std::mem::size_of_val(&info) as libc::c_int;
@@ -137,7 +137,7 @@ fn has_ended(pid: libc::pid_t) -> bool {
 }
 
 #[cfg(target_os = "linux")]
-fn all() -> Vec<libc::pid_t> {
+pub fn all() -> Vec<libc::pid_t> {
     let Ok(dir) = std::fs::read_dir("/proc") else {
         return Vec::new();
     };
@@ -147,7 +147,7 @@ fn all() -> Vec<libc::pid_t> {
 }
 
 #[cfg(target_os = "linux")]
-fn has_ended(pid: libc::pid_t) -> bool {
+pub fn has_ended(pid: libc::pid_t) -> bool {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
     // "pid (name) state ...": the name can have anything in it.
     let state = stat

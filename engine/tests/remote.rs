@@ -191,7 +191,7 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let more = format!("{token}&engine=1");
     let mut new = net.phone(&more).unwrap();
     let hello = new.event("hello").unwrap();
-    let groups = json!(["engine", "files", "lost", "nodes", "settings", "terminal"]);
+    let groups = json!(["engine", "files", "lost", "nodes", "quota", "settings", "terminal"]);
     assert_eq!(hello["engine"]["caps"], groups);
     let opened = new.ask("term_open", json!({ "ws": folder }));
     assert!(opened["id"].is_string());

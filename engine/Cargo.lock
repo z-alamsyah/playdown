@@ -794,6 +794,7 @@ dependencies = [
  "hyper-util",
  "if-addrs",
  "libc",
+ "memchr",
  "notify",
  "qrcode",
  "rand 0.8.7",

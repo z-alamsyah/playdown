@@ -21,6 +21,7 @@ mod local;
 mod lock;
 mod log;
 mod memory;
+mod meters;
 mod nodes;
 mod outbox;
 mod port;
@@ -29,6 +30,7 @@ mod pretend;
 #[cfg(feature = "demo")]
 mod pretend_group;
 mod proc;
+mod procs;
 // As in the `playdown-remote` repo, so a fix there still applies here.
 #[rustfmt::skip]
 // Parts of it are not started yet (see its own notes).

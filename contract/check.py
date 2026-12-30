@@ -627,19 +627,21 @@ class Real(Engine):
     terminals have a real shell in them. What the app and the browser page rely
     on goes over its port, as from a phone; the computer's side is then a
     Playdown Desktop on the socket (K6: the group `remote`)."""
-    has = {"socket", "port", "https", "playdown"}
+    has = {"socket", "port", "https", "playdown", "fresh"}
     name = socket.gethostname().split(".")[0]
     line, pair, port = Remote.line, Remote.pair, None
-    # Until it has meters.
-    later = {"frozen/rpc/computer", "frozen/rpc/refused"}
+    # Recorded on a Mac, which says more of its memory.
+    of_a_mac = {"frozen/rpc/computer"}
 
     def begin(self, folder, example):
         self.sock, self.home = f"{folder}/engine/engine.sock", f"{folder}/home"
         os.mkdir(self.home)
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "SHELL": "/bin/sh",
                     "PLAYDOWN_ENGINE_HOME": f"{folder}/engine"}
-        if example.name in self.later:
-            raise NotThere("not in the engine yet")
+        if example.name in self.of_a_mac and sys.platform != "darwin":
+            raise NotThere("as a Mac says it")
+        if "fresh" in example.needs:
+            self.claude()
         self.on_socket = "socket" in example.needs
         if not example.name.startswith("frozen/"):
             return self.run("start", *example.start)
@@ -658,6 +660,15 @@ class Real(Engine):
         self.port = port
         threading.Thread(target=self.listen, daemon=True).start()
         self.tell({"cmd": "state"})
+
+    def claude(self):
+        """Claude Code is there, and nobody has logged in."""
+        if any(os.path.exists(f"{at}/codex") for at in ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin")):
+            raise NotThere("Codex is installed on this computer")
+        os.makedirs(f"{self.home}/.local/bin")
+        self.env["PATH"] = f"{self.home}/.local/bin:/usr/bin:/bin"
+        with open(os.open(f"{self.home}/.local/bin/claude", os.O_CREAT | os.O_WRONLY, 0o755), "w") as f:
+            f.write("""#!/bin/sh\n[ "$*" = "auth status --json" ] && echo '{"loggedIn":false}'\n""")
 
     def open(self, example):
         """Whoever may only look does so in a folder that is open."""

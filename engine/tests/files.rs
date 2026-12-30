@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{b64, Desktop, Net, Phone, Place};
+use common::{b64, Desktop, Net, Place};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -189,30 +189,12 @@ fn a_folder_tells_what_changes_in_it() {
     assert_eq!(no, "no such folder");
 }
 
-/// A phone that was let in, and may only look from then on.
-fn who_looks(net: &Net) -> Phone {
-    let mut pair = net.at_a_terminal("pair");
-    let code = pair.line("IN THE PLAYDOWN APP, code ");
-    let code = code.split_whitespace().nth(5).unwrap().to_string();
-    let phone = json!({ "code": code, "deviceName": "Phone", "platform": "x", "nonce": "0123456789abcdef" });
-    let asks = net.post("/pair", phone);
-    pair.line("asks to be let in");
-    pair.types("y\n");
-    let mut answer = String::new();
-    std::io::Read::read_to_string(&mut { asks }, &mut answer).unwrap();
-    let answer: Value = serde_json::from_str(answer.split_once("\r\n\r\n").unwrap().1).unwrap();
-    assert!(pair.worked());
-    let id = answer["deviceId"].as_str().unwrap();
-    net.ok(&format!("devices access {id} view"));
-    net.phone(answer["token"].as_str().unwrap()).unwrap()
-}
-
 #[test]
 fn who_may_only_look_does_so_where_a_folder_is_open() {
     let net = Net::new("files-view", "127.0.0.1");
     net.ok("start");
     net.ok("remote on");
-    let mut phone = who_looks(&net);
+    let mut phone = net.who_looks();
     let home = net.place.person().canonicalize().unwrap();
     for (file, text) in [("open/a.txt", "a find"), ("other/b.txt", "b find")] {
         let file = home.join(file);

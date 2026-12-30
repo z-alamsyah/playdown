@@ -140,6 +140,18 @@ impl Home {
     pub fn shell(&self) -> PathBuf {
         self.dir.join("shell")
     }
+    /// Programs for the terminals.
+    pub fn programs(&self) -> PathBuf {
+        self.dir.join("bin")
+    }
+    /// What the status line of Claude Code says in each terminal.
+    pub fn meters(&self) -> PathBuf {
+        self.dir.join("meters")
+    }
+    /// Programs that the person had the engine install.
+    pub fn tools(&self) -> PathBuf {
+        self.dir.join("tools")
+    }
     pub fn web_profile(&self) -> PathBuf {
         self.dir.join("web-profile")
     }

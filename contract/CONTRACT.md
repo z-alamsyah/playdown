@@ -549,9 +549,9 @@ Errors: `no such page`, `outside the folder of the page`, `no such file`, `not a
 | `quota_setup_stop` | `{job}`: `install`, `node` | `null`. What was running is answered with the error `stopped` |
 | `quota_uninstall` | | `null` |
 | `quota_auth` | | `[{id, name, state, folder}]`; `state`: `found`, `expired`, `keychain` (macOS has to be asked), `none` |
-| `quota_read` | | `[row]`, for the providers in `meterProviders` and the accounts in `agentFolders` |
+| `quota_read` | | `[row]`, for the providers in `meterProviders` and the accounts in `agentFolders`. An error as long as quota-axi is not installed |
 | `quota_allow_keychain` | `{provider, folder?}` | `[row]` of that account. macOS asks the person first, on that computer |
-| `agent_folder_add` | `{provider, input}` | The folder of another account, made if it is not there. It counts once it is in `agentFolders` |
+| `agent_folder_add` | `{provider, input}` | The folder of another account, made if it is not there. It counts once it is in `agentFolders`. `input` is what the person typed: a short name (`work` is `~/.claude-work`), or a path that begins with `/` or `~/`. An error is a sentence to show |
 | `agent_folders_found` | | `{claude: [folder], codex: [folder]}`: those that look like one |
 | `claude_meter_connect` | `{on}` | As `agent_providers` |
 

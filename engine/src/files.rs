@@ -305,7 +305,8 @@ fn may_look(at: &[&str], args: &Value, open: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-fn is_in(path: &Path, open: &[String]) -> bool {
+/// Whether it really is in one of these folders.
+pub fn is_in(path: &Path, open: &[String]) -> bool {
     let Some(real) = real(path) else {
         return false;
     };
