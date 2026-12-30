@@ -47,7 +47,7 @@ class _CopyFileState extends State<_CopyFile> {
     final from = [
       for (final p in places)
         if (p.node == here)
-          for (final f in files.of(p).saved.keys) (p, f),
+          for (final f in files.of(p).paths) (p, f),
     ];
     final to = [
       for (final p in places)

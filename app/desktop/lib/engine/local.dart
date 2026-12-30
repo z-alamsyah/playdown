@@ -64,7 +64,8 @@ class Engine {
 
   String pathOf(Place p, [String path = '']) {
     final root = p.path == '~' || p.path.startsWith('~/') ? '$home${p.path.substring(1)}' : p.path;
-    return path.isEmpty ? root : '$root/$path';
+    // One of another folder is a whole path already.
+    return path.isEmpty ? root : (path.startsWith('/') ? path : '$root/$path');
   }
 
   Place placeOf(String root) => Place(

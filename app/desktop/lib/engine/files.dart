@@ -68,6 +68,32 @@ class LiveFiles extends FilesCubit {
 
   String _within(Place p, String path) => path.substring(_on(p).pathOf(p).length + 1);
 
+  @override
+  Future<({String path, bool isFolder})?> lookUp(Place p, String path) async {
+    final Object? got;
+    try {
+      got = await _on(p).call<Object?>('path_info', {'path': path, 'base': _on(p).pathOf(p)});
+    } on Refused {
+      return super.lookUp(p, path);
+    }
+    if (got is! Map) return null;
+    final at = within(p, '${got['path']}');
+    if (!isClosed && of(p).facts[at] == FileFact.gone) change(p, (f) => f.copyWith(facts: {...f.facts}..remove(at)));
+    return (path: at, isFolder: got['dir'] == true);
+  }
+
+  @override
+  Future<bool> canShow(Place p, String path) async {
+    if (of(p).facts[path]?.closed ?? false) return false;
+    if (of(p).text(path) != null) return true;
+    try {
+      await _get(p, path);
+      return true;
+    } on Refused {
+      return false;
+    }
+  }
+
   // ---- the tree ----
 
   Future<void> _list(Place p, {bool again = false}) async {
@@ -108,6 +134,10 @@ class LiveFiles extends FilesCubit {
         saved[path] = was.saved[path];
         if (!again) unawaited(_check(p, path));
       }
+    }
+    // The listing does not tell of files of other folders.
+    for (final path in was.saved.keys) {
+      if (isElsewhere(path)) saved[path] = was.saved[path];
     }
     // A file with typed text stays open when it is gone: the strip says so.
     for (final path in was.drafts.keys) {
@@ -185,6 +215,9 @@ class LiveFiles extends FilesCubit {
           : why.contains('utf-8')
           ? FileFact.notText
           : null;
+      if (fact == null && isElsewhere(path) && why.contains('no such')) {
+        return change(p, (f) => f.copyWith(facts: {...f.facts, path: FileFact.gone}));
+      }
       if (fact == null) return _say('Couldn’t open ${path.split('/').last}: ${e.words}');
       change(p, (f) => f.copyWith(facts: {...f.facts, path: fact}));
     }

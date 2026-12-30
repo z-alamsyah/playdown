@@ -97,8 +97,8 @@ List<PaletteItem> paletteItems(
   if ((some || mode == PaletteMode.files) && place != null && deps.read<Caps>().has(Cap.files, place.node)) {
     final files = [
       for (final f in {
-        ...context.watch<FilesCubit>().of(place).saved.keys,
-        ...context.watch<FilesCubit>().of(place).drafts.keys,
+        ...context.watch<FilesCubit>().of(place).paths,
+        ...context.watch<FilesCubit>().of(place).drafts.keys.where((f) => !isElsewhere(f)),
       })
         if (_has(f, q)) f,
     ]..sort((a, b) => _rank(a.split('/').last, q).compareTo(_rank(b.split('/').last, q)));

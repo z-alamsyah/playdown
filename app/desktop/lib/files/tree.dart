@@ -32,6 +32,7 @@ class _FileTreeState extends State<FileTree> {
   final _filter = TextEditingController();
   final _focus = FocusNode(debugLabel: 'File tree');
   final _dropName = ValueNotifier<String?>(null);
+  final _scroll = ScrollController();
   Set<String> _picked = {};
 
   /// Where the arrows and a shift-click start from.
@@ -74,6 +75,7 @@ class _FileTreeState extends State<FileTree> {
     _filter.dispose();
     _focus.dispose();
     _dropName.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -85,6 +87,13 @@ class _FileTreeState extends State<FileTree> {
     _picked = {_at = file};
     WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _desk.reveal(widget.place, file) : null);
   }
+
+  void _scrollTo(int i) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (i < 0 || !mounted || !_scroll.hasClients) return;
+    final p = _scroll.position, y = 4 + i * Sz.treeRow;
+    if (y >= p.pixels && y + Sz.treeRow <= p.pixels + p.viewportDimension) return;
+    p.jumpTo((y - p.viewportDimension / 3).clamp(0, p.maxScrollExtent));
+  });
 
   void _pick(TreeRow r, {bool open = true}) {
     final keys = HardwareKeyboard.instance;
@@ -256,7 +265,11 @@ class _FileTreeState extends State<FileTree> {
           child: ListenableBuilder(
             listenable: _desk,
             builder: (context, _) {
-              final rows = _rows();
+              final rows = _rows(), pointed = _desk.takePointed(widget.place);
+              if (pointed != null) {
+                _picked = {_at = pointed};
+                _scrollTo(rows.indexWhere((r) => r.path == pointed));
+              }
               return Focus(
                 focusNode: _focus,
                 onKeyEvent: _key,
@@ -284,6 +297,7 @@ class _FileTreeState extends State<FileTree> {
                               ),
                             )
                           : ListView.builder(
+                              controller: _scroll,
                               padding: const EdgeInsets.only(top: 4, bottom: 12),
                               itemCount: rows.length,
                               itemBuilder: (_, i) => _row(rows[i]),

@@ -81,7 +81,7 @@ List<FileHits> searchFiles(FolderFiles files, String query, FindOptions options)
   final p = options.pattern(query), out = <FileHits>[];
   if (p == null) return out;
   var left = mostHits;
-  for (final path in files.saved.keys.toList()..sort(_byFolder)) {
+  for (final path in files.paths.toList()..sort(_byFolder)) {
     final text = files.text(path);
     if (text == null || text.startsWith('data:')) continue;
     final hits = <SearchHit>[];

@@ -73,6 +73,7 @@ class FilePane extends StatelessWidget {
         ],
       );
     }
+    if (fact == FileFact.gone) return NoFileView(icon: Ic.doc, title: 'Not there any more', text: path);
     if (none) return _Reading(key: ValueKey((place, path)), place: place, path: path);
     return _OpenFile(key: ValueKey((place, path)), place: place, path: path);
   }
@@ -95,7 +96,7 @@ class _ReadingState extends State<_Reading> {
   @override
   Widget build(BuildContext context) {
     final f = context.select((FilesCubit f) => f.of(widget.place));
-    if (f.known && !f.exists(widget.path)) {
+    if (f.known && !f.exists(widget.path) && !isElsewhere(widget.path)) {
       return NoFileView(icon: Ic.doc, title: 'Not in this folder any more', text: widget.path);
     }
     if (f.known && !_asked) {

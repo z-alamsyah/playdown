@@ -421,9 +421,9 @@ class _FilesBoxState extends State<_FilesBox> {
 
   @override
   Widget build(BuildContext context) {
-    final all = context.select((FilesCubit f) => f.of(widget.place).saved), q = _query.text.trim().toLowerCase();
+    final all = context.select((FilesCubit f) => f.of(widget.place)), q = _query.text.trim().toLowerCase();
     final found = [
-      for (final p in all.keys)
+      for (final p in all.paths)
         if (p.toLowerCase().contains(q)) p,
     ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     void take(String path) => Navigator.of(context).pop(path);

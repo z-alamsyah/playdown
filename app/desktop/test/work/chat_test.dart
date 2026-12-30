@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:playdown_desktop/files/path_drag.dart';
 import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/panes.dart';
+import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, LiveChatBody;
 
@@ -48,6 +50,16 @@ Future<(TestApp, SessionRef)> _fresh(WidgetTester t, {ThemePick theme = ThemePic
     ..toggleDock();
   await app.settle();
   return (app, ref);
+}
+
+class _Finder extends NativeWindows {
+  final shown = <String>[];
+
+  @override
+  Future<bool> reveal(String path) async {
+    shown.add(path);
+    return true;
+  }
 }
 
 void main() {
@@ -199,6 +211,84 @@ void main() {
     final fork = app.window.state.session!;
     expect(app.read<SessionsCubit>().find(fork)!.name, 'Links (fork)');
     expect(t.widget<Composer>(_composer).controller!.text, 'Where is it?');
+  });
+
+  testWindow('the right-click menu of every kind of link', (t) async {
+    final mac = _Finder();
+    final app = await pumpWindow(t, setups: [(d) => d.lazy<NativeWindows>((_) => mac)]);
+    final ref = app.read<SampleEngine>().begin(
+      place: webApp,
+      name: 'Links',
+      turns: [
+        {
+          'd': true,
+          'u': 'Three things:\n- look at src/api/paging.ts:17\n- and/or this\n1. done',
+          'rows': [
+            {
+              't': 'text',
+              'x':
+                  'See `docs/plan.md`, `src/api`, `src/gone.ts`, [the site](https://example.com/a) and '
+                  '[mail](mailto:a@example.com).',
+            },
+          ],
+        },
+      ],
+    );
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    Future<List<String>> menuAt(Offset at) async {
+      await t.tapAt(at, buttons: 2, kind: PointerDeviceKind.mouse);
+      await app.settle();
+      return [
+        for (final i in t.widget<MenuPanel>(find.byType(MenuPanel)).items)
+          if (i is MenuItem) i.text,
+      ];
+    }
+
+    Future<void> shut() async {
+      await _keys(t, LogicalKeyboardKey.escape);
+      await app.settle();
+    }
+
+    Offset on(String words) => t.getCenter(find.text(words, findRichText: true).last);
+
+    expect(await menuAt(on('docs/plan.md')), ['Open in Playdown', 'Reveal in Finder', 'Copy path']);
+    await app.shot('chat-link-menu');
+    await t.tap(find.text('Reveal in Finder'));
+    await app.settle();
+    expect(mac.shown, ['~/code/web-app/docs/plan.md']);
+
+    expect(await menuAt(on('src/api')), ['Show in file tree', 'Reveal in Finder', 'Copy path']);
+    await t.tap(find.text('Show in file tree'));
+    await app.settle();
+    expect(app.window.state.leftTab, LeftTab.files);
+    expect(await menuAt(on('src/gone.ts')), ['Copy']);
+    await shut();
+
+    // Words of a paragraph, by their place in it.
+    Offset inside(String part) {
+      for (final e in find.byType(RichText).evaluate()) {
+        final o = e.renderObject! as RenderParagraph, i = o.text.toPlainText().indexOf(part);
+        if (i < 0) continue;
+        final box = o.getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + part.length)).first;
+        return o.localToGlobal(box.toRect().center);
+      }
+      throw StateError(part);
+    }
+
+    expect(await menuAt(inside('the site')), ['Open in browser', 'Copy link']);
+    await shut();
+    expect(await menuAt(inside('mail')), ['Copy link']);
+    await shut();
+    const own = ['Copy message', 'Fork session from here'];
+    expect(await menuAt(inside('paging.ts:17')), ['Open in Playdown', 'Reveal in Finder', 'Copy path', ...own]);
+    await t.tap(find.text('Open in Playdown'));
+    await app.settle();
+    expect(app.window.state.file, 'src/api/paging.ts');
+    expect(app.window.state.fileView('src/api/paging.ts').line, 17);
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    expect(await menuAt(inside('and/or')), ['Copy', ...own]);
   });
 
   testWindow('a file dropped on the message field is named in it', (t) async {

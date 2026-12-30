@@ -119,7 +119,7 @@ class _Crumbs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parts = path.split('/'), place = context.win((w) => w.place);
+    final parts = path.split('/').where((s) => s.isNotEmpty).toList(), place = context.win((w) => w.place);
     final folders = parts.length == 1 ? [place?.name ?? ''] : parts.sublist(0, parts.length - 1);
     final last = ui(12, w: FontWeight.w500);
     Widget next() => Padding(

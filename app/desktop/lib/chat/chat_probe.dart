@@ -54,6 +54,39 @@ Iterable<RenderObject> drawnTurn(BuildContext context, int? ix) sync* {
   return null;
 }
 
+const _wordEnds = ' \t\n\r"\'`<>()[]{}|,;=\uFFFC\u00A0';
+
+/// The word under [at] with all that belongs to a path or an address, for text
+/// that is no link; '' when there is none.
+String wordUnder(BuildContext context, Offset at) {
+  final hit = HitTestResult();
+  WidgetsBinding.instance.hitTestInView(hit, at, View.of(context).viewId);
+  final p = hit.path.map((e) => e.target).whereType<RenderParagraph>().firstOrNull;
+  if (p == null) return '';
+  final text = p.text.toPlainText(), here = p.globalToLocal(at);
+  var from = p.getPositionForOffset(here).offset.clamp(0, text.length), to = from;
+  while (from > 0 && !_wordEnds.contains(text[from - 1])) {
+    from--;
+  }
+  while (to < text.length && !_wordEnds.contains(text[to])) {
+    to++;
+  }
+  // Beside the text is not on its last word.
+  final on = p
+      .getBoxesForSelection(TextSelection(baseOffset: from, extentOffset: to))
+      .any((b) => b.toRect().inflate(3).contains(here));
+  return on ? text.substring(from, to).replaceFirst(RegExp(r'[.:!?]+$'), '') : '';
+}
+
+/// What a word of ordinary text leads to. 'and/or' is no path: it needs a clear
+/// shape.
+LinkTarget? targetInWords(String word) {
+  final to = linkTarget(word);
+  if (to is! FileTarget) return to;
+  final clear = RegExp(r'^(~|\.{0,2}/)|\.[A-Za-z0-9]{1,8}$|/$').hasMatch(to.path);
+  return clear ? to : null;
+}
+
 /// Takes a click on a link before the phone's own tap does: there it leads to
 /// the pages of the phone app, here to a pane.
 class LinkTaps extends OneSequenceGestureRecognizer {

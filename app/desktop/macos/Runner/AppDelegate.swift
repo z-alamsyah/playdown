@@ -6,6 +6,13 @@ import FlutterMacOS
 /// no setting for it (3.50.4): this answers in the place of the engine's own.
 private class PlainColours: FlutterDartProject {
   @objc func enableWideGamut() -> Bool { false }
+
+  /// Where a line and a word end, for all text. Flutter looks for it beside the
+  /// code of this class, which is the app and not Flutter: without this every
+  /// new line is a space, and lines break in the middle of words.
+  @objc(ICUDataPath) func icuDataPath() -> String? {
+    Bundle(for: FlutterDartProject.self).path(forResource: "icudtl.dat", ofType: nil)
+  }
 }
 
 /// One Flutter engine; Dart makes the windows (lib/shell/windows.dart).

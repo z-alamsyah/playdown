@@ -38,7 +38,7 @@ List<TreeRow> treeRows(FolderFiles files, Set<String> open, {String filter = '',
   final kept = words.isEmpty
       ? null
       : {
-          for (final p in files.saved.keys)
+          for (final p in files.paths)
             if (p.toLowerCase().contains(words)) p,
         };
   void add(String folder, int depth) {

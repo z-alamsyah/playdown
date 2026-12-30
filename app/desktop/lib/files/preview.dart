@@ -169,15 +169,23 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
   }
 
   /// A file of this folder opens here; a web address in the browser.
-  void _link(String url) {
-    final window = context.window, files = context.read<FilesCubit>().of(widget.place);
+  Future<void> _link(String url) async {
+    final window = context.window, files = context.read<FilesCubit>();
     if (RegExp(r'^[a-z]+:').hasMatch(url)) {
       openInBrowser(context.deps, window, url);
       return;
     }
     final folder = widget.path.contains('/') ? widget.path.substring(0, widget.path.lastIndexOf('/') + 1) : '';
-    final clean = Uri.parse('/$folder').resolve(url.split('#').first).path.substring(1);
-    files.exists(clean) ? window.openFile(clean) : window.toast('Not found: $clean', bad: true);
+    final whole = isElsewhere(folder) || url.startsWith('/');
+    var clean = Uri(path: whole ? folder : '/$folder').resolve(url.split('#').first).path;
+    if (!whole) clean = clean.substring(1);
+    try {
+      clean = Uri.decodeComponent(clean);
+    } catch (_) {
+      // A name with a % of its own.
+    }
+    final to = await files.lookUp(widget.place, clean);
+    to == null || to.isFolder ? window.toast('Not found: $clean', bad: true) : window.openFile(to.path);
   }
 }
 

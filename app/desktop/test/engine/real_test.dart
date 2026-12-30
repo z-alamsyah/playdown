@@ -103,6 +103,34 @@ void main() {
     expect({for (final l in lines) (l.path, l.line)}, {('moved.ts', 1), ('src/list.ts', 2)});
   });
 
+  test('where a path in a text leads, also out of the folder', () async {
+    final files = deps.read<FilesCubit>(), disk = files.diskPath(shop);
+    final other = Directory('${Directory(demo.home.path).resolveSymbolicLinksSync()}/other')..createSync();
+    File('${other.path}/note.md').writeAsStringSync('elsewhere');
+    File('${other.path}/app.bin').writeAsBytesSync([1, 255, 254, 0]);
+    File('$disk/src/look.ts').writeAsStringSync('x');
+    expect(await files.lookUp(shop, 'src/look.ts'), (path: 'src/look.ts', isFolder: false));
+    expect(await files.lookUp(shop, '$disk/src/'), (path: 'src', isFolder: true));
+    expect(await files.lookUp(shop, disk), (path: '', isFolder: true));
+    expect(await files.lookUp(shop, 'src/gone.ts'), isNull);
+    final note = '${other.path}/note.md';
+    expect(await files.lookUp(shop, note), (path: note, isFolder: false));
+    expect(await files.canShow(shop, note), isTrue);
+    expect(await files.canShow(shop, '${other.path}/app.bin'), isFalse);
+    expect(files.diskPath(shop, note), note);
+
+    await files.load(shop, note);
+    expect(files.of(shop).text(note), 'elsewhere');
+    expect(files.of(shop).paths, isNot(contains(note)));
+    files.edit(shop, note, 'changed');
+    expect(await files.save(shop, note), SaveResult.saved);
+    expect(File(note).readAsStringSync(), 'changed');
+    // The folder is listed again: it stays open.
+    File('$disk/src/more.ts').writeAsStringSync('x');
+    await until(() => files.of(shop).exists('src/more.ts'), 'the tree');
+    expect(files.of(shop).text(note), 'changed');
+  });
+
   test('a very large folder: what is open deep inside stays open', () async {
     final files = deps.read<FilesCubit>(), said = <String>[];
     final stop = files.troubles.stream.listen(said.add);

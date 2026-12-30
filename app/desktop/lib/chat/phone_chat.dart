@@ -131,6 +131,7 @@ class PhoneChatState extends State<PhoneChat> {
       at,
       link: linkUnder(body, at),
       selected: _lines.getSelectedContent()?.plainText ?? '',
+      word: wordUnder(body, at),
       mine: mine,
     );
   }
@@ -243,7 +244,7 @@ class PhoneChatState extends State<PhoneChat> {
                                 this.context,
                                 widget.session,
                                 link,
-                                reveal: HardwareKeyboard.instance.isMetaPressed,
+                                show: HardwareKeyboard.instance.isMetaPressed,
                               );
                             },
                           ),

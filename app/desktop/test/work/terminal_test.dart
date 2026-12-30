@@ -32,12 +32,14 @@ int _row(TestApp app, String id, String has) => _text(app, id).split('\n').index
 void main() {
   test('links in a row of a terminal', () {
     final s = Terminal()..write('at src/api/paging.ts(17,5) see http://localhost:5173/ and nope.ts');
-    bool there(String p) => p == 'src/api/paging.ts';
+    String? there(String p) => p == 'src/api/paging.ts' || p == '/x/src/api/paging.ts' ? 'src/api/paging.ts' : null;
     final file = linkAt(s, const CellOffset(6, 0), there)!;
     expect((file.path, file.line, file.start, file.end), ('src/api/paging.ts', 17, 3, 20));
     expect(linkAt(s, const CellOffset(35, 0), there)!.url, 'http://localhost:5173/');
     expect(linkAt(s, const CellOffset(1, 0), there), isNull);
     expect(linkAt(s, const CellOffset(60, 0), there), isNull);
+    final whole = Terminal()..write('at /x/src/api/paging.ts:4');
+    expect(linkAt(whole, const CellOffset(6, 0), there)!.path, 'src/api/paging.ts');
   });
 
   testWindow('split, focus, find', (t) async {

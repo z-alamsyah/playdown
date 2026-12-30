@@ -20,7 +20,7 @@ class TermLink {
 }
 
 final _url = RegExp(r'https?://[^\s<>"]+');
-final _path = RegExp(r'(?<![\w/:.-])((?:[\w.@-]+/)*[\w.@-]+\.[A-Za-z]\w{0,7})(?::(\d+)|\((\d+))?');
+final _path = RegExp(r'(?<![\w/:.~-])(/?(?:[\w.@-]+/)*[\w.@-]+\.[A-Za-z]\w{0,7})(?::(\d+)|\((\d+))?');
 
 /// The text of a row, a space for every empty cell so that places stay right.
 String rowText(Terminal t, int row) {
@@ -32,8 +32,9 @@ String rowText(Terminal t, int row) {
   return out.toString();
 }
 
-/// What is under a cell. [exists]: only files that are there are links.
-TermLink? linkAt(Terminal t, CellOffset at, bool Function(String path) exists) {
+/// What is under a cell. [find]: the path in the folder;
+/// only files that are there are links.
+TermLink? linkAt(Terminal t, CellOffset at, String? Function(String path) find) {
   if (at.y >= t.buffer.lines.length) return null;
   final text = rowText(t, at.y);
   for (final m in _url.allMatches(text)) {
@@ -43,14 +44,15 @@ TermLink? linkAt(Terminal t, CellOffset at, bool Function(String path) exists) {
     }
   }
   for (final m in _path.allMatches(text)) {
-    if (at.x >= m.start && at.x < m.end && exists(m[1]!)) {
+    final path = at.x >= m.start && at.x < m.end ? find(m[1]!) : null;
+    if (path != null) {
       final line = m[2] ?? m[3];
       // The bracket of 'paging.ts(17' is not a part of it.
       return TermLink(
         at.y,
         m.start,
         m[3] == null ? m.end : m.start + m[1]!.length,
-        path: m[1],
+        path: path,
         line: int.tryParse(line ?? ''),
       );
     }

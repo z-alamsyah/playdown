@@ -13,6 +13,7 @@ import '../data/caps.dart';
 import '../files/find_bar.dart' show FindField, hitWords;
 import '../files/tree_actions.dart' show copyText;
 import '../kit/kit.dart';
+import '../files/link_menu.dart';
 import '../state/links.dart';
 import '../state/files.dart';
 import '../state/settings.dart';
@@ -147,12 +148,17 @@ class _TermScreenState extends State<TermScreen> {
 
   // ---- links ----
 
-  bool _exists(String path) => context.read<FilesCubit>().of(context.window.state.place).exists(path);
+  String? _find(String path) {
+    final p = context.window.state.place, files = context.read<FilesCubit>();
+    if (p == null) return null;
+    final at = files.within(p, path);
+    return files.of(p).exists(at) ? at : null;
+  }
 
   void _hover(Offset at) {
     final r = _view.currentState?.renderTerminal;
     if (r == null) return;
-    final to = linkAt(widget.terminal, r.getCellOffset(r.globalToLocal(at)), _exists);
+    final to = linkAt(widget.terminal, r.getCellOffset(r.globalToLocal(at)), _find);
     final here = (context.findRenderObject()! as RenderBox).globalToLocal(at);
     if (to != _link) {
       setState(() {
@@ -188,15 +194,19 @@ class _TermScreenState extends State<TermScreen> {
 
   void _menu(TapDownDetails d, CellOffset at) {
     widget.focusNode.requestFocus();
-    final link = linkAt(widget.terminal, at, _exists), picked = _picked, settings = context.read<SettingsCubit>();
+    final link = linkAt(widget.terminal, at, _find), picked = _picked, settings = context.read<SettingsCubit>();
     final size = settings.get(Settings.terminalSize);
     showMenuAt(context, d.globalPosition, [
       if (link != null) ...[
-        MenuItem(link.url != null ? 'Open link' : 'Open file', onTap: () => _open(link)),
-        MenuItem(
-          link.url != null ? 'Copy link' : 'Copy path',
-          onTap: () => copyText(context.window, link.url ?? link.path!),
-        ),
+        ...link.url != null
+            ? webMenu(context.deps, context.window, link.url!)
+            : fileMenu(
+                context.deps,
+                context.window,
+                context.window.state.place!,
+                link.path!,
+                onOpen: () => _open(link),
+              ),
         const MenuLine(),
       ],
       MenuItem('Copy', keys: '⌘C', onTap: picked.isEmpty ? null : () => copyText(context.window, picked)),
@@ -246,7 +256,7 @@ class _TermScreenState extends State<TermScreen> {
           onPointerUp: (e) {
             if (_down == null || (e.position - _down!).distance > 4 || !HardwareKeyboard.instance.isMetaPressed) return;
             final r = _view.currentState!.renderTerminal;
-            final l = linkAt(widget.terminal, r.getCellOffset(r.globalToLocal(e.position)), _exists);
+            final l = linkAt(widget.terminal, r.getCellOffset(r.globalToLocal(e.position)), _find);
             if (l != null) _open(l);
           },
           child: MouseRegion(

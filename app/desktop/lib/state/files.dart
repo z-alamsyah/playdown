@@ -32,12 +32,18 @@ enum FileFact {
   noPreview,
   readOnly,
 
+  /// A file of another folder that is not there any more.
+  gone,
+
   /// Looks like any other, but the disk refuses it when it is saved.
   locked;
 
   /// There is nothing to edit.
   bool get closed => this == tooLarge || this == notText;
 }
+
+/// Whether [path] is of another folder than the one of the window: a whole path.
+bool isElsewhere(String path) => path.startsWith('/');
 
 enum SaveResult { saved, nothing, denied, conflict }
 
@@ -55,7 +61,11 @@ class FolderFiles {
   });
 
   /// Null: there, but not read yet (FilesCubit.load).
+  /// A file of another folder that was opened here has its whole path.
   final Map<String, String?> saved;
+
+  /// The files of the folder itself.
+  Iterable<String> get paths => saved.keys.where((p) => !isElsewhere(p));
 
   /// What is in it has been listed.
   final bool known;
@@ -105,7 +115,7 @@ class FolderFiles {
     }
 
     add(allFolders, isFolder: true);
-    add(saved.keys, isFolder: false);
+    add(paths, isFolder: false);
     return all;
   }();
 }
@@ -129,13 +139,34 @@ class FilesCubit extends AppCubit<Map<Place, FolderFiles>> {
   FolderFiles of(Place? p) => state[p] ?? _none;
 
   /// Whether [path] is there, as far as is known.
-  bool mayHave(Place p, String path) => !of(p).known || of(p).exists(path);
+  bool mayHave(Place p, String path) => isElsewhere(path) || !of(p).known || of(p).exists(path);
 
   /// Reads a file that is listed but not read. Nothing to do for the sample.
   Future<void> load(Place p, String path) async {}
 
   /// The whole path, for Finder and the clipboard.
-  String diskPath(Place p, [String path = '']) => path.isEmpty ? p.path : '${p.path}/$path';
+  String diskPath(Place p, [String path = '']) =>
+      path.isEmpty ? p.path : (isElsewhere(path) ? path : '${p.path}/$path');
+
+  /// [path] as it is written in [p]: '' for the folder itself, the whole path
+  /// when it is somewhere else.
+  String within(Place p, String path) {
+    final root = diskPath(p), at = path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+    if (at == root) return '';
+    return at.startsWith('$root/') ? at.substring(root.length + 1) : at;
+  }
+
+  /// Where a path leads that stands in a text of [p]; null: nothing is there.
+  Future<({String path, bool isFolder})?> lookUp(Place p, String path) async {
+    var at = within(p, path);
+    if (at.startsWith('./')) at = at.substring(2);
+    final f = of(p);
+    if (at.isEmpty) return (path: at, isFolder: true);
+    return f.exists(at) ? (path: at, isFolder: f.allFolders.contains(at)) : null;
+  }
+
+  /// Whether there is something to see in it here: text, or a picture.
+  Future<bool> canShow(Place p, String path) async => !(of(p).facts[path]?.closed ?? false);
 
   /// Not everything is in memory: [linesWith] looks through the disk.
   bool get onDisk => false;

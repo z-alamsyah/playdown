@@ -122,13 +122,25 @@ class FilesDesk extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Opens every folder above [path].
-  void reveal(Place p, String path) {
+  /// Opens every folder above [path]. [point]: the tree picks it too and
+  /// scrolls to it.
+  void reveal(Place p, String path, {bool point = false}) {
     final all = openFolders(p), before = all.length;
+    if (point) _pointed = (p, path);
     for (var i = path.indexOf('/'); i > 0; i = path.indexOf('/', i + 1)) {
       all.add(path.substring(0, i));
     }
-    if (all.length != before) notifyListeners();
+    if (point || all.length != before) notifyListeners();
+  }
+
+  (Place, String)? _pointed;
+
+  /// What the tree of [p] is to pick, once.
+  String? takePointed(Place p) {
+    final at = _pointed;
+    if (at == null || at.$1 != p) return null;
+    _pointed = null;
+    return at.$2;
   }
 
   // ---- notes ----
