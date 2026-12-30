@@ -3389,9 +3389,12 @@ mod tests {
     #[test]
     fn the_web_tab_is_not_shown_over_a_network_that_all_can_read() {
         let none = headers(&[]);
+        // Tailscale carries it encrypted. On a computer without Tailscale such
+        // an address proves nothing.
+        let tailnet = if crate::remote::tailscale_ips().is_empty() { Some("unencrypted") } else { None };
         for (peer, why) in [
             ("127.0.0.1:5000", None),
-            ("100.101.102.103:5000", None), // Tailscale carries it encrypted
+            ("100.101.102.103:5000", tailnet),
             ("192.168.1.20:5000", Some("unencrypted")),
             ("10.0.0.7:5000", Some("unencrypted")),
         ] {
