@@ -232,6 +232,17 @@ impl<S: Read + Write> Client<S> {
         answer["result"].clone()
     }
 
+    /// A command that is not done, and why.
+    pub fn refused(&mut self, cmd: &str, args: serde_json::Value) -> String {
+        self.say(serde_json::json!({ "op": "rpc", "rid": cmd, "cmd": cmd, "args": args }));
+        let answer = self.event("rpc_result").expect("an answer");
+        assert_eq!(
+            (&answer["rid"], &answer["ok"]),
+            (&cmd.into(), &false.into())
+        );
+        answer["error"].as_str().unwrap().to_string()
+    }
+
     pub fn say(&mut self, what: serde_json::Value) {
         let text = what.to_string().into_bytes();
         let mut frame = vec![0x81];

@@ -1,4 +1,5 @@
-//! The processes that a session of the engine has running.
+//! The processes that a session of the engine has running, and whether one that
+//! talks to the engine is among them.
 
 use std::time::Duration;
 
@@ -45,6 +46,62 @@ pub async fn end_session(leader: libc::pid_t) {
         tokio::time::sleep(wait).await;
         wait = (wait * 2).min(Duration::from_millis(100));
     }
+}
+
+/// Whether `pid` runs in a session of the engine `engine`: an agent, or what it
+/// started. One that was let go of in both ways (another parent, and a session
+/// of its own) is not found.
+pub fn is_inside(pid: libc::pid_t, engine: libc::pid_t) -> bool {
+    // Nothing can be said of one that is gone already: not trusted either.
+    let Some(below) = is_below(pid, engine) else {
+        return true;
+    };
+    // What a shell left in the background when it ended has another parent,
+    // but is still in its session.
+    // SAFETY: a plain question.
+    below || is_below(unsafe { libc::getsid(pid) }, engine).unwrap_or(false)
+}
+
+/// `None`: there is no such process.
+fn is_below(pid: libc::pid_t, engine: libc::pid_t) -> Option<bool> {
+    // One on the way up can end while it is looked at: its children have
+    // another parent then.
+    for _ in 0..3 {
+        parent(pid)?;
+        let mut at = Some(pid);
+        while let Some(pid) = at.filter(|pid| *pid > 1) {
+            if pid == engine {
+                return Some(true);
+            }
+            at = parent(pid);
+        }
+        if at.is_some() {
+            return Some(false);
+        }
+    }
+    None
+}
+
+/// Who started this process. `None`: there is no such process.
+#[cfg(target_os = "macos")]
+fn parent(pid: libc::pid_t) -> Option<libc::pid_t> {
+    // SAFETY: a structure of plain numbers, filled in by the system.
+    let mut info: libc::proc_bsdshortinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of_val(&info) as libc::c_int;
+    // The short one is also told of what runs as root, as `login` and `sudo`.
+    let what = libc::PROC_PIDT_SHORTBSDINFO;
+    // SAFETY: fills in at most `size` bytes.
+    let got =
+        unsafe { libc::proc_pidinfo(pid, what, 0, std::ptr::from_mut(&mut info).cast(), size) };
+    (got == size).then_some(info.pbsi_ppid as libc::pid_t)
+}
+
+#[cfg(target_os = "linux")]
+fn parent(pid: libc::pid_t) -> Option<libc::pid_t> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    // "pid (name) state parent ...": the name can have anything in it.
+    let mut rest = stat.rsplit(')').next()?.split_whitespace();
+    rest.nth(1)?.parse().ok()
 }
 
 #[cfg(target_os = "macos")]
@@ -98,4 +155,26 @@ fn has_ended(pid: libc::pid_t) -> bool {
         .next()
         .and_then(|rest| rest.trim_start().chars().next());
     matches!(state, None | Some('Z' | 'X'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command;
+
+    #[test]
+    fn who_is_below_an_engine_is_inside_of_it() {
+        let me = std::process::id() as libc::pid_t;
+        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        let pid = child.id() as libc::pid_t;
+        assert_eq!(parent(pid), Some(me));
+        assert!(is_inside(pid, me));
+        assert!(is_inside(me, parent(me).unwrap()));
+        // The other way round, and a stranger.
+        assert!(!is_inside(me, pid));
+        assert!(!is_inside(1, me));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(is_inside(pid, me), "gone: nothing can be said of it");
+    }
 }

@@ -384,6 +384,11 @@ fn stop(home: &Home) -> Result<(), String> {
         Seen::Starting => return Err("the engine is still starting, and does not get ready".into()),
         Seen::On(on) => on,
     };
+    // As the engine itself has it for whoever asks on its socket: this would
+    // end the terminal it is typed in, and every other one.
+    if proc::is_inside(std::process::id() as libc::pid_t, on.pid as libc::pid_t) {
+        return Err(api::SESSION.into());
+    }
     // Read twice: an engine that starts this very moment holds the lock an
     // instant before it takes away what the last one wrote there, and that
     // process number may be someone else's by now.

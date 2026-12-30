@@ -262,6 +262,9 @@ pub(crate) enum Who {
     /// A program of the person this engine runs as, on this computer, through
     /// the engine's own socket. Nothing to pair, and it may do everything.
     Owner,
+    /// Engine only: as `Owner`, but it runs inside one of the engine's own
+    /// sessions (`local.rs`): it may look only.
+    Session,
     /// Engine only: a client of the Master that this computer belongs to. The
     /// Master has checked who it is, and says what it may do there.
     Through(Through),
@@ -885,7 +888,8 @@ async fn tunnel_upgrade(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, St
 pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Who, via: &'static str, unseen: bool, more: bool) {
     // The page, on the link of this run or as a paired device: it only looks,
     // and only into the folders open in Playdown (`RPC_PAGE`).
-    let owner = matches!(who, Who::Owner);
+    let session = matches!(who, Who::Session);
+    let owner = session || matches!(who, Who::Owner);
     let through = match &who {
         Who::Through(through) => Some(*through),
         _ => None,
@@ -896,12 +900,12 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
             let page = d.kind != Kind::App;
             (Some(d), page)
         }
-        Who::Owner => (None, false),
+        Who::Owner | Who::Session => (None, false),
         Who::Through(through) => (None, through.page),
     };
     // Fixed for the life of this connection: when what the device may do is
     // changed, its connections are closed and it comes back in the new mode.
-    let view_only = looks_only(&st, device.as_ref()) || through.is_some_and(|t| t.view_only);
+    let view_only = looks_only(&st, device.as_ref()) || through.is_some_and(|t| t.view_only) || session;
     // A paired device shows as online for as long as it is attached, and is
     // cut off the moment it is removed. Listening starts before the device is
     // counted in, so a removal in between is not missed.
@@ -948,10 +952,12 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     // and the `{"ev":"playdown"}` lines after it always agree.
     let (playdown, mut events) = st.hub.subscribe();
     let mut guest = st.api.as_ref().filter(|_| more).map(|api| {
-        api.guest(
-            if owner { For::Socket } else if page || view_only { For::All } else { For::Full },
+        let mut guest = api.guest(
+            if page || view_only { For::All } else if owner { For::Socket } else { For::Full },
             Through { page, view_only },
-        )
+        );
+        guest.session = session;
+        guest
     });
     let mut hello = serde_json::json!({
         "ev": "hello",

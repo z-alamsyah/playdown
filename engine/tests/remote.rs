@@ -276,7 +276,8 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     drop(desktop);
     let token = answer["token"].as_str().unwrap();
     let mut phone = net.phone(token).unwrap();
-    phone.event("hello").unwrap();
+    let hello = phone.event("hello").unwrap();
+    assert!(hello.get("engine").is_none(), "as before: {hello}");
     let folder = net.place.person();
     let folder = phone.ask("workspace_open", json!({ "path": folder }))["ws"].clone();
     phone.say(json!({ "op": "open", "ws": folder }));
@@ -297,11 +298,40 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
         }
     }
 
+    // One that knows the new messages gets those that are not for the computer
+    // itself only.
+    let more = format!("{token}&engine=1");
+    let mut new = net.phone(&more).unwrap();
+    let hello = new.event("hello").unwrap();
+    let groups = json!(["engine", "lost", "settings", "terminal"]);
+    assert_eq!(hello["engine"]["caps"], groups);
+    let opened = new.ask("term_open", json!({ "ws": folder }));
+    assert!(opened["id"].is_string());
+    let here = "only on the computer itself";
+    for cmd in ["engine_stop", "engine_hold", "remote_pair", "remote_state"] {
+        assert_eq!(new.refused(cmd, json!({})), here);
+    }
+    let on = json!({ "key": "remoteHttps", "value": true });
+    assert_eq!(new.refused("settings_set", on.clone()), here);
+
     let id = answer["deviceId"].as_str().unwrap();
     let list = net.ok("devices");
     assert_eq!(list, format!("{id}  Phone  (app, Android 14, online)\n"));
     net.ok(&format!("devices access {} view", &id[..6]));
     assert_eq!(phone.event("bye").unwrap()["why"], "access");
+    assert_eq!(new.event("bye").unwrap()["why"], "access");
+    let mut looks = net.phone(&more).unwrap();
+    let hello = looks.event("hello").unwrap();
+    assert_eq!(hello["view_only"], true);
+    assert_eq!(hello["engine"]["caps"], json!([]));
+    for (cmd, args) in [
+        ("term_open", json!({ "ws": folder })),
+        ("settings_set", on),
+        ("engine_status", json!({})),
+    ] {
+        assert_eq!(looks.refused(cmd, args), "this device is view-only");
+    }
+    assert_eq!(looks.refused("engine_stop", json!({})), here);
     net.ok(&format!("devices rename {id} Tablet"));
     assert!(net
         .ok("devices")

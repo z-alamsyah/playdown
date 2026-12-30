@@ -118,6 +118,8 @@ const COMMANDS: &[(&str, &str, For)] = &[
 
 const VIEW_ONLY: &str = "this device is view-only";
 const SOCKET_ONLY: &str = "only on the computer itself";
+/// Said where a person reads it: they typed the command there.
+pub const SESSION: &str = "not from inside Playdown: use its Settings, or a terminal outside of it";
 const BAD: &str = "bad arguments";
 const NOT_ON: &str = "remote access is not on";
 
@@ -244,6 +246,7 @@ impl Api {
             api: self.clone(),
             conn: self.next.fetch_add(1, Ordering::Relaxed),
             rights,
+            session: false,
             news: self.hub.news.subscribe(),
             watched: HashSet::new(),
             nodes: self
@@ -472,6 +475,8 @@ pub struct Guest {
     api: Arc<Api>,
     conn: u64,
     rights: For,
+    /// It runs inside one of the engine's own sessions.
+    pub session: bool,
     news: broadcast::Receiver<News>,
     /// Whose CPU and memory it is told of.
     watched: HashSet<Series>,
@@ -553,7 +558,9 @@ impl Guest {
             return Reply::Unknown;
         };
         if self.rights < *needs {
-            let why = if *needs == For::Socket {
+            let why = if self.session {
+                SESSION
+            } else if *needs == For::Socket {
                 SOCKET_ONLY
             } else {
                 VIEW_ONLY

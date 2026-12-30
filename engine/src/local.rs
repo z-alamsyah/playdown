@@ -4,19 +4,25 @@
 //!
 //! The same HTTP and WebSocket messages as for a phone, answered by the same
 //! code (`remote::web::client`).
+//!
+//! An agent runs as that person too. What comes from inside one of the engine's
+//! own sessions may therefore look only: it cannot say yes to its own question,
+//! or let someone in. This is a hurdle, not a wall: a program that takes care to
+//! hide where it came from is not recognised, and can change the person's files
+//! anyway.
 
 use crate::remote::web::{asks_for_more, client, info, split_ws, AppState, Who};
 use crate::scenario::Scenario;
+use axum::extract::connect_info::{ConnectInfo, Connected};
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{Query, State};
 use axum::response::Response;
 use axum::routing::get;
-use axum::serve::Listener;
+use axum::serve::{IncomingStream, Listener};
 use axum::Router;
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use tokio::net::unix::SocketAddr;
 use tokio::net::UnixListener;
 
 /// The demo can make a connection worse than it is.
@@ -47,16 +53,38 @@ pub async fn serve(listener: OwnersOnly, state: AppState) -> std::io::Result<()>
         .route("/info", get(info))
         .route("/ws", get(ws))
         .with_state(state);
+    let app = app.into_make_service_with_connect_info::<Peer>();
     axum::serve(listener, app).await
+}
+
+/// Which process connected, as the system says.
+#[derive(Debug, Clone, Copy)]
+pub struct Peer(Option<libc::pid_t>);
+
+impl Peer {
+    fn who(self) -> Who {
+        let engine = std::process::id() as libc::pid_t;
+        match self.0 {
+            Some(pid) if !crate::proc::is_inside(pid, engine) => Who::Owner,
+            _ => Who::Session,
+        }
+    }
+}
+
+impl Connected<IncomingStream<'_, OwnersOnly>> for Peer {
+    fn connect_info(stream: IncomingStream<'_, OwnersOnly>) -> Peer {
+        *stream.remote_addr()
+    }
 }
 
 async fn ws(
     ws: WebSocketUpgrade,
+    ConnectInfo(peer): ConnectInfo<Peer>,
     Query(q): Query<HashMap<String, String>>,
     State(st): State<AppState>,
 ) -> Response {
-    let more = asks_for_more(&q);
-    ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Owner, "local", true, more))
+    let (more, who) = (asks_for_more(&q), peer.who());
+    ws.on_upgrade(move |socket| client(split_ws(socket), st, who, "local", true, more))
 }
 
 /// Takes connections from programs of this person only, should the file
@@ -65,21 +93,22 @@ pub struct OwnersOnly(UnixListener, Option<Scenario>);
 
 impl Listener for OwnersOnly {
     type Io = Line;
-    type Addr = SocketAddr;
+    type Addr = Peer;
 
-    async fn accept(&mut self) -> (Line, SocketAddr) {
+    async fn accept(&mut self) -> (Line, Peer) {
         // SAFETY: only reads this process's user.
         let me = unsafe { libc::geteuid() };
         loop {
-            let (stream, addr) = Listener::accept(&mut self.0).await;
-            if stream.peer_cred().is_ok_and(|other| other.uid() == me) {
-                return (line(stream, self.1), addr);
+            let (stream, _) = Listener::accept(&mut self.0).await;
+            let peer = stream.peer_cred();
+            if let Some(peer) = peer.ok().filter(|peer| peer.uid() == me) {
+                return (line(stream, self.1), Peer(peer.pid()));
             }
             crate::log::line("[local] refused a connection of another user");
         }
     }
 
-    fn local_addr(&self) -> std::io::Result<SocketAddr> {
-        self.0.local_addr()
+    fn local_addr(&self) -> std::io::Result<Peer> {
+        Ok(Peer(None))
     }
 }

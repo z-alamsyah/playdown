@@ -142,6 +142,9 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - **Terminals**, with the person's own shell: folders, tabs, their order, names,
   titles and status. `PLAYDOWN_ENGINE_HOME=/tmp/pde playdown-engine start --hold` is
   one to try things in.
+- **From inside a session** (an agent, or a command typed in a terminal of the
+  engine) one may only look: `stop`, `pair`, `remote on` and the rest are refused.
+  It is a hurdle, not a wall: a program that hides where it came from gets past it.
 - **After a restart** the folders are open again, and the sessions of before are
   offered (`sessions_lost`), also when the engine was killed.
 - **Phones, tablets and browsers** that were paired. Everything is as with

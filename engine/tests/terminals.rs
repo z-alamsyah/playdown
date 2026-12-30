@@ -492,3 +492,42 @@ fn workspaces_and_tabs_have_their_order() {
     desktop.ask("workspace_close", json!({ "ws": work.ws }));
     order(desktop, Vec::new());
 }
+
+/// An agent could otherwise say yes to its own question, or let someone in.
+#[test]
+fn from_inside_a_session_one_may_only_look() {
+    let mut work = Work::new("term-inside");
+    let mut term = work.open();
+    let desktop = &mut work.desktop;
+    let engine = env!("CARGO_BIN_EXE_playdown-engine");
+    let (home, person) = (work.place.0.display(), work.place.person());
+    let person = person.display();
+    let line = format!("export PLAYDOWN_ENGINE_HOME='{home}' HOME='{person}'; e='{engine}'\r");
+    term.type_in(desktop, &line);
+    let refused = "not from inside Playdown";
+    for what in [
+        "stop",
+        "pair",
+        "remote on",
+        "mode on",
+        "devices revoke abcdef",
+    ] {
+        // Said in two parts, so that what is typed is not taken for the answer.
+        term.type_in(desktop, &format!("$e {what}; echo en''ded $?.\r"));
+        let said = term.until(desktop, "ended 1.");
+        assert!(said.contains(refused), "{what}: {said}");
+    }
+    // Neither does it help to leave its parent behind.
+    term.type_in(desktop, "(sleep 0.3; $e stop; echo en''ded $?.) &\r");
+    let said = term.until(desktop, "ended 1.");
+    assert!(said.contains(refused), "{said}");
+    // Looking is no harm.
+    term.type_in(desktop, "$e status --json; echo en''ded $?.\r");
+    let said = term.until(desktop, "ended 0.");
+    assert!(said.contains("\"running\":true"), "{said}");
+    // From outside, as anyone does.
+    work.place.ok("mode off");
+    let pid = work.place.pid();
+    work.place.ok("stop");
+    assert!(gone_within(pid, Duration::from_secs(2)));
+}

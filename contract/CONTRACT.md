@@ -189,6 +189,7 @@ Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never ge
 | A command of a group that is not in `caps` because it is not there | `not available remotely` |
 | A command of K6.2, from a look-only device or the browser page | `this device is view-only` |
 | A command of K6.3, from anywhere but the unix socket | `only on the computer itself` |
+| A command of K6.2 or K6.3, from inside one of the engine's own sessions | `not from inside Playdown: use its Settings, or a terminal outside of it` |
 | `args` that are missing or of the wrong kind | `bad arguments` |
 
 ### K6.1 For every client, look-only too
@@ -228,6 +229,8 @@ Through the unix socket, or from a device with full access over Tailscale. A loo
 ### K6.3 From the unix socket only
 
 Commands that change who may come in, or whether the engine runs. Never passed on to another computer.
+
+**What runs inside a session of the engine may only look**, also through the unix socket: `hello.view_only` is `true`, and `caps` has what K6.1 has. An agent runs as the same person as Desktop, and could say yes to its own question otherwise. A Desktop that is started from a terminal of the engine it connects to is one of these.
 
 | Group | `cmd` | What it does |
 |---|---|---|
