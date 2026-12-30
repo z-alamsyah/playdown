@@ -7,6 +7,8 @@
 
 use crate::engine::Mode;
 use crate::group::{self, Group, Through, Why};
+use crate::home::Home;
+use crate::launch;
 use crate::life::{Life, Quit};
 use crate::lock::{Lock, Running};
 use crate::nodes::{self, Nodes};
@@ -16,7 +18,6 @@ use crate::remote::https::State;
 use crate::settings::{self, By, Settings};
 use serde_json::{json, Value};
 use std::collections::HashSet;
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -167,7 +168,7 @@ pub struct Api {
     groups: &'static [&'static str],
     /// This computer's ID.
     node: String,
-    log: PathBuf,
+    home: Home,
     lock: Arc<Mutex<Lock>>,
     started: u64,
     hub: Arc<Hub>,
@@ -190,7 +191,7 @@ pub struct Parts {
     pub mode: Mode,
     pub groups: &'static [&'static str],
     pub node: String,
-    pub log: PathBuf,
+    pub home: Home,
     pub lock: Arc<Mutex<Lock>>,
     pub hub: Arc<Hub>,
     pub control: Arc<Control>,
@@ -206,7 +207,7 @@ impl Api {
             mode: parts.mode,
             groups: parts.groups,
             node: parts.node,
-            log: parts.log,
+            home: parts.home,
             lock: parts.lock,
             started: crate::remote::devices::now(),
             hub: parts.hub,
@@ -362,10 +363,10 @@ impl Api {
         if keep.is_none() && login.is_none() {
             return Err(BAD.into());
         }
-        if login == Some(true) && self.mode != Mode::Demo {
-            return Err("start at login is not there yet".into());
-        }
         if let Some(login) = login {
+            if self.mode != Mode::Demo {
+                launch::set_at_login(&self.home, login)?;
+            }
             self.change("login", &json!(login))?;
         }
         if let Some(keep) = keep {
@@ -613,7 +614,7 @@ impl Guest {
                         None => return no(BAD),
                     },
                 };
-                let text = crate::log::last(&api.log, lines);
+                let text = crate::log::last(&api.home.log(), lines);
                 Reply::Is(
                     text.map(|text| json!({ "text": text }))
                         .map_err(|e| format!("cannot read the log: {e}")),
@@ -666,7 +667,7 @@ mod tests {
             mode: Mode::Engine,
             groups,
             node: "0123456789abcdef".into(),
-            log: dir.join("engine.log"),
+            home: Home::choose(Some(dir.clone()), None, false).unwrap(),
             lock: Arc::new(Mutex::new(
                 Lock::take(&dir.join("engine.lock")).unwrap().unwrap(),
             )),
@@ -845,10 +846,6 @@ mod tests {
         ] {
             assert_eq!(guest.ask(cmd, &args), refused(BAD), "{cmd}");
         }
-        assert_eq!(
-            guest.ask("engine_mode", &json!({ "login": true })),
-            refused("start at login is not there yet")
-        );
     }
 
     /// What is meant for another computer is never done on this one.

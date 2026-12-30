@@ -6,6 +6,7 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
@@ -29,8 +30,22 @@ pub fn open(path: &Path) -> std::io::Result<File> {
         .open(path)
 }
 
-/// From here on `line` keeps the file small, and a panic is one line in it.
-pub fn init(path: PathBuf) {
+/// A line of the command line's own, while no engine runs.
+#[cfg(target_os = "macos")]
+pub fn note(home: &crate::home::Home, text: &str) {
+    if let Ok(mut file) = open(&home.log()) {
+        let _ = writeln!(file, "{} {text}", stamp(SystemTime::now()));
+    }
+}
+
+/// From here on stderr is the log, `line` keeps it small, and a panic is one
+/// line in it.
+pub fn init(path: PathBuf) -> std::io::Result<()> {
+    let file = open(&path)?;
+    // SAFETY: both are open; dup2 leaves `file` as it is.
+    if unsafe { libc::dup2(file.as_raw_fd(), libc::STDERR_FILENO) } == -1 {
+        return Err(std::io::Error::last_os_error());
+    }
     let _ = trim(&path, MOST);
     let _ = PATH.set(path);
     std::panic::set_hook(Box::new(|panic| {
@@ -47,6 +62,7 @@ pub fn init(path: PathBuf) {
             .unwrap_or("(message left out)");
         write(&format!("[engine] panic at {at}: {what}"));
     }));
+    Ok(())
 }
 
 /// One line. Never fails: a full disk must not take the engine down.

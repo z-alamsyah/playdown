@@ -13,7 +13,7 @@ use crate::remote::https;
 use crate::remote::web::AppState;
 use crate::remote::webtab::WebTab;
 use crate::settings::Settings;
-use crate::{local, log};
+use crate::{launch, local, log};
 use rand::RngCore;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
@@ -54,9 +54,12 @@ pub fn run(demo: bool, for_desktop: bool) -> Result<(), String> {
             .map_err(|e| format!("cannot lock {}: {e}", home.lock().display()))?;
         let Some(lock) = lock else {
             tell(BUSY);
+            launch::leave(&home);
             return Ok(());
         };
-        log::init(home.log());
+        log::init(home.log()).map_err(|e| format!("cannot write {}: {e}", home.log().display()))?;
+        std::env::set_current_dir(home.dir())
+            .map_err(|e| format!("cannot use {}: {e}", home.dir().display()))?;
         let mode = match (demo, for_desktop) {
             (true, _) => Mode::Demo,
             (_, true) => Mode::Default,
@@ -89,6 +92,8 @@ fn hold(home: Home, lock: Lock, mode: Mode, for_desktop: bool) -> Result<(), Str
     // Whoever looks from here on finds no engine they could still use.
     lock.lock().unwrap().clear();
     runtime.shutdown_timeout(Duration::from_secs(1));
+    // Still with the lock: until this is done nobody starts another one.
+    launch::leave(&home);
     served
 }
 
@@ -108,6 +113,9 @@ async fn serve(
         .node()
         .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
     let settings = Settings::load(home.settings());
+    if mode != Mode::Demo {
+        look_at_login(home, &settings);
+    }
     let source = Source::start(home, mode).await?;
     let mut state = state(home, &source.hub, source.person.clone());
     // Only the demo has other computers yet.
@@ -124,7 +132,7 @@ async fn serve(
         mode,
         groups: source.groups,
         node,
-        log: home.log(),
+        home: home.clone(),
         lock: lock.clone(),
         hub: source.hub.clone(),
         control,
@@ -209,6 +217,21 @@ async fn serve(
         Err(why) => log::line(&format!("[engine] stopped: {why}")),
     }
     ended
+}
+
+/// "Start at login" is what the system has: the person can take it away there.
+/// It also has to know the program under the name it goes by now.
+fn look_at_login(home: &Home, settings: &Settings) {
+    let on = launch::at_login(home).unwrap_or(false);
+    let kept = if on {
+        launch::set_at_login(home, true)
+    } else {
+        Ok(())
+    };
+    let set = settings.set("login", &on.into()).map(|_| ());
+    if let Err(why) = kept.and(set) {
+        log::line(&format!("[engine] start at login: {why}"));
+    }
 }
 
 /// What the demo makes up around its content: phones, and other computers.

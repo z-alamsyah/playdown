@@ -16,13 +16,22 @@ impl Place {
     fn new(name: &str) -> Place {
         let dir = std::env::temp_dir().join(format!("pde-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        Place(dir)
+        let place = Place(dir);
+        let _ = std::fs::remove_dir_all(place.person());
+        std::fs::create_dir(place.person()).unwrap();
+        place
+    }
+
+    /// The home folder of whoever uses it.
+    fn person(&self) -> PathBuf {
+        self.0.with_extension("person")
     }
 
     fn command(&self, line: &str) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_playdown-engine"));
         command
             .args(line.split_whitespace())
+            .env("HOME", self.person())
             .env("PLAYDOWN_ENGINE_HOME", &self.0);
         command
     }
@@ -69,6 +78,7 @@ impl Drop for Place {
     fn drop(&mut self) {
         let _ = self.run("stop");
         let _ = std::fs::remove_dir_all(&self.0);
+        let _ = std::fs::remove_dir_all(self.person());
     }
 }
 
@@ -118,7 +128,7 @@ fn it_starts_once_and_stops_without_a_trace() {
     let pid = place.pid();
     assert!(alive(pid));
     // Not a part of the terminal, or the program, that started it.
-    assert_eq!(unsafe { libc::getsid(pid) }, pid);
+    assert_ne!(unsafe { libc::getsid(pid) }, unsafe { libc::getsid(0) });
 
     assert!(place.ok("start").contains("already running"));
     assert_eq!(place.pid(), pid, "a second start is no second engine");
@@ -171,6 +181,96 @@ fn many_starts_at_once_make_one_engine() {
     }
     pids.dedup();
     assert_eq!(pids, [place.pid().to_string()]);
+}
+
+/// Asked for by a person, for the next start and the next login.
+#[test]
+fn engine_mode_can_be_set_from_a_terminal() {
+    let place = Place::new("mode");
+    let said = |keep, login| format!("Engine mode: {keep}\nStart at login: {login}\n");
+    assert_eq!(place.ok("mode"), said("off", "off"));
+    assert!(!place.0.exists(), "only asking made the folder");
+    assert_eq!(place.ok("mode on"), said("on", "off"));
+    place.ok("start --hold");
+    assert_eq!(place.status()["mode"], "engine");
+    let mut desktop = Desktop::connect(&place);
+    assert_eq!(place.ok("mode off"), said("off", "off"));
+    // Those who are connected are told.
+    let told = desktop.event("settings").unwrap();
+    assert_eq!(
+        (&told["key"], &told["value"]),
+        (&"keep".into(), &false.into())
+    );
+    assert_eq!(place.status()["mode"], "default");
+}
+
+/// macOS starts the engine, and keeps nothing of it afterwards.
+#[cfg(target_os = "macos")]
+mod launchd {
+    use super::*;
+
+    fn launchctl(args: &[&str]) -> Option<String> {
+        let done = Command::new("/bin/launchctl").args(args).output().unwrap();
+        done.status
+            .success()
+            .then(|| String::from_utf8_lossy(&done.stdout).into_owned())
+    }
+
+    fn label(place: &Place) -> String {
+        let plist = std::fs::read_to_string(place.0.join("launchd.plist")).unwrap();
+        let rest = plist.split_once("<key>Label</key><string>").unwrap().1;
+        rest.split_once('<').unwrap().0.to_string()
+    }
+
+    #[test]
+    fn it_runs_the_engine_and_forgets_it_when_it_ends() {
+        let place = Place::new("launchd");
+        place.ok("start");
+        let (label, pid) = (label(&place), place.pid());
+        let known = launchctl(&["list", &label]).expect("a job of launchd");
+        assert!(known.contains(&format!("\"PID\" = {pid};")), "{known}");
+        place.ok("stop");
+        assert_eq!(launchctl(&["list", &label]), None);
+
+        // After a crash the job is still there. `stop` tidies up, and so does
+        // the next `start`.
+        for next in ["stop", "start"] {
+            place.ok("start");
+            let pid = place.pid();
+            unsafe { libc::kill(pid, libc::SIGKILL) };
+            assert!(gone_within(pid, Duration::from_secs(5)));
+            place.ok(next);
+        }
+        place.ok("stop");
+        assert_eq!(launchctl(&["list", &label]), None);
+        assert!(!place.0.join("start.out").exists());
+    }
+
+    #[test]
+    fn start_at_login_is_a_file_of_the_system() {
+        let place = Place::new("login");
+        let agents = place.person().join("Library/LaunchAgents");
+        let files = || std::fs::read_dir(&agents).map_or(0, |dir| dir.count());
+        assert!(place.ok("mode on --login").ends_with("login: on\n"));
+        assert_eq!(files(), 1);
+        place.ok("start");
+        let mut desktop = Desktop::connect(&place);
+        let login = |desktop: &mut Desktop| {
+            desktop.ask("settings_get", serde_json::json!({}))["login"].clone()
+        };
+        assert_eq!(login(&mut desktop), true);
+        desktop.ask("engine_mode", serde_json::json!({ "login": false }));
+        assert_eq!((files(), login(&mut desktop)), (0, false.into()));
+        desktop.ask("engine_mode", serde_json::json!({ "login": true }));
+        assert_eq!(files(), 1);
+
+        // Taken away in the system: that counts, not what the engine remembers.
+        place.ok("stop");
+        std::fs::remove_dir_all(&agents).unwrap();
+        assert!(place.ok("mode").ends_with("login: off\n"));
+        place.ok("start");
+        assert_eq!(login(&mut Desktop::connect(&place)), false);
+    }
 }
 
 #[test]

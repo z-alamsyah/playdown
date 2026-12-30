@@ -7,7 +7,7 @@ use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The engine that holds the lock.
 #[derive(Debug, Clone, PartialEq)]
@@ -73,6 +73,29 @@ impl Lock {
     /// Stopping: nobody should count on us any more.
     pub fn clear(&mut self) {
         let _ = self.0.set_len(0);
+    }
+}
+
+/// One `start` at a time: held until the file is dropped. The second would take
+/// what the first one is just starting for something left behind.
+pub fn turn(path: &Path, within: Duration) -> Result<File, String> {
+    let no = |e: &dyn std::fmt::Display| format!("cannot lock {}: {e}", path.display());
+    let file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .open(path)
+        .map_err(|e| no(&e))?;
+    let end = Instant::now() + within;
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(TryLockError::WouldBlock) if Instant::now() < end => {
+                std::thread::sleep(Duration::from_millis(20))
+            }
+            Err(e) => return Err(no(&e)),
+        }
     }
 }
 

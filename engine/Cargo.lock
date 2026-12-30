@@ -680,6 +680,7 @@ dependencies = [
  "ring",
  "serde_json",
  "tokio",
+ "tungstenite",
  "vt100",
 ]
 

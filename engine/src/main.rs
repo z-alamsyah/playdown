@@ -3,11 +3,13 @@
 //! them. This file is the command line; `engine.rs` is the running engine.
 
 mod api;
+mod client;
 #[cfg(feature = "demo")]
 mod demo;
 mod engine;
 mod group;
 mod home;
+mod launch;
 mod life;
 mod local;
 mod lock;
@@ -27,9 +29,9 @@ mod settings;
 
 use home::Home;
 use lock::Seen;
-use std::io::{BufRead, BufReader, Write};
-use std::os::unix::process::CommandExt;
-use std::process::{Command, Stdio};
+use serde_json::json;
+use settings::Settings;
+use std::io::Write;
 use std::time::{Duration, Instant};
 
 const HELP: &str = "playdown-engine: keeps Playdown's sessions running without a window
@@ -41,6 +43,9 @@ COMMANDS:
   stop              Stop it
   status [--json]   Whether it runs, its process, version, mode and socket
   logs [--lines N]  The last lines of its log (100), also while it is off
+  mode              Whether it goes on without Playdown Desktop (Engine mode)
+  mode on|off       Change that. With --login it also starts by itself after
+                    you logged in to this computer; off ends both
 
 OPTIONS:
   --hold            With start: for Playdown Desktop. The engine ends with the
@@ -72,6 +77,11 @@ enum Task {
     Logs {
         lines: usize,
     },
+    /// `set`: nothing is changed without it.
+    Mode {
+        set: Option<bool>,
+        login: bool,
+    },
     /// The engine itself, in this process. `start` runs it; not for people.
     Run {
         hold: bool,
@@ -93,6 +103,10 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
         Some("stop") => Task::Stop,
         Some("status") => Task::Status { json: false },
         Some("logs") => Task::Logs { lines: 100 },
+        Some("mode") => Task::Mode {
+            set: None,
+            login: false,
+        },
         Some("run") => Task::Run { hold: false },
         Some(other) => return Err(format!("unknown command: {other}")),
     };
@@ -108,6 +122,9 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
                     .parse()
                     .map_err(|_| format!("--lines needs a number, not \"{n}\""))?;
             }
+            ("on", Task::Mode { set, .. }) if set.is_none() => *set = Some(true),
+            ("off", Task::Mode { set, .. }) if set.is_none() => *set = Some(false),
+            ("--login", Task::Mode { set, login }) if *set == Some(true) => *login = true,
             (other, _) => return Err(format!("unknown option here: {other}")),
         }
     }
@@ -142,6 +159,9 @@ fn main() {
         Task::Stop => Home::find(demo).and_then(|home| stop(&home)),
         Task::Status { json } => Home::find(demo).map(|home| status(&home, json)),
         Task::Logs { lines } => Home::find(demo).and_then(|home| logs(&home, lines)),
+        Task::Mode { set, login } => {
+            Home::find(demo).and_then(|home| mode(&home, demo, set, login))
+        }
     };
     if let Err(why) = done {
         complain(&why);
@@ -160,94 +180,48 @@ fn complain(text: &str) {
 
 fn start(home: &Home, demo: bool, hold: bool) -> Result<(), String> {
     home.create()?;
-    if !matches!(lock::look(&home.lock()), Seen::Off) {
-        return already_on(home);
+    let _turn = lock::turn(&home.starting(), 2 * READY_WITHIN)?;
+    if already_on(home)? {
+        return Ok(());
     }
     let program =
         std::env::current_exe().map_err(|e| format!("cannot find my own program: {e}"))?;
-    let log = log::open(&home.log())
-        .map_err(|e| format!("cannot write {}: {e}", home.log().display()))?;
-    let mut command = Command::new(program);
-    command.arg("run");
+    let mut args = vec!["run"];
     if demo {
-        command.arg("--demo");
+        args.push("--demo");
     }
     if hold {
-        command.arg("--hold");
+        args.push("--hold");
     }
-    command
-        // The folder as it was found, whatever this process was started in.
-        .env(home::ENV, home.dir())
-        .current_dir(home.dir())
-        .stdin(Stdio::null())
-        // One line comes back on it: ready, or why not.
-        .stdout(Stdio::piped())
-        // Everything the engine says, also in a crash.
-        .stderr(Stdio::from(log));
-    // A session of its own: closing the terminal, or Ctrl+C in it, is not
-    // about the engine.
-    // SAFETY: setsid is safe to call between fork and exec.
-    unsafe {
-        command.pre_exec(|| {
-            if libc::setsid() == -1 {
-                Err(std::io::Error::last_os_error())
-            } else {
-                Ok(())
-            }
-        });
-    }
-    let mut child = command
-        .spawn()
-        .map_err(|e| format!("cannot start the engine: {e}"))?;
-    let stdout = child.stdout.take().expect("stdout is piped");
-    let (tell, told) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut line = String::new();
-        let _ = BufReader::new(stdout).read_line(&mut line);
-        let _ = tell.send(line);
-    });
-    let answer = told.recv_timeout(READY_WITHIN);
-    match answer.as_deref().map(str::trim) {
-        Ok(engine::READY) => {
+    let begun = launch::start(home, &program, &args, demo)?;
+    let why = match begun.answer(READY_WITHIN).as_deref() {
+        Some(engine::READY) => {
             describe(home, "started");
-            Ok(())
+            return Ok(());
         }
-        // Another `start` was a moment earlier.
-        Ok(engine::BUSY) => {
-            let _ = child.wait();
-            already_on(home)
-        }
-        Ok(why) => {
-            let _ = child.wait();
-            let why = if why.is_empty() {
-                "it ended at once"
-            } else {
-                why
-            };
-            Err(format!(
-                "the engine did not start: {why}\nplaydown-engine logs shows more"
-            ))
-        }
-        Err(_) => {
-            let _ = child.kill();
-            let _ = child.wait();
-            Err(format!(
-                "the engine was not ready within {} seconds\nplaydown-engine logs shows more",
-                READY_WITHIN.as_secs()
-            ))
-        }
-    }
+        // One that the system started was a moment earlier.
+        Some(engine::BUSY) if already_on(home)? => return Ok(()),
+        Some("" | engine::BUSY) => "it ended at once".to_string(),
+        Some(why) => why.to_string(),
+        None => format!("it was not ready within {} seconds", READY_WITHIN.as_secs()),
+    };
+    Err(format!(
+        "the engine did not start: {why}\nplaydown-engine logs shows more"
+    ))
 }
 
-/// An engine runs already, or is just starting: wait until it is ready. What
-/// it runs as stays as it is.
-fn already_on(home: &Home) -> Result<(), String> {
+/// Whether an engine runs already; one that is just starting is waited for.
+/// What it runs as stays as it is.
+fn already_on(home: &Home) -> Result<bool, String> {
     match settled(home, READY_WITHIN) {
         Seen::On(_) => {
             describe(home, "already running");
-            Ok(())
+            Ok(true)
         }
-        _ => Err("another engine is starting in that folder, but does not get ready".into()),
+        Seen::Off => Ok(false),
+        Seen::Starting => {
+            Err("another engine is starting in that folder, but does not get ready".into())
+        }
     }
 }
 
@@ -280,7 +254,7 @@ fn status(home: &Home, json: bool) {
         _ => None,
     };
     if json {
-        return say(&serde_json::json!({
+        return say(&json!({
             "running": on.is_some(),
             "pid": on.as_ref().map(|on| on.pid),
             "version": on.as_ref().map(|on| on.version.as_str()),
@@ -298,6 +272,7 @@ fn status(home: &Home, json: bool) {
 fn stop(home: &Home) -> Result<(), String> {
     let on = match settled(home, READY_WITHIN) {
         Seen::Off => {
+            launch::forget(home);
             say("playdown-engine is not running");
             return Ok(());
         }
@@ -336,6 +311,44 @@ fn stop(home: &Home) -> Result<(), String> {
         return Ok(());
     }
     Err(format!("the engine (pid {}) does not stop", on.pid))
+}
+
+/// Engine mode and start at login: through the engine if it runs, so that it
+/// knows at once and everyone connected is told.
+fn mode(home: &Home, demo: bool, set: Option<bool>, login: bool) -> Result<(), String> {
+    if let Some(on) = set {
+        let mut args = json!({ "keep": on });
+        // Without `--login`, `on` leaves that as it is.
+        if login || !on {
+            args["login"] = on.into();
+        }
+        home.create()?;
+        let _turn = lock::turn(&home.starting(), 2 * READY_WITHIN)?;
+        if let Seen::On(_) = settled(home, READY_WITHIN) {
+            client::ask(home, "engine_mode", args)?;
+        } else {
+            let settings = Settings::load(home.settings());
+            if let Some(login) = args.get("login") {
+                if !demo {
+                    launch::set_at_login(home, on)?;
+                }
+                settings.set("login", login)?;
+            }
+            settings.set("keep", &args["keep"])?;
+        }
+    }
+    let settings = Settings::load(home.settings());
+    let word = |on: bool| if on { "on" } else { "off" };
+    let login = match demo {
+        true => settings.is_on("login"),
+        false => launch::at_login(home).unwrap_or(false),
+    };
+    say(&format!(
+        "Engine mode: {}\nStart at login: {}",
+        word(settings.is_on("keep")),
+        word(login)
+    ));
+    Ok(())
 }
 
 fn logs(home: &Home, lines: usize) -> Result<(), String> {
@@ -380,6 +393,11 @@ mod tests {
             parsed("logs --lines 7"),
             Ok((Task::Logs { lines: 7 }, false))
         );
+        let mode = |set, login| Ok((Task::Mode { set, login }, false));
+        assert_eq!(parsed("mode"), mode(None, false));
+        assert_eq!(parsed("mode on"), mode(Some(true), false));
+        assert_eq!(parsed("mode on --login"), mode(Some(true), true));
+        assert_eq!(parsed("mode off"), mode(Some(false), false));
         assert_eq!(parsed("--version"), Ok((Task::Version, false)));
         assert_eq!(parsed(""), Ok((Task::Help, false)));
         assert_eq!(parsed("start --help"), Ok((Task::Help, false)));
@@ -397,6 +415,9 @@ mod tests {
             "logs --lines",
             "logs --lines many",
             "status 5",
+            "mode on off",
+            "mode --login",
+            "mode off --login",
         ] {
             assert!(parsed(line).is_err(), "{line}");
         }

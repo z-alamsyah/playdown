@@ -109,19 +109,22 @@ class Linux:
 # ---- an engine ---------------------------------------------------------------
 
 class Engine:
+    """A child of this program, with nothing in its environment but what it
+    needs: `start` would hand it to launchd."""
+
     def __init__(self, program, *how):
         self.folder = os.path.realpath(tempfile.mkdtemp(prefix="pdm.", dir="/tmp"))
-        self.program, self.home, own = program, f"{self.folder}/home", f"{self.folder}/engine"
+        self.home, own = f"{self.folder}/home", f"{self.folder}/engine"
         os.mkdir(self.home)
         os.mkdir(own, 0o700)
         self.sock = f"{own}/engine.sock"
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own}
-        self.run("start", *how)
-        self.pid = json.loads(self.run("status", "--json"))["pid"]
+        self.child = subprocess.Popen([program, "run", *how], env=self.env, stdout=subprocess.PIPE, text=True)
+        said = self.child.stdout.readline().strip()
+        if said != "ready":
+            raise SystemExit(f"the engine did not start: {said}")
+        self.pid = self.child.pid
         self.process = (Mac if sys.platform == "darwin" else Linux)(self.pid)
-
-    def run(self, *args):
-        return subprocess.run([self.program, *args], env=self.env, check=True, stdout=subprocess.PIPE, text=True, timeout=30).stdout
 
     def connect(self, path="/ws?engine=1"):
         """A client that was greeted."""
@@ -144,7 +147,9 @@ class Engine:
 
     def stop(self):
         self.process.close()
-        self.run("stop")
+        self.child.terminate()
+        self.child.wait(20)
+        self.child.stdout.close()
         shutil.rmtree(self.folder)
 
 

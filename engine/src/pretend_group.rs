@@ -251,7 +251,7 @@ impl Server {
             mode: Mode::Demo,
             groups: SERVER_GROUPS,
             node: node.into(),
-            log: place.log(),
+            home: place.clone(),
             lock: Arc::new(Mutex::new(lock)),
             hub: demo.hub.clone(),
             control: state.control(),

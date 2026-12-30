@@ -28,7 +28,11 @@ impl Home {
         Home::choose(given, person, demo)
     }
 
-    fn choose(given: Option<PathBuf>, person: Option<PathBuf>, demo: bool) -> Result<Home, String> {
+    pub fn choose(
+        given: Option<PathBuf>,
+        person: Option<PathBuf>,
+        demo: bool,
+    ) -> Result<Home, String> {
         let dir = match (given, &person) {
             (Some(dir), _) => dir,
             (None, Some(person)) => person.join(if demo {
@@ -112,6 +116,10 @@ impl Home {
     }
     pub fn lock(&self) -> PathBuf {
         self.dir.join("engine.lock")
+    }
+    /// Held by whoever is just starting an engine here.
+    pub fn starting(&self) -> PathBuf {
+        self.dir.join("start.lock")
     }
     pub fn log(&self) -> PathBuf {
         self.dir.join("engine.log")

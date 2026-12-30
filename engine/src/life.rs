@@ -152,10 +152,12 @@ impl Life {
     }
 }
 
-/// The tests do not wait a minute. Only in development builds.
+/// Another time than `ALONE_FOR`, for the tests. Only in development builds.
+pub const ALONE_ENV: &str = "PLAYDOWN_ENGINE_ALONE_MS";
+
 fn alone_for() -> Duration {
     if cfg!(feature = "demo") {
-        let given = std::env::var("PLAYDOWN_ENGINE_ALONE_MS").ok();
+        let given = std::env::var(ALONE_ENV).ok();
         if let Some(ms) = given.and_then(|ms| ms.parse().ok()) {
             return Duration::from_millis(ms);
         }

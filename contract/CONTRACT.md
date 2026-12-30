@@ -305,7 +305,7 @@ Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2
 |---|---|---|
 | `engine_status` | | `{version, mode, started, memory, sessions}`; `mode` as in K7, `started` in Unix seconds, `memory` in bytes (the engine alone), `sessions` how many |
 | `engine_log` | `{lines?}`, 100 when not given, 5,000 at most | `{text}` |
-| `engine_mode` | `{keep?, login?}`, at least one | `null`. Changes the settings of these names. `login` on an engine that cannot do it yet: `start at login is not there yet` |
+| `engine_mode` | `{keep?, login?}`, at least one | `null`. Changes the settings of these names. `login` is a LaunchAgent on a Mac: what the system has counts, also after the person took it away there. On a computer that cannot do it yet: `start at login is not there yet` |
 | `engine_stop` | `{force?}` | `{stops: true}`, and it ends. `{busy: [id]}` when something is at work and `force` is not given |
 
 **`group`**
@@ -608,6 +608,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | `playdown-engine logs --lines <n>` | The last lines of the log, read from the file. Works while the engine is not running |
 | `playdown-engine status --json` | `{running, pid, version, sock, mode}`; `mode`: `default`, `engine`, `demo` |
 | `playdown-engine stop` | Stops cleanly |
+| `playdown-engine mode [on [--login] \| off]` | Engine mode and start at login, as `engine_mode` does it; `off` ends both. Without a word: says what they are |
 | `playdown-engine --version` | The version |
 
 `start` does not change the mode of an engine that runs already; `playdown-engine mode on` and `engine_mode` do. An engine that a person started with `start` stays in Engine mode until it is stopped, whatever `keep` says. `engine/README.md` says which of these are there today.

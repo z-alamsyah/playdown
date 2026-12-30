@@ -17,11 +17,18 @@ playdown-engine status --json     # {"running","pid","version","sock","mode"}
 playdown-engine logs --lines 50   # also while it is off
 playdown-engine stop
 playdown-engine start --hold      # as Playdown Desktop starts it, see below
+playdown-engine mode on --login   # goes on without Desktop; starts after you logged in
 ```
 
 Started with `start` it runs until it is stopped (Engine mode). Started with
 `start --hold` it ends with the Desktop that holds it, or after a minute without
 one: [`contract/CONTRACT.md`](../contract/CONTRACT.md), K7.
+
+On a Mac `launchd` runs it, so that it does not count as a part of whatever
+started it: folders it may open, and how long it lives, are its own matter
+(`src/launch.rs`). "Start at login" is a file in `~/Library/LaunchAgents`; it can
+also be switched off in System Settings, General, Login Items. The demo is a
+plain process.
 
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
 `PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
@@ -34,6 +41,7 @@ the Playdown you use now.
 | `engine.log` | What went wrong, 1 MB at most. Never chat, terminal text, tokens or codes |
 | `settings.json` | The settings that someone changed (`0600`: it can have the Telegram token) |
 | `node` | The ID of this computer |
+| `launchd.plist`, `start.lock` | How `launchd` started it; one `start` at a time |
 | `group.json` | The group it is in (demo only, for now) |
 | `devices.json` | Paired devices, once there are any |
 | `demo/`, `demo.py`, `fake_desktop.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
@@ -110,8 +118,8 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 - Not in a release: only a build with `--features demo` has it.
 
 `hello.engine.caps` names the groups of commands that are there: in the demo all of
-CONTRACT.md K6. Not there yet: `--scenario` and `--shell`, and start at login (the
-demo only keeps the setting).
+CONTRACT.md K6. Not there yet: `--scenario` and `--shell`. Start at login is only
+kept as a setting in the demo.
 
 ## Develop
 
@@ -132,6 +140,8 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/group.rs` | The group: Master, Members, joining |
 | `src/nodes.rs` | The Members, as one client of the Master sees them |
 | `src/life.rs` | How long the engine lives: held by Desktop, or Engine mode |
+| `src/launch.rs` | How it is started: launchd on a Mac; start at login |
+| `src/client.rs` | The command line as a client of the engine that runs |
 | `src/settings.rs` | The settings it keeps for every client |
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
 | `src/memory.rs` | How much memory the engine uses |
