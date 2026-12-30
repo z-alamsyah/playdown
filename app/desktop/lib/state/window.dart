@@ -114,7 +114,7 @@ class WindowCubit extends AppCubit<WindowState> {
       for (final s in _deps.read<SessionsCubit>().state)
         if (s.place == place && s.kind == SessionKind.chat) ChatTab(s.ref),
     ];
-    if (place != webApp || !_deps.read<FilesCubit>().mayHave(place, _firstFile)) {
+    if (!withSample || place != webApp || !_deps.read<FilesCubit>().mayHave(place, _firstFile)) {
       return Bench(panes: Panes.of(chats), dock: dock, dockActive: dock.firstOrNull);
     }
     Future.microtask(() => isClosed ? null : changeFile(_firstFile, (v) => v.copyWith(line: 17, column: 31)));

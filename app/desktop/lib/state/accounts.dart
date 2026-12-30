@@ -11,11 +11,14 @@ enum ClaudeState { ready, missing, signedOut }
 
 @immutable
 class ExtraAccount {
-  const ExtraAccount(this.name, this.folder, {this.signedIn = false});
+  const ExtraAccount(this.name, this.folder, {this.signedIn = false, this.locked = false});
 
   /// 'work', '~/.claude-work'
   final String name, folder;
   final bool signedIn;
+
+  /// As [Provider.locked].
+  final bool locked;
 }
 
 @immutable
@@ -51,6 +54,7 @@ class Accounts {
     this.reader = false,
     this.readerVersion = '',
     this.needsNode = false,
+    this.brew = false,
     this.busy = '',
   });
 
@@ -80,6 +84,9 @@ class Accounts {
   /// It cannot run: there is no Node.js, or an old one.
   final bool needsNode;
 
+  /// Homebrew is there, which can install it.
+  final bool brew;
+
   /// What goes on: 'Installing…', ''.
   final String busy;
 
@@ -95,6 +102,7 @@ class Accounts {
     bool? reader,
     String? readerVersion,
     bool? needsNode,
+    bool? brew,
     String? busy,
   }) => Accounts(
     claude: claude ?? this.claude,
@@ -108,6 +116,7 @@ class Accounts {
     reader: reader ?? this.reader,
     readerVersion: readerVersion ?? this.readerVersion,
     needsNode: needsNode ?? this.needsNode,
+    brew: brew ?? this.brew,
     busy: busy ?? this.busy,
   );
 }
@@ -152,6 +161,9 @@ class AccountsCubit extends AppCubit<Accounts> {
   /// Has macOS ask for the login of a [Provider.locked] one.
   Future<void> unlock(Provider p) async {}
 
+  /// The same for another account of Claude Code.
+  Future<void> unlockAccount(ExtraAccount a) async {}
+
   Future<void> connectClaude({required bool on}) async => emit(state.copyWith(statusLine: on));
 
   Future<void> add(String folder) async => emit(
@@ -170,6 +182,9 @@ class AccountsCubit extends AppCubit<Accounts> {
   );
 
   Future<void> installReader({required bool on}) async => emit(state.copyWith(reader: on));
+
+  /// With Homebrew.
+  Future<void> installNode() async => emit(state.copyWith(needsNode: false));
 
   /// Stops an installation.
   void stop() {}

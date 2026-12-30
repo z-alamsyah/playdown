@@ -72,11 +72,13 @@ class AppDelegate: FlutterAppDelegate {
 
   /// The icon in the menu bar (macos/MenuBar). Started by macOS and not by this
   /// app, so it stays when this one is killed; a second one ends by itself.
-  private func menuBar(_ socket: String, done: @escaping () -> Void) {
+  private func menuBar(_ args: [String], done: @escaping () -> Void) {
     let app = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/PlaydownMenuBar.app")
     let how = NSWorkspace.OpenConfiguration()
-    how.arguments = [socket]
-    how.environment = ProcessInfo.processInfo.environment.filter { $0.key.hasPrefix("PLAYDOWN_") }
+    how.arguments = args
+    how.environment = ProcessInfo.processInfo.environment.filter {
+      $0.key.hasPrefix("PLAYDOWN_") && $0.key != "PLAYDOWN_OPEN"
+    }
     how.activates = false
     how.addsToRecentItems = false
     how.createsNewApplicationInstance = true
@@ -93,7 +95,7 @@ class AppDelegate: FlutterAppDelegate {
     case "openFile": return result(services.open(args["path"] as? String ?? ""))
     case "pasted": return result(services.pasted())
     case "pickFiles": return services.pickFiles(limit: args["limit"] as? Int ?? 1) { result($0) }
-    case "menuBar": return menuBar(args["socket"] as? String ?? "") { result(nil) }
+    case "menuBar": return menuBar(args["args"] as? [String] ?? []) { result(nil) }
     case "notify":
       services.notify(
         id: args["id"] as? String ?? "", title: args["title"] as? String ?? "", body: args["body"] as? String ?? "",

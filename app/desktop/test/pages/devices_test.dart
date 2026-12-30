@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/kit/kit.dart' show Switcher;
+import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/setup.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
+import 'package:playdown_mobile/app/di/di.dart' show put;
 
 import '../support/harness.dart';
 
@@ -307,6 +309,27 @@ void main() {
     await tester.tap(find.text('Connect').last);
     await app.settle();
     expect(find.text('Connected'), findsOneWidget);
+  });
+
+  testWindow('accounts: Node.js is missing, a login is in the Keychain', (tester) async {
+    Future<TestApp> of(Accounts now) => pumpWindow(
+      tester,
+      kind: WindowKind.settings,
+      section: 'Accounts and limits',
+      size: const Size(900, 816),
+      setups: [put<AccountsCubit>(AccountsCubit.of(now))],
+    );
+    const work = ExtraAccount('work', '~/.claude-work', signedIn: true, locked: true);
+    final app = await of(const Accounts(needsNode: true, brew: true, extra: [work]));
+    await app.shot('accounts-node');
+    expect(find.text('Login is in the Keychain'), findsOneWidget);
+    expect(find.text('Allow…'), findsOneWidget);
+    await tester.ensureVisible(find.text('Install Node.js'));
+    await app.settle();
+    await tester.tap(find.text('Install Node.js'));
+    await app.settle();
+    expect(find.text('Install Node.js'), findsNothing);
+    expect(find.text('Install'), findsOneWidget);
   });
 
   testWindow('the engine stops and starts from settings', (tester) async {

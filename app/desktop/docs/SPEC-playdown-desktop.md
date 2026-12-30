@@ -335,7 +335,7 @@ UI memakai data contoh di dalam aplikasi (`lib/data/sample/`). Penyambungannya b
 | ID | Syarat |
 |---|---|
 | N-03 | 1 window dengan 6 chat panjang, terminal, dan editor terbuka: total semua proses ≤ 400 MB **termasuk engine** (di luar webview preview). Target aplikasi desktop saja (nov, 30 Des 2026): di bawah 70 MB, dan CPU paling tinggi 50% dari satu core saat dipakai (100% = satu core). Terukur dengan data contoh: istirahat 70–87 MB dan 0–0,3% CPU, animasi 60–100 fps (`lib/shell/pace.dart`) ±15% CPU di layar 120 Hz (60 fps) dan ±41% di layar 180 Hz (90 fps), berhenti 10 detik setelah sentuhan terakhir; 135–245 MB saat bergerak, puncak ±260 MB. Tidak naik terus selama 24 jam, dan tidak bertambah karena chat yang tidak terlihat |
-| N-11 | Ukuran Playdown.app ≤ 60 MB dengan engine dan ikon (sekarang 9 MB; aplikasi uji Flutter 37 MB). Dicek di setiap rilis. Aplikasi desktop saja, 30 Des 2026: 28,7 MB, khusus Apple silicon (`tool/build_app.sh`) |
+| N-11 | Ukuran Playdown.app ≤ 60 MB dengan engine dan ikon (sekarang 9 MB; aplikasi uji Flutter 37 MB). Dicek di setiap rilis. Aplikasi desktop saja, 30 Des 2026: 28,7 MB, khusus Apple silicon (`tool/build_app.sh`). Dengan engine dan ikon, 31 Des 2026: 34,6 MB |
 | N-20 | Tidak ada telemetry. Desktop hanya menyambung ke `engine.sock`. Komputer lain dan akses internet lewat engine, kecuali yang dibuka user di preview |
 | N-21 | Tidak ada proses yang tersisa di komputer ini setelah desktop dan engine berhenti |
 | N-22 | Semua fitur bisa dipakai dengan keyboard, dan shortcut versi Tauri dipertahankan kecuali yang sengaja diganti |

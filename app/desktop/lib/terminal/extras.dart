@@ -69,18 +69,19 @@ class TermExtras extends ChangeNotifier {
   final Deps _deps;
   final TerminalsCubit _terms;
   final Map<String, TermInfo> _info = {};
+  bool get _pretend => withSample && _terms.pretend;
   SessionSource get _engine => _deps.read<SessionSource>();
 
   static const _red = '\x1b[31m', _green = '\x1b[32m', _grey = '\x1b[90m', _blue = '\x1b[94m', _off = '\x1b[0m';
 
   /// How it ended, without starting to follow it.
-  TermEnd endOf(String id) => _terms.pretend ? _info[id]?.end ?? TermEnd.none : info(id).end;
+  TermEnd endOf(String id) => _pretend ? _info[id]?.end ?? TermEnd.none : info(id).end;
 
   TermInfo info(String id) => _info[id] ??= _take(id);
 
   TermInfo _take(String id) {
     final it = TermInfo._(id);
-    if (!_terms.pretend) return it.._tell(_terms.find(id));
+    if (!_pretend) return it.._tell(_terms.find(id));
     final screen = _terms.screen(id);
     if (screen == null) return it;
     it._shell = screen.onOutput;
@@ -175,7 +176,7 @@ class TermExtras extends ChangeNotifier {
   // ---- what the band under a terminal offers ----
 
   /// A real shell that ended is gone, with what ran in it.
-  bool get canRunAgain => _terms.pretend;
+  bool get canRunAgain => _pretend;
 
   /// The same command again on an empty screen.
   void runAgain(String id) {
@@ -201,7 +202,7 @@ class TermExtras extends ChangeNotifier {
     notifyListeners();
   }
 
-  void takeOver(String id) => _terms.pretend ? show(id) : _terms.takeOver(id);
+  void takeOver(String id) => _pretend ? show(id) : _terms.takeOver(id);
 
   bool online(String id) {
     final node = _terms.find(id)?.place.node;
@@ -226,7 +227,7 @@ class TermExtras extends ChangeNotifier {
       final t = _terms.find(id);
       if (t == null) {
         _info.remove(id)!._dispose();
-      } else if (!_terms.pretend) {
+      } else if (!_pretend) {
         _info[id]!._tell(t);
       }
     }

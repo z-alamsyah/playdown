@@ -1,6 +1,8 @@
 // Notifications: an agent needs an answer or is done, a command in a terminal
 // ended. What is in front of the person is not told again.
 
+import 'dart:async';
+
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
@@ -96,6 +98,19 @@ class Notices {
     if (id == null || _windows.state.work.every((w) => w.id != id)) return false;
     final w = _deps.read<WindowCubit>(id).state;
     return w.view == MainView.work && w.place != null && shown(w);
+  }
+
+  /// The same as [open], once the session is known; not after a minute.
+  void openSoon(String id) {
+    final from = DateTime.now();
+    late final StreamSubscription<List<Session>> sub;
+    sub = _deps.read<SessionsCubit>().stream.listen((all) {
+      final there = all.any((s) => id == 'session:${s.ref}');
+      if (!there && DateTime.now().difference(from) < const Duration(minutes: 1)) return;
+      unawaited(sub.cancel());
+      if (there) scheduleMicrotask(() => open(id));
+    });
+    _deps.onClose(sub.cancel);
   }
 
   /// A notification was clicked: what it is about comes to the front.

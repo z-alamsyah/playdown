@@ -32,6 +32,11 @@ class SessionUse {
   final List<double> trend;
 }
 
+/// Whether the made-up people and computers of lib/data/sample are in this
+/// build: in development and tests. The compiler leaves out of a release what
+/// is behind it.
+const withSample = !kReleaseMode;
+
 abstract class SessionSource implements Listenable {
   /// The newest first; replaced, never changed in place.
   List<Session> get sessions;

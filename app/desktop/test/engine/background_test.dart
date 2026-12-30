@@ -17,7 +17,7 @@ import 'demo.dart';
 class _Mac extends NativeWindows {
   final shown = <String>[];
   @override
-  Future<void> menuBar(String socket) async => shown.add(socket);
+  Future<void> menuBar(List<String> args) async => shown.add(args.first);
 }
 
 void main() {

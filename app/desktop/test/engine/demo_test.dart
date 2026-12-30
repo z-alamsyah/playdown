@@ -157,10 +157,21 @@ void main() {
     expect((a.providers.first.id, a.providers.first.found), ('codex', true));
     await accounts.connect(a.providers.first, on: true);
     expect(accounts.state.providers.first.note, '5 hours 72% left');
+    // Cursor keeps its login in the Keychain, and nobody has allowed it yet.
+    Provider cursor() => accounts.state.providers.firstWhere((p) => p.id == 'cursor');
+    await accounts.connect(cursor(), on: true);
+    expect(cursor().locked, isTrue);
+    await accounts.unlock(cursor());
+    expect(cursor().locked, isFalse);
+    await accounts.connect(cursor(), on: false);
+    await accounts.installNode();
+    expect((accounts.state.needsNode, accounts.state.busy), (false, ''));
     await accounts.add('~/.claude-work');
     a = accounts.state;
     expect((a.extra.single.name, a.extra.single.folder), ('work', '~/.claude-work'));
     expect(a.found, isEmpty);
+    await accounts.unlockAccount(a.extra.single);
+    expect(accounts.state.extra.single.locked, isFalse);
     expect(accounts.signIn(), 'claude auth login');
     expect(accounts.signIn(a.extra.single), matches(r"^CLAUDE_CONFIG_DIR='/.*/\.claude-work' claude auth login$"));
     await accounts.remove(a.extra.single);

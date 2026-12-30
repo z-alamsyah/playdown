@@ -10,19 +10,20 @@ import 'dart:io';
 
 import 'package:playdown_mobile/data/link/link.dart';
 
-import '../state/sources.dart' show Refused;
+import '../state/sources.dart' show Refused, withSample;
 
 class EngineProgram {
   const EngineProgram(this.bin, this.home);
 
-  /// Null: this app has no engine, and shows the sample.
+  /// Null: there is none, and a development build shows the sample. A release
+  /// has no sample: it says that its engine is missing.
   static EngineProgram? find([Map<String, String>? env]) {
     env ??= Platform.environment;
-    final home = env['PLAYDOWN_ENGINE_HOME'] ?? '${env['HOME']}/.playdown/engine';
+    final home = env['PLAYDOWN_ENGINE_HOME'] ?? '${env['HOME']}/.playdown-next';
     final named = env['PLAYDOWN_ENGINE_BIN'];
     if (named != null && named.isNotEmpty) return EngineProgram(named, home);
     final inside = '${File(Platform.resolvedExecutable).parent.path}/playdown-engine';
-    return File(inside).existsSync() ? EngineProgram(inside, home) : null;
+    return !withSample || File(inside).existsSync() ? EngineProgram(inside, home) : null;
   }
 
   final String bin, home;

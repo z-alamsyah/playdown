@@ -12,7 +12,7 @@ import '../data/sample/history.dart';
 import 'sources.dart';
 import 'touch.dart';
 
-export 'sources.dart' show Refused, SessionSource, SessionUse;
+export 'sources.dart' show Refused, SessionSource, SessionUse, withSample;
 
 /// Of this app, as a person reads it.
 const appVersion = '1.0.0';

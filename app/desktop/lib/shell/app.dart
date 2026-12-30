@@ -37,15 +37,9 @@ import 'work_window.dart';
 /// Everything the app is made of: the phone app's own container (its chat
 /// needs it) and ours over it.
 Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
+  if (withSample) _sample,
   (deps) {
     deps
-      ..lazy<Caps>((_) => Caps())
-      ..lazy<SampleEngine>((d) {
-        final e = SampleEngine(group: d.read<Caps>().group);
-        d.onClose(e.dispose);
-        return e;
-      })
-      ..lazy<SessionSource>((d) => d.read<SampleEngine>())
       ..lazy<ChatSyncHub>((d) {
         final engine = d.read<SessionSource>();
         // No store on disk: the engine is on this computer.
@@ -55,21 +49,6 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
       ..lazy<Microphone>((_) => Microphone())
       ..lazy<DictationCubit>((d) => DictationCubit(d.read<VoiceCubit>(), d.read<Microphone>()))
       ..lazy<SessionsCubit>((d) => SessionsCubit(d.read<SessionSource>()))
-      ..lazy<HistoryCubit>((d) => HistoryCubit(group: d.read<Caps>().group))
-      ..lazy<DevicesCubit>((d) => DevicesCubit(group: d.read<Caps>().group))
-      ..lazy<AccessCubit>((d) => AccessCubit(d.read<DevicesCubit>(), group: d.read<Caps>().group))
-      ..lazy<AccountsCubit>((_) => AccountsCubit())
-      ..lazy<VoiceCubit>((_) => VoiceCubit())
-      ..lazy<UpdatesCubit>((_) => UpdatesCubit())
-      ..lazy<SetupCubit>((_) => SetupCubit())
-      ..lazy<LostCubit>((_) => LostCubit())
-      ..lazy<SkillsCubit>((_) => SkillsCubit())
-      ..lazy<LoadsCubit>((_) => LoadsCubit())
-      ..lazy<LimitsCubit>((_) => LimitsCubit())
-      ..lazy<PlacesCubit>((d) => PlacesCubit(group: d.read<Caps>().group))
-      ..lazy<EngineCubit>((_) => EngineCubit())
-      ..lazy<FilesCubit>((_) => FilesCubit())
-      ..lazy<TerminalsCubit>((d) => TerminalsCubit(d.read<FilesCubit>()))
       ..lazy<Keep>((_) => Keep())
       ..lazy<SettingsCubit>((d) => SettingsCubit(d.read<Keep>()))
       ..lazy<ShortcutsCubit>((d) => ShortcutsCubit(d.read<Keep>()))
@@ -82,6 +61,33 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
   },
   ...setups,
 ]);
+
+/// The made-up ones, in place of an engine.
+void _sample(Deps deps) {
+  deps
+    ..lazy<Caps>((_) => Caps())
+    ..lazy<SampleEngine>((d) {
+      final e = SampleEngine(group: d.read<Caps>().group);
+      d.onClose(e.dispose);
+      return e;
+    })
+    ..lazy<SessionSource>((d) => d.read<SampleEngine>())
+    ..lazy<HistoryCubit>((d) => HistoryCubit(group: d.read<Caps>().group))
+    ..lazy<DevicesCubit>((d) => DevicesCubit(group: d.read<Caps>().group))
+    ..lazy<AccessCubit>((d) => AccessCubit(d.read<DevicesCubit>(), group: d.read<Caps>().group))
+    ..lazy<AccountsCubit>((_) => AccountsCubit())
+    ..lazy<VoiceCubit>((_) => VoiceCubit())
+    ..lazy<UpdatesCubit>((_) => UpdatesCubit())
+    ..lazy<SetupCubit>((_) => SetupCubit())
+    ..lazy<LostCubit>((_) => LostCubit())
+    ..lazy<SkillsCubit>((_) => SkillsCubit())
+    ..lazy<LoadsCubit>((_) => LoadsCubit())
+    ..lazy<LimitsCubit>((_) => LimitsCubit())
+    ..lazy<PlacesCubit>((d) => PlacesCubit(group: d.read<Caps>().group))
+    ..lazy<EngineCubit>((_) => EngineCubit())
+    ..lazy<FilesCubit>((_) => FilesCubit())
+    ..lazy<TerminalsCubit>((d) => TerminalsCubit(d.read<FilesCubit>()));
+}
 
 /// The content of window [info], from its MaterialApp down.
 class WindowContent extends StatelessWidget {

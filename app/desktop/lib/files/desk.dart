@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../state/sources.dart' show withSample;
 import '../data/models.dart';
 import '../state/files.dart';
 import 'find_hits.dart';
@@ -89,7 +90,7 @@ class FilesDesk extends ChangeNotifier {
 
   /// Open folders of the tree; the sample opens as in the design.
   final Map<Place, Set<String>> _open = {
-    const Place('mac', '~/code/web-app'): {'docs', 'src', 'src/api', 'src/routes'},
+    if (withSample) const Place('mac', '~/code/web-app'): {'docs', 'src', 'src/api', 'src/routes'},
   };
 
   /// The new file or folder whose name is being typed, and in which window:

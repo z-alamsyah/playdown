@@ -2,13 +2,27 @@
 # The release app, as small as it gets: dist/Playdown.app, and the names for
 # reading its crashes in dist/symbols. README.md, "How to check".
 #
-#   tool/build_app.sh
+#   tool/build_app.sh [<folder of the engine's source>]
+#
+# The engine is built from source and goes inside, beside the app's own program.
+# Without a folder: the one of the repo this is in.
 set -e
 cd ${0:A:h:h}
 flutter=${FLUTTER:-${PWD:h}/tools/flutter-3.50.4/bin/flutter}
-limit=40 # MB, of the 60 with the engine (docs/SPEC-playdown-desktop.md, N-11)
+limit=45 # MB, of the 60 that it may be (docs/SPEC-playdown-desktop.md, N-11)
+engine=${1:-${ENGINE_SOURCE:-../../engine}}
+[[ -f $engine/Cargo.toml ]] || { echo "where is the engine? tool/build_app.sh /path/to/playdown/engine"; exit 2 }
+# Release: without the demo. For the same macOS as the app.
+MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --release --locked --manifest-path $engine/Cargo.toml --target-dir ${ENGINE_TARGET:-build/engine} \
+  --target aarch64-apple-darwin &
 $flutter build macos --release --suppress-analytics --split-debug-info=build/symbols
+wait $!
 app=build/macos/Build/Products/Release/Playdown.app
+cp ${ENGINE_TARGET:-build/engine}/aarch64-apple-darwin/release/playdown-engine $app/Contents/MacOS/
+# With the signature of the app, which has to be made again after it.
+sign=${CODESIGN_IDENTITY:--}
+codesign --force --sign $sign --options runtime $app/Contents/MacOS/playdown-engine
+codesign --force --sign $sign --preserve-metadata=identifier,entitlements,flags $app
 codesign --verify --deep --strict $app
 [[ $(lipo -archs $app/Contents/MacOS/Playdown) == arm64 ]] || { echo "not for Apple silicon only"; exit 1 }
 size=$(find $app -type f -print0 | xargs -0 stat -f %z | awk '{s+=$1} END {printf "%.1f", s/1e6}')

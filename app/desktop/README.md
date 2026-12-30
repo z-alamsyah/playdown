@@ -1,6 +1,6 @@
 # Playdown for macOS
 
-The UI of the approved design "Option B". It runs on fictional sample data, or on `playdown-engine` when it is given one: terminals, chats, files, history, meters and limits are then real.
+The UI of the approved design "Option B", on `playdown-engine`, which is inside the app: terminals, files, meters, limits and groups are real, and what the engine cannot do yet is hidden. A development build without an engine runs on fictional sample data; a release has none.
 
 - Behaviour: `docs/SPEC-playdown-desktop.md` (chapters 2 to 4)
 - Look: `design/canvas-b/shots/boards/*.png`, exact sizes in `design/canvas-b/project/o2.css` and `o2a.css`
@@ -32,7 +32,7 @@ PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 
 Demo mode has made-up projects and agents: no `claude`, none of your files, no port. The last line tests the data layer against it, and against the engine itself (`real_test.dart`); without the variable those tests are left out.
 
-Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data) and `PLAYDOWN_ENGINE_HOME`. `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
+Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data, which a release does not have: `withSample` in `lib/state/sources.dart`) and `PLAYDOWN_ENGINE_HOME` (else `~/.playdown-next`, port 7424, so that the old Playdown can run beside it). `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
 
 Other computers of the group are on the same socket: `lib/engine/nodes.dart` splits its lines, and `Engines` (`lib/engine/group.dart`) has one `Engine` for each computer. A terminal of another computer is called `<node>/t1` in the app. To see them, start the demo with `--scenario group`. What the contract lacks is hidden: backups of agent setup, removing speech to text, the `playdown` command, settings of the old Playdown.
 
@@ -203,16 +203,16 @@ What stays after a restart is in one file, `~/Library/Application Support/app.pl
 
 `macos/Runner/Services.swift` has Finder, the clipboard and notifications, behind `NativeWindows`. `lib/shell/notices.dart` decides what is told: an agent asks or is done, a command ended (off at first), and never what is in front while the app is used. Paste in a chat takes pictures and files (`PhoneChat`).
 
-`macos/MenuBar/` is the icon in the menu bar: a small Swift program of its own in `Playdown.app/Contents/Helpers`, so it stays when the app is closed or killed. Xcode builds it (`build.sh`). The app shows it through `NativeWindows.menuBar` while "Keep running after quitting" is on, which it is from the start. It is a client of `engine.sock`, holds nothing, and ends with the engine, when that switch goes off, or after 10 seconds without an engine. One for each engine; a second one ends at once.
+`macos/MenuBar/` is the icon in the menu bar: a small Swift program of its own in `Playdown.app/Contents/Helpers`, so it stays when the app is closed or killed. Xcode builds it (`build.sh`). The app shows it through `NativeWindows.menuBar` while "Keep running after quitting" is on, which it is from the start. It is a client of `engine.sock`, holds nothing, and ends with the engine, when that switch goes off, or after 10 seconds without an engine. One for each engine; a second one ends at once. While the app is not running it also tells what the app would tell: an agent asks or is done. A click on that opens the app at the session (`PLAYDOWN_OPEN`).
+
+"Start at login" is a LaunchAgent for that icon (`lib/engine/at_login.dart`), written only by an installed app on the usual home. The icon then waits two minutes for the engine.
 
 Files that cannot be shown or saved like others are a `FileFact` (`lib/state/files.dart`). To see them open the folder `api`: `db/dump.sql`, `bin/api.bin`, `reports/load.html`, `LICENSE`, `deploy/prod.env.example`. Save for a person with `saveFile` (`lib/files/saving.dart`): it says what went wrong and nothing closes.
-
-Not there yet: "Start at login" and "Opening…".
 
 `Caps` (`lib/data/caps.dart`) says what the engine can do, from `caps` in its `hello`. What it cannot do is hidden, not greyed: `if (context.can(Cap.files, place.node))` in `build`; a command says what it needs in `_needs` (`lib/commands/registration.dart`), a section of Settings in `_needs` (`lib/settings/settings.dart`). The engine of today has all but chats, keeping awake, agent setup, updates and voice: `test/caps_test.dart`. When it gets one of them, `real_test.dart` fails until it is looked at. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
 
 Web links open in the browser (`openInBrowser`, `lib/state/links.dart`). Files dropped from Finder go to whoever registered with `FinderDrops` (`lib/state/drops.dart`); now only the chat.
 
-`dist/Playdown.app` is the last release build, made by `tool/build_app.sh`: Apple silicon only, without debug names (some 29 MB; the script fails above 40). `dist/symbols` holds the names of that build: `flutter symbolize -d dist/symbols/app.darwin-arm64.symbols -i <trace>` reads a crash of it. `lib/files/assets/mermaid.min.js.gz`: `gzip -9n` of the library.
+`dist/Playdown.app` is the last release build, made by `tool/build_app.sh [<engine folder>]`: Apple silicon only, without debug names, with the engine inside (some 35 MB; the script fails above 45). The engine folder is `../../engine` in the playdown repo; give it elsewhere. At rest it uses some 60 MB when macOS opens it: `MallocSpaceEfficient` in `Info.plist` saves a third. Started from a terminal it does not have that, so measure with it set. `dist/symbols` holds the names of that build: `flutter symbolize -d dist/symbols/app.darwin-arm64.symbols -i <trace>` reads a crash of it. `lib/files/assets/mermaid.min.js.gz`: `gzip -9n` of the library.
 
 Format with `dart format` (120 columns, set in `analysis_options.yaml`), only your own files.

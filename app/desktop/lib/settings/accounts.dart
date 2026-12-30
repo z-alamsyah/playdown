@@ -148,9 +148,12 @@ class _AccountsSectionState extends State<AccountsSection> {
             a.name,
             note: a.folder,
             noteIsCode: true,
-            value: a.signedIn ? 'Login found' : 'No login yet',
+            value: a.locked ? 'Login is in the Keychain' : (a.signedIn ? 'Login found' : 'No login yet'),
             children: [
-              if (!a.signedIn) Btn('Log in', small: true, kind: BtnKind.primary, onTap: () => signIn(context, a)),
+              if (a.locked)
+                Btn('Allow…', small: true, kind: BtnKind.primary, onTap: () => window.did(cubit.unlockAccount(a)))
+              else if (!a.signedIn)
+                Btn('Log in', small: true, kind: BtnKind.primary, onTap: () => signIn(context, a)),
               Btn('Remove', small: true, kind: BtnKind.danger, onTap: () => _remove(a)),
             ],
           ),
@@ -198,11 +201,17 @@ class _AccountsSectionState extends State<AccountsSection> {
         const SetGroup('Limit reader'),
         SetRow(
           'quota-axi ${now.readerVersion}'.trim(),
-          note: reader ? 'Reads plan limits' : (now.needsNode ? 'Needs Node.js 22.19 or newer' : 'About 5 MB from npm'),
+          note: reader
+              ? 'Reads plan limits'
+              : (now.needsNode
+                    ? 'Needs Node.js 22.19 or newer${now.brew ? '' : ', from nodejs.org'}'
+                    : 'About 5 MB from npm'),
           value: now.busy.isNotEmpty ? now.busy : (reader ? 'Installed' : null),
           children: [
             if (now.busy.isNotEmpty)
               Btn('Stop', small: true, onTap: cubit.stop)
+            else if (!reader && now.needsNode && now.brew)
+              Btn('Install Node.js', small: true, onTap: () => window.did(cubit.installNode()))
             else
               Btn(
                 reader ? 'Uninstall' : 'Install',

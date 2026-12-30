@@ -3,14 +3,27 @@
 // given back then. It holds nothing: it ends with the engine, and when "Keep
 // running after quitting" is switched off.
 //
-//   playdown-menubar <path of engine.sock>
+//   playdown-menubar <path of engine.sock> [<settings of the app>] [--login]
+//
+// While the app is closed it also tells what the app would: that an agent needs
+// an answer or is done. --login: the engine is only just being started.
 
 import Cocoa
+import UserNotifications
 
-final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
-  init(_ socket: String) { self.socket = socket }
+final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
+  init(_ socket: String, settings: String?, patience: Int) {
+    self.socket = socket
+    self.settings = settings
+    self.patience = patience
+  }
 
   private let socket: String
+  private let settings: String?
+  /// Seconds without an engine before this ends.
+  private var patience: Int
+  /// The status of each session, to see it change.
+  private var was: [String: String] = [:]
   private let wire = Wire()
   private var item: NSStatusItem?
   private var node: String?
@@ -21,6 +34,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     wire.onMessage = { [weak self] in self?.hear($0) }
     wire.onClosed = { [weak self] in self?.again() }
+    UNUserNotificationCenter.current().delegate = self
     connect()
   }
 
@@ -35,7 +49,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
   private func again() {
     asked = nil
     missed += 1
-    guard missed <= 10 else { return NSApp.terminate(nil) }
+    guard missed <= patience else { return NSApp.terminate(nil) }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.connect() }
   }
 
@@ -43,6 +57,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
     switch e["ev"] as? String {
     case "hello":
       missed = 0
+      patience = 10
       node = (e["engine"] as? [String: Any])?["node"] as? String
       if item == nil { show() }
     case "sessions":
@@ -51,6 +66,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
       let rows = (e["sessions"] as? [[String: Any]] ?? []).filter {
         $0["kind"] as? String == "claude-ui" || $0["agent"] as? Bool == true
       }
+      tell(rows)
       sessions = rows.count
       working = rows.filter { $0["status"] as? String == "working" }.count
       asking = rows.filter { $0["status"] as? String == "blocked" }.count
@@ -65,6 +81,61 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
       then?(e["result"], e["error"] as? String)
     default: break
     }
+  }
+
+  // MARK: notifications, while the app is closed
+
+  /// This is in Playdown.app/Contents/Helpers.
+  private static let app: URL = {
+    var app = Bundle.main.bundleURL
+    for _ in 0..<3 { app.deleteLastPathComponent() }
+    return app
+  }()
+
+  private var appIsOpen: Bool {
+    let app = Self.app.resolvingSymlinksInPath().path
+    return NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.resolvingSymlinksInPath().path == app }
+  }
+
+  /// Settings, "Notifications": on until switched off, as in the app.
+  private func wants(_ key: String) -> Bool {
+    guard let path = settings, let data = FileManager.default.contents(atPath: path),
+      let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return true }
+    return all["set.notify." + key] as? Bool ?? true
+  }
+
+  private func tell(_ rows: [[String: Any]]) {
+    let before = was
+    was = [:]
+    for row in rows {
+      guard let id = row["id"] as? String, let now = row["status"] as? String else { continue }
+      was[id] = now
+      guard let then = before[id], then != now, now == "blocked" || now == "done" && then == "working",
+        !appIsOpen, wants(now == "blocked" ? "ask" : "done")
+      else { continue }
+      let content = UNMutableNotificationContent()
+      content.title = now == "blocked" ? "Agent needs input" : "Agent finished"
+      let chat = row["kind"] as? String == "claude-ui"
+      content.body =
+        row["custom"] as? String ?? row["title"] as? String ?? (chat ? row["label"] as? String : nil) ?? "claude"
+      content.sound = .default
+      // The Mac asks the person only the first time.
+      let center = UNUserNotificationCenter.current()
+      center.requestAuthorization(options: [.alert, .sound]) { allowed, _ in
+        guard allowed else { return }
+        center.add(UNNotificationRequest(identifier: "session:mac/" + id, content: content, trigger: nil))
+      }
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler done: @escaping () -> Void
+  ) {
+    let id = response.notification.request.identifier
+    DispatchQueue.main.async { self.openApp(["PLAYDOWN_OPEN": id]) }
+    done()
   }
 
   // MARK: the icon
@@ -121,17 +192,17 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
     if asking > 0 { words.append("\(asking) \(asking == 1 ? "needs" : "need") you") }
     menu.addItem(withTitle: words.joined(separator: " · "), action: nil, keyEquivalent: "").isEnabled = false
     menu.addItem(.separator())
-    menu.addItem(withTitle: "Open Playdown", action: #selector(openApp), keyEquivalent: "").target = self
+    menu.addItem(withTitle: "Open Playdown", action: #selector(open), keyEquivalent: "").target = self
     menu.addItem(withTitle: "Stop engine", action: #selector(stopEngine), keyEquivalent: "").target = self
   }
 
-  /// This is in Playdown.app/Contents/Helpers.
-  @objc private func openApp() {
-    var app = Bundle.main.bundleURL
-    for _ in 0..<3 { app.deleteLastPathComponent() }
+  @objc private func open() { openApp([:]) }
+
+  private func openApp(_ more: [String: String]) {
     let how = NSWorkspace.OpenConfiguration()
     how.environment = ProcessInfo.processInfo.environment.filter { $0.key.hasPrefix("PLAYDOWN_") }
-    NSWorkspace.shared.openApplication(at: app, configuration: how) { _, error in
+      .merging(more) { $1 }
+    NSWorkspace.shared.openApplication(at: Self.app, configuration: how) { _, error in
       guard let error = error else { return }
       DispatchQueue.main.async { self.say("Playdown did not open", error.localizedDescription) }
     }
@@ -174,12 +245,13 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate {
   }
 }
 
-guard CommandLine.arguments.count == 2 else { exit(2) }
-let path = CommandLine.arguments[1]
+let args = CommandLine.arguments.dropFirst().filter { $0 != "--login" }
+let atLogin = CommandLine.arguments.contains("--login")
+guard let path = args.first else { exit(2) }
 // One icon for each engine: the lock goes with the process, however it ends.
 let lock = NSTemporaryDirectory() + "playdown-menubar" + path.replacingOccurrences(of: "/", with: "-") + ".lock"
 guard Darwin.open(lock, O_CREAT | O_RDWR | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600) >= 0 else { exit(0) }
-let bar = MenuBar(path)
+let bar = MenuBar(path, settings: args.dropFirst().first, patience: atLogin ? 120 : 10)
 NSApplication.shared.setActivationPolicy(.accessory)
 NSApplication.shared.delegate = bar
 NSApplication.shared.run()

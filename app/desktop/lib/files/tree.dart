@@ -13,6 +13,7 @@ import '../state/panes.dart';
 import '../state/window.dart';
 import 'desk.dart';
 import 'path_drag.dart';
+import '../state/sources.dart' show withSample;
 import 'sample_disk.dart';
 import 'tree_actions.dart';
 import 'tree_model.dart';
@@ -54,7 +55,9 @@ class _FileTreeState extends State<FileTree> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? followSampleDisk(context.deps, _desk) : null);
+    if (withSample) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? followSampleDisk(context.deps, _desk) : null);
+    }
   }
 
   @override

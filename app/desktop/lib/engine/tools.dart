@@ -70,7 +70,7 @@ class LiveAccounts extends AccountsCubit {
     var auth = const <Json>[], read = const <Json>[];
     if (reader) {
       auth = _rowsOf(await _engine.call<Object?>('quota_auth'));
-      if (on.isNotEmpty) {
+      if (on.isNotEmpty || own.isNotEmpty) {
         try {
           read = _rowsOf(await _engine.call<Object?>('quota_read', const {}, const Duration(minutes: 2)));
         } on Refused {
@@ -80,11 +80,17 @@ class LiveAccounts extends AccountsCubit {
     }
     if (isClosed) return;
     bool there(Json a) => a['state'] != 'none';
+    bool locked(Json r) => r['reason'] == 'keychain_access_required';
     emit(
       state.copyWith(
         extra: [
           for (final f in own)
-            ExtraAccount(accountName(f), _short(f), signedIn: auth.any((a) => a['folder'] == f && there(a))),
+            ExtraAccount(
+              accountName(f),
+              _short(f),
+              signedIn: auth.any((a) => a['folder'] == f && there(a)),
+              locked: read.any((r) => r['folder'] == f && locked(r)),
+            ),
         ],
         found: [
           for (final f in _folders(found))
@@ -99,14 +105,15 @@ class LiveAccounts extends AccountsCubit {
                 '${p['name']}',
                 found: auth.any((a) => a['id'] == p['id'] && there(a)),
                 on: on.contains(p['id']),
-                note: _note(read.where((r) => r['id'] == p['id']).firstOrNull),
-                locked: read.any((r) => r['id'] == p['id'] && r['reason'] == 'keychain_access_required'),
+                note: _note(read.where((r) => r['id'] == p['id'] && r['folder'] == null).firstOrNull),
+                locked: read.any((r) => r['id'] == p['id'] && r['folder'] == null && locked(r)),
               ),
         ]..sort((a, b) => (b.on || b.found ? 1 : 0) - (a.on || a.found ? 1 : 0)),
         reader: reader,
         readerVersion: '${status['installed'] ?? status['version'] ?? ''}',
         needsNode: status['node_ok'] != true,
-        busy: status['installing'] == true ? 'Installing…' : '',
+        brew: status['brew'] == true,
+        busy: status['node_installing'] == true ? _node : (status['installing'] == true ? 'Installing…' : ''),
       ),
     );
   }
@@ -155,16 +162,29 @@ class LiveAccounts extends AccountsCubit {
 
   /// The question of macOS waits for the person.
   @override
-  Future<void> unlock(Provider p) async {
-    await _engine.call<Object?>('quota_allow_keychain', {'provider': p.id}, const Duration(minutes: 5));
+  Future<void> unlock(Provider p) => _unlock({'provider': p.id});
+
+  @override
+  Future<void> unlockAccount(ExtraAccount a) => _unlock({'provider': 'claude', 'folder': _whole(a.folder)});
+
+  Future<void> _unlock(Json who) async {
+    await _engine.call<Object?>('quota_allow_keychain', who, const Duration(minutes: 5));
     await check();
   }
 
   @override
-  Future<void> installReader({required bool on}) async {
-    emit(state.copyWith(busy: on ? 'Installing…' : 'Removing…'));
+  Future<void> installReader({required bool on}) =>
+      _setup(on ? 'quota_install' : 'quota_uninstall', on ? 'Installing…' : 'Removing…');
+
+  static const _node = 'Installing Node.js…';
+
+  @override
+  Future<void> installNode() => _setup('quota_install_node', _node);
+
+  Future<void> _setup(String cmd, String busy) async {
+    emit(state.copyWith(busy: busy));
     try {
-      await _engine.call<Object?>(on ? 'quota_install' : 'quota_uninstall', const {}, _long);
+      await _engine.call<Object?>(cmd, const {}, _long);
     } on Refused catch (e) {
       // The person stopped it.
       if (e.words.toLowerCase() != 'stopped') rethrow;
@@ -175,7 +195,7 @@ class LiveAccounts extends AccountsCubit {
   }
 
   @override
-  void stop() => _engine.tell('quota_setup_stop', {'job': 'install'});
+  void stop() => _engine.tell('quota_setup_stop', {'job': state.busy == _node ? 'node' : 'install'});
 
   @override
   String signIn([ExtraAccount? a]) =>

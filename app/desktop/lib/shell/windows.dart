@@ -7,6 +7,7 @@
 // ignore_for_file: invalid_use_of_internal_member, implementation_imports
 
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' show AppExitType;
 
 import 'package:flutter/services.dart';
@@ -50,8 +51,10 @@ void runPlaydown() {
   ]);
   if (engine != null) startWithEngine(deps);
   final windows = deps.read<WindowsCubit>();
-  if (!windows.openKept()) windows.openWork(engine == null ? webApp : null);
-  deps.read<Notices>();
+  if (!windows.openKept()) windows.openWork(withSample && engine == null ? webApp : null);
+  final notices = deps.read<Notices>();
+  // A notification of the menu bar's icon was clicked, and that opened the app.
+  if (Platform.environment['PLAYDOWN_OPEN'] case final id?) notices.openSoon(id);
   runWidget(
     DepsScope(
       deps: deps,
@@ -109,7 +112,7 @@ class _MacWindows extends NativeWindows {
   void notify(String id, String title, String body, {bool front = false}) =>
       unawaited(_channel.invokeMethod<void>('notify', {'id': id, 'title': title, 'body': body, 'front': front}));
   @override
-  Future<void> menuBar(String socket) => _channel.invokeMethod<void>('menuBar', {'socket': socket});
+  Future<void> menuBar(List<String> args) => _channel.invokeMethod<void>('menuBar', {'args': args});
   @override
   void forgetFrame(String id) => unawaited(_channel.invokeMethod<void>('forgetFrame', {'name': id}));
   @override

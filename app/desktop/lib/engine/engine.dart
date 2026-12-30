@@ -19,8 +19,10 @@ import '../state/windows.dart';
 import '../state/work.dart';
 import '../data/caps.dart';
 import '../data/sample/data.dart' show thisNode;
+import '../settings/general.dart' show GeneralSettings;
 import '../voice/voice.dart' show VoiceSettings;
 import 'access.dart';
+import 'at_login.dart';
 import 'files.dart';
 import 'group.dart';
 import 'lists.dart';
@@ -74,7 +76,7 @@ List<Setup> engineSetups(EngineProgram program) => [
     final settings = d.read<SettingsCubit>();
     return LiveEngineCubit(d.read<LocalEngine>())
       ..keep = (() => settings.get(QuitSettings.background))
-      ..menuBar = () => d.read<NativeWindows>().menuBar(program.socket);
+      ..menuBar = () => d.read<NativeWindows>().menuBar(_iconArgs(program, d));
   }),
   make<SessionSource>((d) {
     final s = LiveSessions(d.read<Engines>());
@@ -89,6 +91,9 @@ List<Setup> engineSetups(EngineProgram program) => [
   make<LoadsCubit>((d) => LiveLoads(d.read<Engines>())),
   make<LimitsCubit>((d) => LiveLimits(d.read<LocalEngine>(), d.read<AccountsCubit>())),
 ];
+
+/// What the icon in the menu bar is started with.
+List<String> _iconArgs(EngineProgram program, Deps d) => [program.socket, ?d.read<Keep>().file?.path];
 
 /// Starts the engine. First everything that listens to it is there, the one
 /// that holds it before the others.
@@ -108,5 +113,15 @@ void startWithEngine(Deps deps) {
     ..read<VoiceCubit>()
     ..read<LostCubit>()
     ..read<AccountsCubit>();
+  if (IconAtLogin.find() case final icon?) {
+    // Only what the engine has said: before that it is just not known.
+    final settings = deps.read<SettingsCubit>();
+    final sub = settings.stream.listen((all) {
+      if (all[GeneralSettings.atLogin.id] case final bool on) {
+        icon.set(on, _iconArgs(deps.read<LocalEngine>().program, deps));
+      }
+    });
+    deps.onClose(sub.cancel);
+  }
   engine.start();
 }
