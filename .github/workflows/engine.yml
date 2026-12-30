@@ -42,7 +42,7 @@ jobs:
       - run: cargo test --locked --features demo
       - run: tests/demo_check.sh
       # How much memory it may take: the limits are in tests/memory.py.
-      - run: cargo build --locked --release
+      - run: cargo build --locked --release --features demo
       - run: tests/memory.py target/release/playdown-engine
       # A limit that is too low has to be reported, or the step above shows nothing.
       - run: tests/memory.py target/release/playdown-engine U1 --limit U1=1 | tee /dev/stderr | grep -q 'takes more than 1 MB'

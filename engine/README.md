@@ -1,13 +1,12 @@
 # playdown-engine
 
-The part of Playdown 2.0 that keeps running without a window. It will own the
+The part of Playdown 2.0 that keeps running without a window. It owns the
 sessions (terminals, chats, folders, meters); Playdown Desktop, phones and
 browsers only show them.
 
-**Now:** the skeleton. It starts, stops, keeps a log and the settings, answers on
-its own socket, lives as long as Playdown Desktop needs it, and has a demo mode
-with made-up content for building Playdown Desktop. It has no sessions of its own
-yet, and opens no port.
+**Now:** terminals, and remote access over Tailscale: a phone or a browser opens a
+terminal without Playdown Desktop. Chats, files and meters come next. For building
+Playdown Desktop there is a demo mode with made-up content, which has all of it.
 
 One binary, no telemetry. macOS and Linux.
 
@@ -18,6 +17,10 @@ playdown-engine logs --lines 50   # also while it is off
 playdown-engine stop
 playdown-engine start --hold      # as Playdown Desktop starts it, see below
 playdown-engine mode on --login   # goes on without Desktop; starts after you logged in
+playdown-engine remote on         # phones and browsers can come in, over Tailscale
+playdown-engine remote https on   # and an https address for browsers
+playdown-engine pair              # let one in: shows the codes, and asks you
+playdown-engine devices           # who was let in; revoke, rename, access
 ```
 
 Started with `start` it runs until it is stopped (Engine mode). Started with
@@ -45,6 +48,7 @@ the Playdown you use now.
 | `launchd.plist`, `start.lock` | How `launchd` started it; one `start` at a time |
 | `group.json` | The group it is in (demo only, for now) |
 | `devices.json` | Paired devices, once there are any |
+| `web-profile/` | The browser of the page's Web tab, once it was used |
 | `state.db.bad-<time>`, `....json.unreadable` | A file that could not be read, put aside. Safe to delete |
 | `demo/`, `demo.py`, `fake_desktop.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
 | `server/`, `server.sock` | The same for the demo's made-up server |
@@ -140,8 +144,15 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   one to try things in.
 - **After a restart** the folders are open again, and the sessions of before are
   offered (`sessions_lost`), also when the engine was killed.
-- **Not there yet:** chats, files, meters, phones and browsers. `caps` says so, and
-  what is asked for all the same is answered with `not in this engine yet`.
+- **Phones, tablets and browsers** that were paired. Everything is as with
+  `playdown-remote` 0.12.1, but for one thing: only Tailscale gets in.
+  - The port, 7424, is open on this computer's Tailscale addresses and on
+    loopback, which Tailscale needs for the HTTPS address. Nobody on the Wi-Fi
+    reaches it, and no setting changes that.
+  - It opens and closes with Tailscale, and every connection ends with it. Why it
+    is closed is in `remote` on the command line, and in the line `network`.
+- **Not there yet:** chats, files and meters. `caps` says so, and what is asked for
+  all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone.
@@ -151,7 +162,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 ```bash
 cargo test --features demo        # unit tests, and the real program in temporary folders
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
-cargo build --release && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
+cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 ../contract/check.py real target/debug/playdown-engine      # and the engine itself
 cargo clippy --all-targets --features demo -- -D warnings
@@ -177,7 +188,14 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
 | `src/memory.rs` | How much memory the engine uses |
 | `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs`, `src/scenario.rs` | Demo mode (`--features demo`): its content, its remote access, its group, its troubles |
+| `src/port.rs` | The port: open with Tailscale, for nobody else; the HTTPS address |
+| `src/devices_cli.rs` | `remote`, `pair` and `devices` on the command line |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
+
+The tests have a Tailscale of their own: in a build with `--features demo`,
+`PLAYDOWN_ENGINE_TAILNET` names a folder with a made-up `tailscale` command and the
+`addresses` it gave out, and `PLAYDOWN_ENGINE_PORT` another port. The real one is
+never asked, let alone changed.
 
 `start` runs `playdown-engine run` in a session of its own and waits for one line
 from it: `ready`, `busy` (another engine has the folder), or why it cannot run.
@@ -195,7 +213,8 @@ git -C ../playdown-remote format-patch -1 --stdout <commit> -- src \
 For that the files keep their names, and `cargo fmt` leaves them alone. What is
 different here: `main.rs` became `mod.rs` without the program in it, paths start
 with `crate::remote::`, addresses are read with `if-addrs` (`local-ip-address`
-leaks memory), and a connection can be the owner's (`Who::Owner`). What was added
+leaks memory), the port is opened by `src/port.rs`, and a connection can be the
+owner's (`Who::Owner`). What was added
 for `engine=1` is marked "Engine only" (`web.rs`, `bridge.rs`, `control.rs`).
 
 `tests/fake_bridge.py` and `tests/ws_check.py` come from there too. What was

@@ -319,22 +319,6 @@ impl AppState {
     }
 }
 
-/// Bind the port up front so a conflict fails fast, before any URLs print.
-pub async fn bind(port: u16) -> tokio::net::TcpListener {
-    let addr = std::net::SocketAddr::from(([0, 0, 0, 0], port));
-    match tokio::net::TcpListener::bind(addr).await {
-        Ok(l) => l,
-        Err(e) => {
-            eprintln!(
-                "Failed to bind port {port}: {e}\n\
-                 Is another playdown-remote already running? \
-                 Stop it or pick a different port with --port."
-            );
-            std::process::exit(1);
-        }
-    }
-}
-
 pub async fn serve(
     listener: tokio::net::TcpListener,
     token: String,
@@ -343,8 +327,23 @@ pub async fn serve(
     ctl: Arc<Control>,
     web: WebTab,
 ) {
-    let state = AppState::new(token, hub, view_only, ctl, web, home_folder());
-    let app = Router::new()
+    let app = routes(AppState::new(token, hub, view_only, ctl, web, home_folder()));
+
+    // A page is many small messages (a TLS handshake alone is several round
+    // trips): do not hold them back to fill a packet.
+    let listener = listener.tap_io(|stream| {
+        let _ = stream.set_nodelay(true);
+    });
+
+    // With the address of whoever connected: the cookie of a paired device is
+    // taken from this computer's own HTTPS proxy only.
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await.expect("server error");
+}
+
+/// Engine only: what the port answers. The engine opens it itself (`port.rs`);
+/// `serve` is for the tests here.
+pub(crate) fn routes(state: AppState) -> Router {
+    Router::new()
         .route("/", get(page))
         .route("/assets/xterm.js", get(|| async { js(XTERM_JS) }))
         .route("/assets/addon-fit.js", get(|| async { js(FIT_JS) }))
@@ -372,17 +371,7 @@ pub async fn serve(
         .route("/file", get(app_file))
         .route("/files", get(app_files))
         .route("/unpair", post(app_unpair).layer(DefaultBodyLimit::max(4096)))
-        .with_state(state);
-
-    // A page is many small messages (a TLS handshake alone is several round
-    // trips): do not hold them back to fill a packet.
-    let listener = listener.tap_io(|stream| {
-        let _ = stream.set_nodelay(true);
-    });
-
-    // With the address of whoever connected: the cookie of a paired device is
-    // taken from this computer's own HTTPS proxy only.
-    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await.expect("server error");
+        .with_state(state)
 }
 
 /// The request came in through an HTTPS proxy on this computer (Tailscale
@@ -398,6 +387,10 @@ fn via_https(peer: &SocketAddr, headers: &HeaderMap) -> bool {
 fn way_in(peer: &SocketAddr, headers: &HeaderMap) -> &'static str {
     if via_https(peer, headers) {
         return "https";
+    }
+    // Engine only: over IPv6 too.
+    if peer.ip().to_canonical().is_ipv6() && crate::port::in_tailnet(peer.ip()) && !crate::remote::tailscale_ips().is_empty() {
+        return "tailscale";
     }
     let std::net::IpAddr::V4(ip) = peer.ip().to_canonical() else { return "lan" };
     let cgnat = |ip: std::net::Ipv4Addr| ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]);

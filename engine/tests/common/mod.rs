@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -29,12 +30,19 @@ impl Place {
         self.0.with_extension("person")
     }
 
+    /// What it takes for Tailscale (`tests/remote.rs`).
+    pub fn tailnet(&self) -> PathBuf {
+        self.0.with_extension("tailnet")
+    }
+
     pub fn command(&self, line: &str) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_playdown-engine"));
         command
             .args(line.split_whitespace())
             .env("HOME", self.person())
-            .env("PLAYDOWN_ENGINE_HOME", &self.0);
+            .env("PLAYDOWN_ENGINE_HOME", &self.0)
+            // Without a port of a test's own there is no Tailscale either.
+            .env("PLAYDOWN_ENGINE_TAILNET", self.tailnet());
         command
     }
 
@@ -81,6 +89,7 @@ impl Drop for Place {
         let _ = self.run("stop");
         let _ = std::fs::remove_dir_all(&self.0);
         let _ = std::fs::remove_dir_all(self.person());
+        let _ = std::fs::remove_dir_all(self.tailnet());
     }
 }
 
@@ -105,23 +114,63 @@ pub fn b64(text: &str) -> String {
     base64::engine::general_purpose::STANDARD.encode(text)
 }
 
-/// Playdown Desktop on the engine's socket: a WebSocket by hand, so no package
-/// is needed for it. Dropping it is a Desktop that crashed.
-pub struct Desktop(pub UnixStream);
+pub fn unb64(data: &str) -> String {
+    use base64::Engine;
+    let data = base64::engine::general_purpose::STANDARD.decode(data);
+    String::from_utf8_lossy(&data.unwrap()).into_owned()
+}
+
+/// A client: a WebSocket by hand, so no package is needed for it.
+pub struct Client<S>(pub S);
+
+/// Playdown Desktop on the engine's socket. Dropping it is a Desktop that
+/// crashed.
+pub type Desktop = Client<UnixStream>;
+/// A phone or a browser, over the engine's port.
+pub type Phone = Client<TcpStream>;
+
+/// What asks for a WebSocket, and then the head of the answer.
+fn upgrade(stream: &mut (impl Read + Write), path: &str) -> String {
+    write!(
+        stream,
+        "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n\
+         Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n\
+         Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n"
+    )
+    .unwrap();
+    let mut head = Vec::new();
+    while !head.ends_with(b"\r\n\r\n") {
+        let mut byte = [0];
+        stream.read_exact(&mut byte).unwrap();
+        head.push(byte[0]);
+    }
+    String::from_utf8(head).unwrap()
+}
+
+impl Phone {
+    /// With its token; or why it does not get in.
+    pub fn come_in(mut stream: TcpStream, token: &str) -> Result<Phone, String> {
+        let head = upgrade(&mut stream, &format!("/ws?dt={token}"));
+        if !head.starts_with("HTTP/1.1 101") {
+            return Err(head);
+        }
+        Ok(Client(stream))
+    }
+}
 
 impl Desktop {
     pub fn connect(place: &Place) -> Desktop {
-        let mut desktop = Desktop(Desktop::stream(place));
+        let mut desktop = Client(Desktop::stream(place));
         let hello = desktop.event("hello").unwrap();
         assert_eq!(
             hello["engine"]["caps"],
-            serde_json::json!(["engine", "hold", "lost", "settings", "terminal"])
+            serde_json::json!(["engine", "hold", "lost", "remote", "settings", "terminal"])
         );
         desktop
     }
 
     pub fn open(place: &Place) -> Desktop {
-        let mut desktop = Desktop(Desktop::stream(place));
+        let mut desktop = Client(Desktop::stream(place));
         desktop.event("hello").unwrap();
         desktop
     }
@@ -131,23 +180,13 @@ impl Desktop {
         stream
             .set_read_timeout(Some(Duration::from_secs(10)))
             .unwrap();
-        write!(
-            stream,
-            "GET /ws?engine=1 HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n\
-             Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n\
-             Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n"
-        )
-        .unwrap();
-        let mut head = Vec::new();
-        while !head.ends_with(b"\r\n\r\n") {
-            let mut byte = [0];
-            stream.read_exact(&mut byte).unwrap();
-            head.push(byte[0]);
-        }
-        assert!(head.starts_with(b"HTTP/1.1 101"));
+        let head = upgrade(&mut stream, "/ws?engine=1");
+        assert!(head.starts_with("HTTP/1.1 101"));
         stream
     }
+}
 
+impl<S: Read + Write> Client<S> {
     /// The next message; `None` when the connection was closed.
     pub fn next(&mut self) -> Option<serde_json::Value> {
         loop {

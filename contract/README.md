@@ -28,7 +28,7 @@ python3 contract/check_test.py                              # the checker itself
 
 Add the path of an example to run just that one. All it needs is Python 3.9. Every example gets a program and a temporary folder of its own; `~/.playdown`, Tailscale and a running Playdown are not touched. When one fails, its folder stays, with the logs.
 
-`SKIP` says what the program lacks. The demo mode opens no port, so it passes over `frozen/pairing/` and `frozen/http/`: those are checked once the engine has a port. `playdown-remote` has nothing of `engine/`.
+`SKIP` says what the program lacks. The demo mode opens no port, so it passes over `frozen/pairing/` and `frozen/http/`. The engine itself (`real`) is held against everything in `frozen/` through its port, as a phone sees it. `playdown-remote` has nothing of `engine/`.
 
 ## Reading an example
 

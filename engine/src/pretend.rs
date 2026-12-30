@@ -49,10 +49,10 @@ pub fn pretend(api: Arc<Api>, group: Arc<Group>, server: String) -> JoinHandle<(
             let want = api.settings.is_on("remoteAccess");
             let want_https = want && api.settings.is_on("remoteHttps");
             if want && !on {
-                control.make_up(vec![(ADDR.into(), "tailscale")]);
-                api.set_network(State::Ready {
+                let ready = State::Ready {
                     url: format!("http://{ADDR}/"),
-                });
+                };
+                api.set_network(ready, vec![(ADDR.into(), "tailscale")]);
             }
             if want_https && https.is_none() {
                 control.set_https(State::Starting);
@@ -69,11 +69,7 @@ pub fn pretend(api: Arc<Api>, group: Arc<Group>, server: String) -> JoinHandle<(
                 }
             }
             if !want && on {
-                if control.pairing.status(now()).is_some() {
-                    control.close_pairing();
-                }
-                control.make_up(Vec::new());
-                api.set_network(State::Off);
+                api.set_network(State::Off, Vec::new());
             }
             on = want;
 

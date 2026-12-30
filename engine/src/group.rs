@@ -753,9 +753,7 @@ mod tests {
     const THERE: &str = "fedcba9876543210";
 
     fn group(name: &str) -> (Arc<Group>, mpsc::UnboundedReceiver<Wanted>) {
-        let path = std::env::temp_dir().join(format!("pde-group-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_file(&path);
-        load(path)
+        load(crate::home::of_a_test(&format!("group-{name}")).join("group.json"))
     }
 
     fn load(path: PathBuf) -> (Arc<Group>, mpsc::UnboundedReceiver<Wanted>) {

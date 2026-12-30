@@ -251,10 +251,7 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     fn place(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("pde-settings-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir(&dir).unwrap();
-        dir.join("settings.json")
+        crate::home::of_a_test(&format!("settings-{name}")).join("settings.json")
     }
 
     #[test]

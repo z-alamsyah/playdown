@@ -14,6 +14,7 @@ use crate::lock::{Lock, Running};
 use crate::nodes::{self, Nodes};
 use crate::remote::bridge::Hub;
 use crate::remote::control::{self, Control};
+use crate::remote::devices::now;
 use crate::remote::https::State;
 use crate::settings::{self, By, Settings};
 use serde_json::{json, Value};
@@ -118,6 +119,7 @@ const COMMANDS: &[(&str, &str, For)] = &[
 const VIEW_ONLY: &str = "this device is view-only";
 const SOCKET_ONLY: &str = "only on the computer itself";
 const BAD: &str = "bad arguments";
+const NOT_ON: &str = "remote access is not on";
 
 /// The groups that have something for a connection with these rights.
 pub fn caps(groups: &[&'static str], rights: For) -> Vec<&'static str> {
@@ -213,7 +215,7 @@ impl Api {
             node: parts.node,
             home: parts.home,
             lock: parts.lock,
-            started: crate::remote::devices::now(),
+            started: now(),
             hub: parts.hub,
             control: parts.control,
             settings: parts.settings,
@@ -311,10 +313,15 @@ impl Api {
         let _ = tokio::time::timeout(Duration::from_millis(500), all).await;
     }
 
-    /// Remote access came up, went down, or cannot come up.
-    #[cfg_attr(not(feature = "demo"), allow(dead_code))]
-    pub fn set_network(&self, state: State) {
+    /// Remote access came up, at these addresses, went down, or cannot come up.
+    pub fn set_network(&self, state: State, at: Vec<(String, &'static str)>) {
+        let there = matches!(state, State::Ready { .. });
         *self.network.lock().unwrap() = state;
+        self.control.is_at(at);
+        // The codes are of no use without a way in.
+        if !there && self.control.pairing.status(now()).is_some() {
+            self.control.close_pairing();
+        }
         for line in [self.network_line(), self.control.urls()] {
             self.hub
                 .tell(For::Socket, json!({ "ev": "remote", "line": line }));
@@ -422,11 +429,13 @@ impl Api {
                 if let Some(name) = self.master().filter(|_| open) {
                     return Err(group::member_of(&name));
                 }
-                let there = matches!(*self.network.lock().unwrap(), State::Ready { .. });
-                if there || !open {
-                    self.control.run(Command::Pair(open));
+                match &*self.network.lock().unwrap() {
+                    State::Error { error, .. } if open => return Err(error.clone()),
+                    State::Off | State::Starting if open => return Err(NOT_ON.into()),
+                    _ => {}
                 }
-                (there || !open, "remote access is not on")
+                self.control.run(Command::Pair(open));
+                (true, "")
             }
             Command::Decide {
                 pid,
@@ -667,9 +676,7 @@ mod tests {
     use crate::remote::devices::Devices;
 
     fn api(name: &str, groups: &'static [&'static str]) -> Arc<Api> {
-        let dir = std::env::temp_dir().join(format!("pde-api-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir(&dir).unwrap();
+        let dir = crate::home::of_a_test(&format!("api-{name}"));
         let devices = Devices::load(dir.join("devices.json"));
         let hub = bridge::without_sessions();
         Api::new(Parts {
@@ -766,7 +773,7 @@ mod tests {
             come(&api, For::Full),
             come(&api, For::Socket),
         );
-        api.set_network(State::Off);
+        api.set_network(State::Off, Vec::new());
         api.change("agentCommand", &json!("x")).unwrap();
         api.hub
             .tell(For::All, json!({ "ev": "engine", "stops": true }));
@@ -889,9 +896,10 @@ mod tests {
         let api = api("member", ALL);
         let mut guest = come(&api, For::Socket);
         let group = api.group.clone().unwrap();
-        api.set_network(State::Ready {
+        let ready = State::Ready {
             url: "http://100.64.0.7:7424/".into(),
-        });
+        };
+        api.set_network(ready, vec![("100.64.0.7:7424".into(), "tailscale")]);
         let open = json!({ "open": true });
         assert_eq!(guest.ask("remote_pair", &open), Reply::Is(Ok(Value::Null)));
         let Reply::Is(Ok(state)) = guest.ask("remote_state", &json!({})) else {

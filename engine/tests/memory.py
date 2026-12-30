@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """How much memory the engine takes, held against the limits it may not pass.
 
-    cargo build --release && tests/memory.py <playdown-engine> [U1 ...]
+    cargo build --release --features demo && tests/memory.py <playdown-engine> [U1 ...]
     tests/memory.py <playdown-engine> --limit U1=1     has to fail: the gate works
 
-Highest value of the engine's own process, release build; the programs in its
+Highest value of the engine's own process, release build (with the demo in it,
+as only that one can be told of a made-up Tailscale); the programs in its
 sessions are not counted. On macOS the kernel keeps it (what Activity Monitor
 calls memory), on Linux it is read while the test runs (Pss: pages shared with
 other programs are counted in part). No zombies may be left, and an engine with
@@ -17,7 +18,7 @@ touched. Standard library only.
 import base64, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "contract"))
-from check import Ws, read_head
+from check import Ws, free_port, tailscale, upgrade
 
 MB = 1 << 20
 IDLE_FOR = 5.0          # how long it is left alone to see what it does then, in seconds
@@ -118,8 +119,13 @@ class Engine:
         os.mkdir(self.home)
         os.mkdir(own, 0o700)
         self.sock = f"{own}/engine.sock"
-        self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own,
-                    "SHELL": "/bin/sh"}
+        self.program, self.port, tailnet = program, free_port(), f"{self.folder}/tailnet"
+        os.mkdir(tailnet)
+        tailscale(tailnet, self.port)
+        with open(f"{tailnet}/addresses", "w", encoding="ascii") as f:
+            f.write("127.0.0.1\n")
+        self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own, "SHELL": "/bin/sh",
+                    "PLAYDOWN_ENGINE_PORT": str(self.port), "PLAYDOWN_ENGINE_TAILNET": tailnet}
         self.child = subprocess.Popen([program, "run", *how], env=self.env, stdout=subprocess.PIPE, text=True)
         said = self.child.stdout.readline().strip()
         if said != "ready":
@@ -127,18 +133,21 @@ class Engine:
         self.pid = self.child.pid
         self.process = (Mac if sys.platform == "darwin" else Linux)(self.pid)
 
-    def connect(self, path="/ws?engine=1"):
-        """A client that was greeted."""
-        sock = socket.socket(socket.AF_UNIX)
-        sock.settimeout(10)
-        sock.connect(self.sock)
-        key = base64.b64encode(os.urandom(16)).decode()
-        sock.sendall(f"GET {path} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
-                     f"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n".encode())
-        assert read_head(sock).startswith("HTTP/1.1 101")
+    def connect(self, path="/ws?engine=1", port=None):
+        """A client that was greeted: on the socket, or over the port."""
+        if port:
+            sock = socket.create_connection(("127.0.0.1", port), 10)
+        else:
+            sock = socket.socket(socket.AF_UNIX)
+            sock.settimeout(10)
+            sock.connect(self.sock)
+        upgrade(sock, path)
         ws = Ws(sock)
         assert json.loads(ws.recv(time.time() + 10))["ev"] == "hello"
         return ws
+
+    def run(self, *args):
+        return subprocess.run([self.program, *args], env=self.env, capture_output=True, text=True, check=True).stdout
 
     def children(self):
         """What it started and is still there: [(pid, state, command)]."""
@@ -166,6 +175,41 @@ def u1(engine):
         ws.send(b'{"op":"ping"}')
         ws.recv(time.time() + 10)
         ws.sock.close()
+
+
+def u2(engine):
+    """No sessions, remote access on, 12 phones that stay."""
+    engine.run("remote", "on")
+    if f":{engine.port}/" not in engine.run("remote", "https", "on"):
+        raise SystemExit("U2: no port was opened: is it a build with --features demo?")
+    desktop = engine.connect()
+
+    def ask(cmd, args):
+        desktop.send(json.dumps({"op": "rpc", "rid": cmd, "cmd": cmd, "args": args}).encode())
+        while True:
+            said = json.loads(desktop.recv(time.time() + 10))
+            if said["ev"] == "rpc_result" and said["rid"] == cmd:
+                assert said["ok"], said
+                return said["result"]
+    ask("remote_pair", {"open": True})
+    urls = next(line for line in ask("remote_state", {})["lines"] if line["event"] == "urls")["urls"]
+    link = "/ws?token=" + urls[0]["url"].partition("#t=")[2]
+    phones = [engine.connect(link, engine.port) for _ in range(12)]
+    # Others come and go meanwhile, and the browser page is asked for.
+    for _ in range(100):
+        ws = engine.connect(link, engine.port)
+        ws.send(b'{"op":"ping"}')
+        ws.recv(time.time() + 10)
+        ws.sock.close()
+        with socket.create_connection(("127.0.0.1", engine.port), 10) as sock:
+            sock.sendall(b"GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+            while sock.recv(65536):
+                pass
+    for ws in phones:
+        ws.send(b'{"op":"ping"}')
+        while json.loads(ws.recv(time.time() + 10))["ev"] != "pong":
+            pass
+    return desktop, phones
 
 
 class Terminals:
@@ -238,7 +282,7 @@ def u3(engine):
     return watch, late, terminals
 
 
-CONDITIONS = {"U1": (u1, 15), "U3": (u3, 100)}
+CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100)}
 
 
 def measure(name, program, limit):

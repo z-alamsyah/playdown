@@ -164,6 +164,20 @@ pub fn private_dir(dir: &Path) -> std::io::Result<()> {
         .create(dir)
 }
 
+/// An empty folder for a unit test. The next run has the same one again, so
+/// they do not pile up.
+#[cfg(test)]
+pub fn of_a_test(name: &str) -> PathBuf {
+    use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
+    // One checkout does not take it from another.
+    let tests = std::env::current_exe().unwrap();
+    let of = BuildHasherDefault::<DefaultHasher>::default().hash_one(tests.parent());
+    let dir = std::env::temp_dir().join(format!("pde-unit-{:08x}-{name}", of as u32));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir(&dir).unwrap();
+    dir
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,10 +7,8 @@
 //! `playdown-remote` repo first and brought over (README, "Fixes in `remote`").
 //! For that the files keep their names, and their lines are not reformatted.
 //!
-//! No port is opened yet: that starts with the stage that brings the first real
-//! sessions. Until then only the engine's socket is served, and the parts for the
-//! network (pairing over HTTP, Tailscale Serve, Telegram, tunnel, files, the Web
-//! tab) are built and tested but not started.
+//! The port is the engine's own (`port.rs`): Tailscale only, never the network
+//! this computer is on. Telegram is built and tested but not started yet.
 
 pub(crate) mod bridge;
 pub(crate) mod control;
@@ -38,7 +36,7 @@ use std::net::IpAddr;
 /// Read with `if-addrs`: `local-ip-address`, which `playdown-remote` 0.12.1
 /// uses, never gives back the list it gets from macOS. Asked every few seconds,
 /// that was some 400 MB a day.
-fn own_addrs() -> Vec<(IpAddr, bool)> {
+pub(crate) fn own_addrs() -> Vec<(IpAddr, bool)> {
     let all = if_addrs::get_if_addrs().unwrap_or_default();
     all.into_iter().filter(|i| !i.is_loopback()).map(|i| (i.ip(), i.is_p2p)).collect()
 }

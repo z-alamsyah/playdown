@@ -1,0 +1,430 @@
+//! `remote`, `pair` and `devices`: who may come in, at a terminal. For a
+//! computer without a screen this is all there is.
+
+use crate::client::{ask, Talk};
+use crate::home::Home;
+use crate::remote::devices::{Access, DeviceInfo, Devices};
+use crate::settings::Settings;
+use crate::{complain, is_on, say, turn};
+use serde_json::{json, Value};
+use std::io::Write;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// How long Tailscale may take to say where this computer is, and to set up an
+/// address for browsers.
+const UP_WITHIN: Duration = Duration::from_secs(15);
+const HTTPS_WITHIN: Duration = Duration::from_secs(45);
+
+/// `remote`: `set` is a setting to change first.
+pub fn remote(home: &Home, set: Option<(&str, bool)>) -> Result<(), String> {
+    if let Some((key, on)) = set {
+        home.create()?;
+        let _turn = turn(home)?;
+        if is_on(home) {
+            let args = json!({ "key": key, "value": on });
+            ask(home, "settings_set", args)?;
+        } else {
+            Settings::load(home.settings()).set(key, &on.into())?;
+        }
+    }
+    if !is_on(home) {
+        let settings = Settings::load(home.settings());
+        let word = |key| if settings.is_on(key) { "on" } else { "off" };
+        say(&format!(
+            "Remote access: {}\nHTTPS address for browsers: {}\nThe engine is not running: playdown-engine start",
+            word("remoteAccess"),
+            word("remoteHttps"),
+        ));
+        return Ok(());
+    }
+    let mut talk = Talk::open(home)?;
+    let wants = talk.ask("settings_get", json!({}))?;
+    let on = |key: &str| wants[key] == true;
+    let network = settled(&mut talk, "network", UP_WITHIN, |state| {
+        on("remoteAccess") && state == "off"
+    })?;
+    let https = settled(&mut talk, "https", HTTPS_WITHIN, |state| {
+        on("remoteAccess") && on("remoteHttps") && matches!(state, "off" | "starting")
+    })?;
+    say(&format!("Remote access: {}", in_words(&network)));
+    say(&format!("HTTPS address for browsers: {}", in_words(&https)));
+    if network["state"] == "ready" {
+        say("Let a phone, tablet or browser in: playdown-engine pair");
+    }
+    Ok(())
+}
+
+/// One line of `remote_state`, once it is not on its way any more.
+fn settled(
+    talk: &mut Talk,
+    event: &str,
+    within: Duration,
+    on_its_way: impl Fn(&str) -> bool,
+) -> Result<Value, String> {
+    let end = Instant::now() + within;
+    loop {
+        let line = lines(talk)?
+            .into_iter()
+            .find(|line| line["event"] == event)
+            .unwrap_or_default();
+        let moving = on_its_way(line["state"].as_str().unwrap_or_default());
+        if !moving || Instant::now() > end {
+            return Ok(line);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+fn lines(talk: &mut Talk) -> Result<Vec<Value>, String> {
+    let mut state = talk.ask("remote_state", json!({}))?;
+    Ok(state["lines"]
+        .as_array_mut()
+        .map(std::mem::take)
+        .unwrap_or_default())
+}
+
+fn text<'a>(line: &'a Value, key: &str) -> &'a str {
+    line[key].as_str().unwrap_or_default()
+}
+
+fn in_words(line: &Value) -> String {
+    match text(line, "state") {
+        "ready" => text(line, "url").to_string(),
+        "error" => format!("not there. {} {}", text(line, "error"), text(line, "hint")),
+        other => other.to_string(),
+    }
+}
+
+/// Ctrl+C was pressed.
+static ENOUGH: AtomicBool = AtomicBool::new(false);
+
+extern "C" fn enough(_: libc::c_int) {
+    ENOUGH.store(true, Ordering::Relaxed);
+}
+
+/// `pair`: open pairing, show the codes, and ask the person here about whoever
+/// comes. Ends with the first one that was let in.
+pub fn pair(home: &Home) -> Result<(), String> {
+    if !is_on(home) {
+        return Err("playdown-engine is not running: playdown-engine start".into());
+    }
+    let mut talk = Talk::open(home)?;
+    let known = ids(&lines(&mut talk)?);
+    talk.ask("remote_pair", json!({ "open": true }))?;
+    // From here on pairing is closed again, however this ends.
+    // SAFETY: the handler only sets a flag.
+    unsafe { libc::signal(libc::SIGINT, enough as *const () as libc::sighandler_t) };
+    let done = wait_for_one(&mut talk, &known);
+    let _ = talk.ask("remote_pair", json!({ "open": false }));
+    done
+}
+
+fn ids(lines: &[Value]) -> Vec<String> {
+    let devices = lines.iter().find(|line| line["event"] == "devices");
+    let devices = devices.and_then(|line| line["devices"].as_array());
+    let ids = devices.into_iter().flatten().map(|d| text(d, "id").into());
+    ids.collect()
+}
+
+fn wait_for_one(talk: &mut Talk, known: &[String]) -> Result<(), String> {
+    let answers = typed();
+    // Who asks to be let in, by number.
+    let mut asking: Option<u64> = None;
+    let mut shown = false;
+    loop {
+        if ENOUGH.load(Ordering::Relaxed) {
+            return Err("\nPairing closed.".into());
+        }
+        if let Some(pid) = asking {
+            match answers.recv_timeout(Duration::from_millis(100)) {
+                Ok(answer) => {
+                    let (approve, access) = match answer.trim().to_lowercase().as_str() {
+                        "y" | "yes" => (true, "full"),
+                        "v" | "view" => (true, "view"),
+                        "n" | "no" => (false, "view"),
+                        _ => {
+                            question();
+                            continue;
+                        }
+                    };
+                    let args = json!({ "pid": pid, "approve": approve, "access": access });
+                    if let Err(why) = talk.ask("remote_decide", args) {
+                        complain(&why);
+                    }
+                    asking = None;
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err("Nobody is here to answer. Pairing closed.".into());
+                }
+            }
+        }
+        let wait = Duration::from_millis(if asking.is_some() { 1 } else { 200 });
+        let Some(mut event) = talk.next(wait)? else {
+            continue;
+        };
+        if event["ev"] == "engine" && event["stops"] == true {
+            return Err("The engine stopped.".into());
+        }
+        if event["ev"] != "remote" {
+            continue;
+        }
+        let line = event["line"].take();
+        match text(&line, "event") {
+            "pairing" if line["open"] == true => {
+                show(&line, shown);
+                shown = true;
+            }
+            // Before it was opened anew, it was closed.
+            "pairing" if shown => {
+                return Err(match text(&line, "reason") {
+                    "expired" => "Nobody came. Pairing closed.",
+                    "locked" => "Too many wrong codes. Pairing closed.",
+                    _ => "Pairing was closed.",
+                }
+                .into())
+            }
+            "request" => {
+                let pid = line["pid"].as_u64().unwrap_or_default();
+                if let Some(end) = line["end"].as_str() {
+                    asking = asking.filter(|asked| *asked != pid);
+                    if let Some(why) = turned_away(end) {
+                        say(why);
+                    }
+                    continue;
+                }
+                let on = match text(&line, "platform") {
+                    "" => String::new(),
+                    platform => format!(" ({platform})"),
+                };
+                let digits = text(&line, "confirm");
+                let (one, two) = digits.split_at_checked(3).unwrap_or((digits, ""));
+                say(&format!(
+                    "\n\"{}\"{on} asks to be let in. It has to show the same number: {one} {two}",
+                    text(&line, "name")
+                ));
+                asking = Some(pid);
+                question();
+            }
+            "devices" => {
+                let devices = line["devices"].as_array().cloned().unwrap_or_default();
+                let new = devices
+                    .iter()
+                    .find(|d| !known.contains(&text(d, "id").to_string()));
+                if let Some(new) = new {
+                    let may = match text(new, "access") {
+                        "view" => "It may look only.",
+                        _ => "It may do everything.",
+                    };
+                    say(&format!("\"{}\" is paired. {may}", text(new, "name")));
+                    if line["saved"] == false {
+                        complain(&format!("The list is not saved: {}", text(&line, "error")));
+                    }
+                    return Ok(());
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn question() {
+    let _ = write!(
+        std::io::stdout(),
+        "Let it in? y = yes, v = yes, but it may look only, n = no: "
+    );
+    let _ = std::io::stdout().flush();
+}
+
+fn turned_away(end: &str) -> Option<&'static str> {
+    Some(match end {
+        "denied" => "It was turned away. Pairing is still open; Ctrl+C closes it.",
+        "left" => "\nIt stopped waiting.",
+        "timeout" => "\nNobody answered in time: it was turned away.",
+        "full" => "\nThe list is full: remove a device first (playdown-engine devices revoke).",
+        _ => return None,
+    })
+}
+
+/// The codes. `again`: the address for browsers came or went, so they are
+/// shown once more.
+fn show(line: &Value, again: bool) {
+    let app = &line["app"];
+    let minutes = line["expires"].as_u64().unwrap_or_default();
+    let minutes = minutes.saturating_sub(now()).div_ceil(60);
+    if !again {
+        say(&format!(
+            "Pairing is open for {minutes} minutes, for one device. Ctrl+C closes it."
+        ));
+    }
+    if let Some(code) = line["code"].as_str() {
+        say(&format!(
+            "\nIN A BROWSER, code {code}. Whoever types it is let in at once.\n{}\n{}",
+            text(line, "url"),
+            text(line, "qr")
+        ));
+    }
+    if again {
+        return;
+    }
+    let addrs = app["addrs"].as_array().into_iter().flatten();
+    let addrs: Vec<&str> = addrs.map(|a| text(a, "addr")).collect();
+    say(&format!(
+        "\nIN THE PLAYDOWN APP, code {} at {}. You are asked here first.\n{}\n{}",
+        text(app, "code"),
+        addrs.join(" or "),
+        text(app, "link"),
+        text(app, "qr")
+    ));
+    if line["code"].is_null() {
+        say("For a browser: playdown-engine remote https on");
+    }
+}
+
+fn now() -> u64 {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    now.map_or(0, |d| d.as_secs())
+}
+
+/// Lines from the keyboard. Reading blocks, so it is done beside the rest.
+fn typed() -> Receiver<String> {
+    let (tell, told) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines().map_while(Result::ok) {
+            if tell.send(line).is_err() {
+                return;
+            }
+        }
+    });
+    told
+}
+
+/// What to do with the list of devices.
+#[derive(Debug, PartialEq)]
+pub enum Change {
+    Revoke,
+    Rename(String),
+    Access(Access),
+}
+
+/// `devices`: the list, or a change of one that is in it.
+pub fn devices(home: &Home, change: Option<(String, Change)>) -> Result<(), String> {
+    let Some((id, change)) = change else {
+        let list = list(home)?;
+        if list.is_empty() {
+            say("No device is paired: playdown-engine pair");
+        }
+        for device in &list {
+            say(&in_a_line(device));
+        }
+        return Ok(());
+    };
+    home.create()?;
+    let _turn = turn(home)?;
+    let list = list(home)?;
+    let mut fit = list.iter().filter(|d| text(d, "id").starts_with(&id));
+    let device = match (fit.next(), fit.next()) {
+        (Some(device), None) => device,
+        (None, _) => {
+            return Err(format!(
+                "no device has the ID {id}: playdown-engine devices"
+            ))
+        }
+        _ => return Err(format!("more than one ID begins with {id}")),
+    };
+    let (id, name) = (text(device, "id"), text(device, "name"));
+    if is_on(home) {
+        let (cmd, args) = match &change {
+            Change::Revoke => ("remote_revoke", json!({ "id": id })),
+            Change::Rename(name) => ("remote_rename", json!({ "id": id, "name": name })),
+            Change::Access(access) => {
+                let access = access.as_str();
+                ("remote_access", json!({ "id": id, "access": access }))
+            }
+        };
+        ask(home, cmd, args)?;
+    } else {
+        let devices = Devices::load(home.devices());
+        match &change {
+            Change::Revoke => devices.revoke(id).is_some(),
+            Change::Rename(name) => devices.rename(id, name),
+            Change::Access(access) => devices.set_access(id, *access),
+        };
+        if let Some(why) = devices.unsaved() {
+            return Err(format!("the list is not saved: {why}"));
+        }
+    }
+    say(&match change {
+        Change::Revoke => format!("\"{name}\" was removed."),
+        Change::Rename(new) => format!("\"{name}\" is now called \"{new}\"."),
+        Change::Access(Access::View) => format!("\"{name}\" may look only."),
+        Change::Access(Access::Full) => format!("\"{name}\" may do everything."),
+    });
+    Ok(())
+}
+
+fn list(home: &Home) -> Result<Vec<Value>, String> {
+    if is_on(home) {
+        let lines = lines(&mut Talk::open(home)?)?;
+        let devices = lines.into_iter().find(|line| line["event"] == "devices");
+        let devices =
+            devices.and_then(|mut line| line["devices"].as_array_mut().map(std::mem::take));
+        return Ok(devices.unwrap_or_default());
+    }
+    if !home.devices().exists() {
+        return Ok(Vec::new());
+    }
+    let devices = Devices::load(home.devices()).snapshot();
+    Ok(devices.iter().map(DeviceInfo::to_json).collect())
+}
+
+fn in_a_line(device: &Value) -> String {
+    let mut facts = vec![text(device, "kind").to_string()];
+    facts.extend(Some(text(device, "platform").to_string()).filter(|p| !p.is_empty()));
+    if text(device, "access") == Access::View.as_str() {
+        facts.push("may look only".into());
+    }
+    facts.push(match (device["online"] == true, device["seen"].as_u64()) {
+        (true, _) => "online".into(),
+        (_, Some(seen)) if seen > 0 => format!("last here {}", ago(now().saturating_sub(seen))),
+        _ => "never here yet".into(),
+    });
+    format!(
+        "{}  {}  ({})",
+        text(device, "id"),
+        text(device, "name"),
+        facts.join(", ")
+    )
+}
+
+fn ago(seconds: u64) -> String {
+    let of = |n: u64, what: &str| format!("{n} {what}{} ago", if n == 1 { "" } else { "s" });
+    match seconds {
+        0..60 => "just now".into(),
+        60..3600 => of(seconds / 60, "minute"),
+        3600..86400 => of(seconds / 3600, "hour"),
+        _ => of(seconds / 86400, "day"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_device_is_one_line() {
+        let phone = json!({
+            "id": "00aa11bb22cc33dd", "name": "Pixel 8", "kind": "app",
+            "platform": "Android 14", "access": "view", "online": false, "seen": now() - 7300,
+        });
+        assert_eq!(
+            in_a_line(&phone),
+            "00aa11bb22cc33dd  Pixel 8  (app, Android 14, may look only, last here 2 hours ago)"
+        );
+        assert_eq!(ago(59), "just now");
+        assert_eq!(ago(61), "1 minute ago");
+        assert_eq!(ago(3 * 86400), "3 days ago");
+    }
+}

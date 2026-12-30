@@ -262,8 +262,8 @@ pub struct Control {
     next_pid: AtomicU64,
     /// Engine only: who gets the events, instead of stdout.
     to: std::sync::OnceLock<Box<dyn Fn(Value) + Send + Sync>>,
-    /// Engine only: the addresses of the demo mode, which opens no port.
-    made_up: Mutex<Vec<(String, &'static str)>>,
+    /// Engine only: where the port is open now (`port.rs`).
+    at: Mutex<Vec<(String, &'static str)>>,
 }
 
 impl Control {
@@ -286,7 +286,7 @@ impl Control {
             request: Mutex::new(None),
             next_pid: AtomicU64::new(0),
             to: std::sync::OnceLock::new(),
-            made_up: Mutex::default(),
+            at: Mutex::default(),
         })
     }
 
@@ -295,14 +295,14 @@ impl Control {
         let _ = self.to.set(Box::new(to));
     }
 
-    #[cfg(feature = "demo")]
-    pub fn make_up(&self, addrs: Vec<(String, &'static str)>) {
-        *self.made_up.lock().unwrap() = addrs;
+    /// Engine only: the port is open at these addresses from here on.
+    pub fn is_at(&self, addrs: Vec<(String, &'static str)>) {
+        *self.at.lock().unwrap() = addrs;
     }
 
     fn addrs(&self) -> Vec<(String, &'static str)> {
-        let made_up = self.made_up.lock().unwrap().clone();
-        if made_up.is_empty() { crate::remote::app_addrs(self.port) } else { made_up }
+        let at = self.at.lock().unwrap().clone();
+        if at.is_empty() { crate::remote::app_addrs(self.port) } else { at }
     }
 
     /// The links of this run: the `urls` line.

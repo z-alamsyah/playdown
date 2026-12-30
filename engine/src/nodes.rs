@@ -261,8 +261,7 @@ mod tests {
     /// A group with one Member, a client that watches, and every connection that
     /// is made to the Member.
     fn start(name: &str) -> (Arc<Group>, Nodes, Arc<Mutex<Vec<Far>>>) {
-        let path = std::env::temp_dir().join(format!("pde-nodes-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_file(&path);
+        let path = crate::home::of_a_test(&format!("nodes-{name}")).join("group.json");
         let (group, _) = Group::load("00".into(), &["nodes"], path, bridge::without_sessions());
         group.add(THERE, "Server", About::this_computer());
         let through = Through {

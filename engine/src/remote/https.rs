@@ -71,6 +71,10 @@ const KNOWN_PLACES: [&str; 5] = [
 ];
 
 fn find_cli() -> Option<PathBuf> {
+    // Engine only: the made-up one of a test.
+    if let Some(dir) = crate::port::made_up() {
+        return Some(dir.join("tailscale")).filter(|p| p.is_file());
+    }
     let on_path: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).map(|dir| dir.join("tailscale")).collect())
         .unwrap_or_default();
@@ -332,6 +336,28 @@ fn url_for(host: &str, port: u16) -> String {
     }
 }
 
+/// Engine only: whether the `tailscale` command is there.
+pub fn is_installed() -> bool {
+    find_cli().is_some()
+}
+
+/// Engine only: the addresses that Tailscale gave this computer, or why there
+/// are none.
+pub async fn addresses() -> Result<Vec<std::net::IpAddr>, State> {
+    let cli = find_cli().ok_or_else(not_installed)?;
+    let status = run(&cli, &["status", "--json"], QUICK).await.map_err(|_| not_running())?;
+    parse_addresses(&status)
+}
+
+fn parse_addresses(json: &str) -> Result<Vec<std::net::IpAddr>, State> {
+    let v: Value = serde_json::from_str(json).map_err(|_| refused("Tailscale's answer could not be read."))?;
+    if v["BackendState"].as_str() != Some("Running") {
+        return Err(not_running());
+    }
+    let ips = v["TailscaleIPs"].as_array().map(Vec::as_slice).unwrap_or_default();
+    Ok(ips.iter().filter_map(|ip| ip.as_str()?.parse().ok()).collect())
+}
+
 /// Make sure Tailscale serves an HTTPS address for `backend` (our own port),
 /// and return it. Safe to repeat: an address that already points at us is
 /// reused as it is.
@@ -436,6 +462,11 @@ mod tests {
     #[test]
     fn a_stopped_tailscale_and_a_tailnet_without_certificates_say_what_to_do() {
         assert_eq!(parse_status(&status("Stopped", r#"["mac.tail1234.ts.net"]"#)), Err(not_running()));
+        // Engine only: the addresses are in the same answer.
+        let up = r#"{"BackendState":"Running","TailscaleIPs":["100.101.102.103","fd7a:115c:a1e0::1"]}"#;
+        assert_eq!(parse_addresses(up).unwrap().len(), 2);
+        assert_eq!(parse_addresses(&up.replace("Running", "Stopped")), Err(not_running()));
+        assert_eq!(parse_addresses(r#"{"BackendState":"Running","TailscaleIPs":null}"#), Ok(Vec::new()));
         assert_eq!(parse_status(&status("NeedsLogin", "null")), Err(not_running()));
         assert_eq!(parse_status(&status("Running", "null")), Err(no_certificates()));
         assert_eq!(parse_status(&status("Running", "[]")), Err(no_certificates()));

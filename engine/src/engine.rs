@@ -15,7 +15,7 @@ use crate::remote::web::AppState;
 use crate::remote::webtab::WebTab;
 use crate::scenario::Scenario;
 use crate::settings::Settings;
-use crate::{launch, local, log};
+use crate::{launch, local, log, port};
 use rand::RngCore;
 use serde_json::json;
 use std::io::Write;
@@ -181,6 +181,7 @@ async fn serve(
     };
     #[cfg(not(feature = "demo"))]
     drop((group, wants));
+    let port = (mode != Mode::Demo).then(|| port::keep(api.clone(), state.clone()));
     let sock = home.sock();
     let listener = match local::bind(&sock, scenario) {
         Ok(listener) => listener,
@@ -227,6 +228,10 @@ async fn serve(
     // Nobody new comes in any more; whoever is there hears that this is no
     // crash.
     api.say_goodbye().await;
+    if let Some(port) = port {
+        port.abort();
+        let _ = port.await;
+    }
     // Not what another engine has in a new folder of that name.
     let ours = lock.lock().unwrap().is_at(&home.lock());
     #[cfg(feature = "demo")]
@@ -333,7 +338,7 @@ impl Source {
                 let desk = Desk::start(settings.clone(), home.shell(), at.into(), home.state())?;
                 Ok(Source {
                     hub: desk.desk.hub().clone(),
-                    groups: &["engine", "hold", "lost", "settings", "terminal"],
+                    groups: &["engine", "hold", "lost", "remote", "settings", "terminal"],
                     person,
                     desk: Some(desk),
                     #[cfg(feature = "demo")]
@@ -376,7 +381,7 @@ pub(crate) fn state(
     rand::thread_rng().fill_bytes(&mut bytes);
     let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     let (devices, broken) = read(home.devices(), Devices::load);
-    // Port 0: none is open.
+    // Port 0: where it is comes from whoever opens one (`Control::is_at`).
     let control = Control::new(true, false, token.clone(), 0, devices, https::State::Off);
     // Nothing runs until a browser page opens an address in it.
     let web = WebTab::new(home.web_profile(), None);

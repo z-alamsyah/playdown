@@ -419,14 +419,15 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 | `cmd` | `args` | Error |
 |---|---|---|
 | `remote_state` | | |
-| `remote_pair` | `{open}` | `remote access is not on` |
+| `remote_pair` | `{open}` | `remote access is not on`; when it is on but cannot come up, the `error` of `network` |
 | `remote_decide` | `{pid, approve, access}` | `nobody is waiting for that answer` |
 | `remote_access` | `{id, access}` | `no such device` |
 | `remote_rename` | `{id, name}` | `no such device` |
 | `remote_revoke` | `{id}` | `no such device` |
 
 - `remote_state` answers `{lines}`: how everything is now, as the same lines that later come with `remote` events: `network`, `urls`, `https`, `pairing`, `request` when someone is asking, `devices`. The others answer `null`.
-- **Remote access is switched on** with the settings `remoteAccess` and `remoteHttps`, not here. How that goes comes as lines: `{"event":"network","state":"off"}`, `"ready"` with `url`, or `"error"` with `error` and `hint`. The line `https` has the same form, and also `"starting"`.
+- **Remote access is switched on** with the settings `remoteAccess` and `remoteHttps`, not here. How that goes comes as lines: `{"event":"network","state":"off"}`, `"ready"` with `url`, or `"error"` with `error` and `hint`. The line `https` has the same form, and also `"starting"`. Both change by themselves too: Tailscale is switched off, and comes back.
+- **Only Tailscale gets in.** `addrs` never has a `lan`. Without Tailscale there is no `url`, no code and no QR.
 - `decide` without `access` lets a device in look-only.
 - With `group`, an open `pairing` also has `computer: {code, link}`, for a computer that joins. The code is the one of `app`. The link is the one of `app` with `f` added, the fingerprint of this computer. The QR and the link for a phone do not have it.
 
@@ -631,6 +632,9 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | `playdown-engine status --json` | `{running, pid, version, sock, mode}`; `mode`: `default`, `engine`, `demo` |
 | `playdown-engine stop` | Stops cleanly |
 | `playdown-engine mode [on [--login] \| off]` | Engine mode and start at login, as `engine_mode` does it; `off` ends both. Without a word: says what they are |
+| `playdown-engine remote [on \| off \| https on \| https off]` | The settings `remoteAccess` and `remoteHttps`, and how that went |
+| `playdown-engine pair` | Opens pairing, shows the codes, and asks at the terminal who may come in. Ends with the first device |
+| `playdown-engine devices [revoke <id> \| rename <id> <name> \| access <id> full\|view]` | The paired devices |
 | `playdown-engine --version` | The version |
 
 `start` does not change the mode of an engine that runs already; `playdown-engine mode on` and `engine_mode` do. An engine that a person started with `start` stays in Engine mode until it is stopped, whatever `keep` says. `engine/README.md` says which of these are there today.

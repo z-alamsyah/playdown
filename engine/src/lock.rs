@@ -134,7 +134,7 @@ mod tests {
 
     #[test]
     fn one_holds_it_until_it_is_gone() {
-        let path = std::env::temp_dir().join(format!("pde-lock-{}", std::process::id()));
+        let path = crate::home::of_a_test("lock").join("engine.lock");
         assert_eq!(look(&path), Seen::Off);
         let mut lock = Lock::take(&path).unwrap().expect("free");
         assert_eq!(look(&path), Seen::Starting);

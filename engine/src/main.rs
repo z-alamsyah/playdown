@@ -6,6 +6,7 @@ mod client;
 #[cfg(feature = "demo")]
 mod demo;
 mod desk;
+mod devices_cli;
 mod engine;
 mod group;
 mod home;
@@ -17,6 +18,7 @@ mod log;
 mod memory;
 mod nodes;
 mod outbox;
+mod port;
 #[cfg(feature = "demo")]
 mod pretend;
 #[cfg(feature = "demo")]
@@ -32,8 +34,10 @@ mod settings;
 mod store;
 mod term;
 
+use devices_cli::Change;
 use home::Home;
 use lock::Seen;
+use remote::devices::Access;
 use scenario::Scenario;
 use serde_json::json;
 use settings::Settings;
@@ -52,6 +56,18 @@ COMMANDS:
   mode              Whether it goes on without Playdown Desktop (Engine mode)
   mode on|off       Change that. With --login it also starts by itself after
                     you logged in to this computer; off ends both
+  remote            Whether phones, tablets and browsers can come in, and where.
+                    Only over Tailscale, never from the network around
+  remote on|off     Change that
+  remote https on|off
+                    An address for browsers, which Tailscale sets up
+  pair              Let one of them in: shows the codes, and asks you
+  devices           Who was let in
+  devices revoke ID
+  devices rename ID NAME
+  devices access ID full|view
+                    Remove one, give it another name, or change what it may do.
+                    The beginning of its ID is enough
 
 OPTIONS:
   --hold            With start: for Playdown Desktop. The engine ends with the
@@ -90,6 +106,14 @@ enum Task {
         set: Option<bool>,
         login: bool,
     },
+    Remote {
+        /// The setting to change.
+        set: Option<(&'static str, bool)>,
+    },
+    Pair,
+    Devices {
+        change: Option<(String, Change)>,
+    },
     /// The engine itself, in this process. `start` runs it; not for people.
     Run {
         hold: bool,
@@ -104,7 +128,7 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
     if args.iter().any(|a| a == "--help" || a == "-h") {
         return Ok((Task::Help, false));
     }
-    let mut args = args.iter().map(String::as_str);
+    let mut args = args.iter().map(String::as_str).peekable();
     let mut task = match args.next() {
         None => return Ok((Task::Help, false)),
         Some("--version" | "-V") => return Ok((Task::Version, false)),
@@ -119,6 +143,9 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
             set: None,
             login: false,
         },
+        Some("remote") => Task::Remote { set: None },
+        Some("pair") => Task::Pair,
+        Some("devices") => Task::Devices { change: None },
         Some("run") => Task::Run {
             hold: false,
             scenario: None,
@@ -143,6 +170,31 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
             ("on", Task::Mode { set, .. }) if set.is_none() => *set = Some(true),
             ("off", Task::Mode { set, .. }) if set.is_none() => *set = Some(false),
             ("--login", Task::Mode { set, login }) if *set == Some(true) => *login = true,
+            ("https", Task::Remote { set: set @ None }) => {
+                *set = Some(("remoteHttps", on_or_off(args.next())?));
+            }
+            ("on" | "off", Task::Remote { set: set @ None }) => {
+                *set = Some(("remoteAccess", arg == "on"));
+            }
+            (
+                "revoke" | "rename" | "access",
+                Task::Devices {
+                    change: change @ None,
+                },
+            ) => {
+                let id = args.next().filter(|id| !id.is_empty());
+                let id = id.ok_or("which device? playdown-engine devices shows the IDs")?;
+                let what = args.next_if(|_| arg != "revoke").map(str::trim);
+                let what = match (arg, what) {
+                    ("revoke", _) => Change::Revoke,
+                    ("rename", Some(name)) if !name.is_empty() => Change::Rename(name.into()),
+                    ("rename", _) => return Err("what should it be called?".into()),
+                    (_, Some("full")) => Change::Access(Access::Full),
+                    (_, Some("view")) => Change::Access(Access::View),
+                    _ => return Err("full, or view: it may look only".into()),
+                };
+                *change = Some((id.to_ascii_lowercase(), what));
+            }
             (other, _) => return Err(format!("unknown option here: {other}")),
         }
     }
@@ -157,6 +209,14 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
         return Err("--scenario is something the demo plays: add --demo".into());
     }
     Ok((task, demo))
+}
+
+fn on_or_off(word: Option<&str>) -> Result<bool, String> {
+    match word {
+        Some("on") => Ok(true),
+        Some("off") => Ok(false),
+        _ => Err("on or off?".into()),
+    }
 }
 
 fn main() {
@@ -189,6 +249,11 @@ fn main() {
         Task::Mode { set, login } => {
             Home::find(demo).and_then(|home| mode(&home, demo, set, login))
         }
+        Task::Remote { set } => Home::find(demo).and_then(|home| devices_cli::remote(&home, set)),
+        Task::Pair => Home::find(demo).and_then(|home| devices_cli::pair(&home)),
+        Task::Devices { change } => {
+            Home::find(demo).and_then(|home| devices_cli::devices(&home, change))
+        }
     };
     if let Err(why) = done {
         complain(&why);
@@ -207,7 +272,7 @@ fn complain(text: &str) {
 
 fn start(home: &Home, demo: bool, hold: bool, scenario: Option<Scenario>) -> Result<(), String> {
     home.create()?;
-    let _turn = lock::turn(&home.starting(), 2 * READY_WITHIN)?;
+    let _turn = turn(home)?;
     if already_on(home)? {
         return Ok(());
     }
@@ -253,6 +318,16 @@ fn already_on(home: &Home) -> Result<bool, String> {
             Err("another engine is starting in that folder, but does not get ready".into())
         }
     }
+}
+
+/// Held while an engine is started, or its files are changed without one.
+fn turn(home: &Home) -> Result<std::fs::File, String> {
+    lock::turn(&home.starting(), 2 * READY_WITHIN)
+}
+
+/// Whether an engine runs; one that is just starting is waited for.
+fn is_on(home: &Home) -> bool {
+    matches!(settled(home, READY_WITHIN), Seen::On(_))
 }
 
 /// What the lock says, once an engine that is only starting is ready.
@@ -353,8 +428,8 @@ fn mode(home: &Home, demo: bool, set: Option<bool>, login: bool) -> Result<(), S
             args["login"] = on.into();
         }
         home.create()?;
-        let _turn = lock::turn(&home.starting(), 2 * READY_WITHIN)?;
-        if let Seen::On(_) = settled(home, READY_WITHIN) {
+        let _turn = turn(home)?;
+        if is_on(home) {
             client::ask(home, "engine_mode", args)?;
         } else {
             let settings = Settings::load(home.settings());
@@ -431,6 +506,20 @@ mod tests {
         assert_eq!(parsed("mode on"), mode(Some(true), false));
         assert_eq!(parsed("mode on --login"), mode(Some(true), true));
         assert_eq!(parsed("mode off"), mode(Some(false), false));
+        let remote = |set| Ok((Task::Remote { set }, false));
+        assert_eq!(parsed("remote"), remote(None));
+        assert_eq!(parsed("remote on"), remote(Some(("remoteAccess", true))));
+        let https = remote(Some(("remoteHttps", false)));
+        assert_eq!(parsed("remote https off"), https);
+        assert_eq!(parsed("pair"), Ok((Task::Pair, false)));
+        let devices = |change| Ok((Task::Devices { change }, false));
+        assert_eq!(parsed("devices"), devices(None));
+        let change = |what| devices(Some(("a1b2".into(), what)));
+        assert_eq!(parsed("devices revoke A1b2"), change(Change::Revoke));
+        let name = Change::Rename("Phone".into());
+        assert_eq!(parsed("devices rename a1b2 Phone"), change(name));
+        let looks = Change::Access(Access::View);
+        assert_eq!(parsed("devices access a1b2 view"), change(looks));
         assert_eq!(parsed("--version"), Ok((Task::Version, false)));
         assert_eq!(parsed(""), Ok((Task::Help, false)));
         assert_eq!(parsed("start --help"), Ok((Task::Help, false)));
@@ -451,6 +540,16 @@ mod tests {
             "mode on off",
             "mode --login",
             "mode off --login",
+            "remote maybe",
+            "remote https",
+            "remote on off",
+            "pair now",
+            "devices a1b2",
+            "devices revoke",
+            "devices revoke a1b2 c3d4",
+            "devices rename a1b2",
+            "devices access a1b2",
+            "devices access a1b2 all",
             "start --scenario drop",
             "start --demo --scenario",
             "start --demo --scenario trouble",

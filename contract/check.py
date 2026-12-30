@@ -433,6 +433,25 @@ class Echo:
 
 # ---- the programs ------------------------------------------------------------
 
+def tailscale(folder, port):
+    """A made-up `tailscale`: it says that the HTTPS address is there already,
+    and changes nothing."""
+    status = {"BackendState": "Running", "CertDomains": [SITE], "TailscaleIPs": ["127.0.0.1"]}
+    serve = {"TCP": {"443": {"HTTPS": True}},
+             "Web": {f"{SITE}:443": {"Handlers": {"/": {"Proxy": f"http://127.0.0.1:{port}"}}}}}
+    with open(f"{folder}/tailscale", "w") as f:
+        f.write("#!/bin/sh\ncase \"$*\" in\n"
+                f"'status --json') echo '{json.dumps(status)}' ;;\n"
+                f"'serve status --json') echo '{json.dumps(serve)}' ;;\n"
+                "*) echo \"not in the examples: $*\" >&2; exit 1 ;;\nesac\n")
+    os.chmod(f"{folder}/tailscale", 0o755)
+
+
+def free_port():
+    with socket.create_server(("127.0.0.1", 0)) as s:
+        return s.getsockname()[1]
+
+
 class Remote:
     """playdown-remote with the fake Playdown behind it. It has a port, devices
     can pair, and the computer's side goes through its stdin and stdout (the
@@ -441,19 +460,9 @@ class Remote:
 
     def __init__(self, program, folder, example):
         self.folder, self.home, self.lines, self.programs = folder, folder, [], []
-        # Its own `tailscale`, found before a real one: it says that the HTTPS
-        # address is there already, and changes nothing.
-        with socket.create_server(("127.0.0.1", 0)) as s:
-            self.port = s.getsockname()[1]
-        serve = {"TCP": {"443": {"HTTPS": True}},
-                 "Web": {f"{SITE}:443": {"Handlers": {"/": {"Proxy": f"http://127.0.0.1:{self.port}"}}}}}
+        self.port = free_port()
         os.mkdir(f"{folder}/bin")
-        with open(f"{folder}/bin/tailscale", "w") as f:
-            f.write("#!/bin/sh\ncase \"$*\" in\n"
-                    f"'status --json') echo '{json.dumps({'BackendState': 'Running', 'CertDomains': [SITE]})}' ;;\n"
-                    f"'serve status --json') echo '{json.dumps(serve)}' ;;\n"
-                    "*) echo \"not in the examples: $*\" >&2; exit 1 ;;\nesac\n")
-        os.chmod(f"{folder}/bin/tailscale", 0o755)
+        tailscale(f"{folder}/bin", self.port)
         env = {"HOME": folder, "PATH": f"{folder}/bin:/usr/bin:/bin", "FAKE_DIR": folder, "FAKE_ONLY_OWN": "1"}
         sock = f"{folder}/b.sock"
         self.start([sys.executable, "-B", FAKE, sock], env, "fake.log", stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
@@ -536,7 +545,7 @@ class Engine:
         self.program = program
         self.begin(folder, example)
         self.pid = json.loads(self.run("status", "--json"))["pid"]
-        self.known = {"computer": self.name, "home": self.home}
+        self.known = {"computer": self.name, "home": self.home, **self.learn()}
         if example.groups:
             lacks = example.groups - self.groups()
             if lacks:
@@ -550,13 +559,13 @@ class Engine:
         self.env = {"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": folder}
         self.run("start", "--demo", *example.start)
 
+    def learn(self):
+        return {}
+
     def groups(self):
         """What `hello` says is there, for a client that asks (K6)."""
         sock = self.connect()
-        sock.sendall(b"GET /ws?engine=1 HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
-                     b"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: " + base64.b64encode(os.urandom(16)) + b"\r\n\r\n")
-        if not read_head(sock).startswith("HTTP/1.1 101"):
-            raise Differs("no connection with engine=1")
+        upgrade(sock, "/ws?engine=1")
         hello = json.loads(Ws(sock).recv(time.time() + SOON) or "{}")
         sock.close()
         return set(hello.get("engine", {}).get("caps", []))
@@ -607,16 +616,68 @@ class Engine:
 
 class Real(Engine):
     """playdown-engine itself, for a person whose home folder is empty. Its
-    terminals have a real shell in them."""
-    has = {"socket"}
+    terminals have a real shell in them. What the app and the browser page rely
+    on goes over its port, as from a phone; the computer's side is then a
+    Playdown Desktop on the socket (K6: the group `remote`)."""
+    has = {"socket", "port", "https"}
     name = socket.gethostname().split(".")[0]
+    line, pair, port = Remote.line, Remote.pair, None
 
     def begin(self, folder, example):
         self.sock, self.home = f"{folder}/engine/engine.sock", f"{folder}/home"
         os.mkdir(self.home)
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "SHELL": "/bin/sh",
                     "PLAYDOWN_ENGINE_HOME": f"{folder}/engine"}
-        self.run("start", *example.start)
+        if not example.name.startswith("frozen/"):
+            return self.run("start", *example.start)
+        self.port, self.lines, self.asked = free_port(), [], 0
+        os.mkdir(f"{folder}/tailnet")
+        tailscale(f"{folder}/tailnet", self.port)
+        with open(f"{folder}/tailnet/addresses", "w") as f:
+            f.write("127.0.0.1\n")
+        self.env.update({"PLAYDOWN_ENGINE_PORT": str(self.port), "PLAYDOWN_ENGINE_TAILNET": f"{folder}/tailnet"})
+        self.run("start")
+        self.run("remote", "on")
+        if "https" in example.needs:
+            self.run("remote", "https", "on")
+        port, self.port = self.port, None
+        self.desktop = Ws(self.connect("/ws?engine=1"))
+        self.port = port
+        threading.Thread(target=self.listen, daemon=True).start()
+        self.tell({"cmd": "state"})
+
+    def listen(self):
+        """What the computer's side is told, as the lines of the "Supervisor
+        protocol"."""
+        while True:
+            try:
+                said = json.loads(self.desktop.recv(time.time() + 3600))
+            except (OSError, EOFError, ValueError, TypeError):
+                return
+            if said["ev"] == "remote":
+                self.lines.append(said["line"])
+            elif said["ev"] == "rpc_result" and isinstance(said.get("result"), dict):
+                self.lines += said["result"]["lines"]
+
+    def tell(self, line):
+        line, self.asked = dict(line), self.asked + 1
+        cmd = f"remote_{line.pop('cmd')}"
+        self.desktop.send(json.dumps({"op": "rpc", "rid": self.asked, "cmd": cmd, "args": line}).encode())
+
+    def learn(self):
+        """What the examples call by a name."""
+        if not self.port:
+            return {}
+        urls = self.line(lambda e: e["event"] == "urls")["urls"]
+        return {"site": SITE, "run": re.search(r"#t=([0-9a-f]+)", urls[0]["url"])[1]}
+
+    def connect(self, path=None):
+        if self.port:
+            return Remote.connect(self)
+        sock = super().connect()
+        if path:
+            upgrade(sock, path)
+        return sock
 
 
 def until(done, what):
@@ -635,6 +696,14 @@ def read_head(sock):
             raise EOFError
         head += byte
     return head.decode()
+
+
+def upgrade(sock, path):
+    sock.sendall(f"GET {path} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+                 "Sec-WebSocket-Version: 13\r\n"
+                 f"Sec-WebSocket-Key: {base64.b64encode(os.urandom(16)).decode()}\r\n\r\n".encode())
+    if not read_head(sock).startswith("HTTP/1.1 101"):
+        raise Differs(f"no connection on {path}")
 
 
 def read_http(sock):

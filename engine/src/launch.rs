@@ -11,6 +11,8 @@
 //! the screen), it is a process with a session of its own.
 
 use crate::home::{self, Home};
+#[cfg(target_os = "macos")]
+use crate::{life, port};
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -304,16 +306,20 @@ mod mac {
                 let value = std::env::var(name).ok();
                 value.filter(|_| cfg!(feature = "demo")).map(|v| xml(&v))
             };
-            let env: String = [
-                ("HOME", Some(text(&self.person)?)),
-                (home::ENV, Some(text(home.dir())?)),
-                ("SHELL", of_a_test("SHELL")),
-                (crate::life::ALONE_ENV, of_a_test(crate::life::ALONE_ENV)),
-            ]
-            .iter()
-            .filter_map(|(key, value)| Some((key, value.as_ref()?)))
-            .map(|(key, value)| format!("    <key>{key}</key><string>{value}</string>\n"))
-            .collect();
+            let mut env = vec![
+                ("HOME", text(&self.person)?),
+                (home::ENV, text(home.dir())?),
+            ];
+            let tests = ["SHELL", life::ALONE_ENV, port::PORT_ENV, port::TAILNET_ENV];
+            env.extend(
+                tests
+                    .iter()
+                    .filter_map(|name| Some((*name, of_a_test(name)?))),
+            );
+            let env: String = env
+                .iter()
+                .map(|(key, value)| format!("    <key>{key}</key><string>{value}</string>\n"))
+                .collect();
             let said = match said {
                 Some(path) => format!(
                     "  <key>StandardOutPath</key><string>{}</string>\n",
