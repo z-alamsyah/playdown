@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/data/models.dart' show Place;
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/kit/kit.dart' show Switcher;
@@ -12,6 +15,14 @@ import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart' show put;
 
 import '../support/harness.dart';
+
+class _Picks extends NativeWindows {
+  String? path;
+  @override
+  bool get picksFolders => true;
+  @override
+  Future<String?> pickFolder() async => path;
+}
 
 void main() {
   Future<TestApp> page(WidgetTester tester, String id) async {
@@ -154,7 +165,7 @@ void main() {
       expect(find.text(gone), findsNothing, reason: gone);
     }
     await app.shot('devices-master');
-    openFolderDialog(app.window);
+    openFolderDialog(app.window, app.deps);
     await app.settle();
     expect(find.text('Mac mini'), findsNWidgets(2), reason: 'the list and the page, not the dialog');
     app.window.closePopup();
@@ -346,9 +357,26 @@ void main() {
     expect(app.read<EngineCubit>().state, EngineState.ready);
   });
 
+  testWindow("open folder on this Mac: the Mac's own panel", (tester) async {
+    final mac = _Picks();
+    final app = await pumpWindow(tester, place: null, setups: [put<NativeWindows>(mac)]);
+    unawaited(openFolderDialog(app.window, app.deps));
+    await app.settle();
+    expect(app.window.state.place, isNull, reason: 'cancelled');
+    mac.path = '~/code/scripts';
+    unawaited(openFolderDialog(app.window, app.deps));
+    await app.settle();
+    expect(find.byType(FolderDialog), findsNothing);
+    expect(app.window.state.place, const Place('mac', '~/code/scripts'));
+    // Another computer has no such panel.
+    unawaited(openFolderDialog(app.window, app.deps, node: 'mini'));
+    await app.settle();
+    expect(find.byType(FolderDialog), findsOneWidget);
+  });
+
   testWindow('open folder: types into folders, picks, looks inside', (tester) async {
     final app = await pumpWindow(tester);
-    openFolderDialog(app.window);
+    openFolderDialog(app.window, app.deps);
     await app.settle();
     expect(find.text('~/code/design-kit'), findsOneWidget);
     final field = find.descendant(of: find.byType(FolderDialog), matching: find.byType(EditableText));

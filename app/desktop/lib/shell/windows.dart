@@ -96,6 +96,10 @@ class _MacWindows extends NativeWindows {
   @override
   Future<bool> openFile(String path) async => await _channel.invokeMethod<bool>('openFile', {'path': path}) ?? false;
   @override
+  bool get picksFolders => true;
+  @override
+  Future<String?> pickFolder() => _channel.invokeMethod<String>('pickFolder');
+  @override
   Future<Pasted?> pasted() => _files('pasted');
   @override
   Future<Pasted?> pickFiles(int limit) => _files('pickFiles', {'limit': limit});

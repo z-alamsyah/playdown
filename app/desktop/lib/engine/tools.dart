@@ -31,19 +31,20 @@ class LiveAccounts extends AccountsCubit {
 
   /// The default account of Claude Code.
   Future<void> _claude() async {
-    // Only for its version; not every engine tells it.
-    final version = _engine.call<Json>('claude_status').then((s) => '${s['version'] ?? ''}', onError: (_) => '');
-    final all = _rowsOf(await _engine.call<Object?>('agent_providers')), at = await version;
+    // It asks the person's shell where Claude Code is, as a chat does.
+    // `agent_providers` looks in the usual places only, and says more of the account.
+    final asked = _engine.call<Json>('claude_status').then<Json>((s) => s, onError: (_) => const <String, dynamic>{});
+    final all = _rowsOf(await _engine.call<Object?>('agent_providers')), status = await asked;
     final c = all.where((p) => p['id'] == 'claude').firstOrNull;
     if (isClosed || c == null) return;
     if (c['login_cmd'] is String) _login = c['login_cmd'] as String;
-    final plan = '${c['plan'] ?? ''}';
+    final plan = '${c['plan'] ?? status['plan'] ?? ''}';
     emit(
       state.copyWith(
-        claude: c['installed'] != true
+        claude: c['installed'] != true && status['found'] != true
             ? ClaudeState.missing
-            : (c['logged_in'] == true ? ClaudeState.ready : ClaudeState.signedOut),
-        version: at,
+            : (c['logged_in'] == true || status['signed_in'] == true ? ClaudeState.ready : ClaudeState.signedOut),
+        version: '${status['version'] ?? ''}',
         account: '${c['account'] ?? ''}',
         plan: plan.isEmpty ? '' : '${plan[0].toUpperCase()}${plan.substring(1)} plan',
         statusLine: c['connected'] == true,

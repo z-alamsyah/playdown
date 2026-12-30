@@ -43,13 +43,13 @@ class StartScreen extends StatelessWidget {
               icon: Ic.folderopen,
               keys: '⌘O',
               kind: BtnKind.primary,
-              onTap: () => openFolderDialog(window),
+              onTap: () => openFolderDialog(window, context.deps),
             ),
             if (other != null)
               Btn(
                 'Folder on ${other.name}…',
                 icon: deviceIcon(other.kind),
-                onTap: () => openFolderDialog(window, node: other.id),
+                onTap: () => openFolderDialog(window, context.deps, node: other.id),
               ),
           ],
         ),

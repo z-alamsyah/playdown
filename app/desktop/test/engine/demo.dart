@@ -39,6 +39,7 @@ class Demo {
     Duration? rest,
     IconAtLogin? icon,
     List<Setup> setups = const [],
+    String claudeIn = '.local/bin',
   }) async {
     if (real && madeUpClaude == null) fail('PLAYDOWN_TEST_CLAUDE is not set: <playdown repo>/engine/tests/claude.py');
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +53,7 @@ class Demo {
         : '--demo --scenario $scenario';
     final start = File('${home.path}/start.sh')
       ..writeAsStringSync(
-        '#!/bin/zsh\n${real ? await _person(home) : ''}${rest == null ? '' : 'export PLAYDOWN_ENGINE_REST_MS=${rest.inMilliseconds}\n'}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
+        '#!/bin/zsh\n${real ? await _person(home, claudeIn) : ''}${rest == null ? '' : 'export PLAYDOWN_ENGINE_REST_MS=${rest.inMilliseconds}\n'}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
       );
     Process.runSync('chmod', ['+x', start.path]);
     final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path), icon: icon), ...setups]);
@@ -68,7 +69,7 @@ class Demo {
 
   /// Makes it, and says how the engine gets it. The engine of `--features demo`
   /// takes the made-up Tailscale; two of them on this Mac can be a group.
-  static Future<String> _person(Directory home) async {
+  static Future<String> _person(Directory home, String claudeIn) async {
     final person = '${home.path}.of/person', net = '${home.path}.of/net';
     void program(String path, String text) {
       File(path)
@@ -78,13 +79,13 @@ class Demo {
     }
 
     // The real one writes its files without spaces, and the engine reads them so.
-    program('$person/.local/bin/claude', '''
+    program('$person/$claudeIn/claude', '''
 exec /usr/bin/python3 -c 'import functools, json, runpy, sys
 json.dumps = functools.partial(json.dumps, separators=(",", ":"))
 sys.argv = sys.argv[1:]
 runpy.run_path(sys.argv[0], run_name="__main__")' "$madeUpClaude" "\$@"
 ''');
-    File('$person/.zprofile').writeAsStringSync('export PATH=~/.local/bin:\$PATH\n');
+    File('$person/.zprofile').writeAsStringSync('export PATH=~/$claudeIn:\$PATH\n');
     // One that works: the engine knows it by the name of the program.
     Link('$person/claude').createSync('/bin/sh');
     File('$person/agent').writeAsStringSync('sh ~/meter < ~/said\necho made-up agent\nsleep 600\n');

@@ -164,7 +164,7 @@ class OtherComputerSide extends StatelessWidget {
           DeviceBlock(
             'Folders',
             link: 'Open another',
-            onLink: () => openFolderDialog(window, node: d.id),
+            onLink: () => openFolderDialog(window, context.deps, node: d.id),
             children: [
               for (final p in places) _FolderLine(p, sessions.at(p).length),
               if (places.isEmpty) Text('None opened yet.', style: Tx.rowMuted),

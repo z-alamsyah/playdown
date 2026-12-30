@@ -15,7 +15,7 @@ void registerDialogsCommands(Commands all) {
         group: 'File',
         shortcut: const SingleActivator(LogicalKeyboardKey.keyO, meta: true),
         // Again while the folders are shown: any folder of a computer.
-        run: (c) => c.state.popup?.id == 'place' ? openFolderDialog(c.window) : openPlaceSwitcher(c.window),
+        run: (c) => c.state.popup?.id == 'place' ? openFolderDialog(c.window, c.deps) : openPlaceSwitcher(c.window),
       ),
     )
     ..add(

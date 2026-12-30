@@ -87,7 +87,7 @@ class PlaceSwitcher extends StatelessWidget {
                   icon: Ic.folderopen,
                   keys: '⌘O',
                   wide: true,
-                  onTap: () => openFolderDialog(window),
+                  onTap: () => openFolderDialog(window, context.deps),
                 ),
               ),
               Expanded(

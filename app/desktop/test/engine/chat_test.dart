@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/engine/engine.dart';
+import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
@@ -26,7 +27,8 @@ void main() {
   late Place shop;
 
   setUpAll(() async {
-    demo = await Demo.start(real: true);
+    // Where only the person's shell looks, as with the Node.js of some.
+    demo = await Demo.start(real: true, claudeIn: '.node/bin');
     deps = demo.deps;
     sessions = deps.read<SessionsCubit>();
     Directory('${demo.home.path}.of/web-shop').createSync();
@@ -51,6 +53,12 @@ void main() {
       },
     );
   }
+
+  test('Claude Code is found where the shell finds it', () async {
+    final accounts = deps.read<AccountsCubit>();
+    await until(() => accounts.state.claude == ClaudeState.ready, 'ready, but ${accounts.state.claude}');
+    expect(accounts.state.plan, 'Max plan');
+  });
 
   String said(ChatViewCubit v) => [for (final t in v.state.turns) '${t.json}'].join('\n');
   int times(ChatViewCubit v, String what) => v.state.turns.where((t) => t.userText == what).length;

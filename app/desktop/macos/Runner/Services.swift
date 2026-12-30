@@ -76,8 +76,24 @@ class Services: NSObject, UNUserNotificationCenterDelegate {
     panel.canChooseDirectories = false
     panel.allowsMultipleSelection = limit > 1
     panel.prompt = "Add"
-    let picked = { (answer: NSApplication.ModalResponse) in
-      done(answer == .OK ? Self.sorted(Array(panel.urls.prefix(limit))) : nil)
+    show(panel) { done($0 ? Self.sorted(Array(panel.urls.prefix(limit))) : nil) }
+  }
+
+  func pickFolder(_ done: @escaping (String?) -> Void) {
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = false
+    panel.canChooseDirectories = true
+    panel.canCreateDirectories = true
+    show(panel) { done($0 ? panel.url?.path : nil) }
+  }
+
+  /// Over the window in front. One at a time: a second one is cancelled at once.
+  private func show(_ panel: NSOpenPanel, _ done: @escaping (Bool) -> Void) {
+    guard !picking else { return done(false) }
+    picking = true
+    let picked = { [weak self] (answer: NSApplication.ModalResponse) in
+      self?.picking = false
+      done(answer == .OK)
     }
     if let window = NSApp.keyWindow {
       panel.beginSheetModal(for: window, completionHandler: picked)
@@ -85,6 +101,7 @@ class Services: NSObject, UNUserNotificationCenterDelegate {
       panel.begin(completionHandler: picked)
     }
   }
+  private var picking = false
 
   /// At most 1600 pixels a side, as the phone sends them.
   private static func picture(_ image: NSImage, _ name: String) -> [String: Any]? {

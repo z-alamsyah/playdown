@@ -73,6 +73,11 @@ class NativeWindows {
   /// The Mac's own window to pick files, at most [limit]; empty: cancelled.
   Future<Pasted?> pickFiles(int limit) async => null;
 
+  /// The Mac's own window to pick a folder of this Mac; null: cancelled. Without
+  /// [picksFolders] there is none, and the app shows its own list.
+  Future<String?> pickFolder() async => null;
+  bool get picksFolders => false;
+
   /// Tells the person something. [front]: it is in front already, so nothing
   /// is said while the app is used.
   void notify(String id, String title, String body, {bool front = false}) {}

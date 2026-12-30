@@ -95,6 +95,7 @@ class AppDelegate: FlutterAppDelegate {
     case "openFile": return result(services.open(args["path"] as? String ?? ""))
     case "pasted": return result(services.pasted())
     case "pickFiles": return services.pickFiles(limit: args["limit"] as? Int ?? 1) { result($0) }
+    case "pickFolder": return services.pickFolder { result($0) }
     case "menuBar": return menuBar(args["args"] as? [String] ?? []) { result(nil) }
     case "notify":
       services.notify(

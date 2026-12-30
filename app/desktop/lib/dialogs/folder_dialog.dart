@@ -1,5 +1,5 @@
-// 'Open folder': the folders of a computer. The Mac's own file panel has no
-// folders of another computer, so the app has one list for all of them.
+// 'Open folder': the Mac's own panel for this Mac. It has no folders of another
+// computer, so for those the app has a list.
 
 import 'dart:async';
 
@@ -14,8 +14,16 @@ import '../state/windows.dart';
 import '../state/work.dart';
 import 'open_place.dart';
 
-void openFolderDialog(WindowCubit window, {String? node}) {
+Future<void> openFolderDialog(WindowCubit window, Deps deps, {String? node}) async {
   window.closePopup();
+  final mac = deps.read<NativeWindows>();
+  if ((node ?? thisNode) == thisNode && mac.picksFolders) {
+    final path = await mac.pickFolder();
+    if (path == null || window.isClosed) return;
+    final place = await window.orSay(deps.read<PlacesCubit>().real(Place(thisNode, path)));
+    if (place != null) await openPlace(window, place, deps);
+    return;
+  }
   window.open(Popup('folder', dim: true, (_) => FolderDialog(node: node ?? thisNode)));
 }
 
