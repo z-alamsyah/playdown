@@ -12,6 +12,7 @@ mod engine;
 mod files;
 mod group;
 mod group_cli;
+mod history;
 mod home;
 mod key;
 mod launch;

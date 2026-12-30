@@ -7,7 +7,7 @@
 //! quota-axi, which the person installs, asks the providers.
 
 mod accounts;
-mod computer;
+pub mod computer;
 mod limits;
 mod quota;
 mod status_line;
@@ -213,6 +213,11 @@ impl Meters {
     /// Where a terminal puts what the status line of Claude Code says in it.
     pub fn of_terminals(&self) -> &Path {
         self.line.folder()
+    }
+
+    /// What the status line of Claude Code last said in a terminal.
+    pub fn line_of(&self, id: &str) -> Option<Value> {
+        self.line.read(id)
     }
 
     /// A terminal was closed.

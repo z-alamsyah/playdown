@@ -58,6 +58,8 @@ pub struct Hub {
     /// Engine only: the terminals it runs itself. Clients read these straight
     /// from there (`term/view.rs`), not from `events`.
     pub(crate) terminals: Arc<Terminals>,
+    /// Engine only: whose CPU and memory clients want to be told of.
+    pub(crate) watched: crate::history::Watched,
 }
 
 /// One app connection that may ask Playdown for something. Held for as long
@@ -479,6 +481,7 @@ fn new_hub(
         news: broadcast::channel(64).0,
         standing: Mutex::new(BTreeMap::new()),
         terminals: Arc::new(terminals),
+        watched: Default::default(),
     });
     (hub, to_rx)
 }
@@ -625,6 +628,7 @@ mod tests {
             asks: None,
             viewing: Mutex::new(HashMap::new()),
             terminals: Arc::new(Terminals::new(false)),
+            watched: Default::default(),
         }
     }
 

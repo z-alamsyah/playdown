@@ -496,7 +496,7 @@ Errors: `no such session`, `no such row`.
 | `ws`, `cwd`, `branch?` | |
 | `opened` | Unix milliseconds |
 | `status`, `since` | As in `sessions` |
-| `claude?` | `{session_id, model, mode?, context_used, context_size, input?, output?, cost_usd}`. In a terminal without `mode`, `input` and `output` |
+| `claude?` | `{session_id, model, mode?, context_used?, context_size?, input?, output?, cost_usd?}`, as far as it is known. In a terminal it is there while Claude Code runs and its status line is connected (`claude_meter_connect`), without `mode`, `input` and `output` |
 | `now` | `{cpu, mem, tool_cpu?, tool_mem?}` of the session with all it started. `tool_...`: what of it belongs to programs that Claude runs |
 | `top` | Its processes that use the most CPU, 5 at most. The rows are those of `top_processes` |
 
@@ -511,7 +511,8 @@ CPU is in cores (`1.5` is one and a half), memory in bytes. Here and in `usage`.
 | `usage_clear` | | `null`. Of the whole computer and of all sessions |
 
 - A point: `{t, cpu, cpu_max, mem, mem_max, tool_cpu?, tool_mem?}`. `t` is Unix seconds, `cpu` and `mem` are the average of that `step`, `..._max` the highest value in it.
-- When the engine was off or the computer asleep there are no points. Two that are further apart than `step` have a gap between them: do not draw a line across it.
+- Points begin with the second look, up to 10 seconds after a session was opened. Those of a terminal go with it, those of a chat are there when it is opened again.
+- When the engine was off or the computer asleep there are no points, and none of the whole computer either while no session was open and nobody watched it. Two that are further apart than `step` have a gap between them: do not draw a line across it.
 - The event has `point` with a `step` of 5.
 
 Error: `no such session`.

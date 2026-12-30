@@ -59,7 +59,7 @@ impl StatusLine {
         self.folder.join(format!("{id}.json"))
     }
 
-    fn read(&self, id: &str) -> Option<Value> {
+    pub fn read(&self, id: &str) -> Option<Value> {
         let path = self.file(id);
         let meta = fs::metadata(&path).ok()?;
         if !meta.is_file() || meta.len() > MOST {

@@ -168,7 +168,7 @@ fn the_master_opens_a_terminal_on_a_member_and_never_the_other_way() {
     let node = row["node"].clone();
     assert_eq!(
         row["caps"],
-        json!(["engine", "files", "lost", "quota", "settings", "terminal"])
+        json!(["detail", "engine", "files", "lost", "quota", "settings", "terminal", "usage"])
     );
     let home = server.net.place.person();
     assert_eq!(row["home"], json!(home));
@@ -217,6 +217,21 @@ fn the_master_opens_a_terminal_on_a_member_and_never_the_other_way() {
     let whole = unb64(whole["data"].as_str().unwrap());
     assert!(whole.contains("1\r\n2\r\n3\r\n") && whole.contains("\n40000\r\n"));
 
+    // What it takes of that computer is measured there.
+    let of = json!({ "id": id, "on": true });
+    let done = there(&mut mini.desktop, &node, "usage_watch", of);
+    assert_eq!(done["ok"], true, "{done}");
+    let usage = mini.desktop.event("usage").unwrap();
+    assert_eq!((&usage["node"], &usage["id"]), (&node, &id));
+    assert!(usage["point"]["mem"].as_u64() > Some(100_000));
+    let detail = there(
+        &mut mini.desktop,
+        &node,
+        "session_detail",
+        json!({ "id": id }),
+    );
+    assert_eq!(detail["result"]["id"], id);
+
     let list = server.desktop.ask("engine_status", json!({}));
     assert_eq!(list["sessions"], 1, "it runs there");
     assert_eq!(mini.desktop.ask("engine_status", json!({}))["sessions"], 0);
@@ -249,7 +264,7 @@ fn the_master_opens_a_terminal_on_a_member_and_never_the_other_way() {
     let row = nodes(&mut mini.desktop, "online");
     assert_eq!(
         (&row["view_only"], &row["caps"]),
-        (&json!(true), &json!([]))
+        (&json!(true), &json!(["detail", "usage"]))
     );
     let no = there(&mut mini.desktop, &node, "term_open", folder);
     assert_eq!(no["error"], "this device is view-only");

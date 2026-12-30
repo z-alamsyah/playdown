@@ -1,0 +1,59 @@
+# What a terminal takes, from the moment it is open: at once, every 5 seconds, and
+# for the graph.
+# needs: socket
+# group: detail usage
+# file: one/readme.md "one\n"
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"workspace_open","args":{"path":"${home}/one"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"existing": false, "ws": "${ws:text}"}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"term_open","args":{"ws":"${ws}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${id:text}"}, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"session_detail","args":{"id":"${id}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "id": "${id}",
+        "kind": "terminal",
+        "name": "${name:text}",
+        "ws": "${ws}",
+        "cwd": "${home}/one",
+        "opened": "${opened:int}",
+        "status": "${status:text}",
+        "since": "${since:int}",
+        "now": {"cpu": "${cpu:num}", "mem": "${mem:int}"},
+        "top": "${top:list}"
+      },
+      "rid": 3
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"usage_watch","args":{"id":"${id}","on":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {
+      "ev": "usage",
+      "id": "${id}",
+      "point": {
+        "t": "${t:time}",
+        "cpu": "${c:num}",
+        "cpu_max": "${c}",
+        "mem": "${m:int}",
+        "mem_max": "${m}"
+      }
+    }
+desktop → {"op":"rpc","rid":5,"cmd":"usage_watch","args":{"id":"${id}","on":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"usage_history","args":{"id":"${id}","range":"1h"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"step": 5, "cores": "${cores:int}", "ram": "${ram:int}", "points": "${points:list}"}, "rid": 6}
+
+# With the terminal its history goes as well.
+desktop → {"op":"close","id":"${id}"}
+desktop → {"op":"input","id":"${id}","data":"eA=="}
+desktop ← {"ev": "error", "msg": "write failed"}
+desktop → {"op":"rpc","rid":7,"cmd":"usage_history","args":{"id":"${id}","range":"1h"}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"usage_clear","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"usage_history","args":{"range":"7d"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"step": 600, "cores": "${cores}", "ram": "${ram}", "points": []}, "rid": 9}

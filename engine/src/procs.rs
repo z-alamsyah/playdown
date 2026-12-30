@@ -1,5 +1,5 @@
 //! The programs of this person on this computer: how much of the processor and of
-//! the memory each takes, and ending one.
+//! the memory each takes, who started whom, and ending one.
 //!
 //! Read from the system itself, no other program is run for it. Those of others
 //! are left out: a person cannot read all of them, nor end any. Nothing happens
@@ -14,12 +14,45 @@ use std::time::{Duration, Instant};
 pub type Who = (libc::pid_t, u64);
 
 /// One process at one moment.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct Proc {
     /// How long it was at work until now, in nanoseconds of one core.
     pub worked: u64,
+    /// The same of those it started that have ended, with all that they started.
+    /// The system adds it when it learns of their end.
+    pub ended: u64,
     /// In bytes, as Activity Monitor has it. On Linux what is its own alone.
     pub mem: u64,
+}
+
+/// One process, whoever's it is, and where it belongs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Kin {
+    /// When it began is 0 where only the system knows.
+    pub who: Who,
+    pub parent: libc::pid_t,
+    /// The number of the process that its session began with.
+    pub session: libc::pid_t,
+}
+
+/// All of the computer that have not ended.
+pub fn kin() -> Vec<Kin> {
+    crate::proc::all().into_iter().filter_map(os::kin).collect()
+}
+
+/// `None`: it has ended, or is someone else's.
+pub fn one(pid: libc::pid_t) -> Option<(Who, Proc)> {
+    os::one(pid)
+}
+
+/// What a program is called for short. It is another one after an `exec`.
+pub fn short_name(pid: libc::pid_t) -> Option<String> {
+    os::name(pid)
+}
+
+/// The words it was started with. Only of one's own.
+pub fn args(pid: libc::pid_t) -> Option<Vec<String>> {
+    os::args(pid)
 }
 
 pub struct Reading {
@@ -44,16 +77,16 @@ impl Reading {
 }
 
 /// Of one that is shown.
-struct Row {
-    who: Who,
-    cpu: Option<f64>,
-    mem: u64,
+pub struct Row {
+    pub who: Who,
+    pub cpu: Option<f64>,
+    pub mem: u64,
 }
 
 /// A reading that is older says nothing about now.
 const STALE: Duration = Duration::from_secs(10);
 /// Over less than this, how busy one is jumps about.
-const APART: Duration = Duration::from_millis(500);
+pub const APART: Duration = Duration::from_millis(500);
 
 #[derive(Default)]
 pub struct Procs {
@@ -70,8 +103,7 @@ impl Procs {
             cpu: now.cores(*who, &before),
             mem: proc.mem,
         };
-        let rows = first(now.all.iter().map(row).collect(), by, most);
-        json!({ "supported": true, "rows": rows.iter().filter_map(said).collect::<Vec<_>>() })
+        json!({ "supported": true, "rows": top(now.all.iter().map(row).collect(), by, most) })
     }
 
     /// Two readings, the second of them from now.
@@ -85,6 +117,11 @@ impl Procs {
         *self.last.lock().unwrap() = Some(now.clone());
         (before, now)
     }
+}
+
+/// Those that take the most of the processor, or of `mem`, as a client gets them.
+pub fn top(rows: Vec<Row>, by: &str, most: usize) -> Vec<Value> {
+    first(rows, by, most).iter().filter_map(said).collect()
 }
 
 /// The first `most` by the processor, or by `mem`.
@@ -159,7 +196,7 @@ pub fn end(pid: i64, started: u64, force: bool) -> Result<(), String> {
 
 #[cfg(target_os = "macos")]
 mod os {
-    use super::{Proc, Who};
+    use super::{Kin, Proc, Who};
     use std::collections::HashMap;
     use std::ffi::CStr;
     use std::mem::{size_of, zeroed};
@@ -188,12 +225,56 @@ mod os {
             let to = std::ptr::from_mut(&mut usage).cast();
             (libc::proc_pid_rusage(pid, libc::RUSAGE_INFO_V2, to) == 0).then_some(usage)
         }?;
-        let worked = (usage.ri_user_time + usage.ri_system_time) as f64 * tick();
+        let time = |ticks: u64| (ticks as f64 * tick()) as u64;
         let proc = Proc {
-            worked: worked as u64,
+            worked: time(usage.ri_user_time + usage.ri_system_time),
+            ended: time(usage.ri_child_user_time + usage.ri_child_system_time),
             mem: usage.ri_phys_footprint,
         };
         Some(((pid, info.pbi_start_tvsec), proc))
+    }
+
+    pub fn kin(pid: libc::pid_t) -> Option<Kin> {
+        // SAFETY: a plain question.
+        let session = unsafe { libc::getsid(pid) };
+        let kin = |started, parent: u32| Kin {
+            who: (pid, started),
+            parent: parent as libc::pid_t,
+            session,
+        };
+        if let Some(info) = about(pid) {
+            let lives = info.pbi_status != libc::SZOMB;
+            return lives.then(|| kin(info.pbi_start_tvsec, info.pbi_ppid));
+        }
+        // What runs as someone else, as with `sudo`: the system says less of it.
+        // SAFETY: a structure of plain numbers, filled in by the system.
+        let mut info: libc::proc_bsdshortinfo = unsafe { zeroed() };
+        let size = size_of::<libc::proc_bsdshortinfo>() as libc::c_int;
+        let (what, to) = (
+            libc::PROC_PIDT_SHORTBSDINFO,
+            std::ptr::from_mut(&mut info).cast(),
+        );
+        // SAFETY: fills in at most `size` bytes.
+        let got = unsafe { libc::proc_pidinfo(pid, what, 0, to, size) };
+        (got == size && info.pbsi_status != libc::SZOMB).then(|| kin(0, info.pbsi_ppid))
+    }
+
+    pub fn args(pid: libc::pid_t) -> Option<Vec<String>> {
+        let mut name = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid];
+        let mut most: libc::c_int = 0;
+        let mut size = size_of::<libc::c_int>();
+        let mut ask = [libc::CTL_KERN, libc::KERN_ARGMAX];
+        let to = std::ptr::from_mut(&mut most).cast();
+        // SAFETY: writes at most `size` bytes.
+        unsafe { libc::sysctl(ask.as_mut_ptr(), 2, to, &mut size, std::ptr::null_mut(), 0) };
+        // With less room than it needs there would be nothing at all.
+        let mut text = vec![0u8; usize::try_from(most).ok().filter(|most| *most > 0)?];
+        let mut size = text.len();
+        let to = text.as_mut_ptr().cast();
+        // SAFETY: writes at most `size` bytes, and says how many.
+        let read =
+            unsafe { libc::sysctl(name.as_mut_ptr(), 3, to, &mut size, std::ptr::null_mut(), 0) };
+        (read == 0).then(|| super::words(&text[..size.min(text.len())]))?
     }
 
     pub fn all() -> HashMap<Who, Proc> {
@@ -237,7 +318,7 @@ mod os {
 
 #[cfg(target_os = "linux")]
 mod os {
-    use super::{Proc, Who};
+    use super::{Kin, Proc, Who};
     use std::collections::HashMap;
     use std::fs;
     use std::os::unix::fs::MetadataExt;
@@ -258,9 +339,29 @@ mod os {
         let (resident, shared) = (parts.next()?.ok()?, parts.next()?.ok()?);
         let proc = Proc {
             worked: read.ticks * (1_000_000_000 / second),
+            ended: read.ended * (1_000_000_000 / second),
             mem: resident.saturating_sub(shared) * page,
         };
         Some(((pid, booted() + read.started / second), proc))
+    }
+
+    pub fn kin(pid: libc::pid_t) -> Option<Kin> {
+        let read = super::stat(&fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)?;
+        Some(Kin {
+            who: (pid, booted() + read.started / units().0),
+            parent: read.parent,
+            session: read.session,
+        })
+    }
+
+    pub fn args(pid: libc::pid_t) -> Option<Vec<String>> {
+        let text = fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+        let words = text.split(|b| *b == 0).filter(|word| !word.is_empty());
+        Some(
+            words
+                .map(|word| String::from_utf8_lossy(word).into_owned())
+                .collect(),
+        )
     }
 
     pub fn all() -> HashMap<Who, Proc> {
@@ -295,11 +396,32 @@ mod os {
     }
 }
 
+/// What a Mac says of how a program was started: how many words, the path of the
+/// program, zeros, the words. Its environment follows, which is left alone.
+#[cfg(any(target_os = "macos", test))]
+fn words(text: &[u8]) -> Option<Vec<String>> {
+    let (count, text) = text.split_first_chunk::<4>()?;
+    let count = usize::try_from(i32::from_ne_bytes(*count)).ok()?;
+    let path = text.iter().position(|b| *b == 0)?;
+    let rest = &text[path..];
+    let first = rest.iter().position(|b| *b != 0)?;
+    let words = rest[first..].split(|b| *b == 0).take(count);
+    Some(
+        words
+            .map(|word| String::from_utf8_lossy(word).into_owned())
+            .collect(),
+    )
+}
+
 /// What is read of `/proc/<pid>/stat`.
 #[cfg(any(target_os = "linux", test))]
 #[derive(Debug, PartialEq)]
 struct Stat {
+    parent: libc::pid_t,
+    session: libc::pid_t,
     ticks: u64,
+    /// Of those it started that have ended.
+    ended: u64,
     /// In ticks after the computer was started.
     started: u64,
 }
@@ -314,8 +436,12 @@ fn stat(text: &str) -> Option<Stat> {
     if matches!(*parts.first()?, "Z" | "X") {
         return None;
     }
+    let id = |at: usize| parts.get(at)?.parse().ok();
     Some(Stat {
+        parent: id(1)?,
+        session: id(3)?,
         ticks: number(11)? + number(12)?,
+        ended: number(13)? + number(14)?,
         started: number(19)?,
     })
 }
@@ -363,15 +489,52 @@ mod tests {
     #[test]
     fn a_line_of_linux_is_read_whatever_the_name_is() {
         let line = |state: &str| {
-            format!("42 (a) (b c) {state} 7 42 42 0 -1 4194560 1 2 3 4 250 50 0 0 20 0 1 0 123456 1000 200 18446744073709551615\n")
+            format!("42 (a) (b c) {state} 7 42 41 0 -1 4194560 1 2 3 4 250 50 30 9 20 0 1 0 123456 1000 200 18446744073709551615\n")
         };
         let read = Stat {
+            parent: 7,
+            session: 41,
             ticks: 300,
+            ended: 39,
             started: 123_456,
         };
         assert_eq!(stat(&line("S")), Some(read));
         assert_eq!(stat(&line("Z")), None);
         assert_eq!(stat("42 (a) S 7"), None);
+    }
+
+    #[test]
+    fn the_words_of_a_mac_are_read_and_nothing_after_them() {
+        let text = |count: i32| {
+            let mut text = count.to_ne_bytes().to_vec();
+            text.extend(b"/bin/x\0\0\0\0claude\0--resume\0\0TOKEN=1\0");
+            text
+        };
+        assert_eq!(words(&text(3)).unwrap(), ["claude", "--resume", ""]);
+        assert_eq!(words(&text(0)).unwrap(), [""; 0]);
+        assert_eq!(words(&text(-1)), None);
+        assert_eq!(words(b"\x01\0"), None);
+    }
+
+    #[test]
+    fn who_started_whom_is_known_and_with_what() {
+        let me = std::process::id() as libc::pid_t;
+        let mut child = Command::new("sleep").arg("31").spawn().unwrap();
+        let pid = child.id() as libc::pid_t;
+        while short_name(pid).as_deref() != Some("sleep") {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(args(pid).unwrap(), ["sleep", "31"]);
+        let all = kin();
+        let of = |pid| all.iter().find(|kin| kin.who.0 == pid).copied();
+        let (mine, its) = (of(me).unwrap(), of(pid).unwrap());
+        assert_eq!((its.parent, its.session), (me, mine.session));
+        assert_eq!(its.who, one(pid).unwrap().0);
+        // One that is not ours is there too.
+        assert_eq!(of(1).unwrap().parent, 0);
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(!kin().iter().any(|kin| kin.who == its.who));
     }
 
     #[test]

@@ -512,6 +512,9 @@ pub struct Guest {
 
 impl Drop for Guest {
     fn drop(&mut self) {
+        for of in &self.watched {
+            self.api.hub.watched.end(of);
+        }
         self.api.life.left(self.conn);
         self.api.guests.fetch_sub(1, Ordering::Relaxed);
         self.api.guest_left.notify_one();
@@ -629,10 +632,19 @@ impl Guest {
                     },
                 };
                 match args["on"].as_bool() {
-                    Some(true) => self.watched.insert(of),
-                    Some(false) => self.watched.remove(&of),
+                    Some(true) => {
+                        if !self.watched.contains(&of) {
+                            api.hub.watched.begin(&of);
+                            self.watched.insert(of);
+                        }
+                    }
+                    Some(false) => {
+                        if self.watched.remove(&of) {
+                            api.hub.watched.end(&of);
+                        }
+                    }
                     None => return no(BAD),
-                };
+                }
                 done
             }
             "engine_hold" => {

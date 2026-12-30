@@ -3,6 +3,7 @@
 //! as Playdown did through its bridge before 2.0 (`remote/bridge.rs`).
 
 use crate::files::Files;
+use crate::history::{self, History, Measured};
 use crate::home::Home;
 use crate::meters::{self, Meters};
 use crate::outbox::Answer;
@@ -163,6 +164,7 @@ pub struct Desk {
     unsaved: Notify,
     files: Files,
     meters: Meters,
+    history: History,
 }
 
 /// The desk, and the tasks that serve it.
@@ -171,6 +173,7 @@ pub struct Running {
     serving: JoinHandle<()>,
     looking: JoinHandle<()>,
     keeping: JoinHandle<()>,
+    recording: JoinHandle<()>,
     stop: oneshot::Sender<()>,
 }
 
@@ -179,6 +182,10 @@ impl Running {
     pub async fn end(self) {
         self.serving.abort();
         self.looking.abort();
+        self.recording.abort();
+        // While what is open is still written there.
+        let desk = self.desk.clone();
+        let _ = off_the_loop(move || desk.history.pause()).await;
         let _ = self.stop.send(());
         let _ = self.keeping.await;
         tokio::join!(self.desk.meters.end(), self.desk.hub.terminals.end());
@@ -189,18 +196,20 @@ impl Desk {
     pub fn start(settings: Arc<Settings>, home: &Home, person: PathBuf) -> Result<Running, String> {
         let (hub, asked) = bridge::of_the_engine();
         let (store, found) = Store::open(home.state(), hub.clone())?;
+        let store = Arc::new(store);
         let mut open = Open::default();
         open.take_in(found);
         let desk = Arc::new(Desk {
             files: Files::new(person.clone(), hub.clone()),
             meters: Meters::new(home, &person, settings.clone()),
+            history: History::new(store.clone(), hub.clone()),
             hub,
             settings,
             reports: home.shell(),
             person,
             open: Mutex::new(open),
             changed: Notify::new(),
-            store: Arc::new(store),
+            store,
             unsaved: Notify::new(),
         });
         desk.announce();
@@ -210,6 +219,7 @@ impl Desk {
             serving: tokio::spawn(desk.clone().serve(asked)),
             looking: tokio::spawn(desk.clone().look()),
             keeping: tokio::spawn(desk.clone().keep(stopped)),
+            recording: tokio::spawn(desk.clone().record()),
             stop,
             desk,
         })
@@ -281,6 +291,47 @@ impl Desk {
         }
     }
 
+    /// Every five seconds what each session takes, as long as there is one, or
+    /// someone who looks at the computer.
+    async fn record(self: Arc<Self>) {
+        let watched = &self.hub.watched;
+        loop {
+            let mut paused = false;
+            loop {
+                let begun = watched.begun.notified();
+                if watched.is(&None) || !self.open.lock().unwrap().sessions.is_empty() {
+                    break;
+                }
+                if !paused {
+                    paused = true;
+                    let desk = self.clone();
+                    let _ = off_the_loop(move || desk.history.pause()).await;
+                    continue;
+                }
+                begun.await;
+            }
+            tokio::time::sleep(history::next()).await;
+            let desk = self.clone();
+            let _ = off_the_loop(move || desk.history.look(&desk.measured())).await;
+        }
+    }
+
+    fn measured(&self) -> Vec<Measured> {
+        let open = self.open.lock().unwrap();
+        let sessions = open.sessions.iter();
+        sessions.map(|session| self.measure(session)).collect()
+    }
+
+    fn measure(&self, session: &Session) -> Measured {
+        let terminal = self.hub.terminals.get(&session.id);
+        let runs = terminal.filter(|terminal| terminal.shown().ended.is_none());
+        Measured {
+            id: session.id.clone(),
+            key: format!("term:{}", session.id),
+            leader: runs.map(|terminal| terminal.leader),
+        }
+    }
+
     pub fn hub(&self) -> &Arc<Hub> {
         &self.hub
     }
@@ -344,6 +395,7 @@ impl Desk {
             }
         }
         self.unsaved.notify_one();
+        self.hub.watched.begun.notify_one();
     }
 
     fn sessions(&self, open: &Open) -> Vec<Value> {
@@ -433,9 +485,74 @@ impl Desk {
         open.workspaces.iter().map(|w| w.root.clone()).collect()
     }
 
-    async fn rpc(&self, cmd: &str, args: &Value, look_only: bool) -> Result<Value, String> {
-        if cmd == "default_shell" {
-            return Ok(json!(Shell::of_person(None).name()));
+    /// `session_detail`: all that is known of a session but its graph.
+    async fn detail(self: &Arc<Self>, id: &str) -> Result<Value, String> {
+        let (mut detail, measured) = {
+            let open = self.open.lock().unwrap();
+            let session = open.sessions.iter().find(|s| s.id == id);
+            let session = session.ok_or(NO_SESSION)?;
+            let shown = self.hub.terminals.get(id).ok_or(NO_SESSION)?.shown();
+            let name = session.custom.clone().or(shown.title);
+            let detail = json!({
+                "id": id,
+                "kind": session.kind.name(),
+                "name": name.unwrap_or_else(|| session.label.clone()),
+                "ws": session.ws,
+                "cwd": session.cwd,
+                "opened": session.opened,
+                "status": shown.status.name(),
+                "since": shown.since,
+            });
+            (detail, self.measure(session))
+        };
+        let desk = self.clone();
+        let (used, top, claude) = off_the_loop(move || desk.history.now(&measured)).await?;
+        if let Some(branch) = branch(Path::new(detail["cwd"].as_str().unwrap_or_default())) {
+            detail["branch"] = json!(branch);
+        }
+        // Its last words are still there after it has ended.
+        if let Some(said) = self.meters.line_of(id).filter(|_| claude) {
+            let known = [
+                "session_id",
+                "model",
+                "context_used",
+                "context_size",
+                "cost_usd",
+            ];
+            let known = known.iter().filter(|key| !said[**key].is_null());
+            detail["claude"] = known
+                .map(|key| (key.to_string(), said[*key].clone()))
+                .collect();
+        }
+        (detail["now"], detail["top"]) = (used, json!(top));
+        Ok(detail)
+    }
+
+    async fn history(self: &Arc<Self>, args: &Value) -> Result<Value, String> {
+        let range = args["range"].as_str().ok_or(BAD)?.to_string();
+        let key = match text(args, "id")? {
+            None => None,
+            Some(id) => {
+                let open = self.open.lock().unwrap();
+                let session = open.sessions.iter().find(|s| s.id == id);
+                Some(self.measure(session.ok_or(NO_SESSION)?).key)
+            }
+        };
+        let desk = self.clone();
+        off_the_loop(move || desk.history.history(key.as_deref(), &range)).await?
+    }
+
+    async fn rpc(
+        self: &Arc<Self>,
+        cmd: &str,
+        args: &Value,
+        look_only: bool,
+    ) -> Result<Value, String> {
+        match cmd {
+            "default_shell" => return Ok(json!(Shell::of_person(None).name())),
+            "session_detail" => return self.detail(args["id"].as_str().ok_or(BAD)?).await,
+            "usage_history" => return self.history(args).await,
+            _ => {}
         }
         if look_only {
             return Err(VIEW_ONLY.into());
@@ -515,6 +632,11 @@ impl Desk {
                 };
                 let sessions: Vec<Value> = open.offered.iter().map(row).collect();
                 Ok(json!({ "crashed": open.crashed, "sessions": sessions }))
+            }
+            "usage_clear" => {
+                let desk = self.clone();
+                off_the_loop(move || desk.history.clear()).await??;
+                Ok(Value::Null)
             }
             "sessions_reopen" => {
                 let ids: Vec<&str> = args["ids"]

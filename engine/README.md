@@ -219,8 +219,12 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   limits from Claude's status line (`shell/pd-meter`, when the person connects it)
   or from quota-axi. That one is installed only when asked for, into
   `tools/quota-axi`, needs Node.js 22.19 or later, and runs only for one answer at a time.
-- **Not there yet:** the history of processor and memory, and chats. `caps` says so,
-  and what is asked for all the same is answered with `not in this engine yet`.
+- What each session takes of the processor and of the memory is measured every five
+  seconds as long as one is open, and kept in `state.db` for a week. All that a
+  session began counts, also what came and went between two looks and what was left
+  in the background.
+- **Not there yet:** chats. `caps` says so, and what is asked for all the same is
+  answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone.
@@ -248,7 +252,8 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/ws.rs` | The engine's end of a WebSocket: large files go through it without copies that stay |
 | `src/alloc.rs` | Large blocks of memory, which go back to the system at once |
 | `src/meters.rs`, `src/meters/` | This computer, what the agents used, their accounts and plan limits, quota-axi |
-| `src/procs.rs` | The processes of this computer: what each one works and takes |
+| `src/procs.rs` | The processes of this computer: what each one works and takes, who started whom |
+| `src/history.rs`, `src/history/` | What each session takes: its processes, the points of the graphs, Session Detail |
 | `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
 | `src/term/` | The terminals: the system's end of one, what is kept of its output, who shows it, its status |
 | `src/proc.rs` | The programs in a terminal, and ending them |
@@ -262,7 +267,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/launch.rs`, `src/launch/` | How it is started: launchd on a Mac, systemd on Linux; start at login, or with the computer |
 | `src/client.rs` | The command line as a client of the engine that runs |
 | `src/settings.rs` | The settings it keeps for every client |
-| `src/store.rs` | `state.db`: what is open, for after a restart |
+| `src/store.rs` | `state.db`: what is open, for after a restart, and the points of the graphs |
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
 | `src/memory.rs` | How much memory the engine uses |
 | `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs`, `src/scenario.rs` | Demo mode (`--features demo`): its content, its remote access, its group, its troubles |

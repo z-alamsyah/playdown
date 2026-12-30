@@ -194,7 +194,7 @@ fn who_may_only_look_does_so_where_a_folder_is_open() {
     let net = Net::new("files-view", "127.0.0.1");
     net.ok("start");
     net.ok("remote on");
-    let mut phone = net.who_looks();
+    let mut phone = net.who_looks("");
     let home = net.place.person().canonicalize().unwrap();
     for (file, text) in [("open/a.txt", "a find"), ("other/b.txt", "b find")] {
         let file = home.join(file);

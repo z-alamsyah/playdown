@@ -1,5 +1,6 @@
 //! `state.db`: what is open, so that it can be again after the engine ended,
-//! however it ended. No text of a chat or a terminal is in here.
+//! however it ended, and the points of the graphs (`history/kept.rs`). No text of a
+//! chat or a terminal is in here.
 //!
 //! Only the engine opens this file, with one connection. Whatever is wrong with
 //! it, sessions go on: it is said to the clients (`trouble`), and tried again.
@@ -14,10 +15,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// The form of the file that this version writes.
-const VERSION: i64 = 1;
+/// The form of the file that this version writes: what each one added to the one
+/// before it.
+const FORMS: [&str; 2] = [OPEN, crate::history::kept::SCHEMA];
+const VERSION: i64 = FORMS.len() as i64;
 
-const SCHEMA: &str = "
+const OPEN: &str = "
 CREATE TABLE fact (
   key   TEXT PRIMARY KEY,           -- 'clean': the engine was stopped, it did not crash
   value TEXT NOT NULL
@@ -181,7 +184,7 @@ impl Store {
     /// Have it as it is now. False: it could not be written, so this is still
     /// to be done.
     pub fn keep(&self, now: &Kept) -> bool {
-        self.with(|tx| {
+        self.change(|tx| {
             tx.execute("DELETE FROM session", [])?;
             tx.execute("DELETE FROM workspace", [])?;
             let mut add =
@@ -206,14 +209,14 @@ impl Store {
 
     /// The engine is stopped, and that is no crash.
     pub fn close(&self) {
-        self.with(|tx| tx.execute("INSERT OR REPLACE INTO fact VALUES ('clean', '1')", []));
+        self.change(|tx| tx.execute("INSERT OR REPLACE INTO fact VALUES ('clean', '1')", []));
         // What is still in `state.db-wal` goes into the file.
         self.db.lock().unwrap().take();
     }
 
     /// One change, all of it or nothing. `None`: it could not be made, which
     /// was said.
-    fn with<T>(&self, change: impl Fn(&Transaction) -> rusqlite::Result<T>) -> Option<T> {
+    pub fn change<T>(&self, change: impl Fn(&Transaction) -> rusqlite::Result<T>) -> Option<T> {
         let mut db = self.db.lock().unwrap();
         for again in [true, false] {
             let made = (|| {
@@ -314,6 +317,7 @@ fn connect(path: &Path) -> Result<(Connection, Found), Wrong> {
         "PRAGMA journal_mode = WAL;
          PRAGMA synchronous = NORMAL;
          PRAGMA cache_size = -512;
+         PRAGMA foreign_keys = ON;
          PRAGMA journal_size_limit = 1048576;",
     )?;
     let sound: String = db.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
@@ -321,10 +325,10 @@ fn connect(path: &Path) -> Result<(Connection, Found), Wrong> {
         return Err(Wrong::Damaged(sound));
     }
     let tx = db.transaction()?;
-    if version == 0 {
-        tx.execute_batch(SCHEMA)?;
-        tx.pragma_update(None, "user_version", VERSION)?;
+    for form in &FORMS[version.max(0) as usize..] {
+        tx.execute_batch(form)?;
     }
+    tx.pragma_update(None, "user_version", VERSION)?;
     let clean = tx.execute("DELETE FROM fact WHERE key = 'clean'", [])? > 0;
     let found = Found {
         kept: kept(&tx)?,
@@ -468,6 +472,26 @@ mod tests {
         let (store, found) = place.open();
         assert_eq!((found.kept, found.crashed), (sessions(7), false));
         assert_eq!(troubles(&store), [json!(null); 0]);
+    }
+
+    #[test]
+    fn a_file_of_an_earlier_version_is_brought_up_to_date() {
+        let place = Place::new("earlier");
+        let db = Connection::open(place.file()).unwrap();
+        db.execute_batch(OPEN).unwrap();
+        db.execute_batch("PRAGMA user_version = 1; INSERT INTO workspace VALUES ('main', '/a', 0)")
+            .unwrap();
+        drop(db);
+        for _ in 0..2 {
+            let (store, found) = place.open();
+            assert_eq!(found.kept.workspaces.len(), 1);
+            let points = |tx: &Transaction| {
+                tx.query_row("SELECT COUNT(*) FROM sample", [], |row| {
+                    row.get::<_, i64>(0)
+                })
+            };
+            assert_eq!(store.change(points), Some(0));
+        }
     }
 
     #[test]

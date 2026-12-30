@@ -174,7 +174,7 @@ fn who_may_only_look_sees_the_sessions_of_the_open_folders() {
     }
     net.ok("start");
     net.ok("remote on");
-    let mut phone = net.who_looks();
+    let mut phone = net.who_looks("");
     let mut desktop = Desktop::connect(&net.place);
     desktop.ask("workspace_open", json!({ "path": folders[0] }));
     let all = desktop.ask("agent_usage", json!({ "cwds": folders }));

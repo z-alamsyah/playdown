@@ -183,8 +183,9 @@ impl Net {
         stream
     }
 
-    /// A phone that was let in, and may only look from then on.
-    pub fn who_looks(&self) -> Phone {
+    /// A phone that was let in, and may only look from then on. `more`: what its
+    /// address ends with.
+    pub fn who_looks(&self, more: &str) -> Phone {
         let mut pair = self.at_a_terminal("pair");
         let code = pair.line("IN THE PLAYDOWN APP, code ");
         let code = code.split_whitespace().nth(5).unwrap().to_string();
@@ -198,7 +199,8 @@ impl Net {
         assert!(pair.worked());
         let id = answer["deviceId"].as_str().unwrap();
         self.ok(&format!("devices access {id} view"));
-        self.phone(answer["token"].as_str().unwrap()).unwrap()
+        let token = answer["token"].as_str().unwrap();
+        self.phone(&format!("{token}{more}")).unwrap()
     }
 
     /// A phone's connection, with its token.
@@ -326,8 +328,8 @@ impl Desktop {
         assert_eq!(
             hello["engine"]["caps"],
             json!([
-                "engine", "files", "group", "hold", "lost", "nodes", "quota", "remote", "settings",
-                "terminal"
+                "detail", "engine", "files", "group", "hold", "lost", "nodes", "quota", "remote",
+                "settings", "terminal", "usage"
             ])
         );
         desktop
