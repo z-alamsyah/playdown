@@ -31,6 +31,7 @@ class SessionsCubit extends AppCubit<List<Session>> {
   bool knows(String node) => _engine.knows(node);
   void forget(String node) => _engine.forget(node);
   SessionUse useOf(SessionRef ref) => _engine.useOf(ref);
+  void Function() watchUse(SessionRef ref) => _engine.watchUse(ref);
 
   Session? find(SessionRef ref) => _engine.find(ref);
 
@@ -286,6 +287,9 @@ class LimitsCubit extends AppCubit<List<Limit>> {
   LimitsCubit.of(super.all);
 
   String get plan => samplePlan;
+
+  /// Asks for them now.
+  Future<void> look() async {}
 }
 
 /// Folders opened before, the newest first.

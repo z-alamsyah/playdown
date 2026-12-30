@@ -20,13 +20,16 @@ class Refused implements Exception {
 /// What a session uses now.
 @immutable
 class SessionUse {
-  const SessionUse({this.parts = const [], this.top = const []});
+  const SessionUse({this.parts = const [], this.top = const [], this.trend = const []});
 
   /// ('claude', '6% · 310 MB')
   final List<(String, String)> parts;
 
   /// Name and percent of a core, the busiest first.
   final List<(String, int)> top;
+
+  /// CPU of the last hour in cores; -1 where nothing was measured.
+  final List<double> trend;
 }
 
 abstract class SessionSource implements Listenable {
@@ -45,6 +48,9 @@ abstract class SessionSource implements Listenable {
   /// The connection to a computer, for the phone's chat.
   ChatLink linkOf(String node);
   SessionUse useOf(SessionRef ref);
+
+  /// Keeps [useOf] fresh until what it returns is called.
+  void Function() watchUse(SessionRef ref);
 
   void answer(SessionRef ref, {required bool allow});
 

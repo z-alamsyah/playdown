@@ -246,9 +246,13 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
         ? const SessionUse(
             parts: [('claude', '6% · 310 MB'), ('Its tools', '12% · 180 MB')],
             top: [('node vitest', 9), ('claude', 6), ('tsserver', 2), ('rg', 1)],
+            trend: [.02, .03, .1, .14, .08, .05, .2, .24, .18, .09, .12, .18],
           )
         : const SessionUse(parts: [('claude', '0% · 210 MB')]);
   }
+
+  @override
+  void Function() watchUse(SessionRef ref) => () {};
 
   void configure(SessionRef ref, {String? mode, String? model, String? effort}) =>
       _change(ref, (s) => s.copyWith(mode: mode, model: model, effort: effort));

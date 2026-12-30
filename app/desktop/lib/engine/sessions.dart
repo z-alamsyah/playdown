@@ -9,6 +9,7 @@ import 'package:playdown_mobile/data/sync/models.dart' show Json;
 import '../data/models.dart';
 import '../state/sources.dart';
 import 'group.dart';
+import 'lists.dart' show lineOf;
 import 'local.dart';
 
 /// '2 m', '1 h', 'now'
@@ -37,6 +38,7 @@ class _Sessions {
   /// Whole every time, and all of it again after each connection.
   final _info = <String, Json>{};
   final _detailOf = <String, String>{};
+  final _trends = <String, List<double>>{};
   bool listed = false;
 
   /// Each with the time it is sorted by.
@@ -82,10 +84,11 @@ class _Sessions {
       'done' => SessionState.done,
       _ => SessionState.idle,
     };
-    final size = c['context_size'] as num? ?? 0, used = c['context_used'] as num? ?? 0;
+    final size = c['context_size'] as num? ?? 0, used = c['context_used'] as num?, cost = c['cost_usd'] as num?;
     return Session(
       ref: SessionRef(_engine.node, id),
-      name: '${r['custom'] ?? r['title'] ?? r['label']}',
+      // The engine's own word for one in a terminal is the shell it runs in.
+      name: '${r['custom'] ?? r['title'] ?? (chat ? r['label'] : 'claude')}',
       place: place,
       state: state,
       age: ageOf(r['since'] as int? ?? 0),
@@ -98,11 +101,11 @@ class _Sessions {
       mode: '${c['mode'] ?? 'default'}',
       contextLeft: left is num
           ? (left * 100).round().clamp(0, 100)
-          : size == 0
-          ? 100
+          : size == 0 || used == null
+          ? (chat ? 100 : null)
           : (100 - used / size * 100).round().clamp(0, 100),
-      tokens: used.toInt(),
-      cost: (c['cost_usd'] as num? ?? 0).toDouble(),
+      tokens: used?.toInt() ?? (chat ? 0 : null),
+      cost: cost?.toDouble() ?? (chat ? 0 : null),
     );
   }
 
@@ -118,7 +121,7 @@ class _Sessions {
   /// Model and context are not in the row: asked for when it changed.
   void _look(Json r) {
     final id = '${r['id']}', now = '${r['status']} ${r['since']}';
-    if (_detailOf[id] == now || r['kind'] != 'claude-ui') return;
+    if (_detailOf[id] == now) return;
     _detailOf[id] = now;
     unawaited(_detail(id));
   }
@@ -129,6 +132,28 @@ class _Sessions {
       update();
     } on Refused {
       // It ended meanwhile, or the engine has no details.
+    }
+  }
+
+  /// What an agent in a terminal used is told by its status line, at a moment of
+  /// its own.
+  void lookAgain() {
+    for (final (_, s) in all) {
+      if (s.kind == SessionKind.terminal && _engine.up) unawaited(_detail(s.ref.id));
+    }
+  }
+
+  /// All that is known of what one uses, for whoever looks at it closely.
+  Future<void> measure(String id) async {
+    if (!_engine.up) return;
+    await _detail(id);
+    try {
+      final got = await _engine.call<Json>('usage_history', {'id': id, 'range': '1h'});
+      final cores = got['cores'] as num;
+      _trends[id] = [for (final v in lineOf(got, 3600, 60).$1) v < 0 ? v : v * cores];
+      _changed();
+    } on Refused {
+      // It ended meanwhile, or the engine has no meters.
     }
   }
 
@@ -146,6 +171,7 @@ class _Sessions {
         for (final p in top is List ? top : const [])
           if (p is Map && p['cpu'] is num) ('${p['name']}', ((p['cpu'] as num) * 100).round()),
       ],
+      trend: _trends[id] ?? const [],
     );
   }
 }
@@ -165,6 +191,7 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     _minute = Timer.periodic(const Duration(minutes: 1), (_) {
       for (final of in _of.values) {
         of.update();
+        of.lookAgain();
       }
     });
   }
@@ -187,6 +214,20 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
   @override
   SessionUse useOf(SessionRef ref) => _of[ref.node]?.useOf(ref.id) ?? const SessionUse();
 
+  final _watched = <SessionRef>[];
+
+  @override
+  void Function() watchUse(SessionRef ref) {
+    void ask() => unawaited(_of[ref.node]?.measure(ref.id));
+    _watched.add(ref);
+    ask();
+    final often = Timer.periodic(const Duration(seconds: 10), (_) => ask());
+    return () {
+      often.cancel();
+      _watched.remove(ref);
+    };
+  }
+
   /// It is gone from the list with its engine.
   @override
   void forget(String node) {}
@@ -201,6 +242,8 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
           s.ref, s.name, s.place, s.state.name, s.age, s.now, //
           s.ask?.req, s.model, s.mode, s.contextLeft, s.tokens, s.cost,
         ].join('\u0001'),
+      for (final ref in _watched)
+        if (useOf(ref) case final use) [use.parts, use.top, use.trend].join('\u0001'),
     ].join('\u0002');
     if (now == _was && sessions.length == all.length) return;
     _was = now;

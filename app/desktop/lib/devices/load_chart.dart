@@ -109,7 +109,7 @@ class _ChartPainter extends CustomPainter {
         canvas.drawRect(band, Paint()..color = PdColors.elev);
         final words = TextPainter(
           text: TextSpan(
-            text: 'Engine off',
+            text: 'Not measured',
             style: ui(11, color: Ink.muted),
           ),
           textDirection: TextDirection.ltr,

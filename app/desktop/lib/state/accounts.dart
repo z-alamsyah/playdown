@@ -20,7 +20,7 @@ class ExtraAccount {
 
 @immutable
 class Provider {
-  const Provider(this.id, this.name, {this.found = false, this.on = false, this.note = ''});
+  const Provider(this.id, this.name, {this.found = false, this.on = false, this.note = '', this.locked = false});
 
   final String id, name;
 
@@ -32,6 +32,9 @@ class Provider {
 
   /// What was read, or why it could not be: '5-hour 72% left'.
   final String note;
+
+  /// Its login is in the Keychain, and macOS asks the person first.
+  final bool locked;
 }
 
 @immutable
@@ -145,6 +148,9 @@ class AccountsCubit extends AppCubit<Accounts> {
 
   /// Looks again at everything.
   Future<void> check() async => emit(state.copyWith(claude: ClaudeState.ready));
+
+  /// Has macOS ask for the login of a [Provider.locked] one.
+  Future<void> unlock(Provider p) async {}
 
   Future<void> connectClaude({required bool on}) async => emit(state.copyWith(statusLine: on));
 

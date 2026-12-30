@@ -62,12 +62,21 @@ class _AccountsSectionState extends State<AccountsSection> {
 
   Widget _provider(Provider p) => SetRow(
     p.name,
-    value: p.on
+    value: p.on && p.locked
+        ? 'Login is in the Keychain'
+        : p.on
         ? (p.note.isEmpty ? 'Connected' : p.note)
         : (p.found
               ? 'Login found'
               : (context.read<AccountsCubit>().state.reader ? 'Not set up on this computer' : 'Not known yet')),
     children: [
+      if (p.on && p.locked)
+        Btn(
+          'Allow…',
+          small: true,
+          kind: BtnKind.primary,
+          onTap: () => context.window.did(context.read<AccountsCubit>().unlock(p)),
+        ),
       if (p.found || p.on)
         Btn(
           p.on ? 'Disconnect' : 'Connect',
@@ -189,9 +198,7 @@ class _AccountsSectionState extends State<AccountsSection> {
         const SetGroup('Limit reader'),
         SetRow(
           'quota-axi ${now.readerVersion}'.trim(),
-          note: reader
-              ? 'Reads plan limits. In ~/.playdown/tools'
-              : (now.needsNode ? 'Needs Node.js 22.19 or newer' : 'About 5 MB from npm'),
+          note: reader ? 'Reads plan limits' : (now.needsNode ? 'Needs Node.js 22.19 or newer' : 'About 5 MB from npm'),
           value: now.busy.isNotEmpty ? now.busy : (reader ? 'Installed' : null),
           children: [
             if (now.busy.isNotEmpty)

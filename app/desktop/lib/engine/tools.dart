@@ -100,6 +100,7 @@ class LiveAccounts extends AccountsCubit {
                 found: auth.any((a) => a['id'] == p['id'] && there(a)),
                 on: on.contains(p['id']),
                 note: _note(read.where((r) => r['id'] == p['id']).firstOrNull),
+                locked: read.any((r) => r['id'] == p['id'] && r['reason'] == 'keychain_access_required'),
               ),
         ]..sort((a, b) => (b.on || b.found ? 1 : 0) - (a.on || a.found ? 1 : 0)),
         reader: reader,
@@ -149,6 +150,13 @@ class LiveAccounts extends AccountsCubit {
       'key': 'meterProviders',
       'value': [...now.where((id) => id != p.id), if (on) p.id],
     });
+    await check();
+  }
+
+  /// The question of macOS waits for the person.
+  @override
+  Future<void> unlock(Provider p) async {
+    await _engine.call<Object?>('quota_allow_keychain', {'provider': p.id}, const Duration(minutes: 5));
     await check();
   }
 

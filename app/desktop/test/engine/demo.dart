@@ -1,6 +1,7 @@
 // A real engine in demo mode, for one test file.
 
 import 'dart:io';
+import 'dart:io' as io show Process;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/engine/engine.dart';
@@ -25,7 +26,8 @@ class Demo {
   final Directory home;
   final Deps deps;
 
-  /// [real]: the engine itself, with a shell of this Mac.
+  /// [real]: the engine itself, with a shell of this Mac and a home folder of the
+  /// test: `claude` there is made up, and so is Tailscale.
   static Future<Demo> start({String scenario = '', bool real = false, List<Setup> setups = const []}) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
@@ -38,7 +40,7 @@ class Demo {
         : '--demo --scenario $scenario';
     final start = File('${home.path}/start.sh')
       ..writeAsStringSync(
-        '#!/bin/zsh\nif [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
+        '#!/bin/zsh\n${real ? await _person(home) : ''}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
       );
     Process.runSync('chmod', ['+x', start.path]);
     final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path)), ...setups]);
@@ -46,6 +48,43 @@ class Demo {
     final engine = deps.read<EngineCubit>();
     await until(() => engine.state == EngineState.ready, 'ready, but ${engine.state}: ${engine.trouble}');
     return Demo._(home, deps);
+  }
+
+  /// The home folder of a [real] one. Beside [home]: the engine takes no folder
+  /// with things of others in it.
+  Directory get person => Directory('${home.path}.of/person');
+
+  /// Makes it, and says how the engine gets it. The engine of `--features demo`
+  /// takes the made-up Tailscale; two of them on this Mac can be a group.
+  static Future<String> _person(Directory home) async {
+    final person = '${home.path}.of/person', net = '${home.path}.of/net';
+    void program(String path, String text) {
+      File(path)
+        ..createSync(recursive: true)
+        ..writeAsStringSync('#!/bin/sh\n$text');
+      io.Process.runSync('chmod', ['+x', path]);
+    }
+
+    program('$person/.local/bin/claude', r'''
+[ "$*" = "auth status --json" ] && echo '{"loggedIn":true,"email":"me@example.com","subscriptionType":"max"}' 
+''');
+    // One that works: the engine knows it by the name of the program.
+    Link('$person/claude').createSync('/bin/sh');
+    File('$person/agent').writeAsStringSync('sh ~/meter < ~/said\necho made-up agent\nsleep 600\n');
+    File('$net/addresses')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('127.0.0.1\n');
+    program('$net/tailscale', r'''
+case "$*" in
+'status --json') echo '{"BackendState":"Running","CertDomains":["mac.example.ts.net"],"TailscaleIPs":["127.0.0.1"]}' ;;
+'serve status --json') echo '{}' ;;
+*) exit 1 ;;
+esac
+''');
+    final free = await ServerSocket.bind('127.0.0.1', 0), port = free.port;
+    await free.close();
+    return 'export HOME=$person PLAYDOWN_ENGINE_TAILNET=$net PLAYDOWN_ENGINE_PORT=$port\n'
+        'unset CLAUDE_CONFIG_DIR CODEX_HOME\n';
   }
 
   /// Has something happen there: 'end t1 3'.
@@ -62,5 +101,6 @@ class Demo {
     await until(() => FileSystemEntity.typeSync(sock.path) == FileSystemEntityType.notFound, 'the engine gone');
     await deps.close();
     home.deleteSync(recursive: true);
+    if (person.existsSync()) person.parent.deleteSync(recursive: true);
   }
 }

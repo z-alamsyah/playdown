@@ -166,6 +166,39 @@ class LiveHistory extends HistoryCubit {
   }
 }
 
+/// The CPU and memory of a `usage_history` over the last [span] seconds in
+/// [wide] steps, from 0 to 1 of the computer; -1 where nothing was measured.
+(List<double>, List<double>) lineOf(Json got, int span, int wide) {
+  final end = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  final cores = got['cores'] as num, ram = got['ram'] as num, step = got['step'] as int;
+  final cpu = List.filled(wide, 0.0), mem = List.filled(wide, 0.0), n = List.filled(wide, 0);
+  for (final p in (got['points'] as List).cast<Map<String, dynamic>>()) {
+    final i = (((p['t'] as int) - end + span) * wide / span).floor();
+    if (i < 0) continue;
+    final at = i.clamp(0, wide - 1);
+    cpu[at] += (p['cpu'] as num) / cores;
+    mem[at] += (p['mem'] as num) / ram;
+    n[at]++;
+  }
+  // A slot that is empty only because the points are further apart than the
+  // slots goes on as before; a real gap is longer than two steps.
+  final gap = (2 * step * wide / span).ceil();
+  List<double> line(List<double> sum) {
+    final out = List.filled(wide, -1.0);
+    var last = -1;
+    for (var i = 0; i < wide; i++) {
+      if (n[i] == 0) continue;
+      out[i] = (sum[i] / n[i]).clamp(0, 1);
+      if (last >= 0 && i - last <= gap) out.fillRange(last + 1, i, out[last]);
+      last = i;
+    }
+    if (last >= 0 && wide - 1 - last <= gap) out.fillRange(last + 1, wide, out[last]);
+    return out;
+  }
+
+  return (line(cpu), line(mem));
+}
+
 class LiveLoads extends LoadsCubit {
   LiveLoads(this._engines) : super.of(const {}) {
     final stop = _engines.each((e) {
@@ -286,33 +319,8 @@ class LiveLoads extends LoadsCubit {
       'range': const ['1h', '24h', '7d'][range],
     });
     final span = const [3600, 86400, 604800][range], end = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final cores = got['cores'] as num, ram = got['ram'] as num, step = got['step'] as int;
-    final cpu = List.filled(_wide, 0.0), mem = List.filled(_wide, 0.0), n = List.filled(_wide, 0);
-    for (final p in (got['points'] as List).cast<Map<String, dynamic>>()) {
-      final i = (((p['t'] as int) - end + span) * _wide / span).floor();
-      if (i < 0) continue;
-      final at = i.clamp(0, _wide - 1);
-      cpu[at] += (p['cpu'] as num) / cores;
-      mem[at] += (p['mem'] as num) / ram;
-      n[at]++;
-    }
-    // A slot that is empty only because the points are further apart than the
-    // slots goes on as before; a real gap is longer than two steps.
-    final gap = (2 * step * _wide / span).ceil();
-    List<double> line(List<double> sum) {
-      final out = List.filled(_wide, -1.0);
-      var last = -1;
-      for (var i = 0; i < _wide; i++) {
-        if (n[i] == 0) continue;
-        out[i] = (sum[i] / n[i]).clamp(0, 1);
-        if (last >= 0 && i - last <= gap) out.fillRange(last + 1, i, out[last]);
-        last = i;
-      }
-      if (last >= 0 && _wide - 1 - last <= gap) out.fillRange(last + 1, _wide, out[last]);
-      return out;
-    }
-
-    return LoadHistory(line(cpu), line(mem), [
+    final (cpu, mem) = lineOf(got, span, _wide);
+    return LoadHistory(cpu, mem, [
       for (var i = 0; i < 4; i++)
         _tick(DateTime.fromMillisecondsSinceEpoch((end - span + span * i ~/ 4) * 1000), range),
       'now',
@@ -371,8 +379,8 @@ class _Load {
 
 class LiveLimits extends LimitsCubit {
   LiveLimits(this._engine, this._accounts) : super.of(const []) {
-    onClose(_engine.link.on('hello', (_) => unawaited(_ask())));
-    final often = Timer.periodic(const Duration(minutes: 3), (_) => _engine.up ? unawaited(_ask()) : null);
+    onClose(_engine.link.on('hello', (_) => unawaited(look())));
+    final often = Timer.periodic(const Duration(minutes: 3), (_) => _engine.up ? unawaited(look()) : null);
     onClose(often.cancel);
   }
 
@@ -383,14 +391,19 @@ class LiveLimits extends LimitsCubit {
   @override
   String get plan => _accounts.state.plan;
 
-  Future<void> _ask() async {
+  @override
+  Future<void> look() async {
     try {
       final claude = (await _engine.call<Json>('limits'))['claude'];
       if (isClosed || claude is! Map) return;
       emit([
         for (final (key, name) in const [('five_hour', '5-hour'), ('seven_day', 'Weekly')])
-          if (claude[key] case {'used_percentage': final num used, 'resets_at': final num at})
-            Limit(name, 'resets in ${_in(at)}', (100 - used).round().clamp(0, 100)),
+          if (claude[key] case {'used_percentage': final num used})
+            Limit(
+              name,
+              claude[key]['resets_at'] is num ? 'resets in ${_in(claude[key]['resets_at'] as num)}' : '',
+              (100 - used).round().clamp(0, 100),
+            ),
       ]);
     } on Refused {
       // Shown as they were.

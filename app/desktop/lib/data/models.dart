@@ -108,10 +108,11 @@ class Session {
   /// 'default' (ask first), 'acceptEdits' or 'plan'.
   final String mode;
 
-  /// Percent of the context window still free.
-  final int contextLeft;
-  final int tokens;
-  final double cost;
+  /// Percent of the context window still free. Null, as the next two: nobody
+  /// says it, as for an agent in a terminal without its status line.
+  final int? contextLeft;
+  final int? tokens;
+  final double? cost;
 
   /// The terminal it runs in, for [SessionKind.terminal].
   final String? terminal;

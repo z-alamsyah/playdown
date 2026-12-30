@@ -12,10 +12,37 @@ import '../state/work.dart';
 import 'block.dart';
 
 /// In its place while WindowState.details is set.
-class SessionDetails extends StatelessWidget {
+class SessionDetails extends StatefulWidget {
   const SessionDetails({super.key, required this.session});
 
   final SessionRef session;
+
+  @override
+  State<SessionDetails> createState() => _SessionDetailsState();
+}
+
+class _SessionDetailsState extends State<SessionDetails> {
+  late void Function() _stop = context.read<SessionsCubit>().watchUse(widget.session);
+
+  @override
+  void initState() {
+    super.initState();
+    _stop;
+  }
+
+  @override
+  void didUpdateWidget(SessionDetails old) {
+    super.didUpdateWidget(old);
+    if (old.session == widget.session) return;
+    _stop();
+    _stop = context.read<SessionsCubit>().watchUse(widget.session);
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
 
   static const _states = {
     SessionState.ask: 'Needs you',
@@ -28,10 +55,11 @@ class SessionDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.select((SessionsCubit c) => c.find(session)), window = context.window;
+    final session = widget.session, sessions = context.watch<SessionsCubit>();
+    final s = sessions.find(session), window = context.window;
     if (s == null) return const SizedBox.shrink();
-    final use = context.read<SessionsCubit>().useOf(session);
-    final trend = context.select((LoadsCubit c) => c.state[s.ref.node]?.cpuTrend) ?? const [];
+    final use = sessions.useOf(session);
+    final peak = use.trend.fold(-1.0, (a, b) => a > b ? a : b);
     final chat = s.kind == SessionKind.chat;
     return BlockColumn([
       _Plain(
@@ -63,8 +91,8 @@ class SessionDetails extends StatelessWidget {
             _Pair('Status', _states[s.state]!),
             _Pair('Kind', chat ? 'Chat' : 'Terminal'),
             _Pair('Changed', s.age == 'now' ? 'Now' : '${s.age} ago'),
-            if (chat) ...[
-              _Pair('Model', s.modelLabel),
+            if (s.modelLabel.isNotEmpty) _Pair('Model', s.modelLabel),
+            if (chat)
               _Pair(
                 'Mode',
                 const [
@@ -73,10 +101,9 @@ class SessionDetails extends StatelessWidget {
                     ].where((m) => m.$1 == s.mode).firstOrNull?.$2 ??
                     s.mode,
               ),
-              _Pair('Context', '${s.contextLeft}% left'),
-              _Pair('Tokens', _thousands(s.tokens)),
-              _Pair('Cost', '\$${s.cost.toStringAsFixed(2)}'),
-            ],
+            if (s.contextLeft case final left?) _Pair('Context', '$left% left'),
+            if (s.tokens case final tokens?) _Pair('Tokens', _thousands(tokens)),
+            if (s.cost case final cost?) _Pair('Cost', '\$${cost.toStringAsFixed(2)}'),
           ],
         ),
       ),
@@ -89,8 +116,16 @@ class SessionDetails extends StatelessWidget {
             for (final (name, words) in use.parts) _Pair(name, words),
             if (use.top.isNotEmpty) const SectionLabel('Top processes'),
             for (final (name, cpu) in use.top) _Pair(name, '$cpu%'),
-            const SectionLabel('CPU, last hour'),
-            Sparkline(trend, height: 38, name: 'CPU in the last hour'),
+            if (peak >= 0) ...[
+              const SizedBox(height: 8),
+              _Pair('CPU, last hour', 'Peak ${(peak * 100).round()}%'),
+              // Up to its peak: of the whole computer it would be a flat line.
+              Sparkline(
+                [for (final v in use.trend) v < 0 ? v : v / (peak < .05 ? .05 : peak)],
+                height: 38,
+                name: 'CPU in the last hour',
+              ),
+            ],
           ],
         ),
       ),

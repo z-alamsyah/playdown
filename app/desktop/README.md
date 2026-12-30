@@ -209,7 +209,7 @@ Files that cannot be shown or saved like others are a `FileFact` (`lib/state/fil
 
 Not there yet: "Start at login" and "Opening…".
 
-`Caps` (`lib/data/caps.dart`) says what the engine can do, from `caps` in its `hello`. What it cannot do is hidden, not greyed: `if (context.can(Cap.files, place.node))` in `build`; a command says what it needs in `_needs` (`lib/commands/registration.dart`), a section of Settings in `_needs` (`lib/settings/settings.dart`). The engine of today has terminals, files, groups and remote access, no chats or meters: `test/caps_test.dart`. When it gets one of them, `real_test.dart` fails until it is looked at. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
+`Caps` (`lib/data/caps.dart`) says what the engine can do, from `caps` in its `hello`. What it cannot do is hidden, not greyed: `if (context.can(Cap.files, place.node))` in `build`; a command says what it needs in `_needs` (`lib/commands/registration.dart`), a section of Settings in `_needs` (`lib/settings/settings.dart`). The engine of today has all but chats, keeping awake, agent setup, updates and voice: `test/caps_test.dart`. When it gets one of them, `real_test.dart` fails until it is looked at. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
 
 Web links open in the browser (`openInBrowser`, `lib/state/links.dart`). Files dropped from Finder go to whoever registered with `FinderDrops` (`lib/state/drops.dart`); now only the chat.
 

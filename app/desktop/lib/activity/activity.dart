@@ -4,12 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/caps.dart';
-import '../data/models.dart';
 import '../devices/devices.dart' show showDevice;
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
 import '../sessions/filter_column.dart' show sessionGroups;
 import '../state/window.dart';
+import '../state/windows.dart' show WindowsCubit;
 import '../state/work.dart';
 import 'block.dart';
 
@@ -173,15 +173,23 @@ class _Limits extends StatelessWidget {
     final limits = context.watch<LimitsCubit>();
     final front = context.win((w) => w.session);
     final chat = front == null ? null : context.select((SessionsCubit c) => c.find(front));
+    final left = chat?.contextLeft, none = limits.state.isEmpty;
     return Block(
       id: 'limits',
       title: 'Limits',
+      link: none ? 'Connect' : null,
+      onLink: () => context.read<WindowsCubit>().openSettings('Accounts and limits'),
       note: limits.state.isEmpty ? '' : '${limits.state.first.left}% left',
-      aside: limits.plan,
+      aside: none ? null : limits.plan,
       child: Column(
         spacing: 11,
         children: [
-          if (chat != null && chat.kind == SessionKind.chat) _LimitRow('Context', chat.name, chat.contextLeft),
+          if (left != null) _LimitRow('Context', chat!.name, left),
+          if (none && left == null)
+            SizedBox(
+              width: double.infinity,
+              child: Text('Not connected.', style: Tx.rowMuted),
+            ),
           for (final l in limits.state) _LimitRow(l.name, l.note, l.left),
         ],
       ),

@@ -3,6 +3,7 @@
 //
 //   PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 
+import 'dart:convert';
 import 'dart:io' hide Process;
 import 'dart:io' as io show Process;
 
@@ -11,6 +12,9 @@ import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/engine/engine.dart';
 import 'package:playdown_desktop/settings/tools.dart' show ToolSettings;
+import 'package:playdown_desktop/devices/device_state.dart';
+import 'package:playdown_desktop/state/access.dart';
+import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/settings.dart';
 import 'package:playdown_desktop/state/terminals.dart';
@@ -39,9 +43,11 @@ void main() {
 
   test('what it can do', () {
     final caps = deps.read<Caps>();
-    expect((caps.has(Cap.group), caps.has(Cap.files)), (true, true));
+    for (final c in [Cap.group, Cap.files, Cap.load, Cap.limits]) {
+      expect(caps.has(c), isTrue, reason: c.name);
+    }
     // Each of these is to be looked at here once the engine has it.
-    for (final c in [Cap.chat, Cap.load, Cap.limits, Cap.setup, Cap.voice]) {
+    for (final c in [Cap.chat, Cap.awake, Cap.setup, Cap.update, Cap.voice]) {
       expect(caps.has(c), isFalse, reason: c.name);
     }
   });
@@ -150,6 +156,106 @@ void main() {
     hide();
     terms.end(id);
     await until(() => sessions.find(ref) == null, 'the session gone');
+  });
+
+  test('the load of this Mac', () async {
+    final loads = deps.read<LoadsCubit>(), stop = loads.watch('mac');
+    await until(() => loads.state['mac'] != null, 'the first point');
+    final now = loads.state['mac']!;
+    expect(now.memUsed, inExclusiveRange(0, now.memTotal));
+    expect(loads.rowsOf('mac'), isNotEmpty);
+    await loads.history('mac', 1);
+    stop();
+  });
+
+  test('who is logged in, and what an agent in a terminal used', () async {
+    final accounts = deps.read<AccountsCubit>(), sessions = deps.read<SessionsCubit>();
+    await accounts.check();
+    expect(
+      (accounts.state.claude, accounts.state.account, accounts.state.plan),
+      (ClaudeState.ready, 'me@example.com', 'Max plan'),
+    );
+    expect(accounts.state.reader, isFalse);
+    expect(accounts.state.statusLine, isFalse);
+    await accounts.connectClaude(on: true);
+    expect(accounts.state.statusLine, isTrue);
+
+    // The made-up claude runs the status line as the real one does.
+    final kept = jsonDecode(File('${demo.person.path}/.claude/settings.json').readAsStringSync()) as Map;
+    File('${demo.person.path}/meter').writeAsStringSync('${(kept['statusLine'] as Map)['command']}\n');
+    final at = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 7300;
+    File('${demo.person.path}/said').writeAsStringSync(
+      jsonEncode({
+        'session_id': 'a0000000-0000-4000-8000-000000000001',
+        'model': {'id': 'claude-x', 'display_name': 'Claude X'},
+        'cost': {'total_cost_usd': .5},
+        'context_window': {'total_input_tokens': 50000, 'context_window_size': 200000},
+        'rate_limits': {
+          'five_hour': {'used_percentage': 40, 'resets_at': at},
+        },
+      }),
+    );
+    deps.read<SettingsCubit>().set(ToolSettings.command, '~/claude ~/agent');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final id = await terms.open(shop, name: 'claude', agent: true), hide = terms.show(id);
+    final ref = await sessions.start(place: shop, kind: SessionKind.terminal, terminal: id);
+    await until(() => text(id).contains('made-up agent'), 'the agent');
+    final stop = sessions.watchUse(ref);
+    await until(() => sessions.useOf(ref).parts.isNotEmpty && sessions.find(ref)!.cost != null, 'its use');
+    final s = sessions.find(ref)!;
+    expect((s.name, s.contextLeft, s.tokens, s.cost), ('claude', 75, 50000, .5));
+    expect(s.model, isNotEmpty);
+    stop();
+
+    final limits = deps.read<LimitsCubit>();
+    await limits.look();
+    expect((limits.state.single.name, limits.state.single.left), ('5-hour', 60));
+    await accounts.connectClaude(on: false);
+    expect(accounts.state.statusLine, isFalse);
+    hide();
+    terms.end(id);
+    await until(() => sessions.find(ref) == null, 'the session gone');
+  });
+
+  test('another computer: joined, its terminals, files and load', () async {
+    final other = await Demo.start(real: true);
+    addTearDown(other.end);
+    final access = deps.read<AccessCubit>(), there = other.deps.read<AccessCubit>();
+    deps.read<SettingsCubit>().set(DeviceSettings.remote, true);
+    await until(() => access.state.address.isNotEmpty, 'the address');
+    await access.open();
+    await until(() => access.state.code != null, 'the code');
+    final link = access.state.code!.computerLink;
+    await there.join(link, Uri.parse(link).queryParameters['c']!);
+    await until(() => access.state.asking?.isComputer ?? false, 'the question');
+    await access.answer(access.state.asking!, yes: true);
+    await until(() => there.state.joining?.done ?? false, 'the yes');
+    final devices = deps.read<DevicesCubit>();
+    await until(() => devices.state.any((d) => d.isOpen && !d.isThis && d.isUp), 'it in the list');
+    final node = devices.state.firstWhere((d) => d.isOpen && !d.isThis).id;
+
+    Directory('${other.home.path}/billing').createSync();
+    File('${other.home.path}/billing/a.txt').writeAsStringSync('far away');
+    final place = await deps.read<PlacesCubit>().real(Place(node, '${other.home.path}/billing'));
+    final id = await terms.open(place), hide = terms.show(id);
+    terms.run(id, r'echo there $((40 + 2))');
+    await until(() => text(id).contains('there 42'), 'its answer');
+    hide();
+    terms.end(id);
+
+    final files = deps.read<FilesCubit>()..of(place);
+    await until(() => files.of(place).exists('a.txt'), 'its files');
+    await files.load(place, 'a.txt');
+    expect(files.of(place).text('a.txt'), 'far away');
+    files.edit(place, 'a.txt', 'changed from here');
+    expect(await files.save(place, 'a.txt'), SaveResult.saved);
+    expect(File('${other.home.path}/billing/a.txt').readAsStringSync(), 'changed from here');
+
+    final loads = deps.read<LoadsCubit>(), stop = loads.watch(node);
+    await until(() => loads.state[node] != null, 'its load');
+    stop();
+    await devices.revoke(node);
+    await until(() => devices.find(node) == null, 'it gone');
   });
 
   test('it goes on without the app, terminals and all', () async {

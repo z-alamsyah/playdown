@@ -77,7 +77,7 @@ Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
   if (s.kind == SessionKind.chat && !deps.read<HistoryCubit>().remembers) {
     final settings = deps.read<SettingsCubit>();
     settings.set(endedSessions, [
-      HistoryEntry('e$ref', s.name, 'Today', s.place, 2 + s.tokens ~/ 2500),
+      HistoryEntry('e$ref', s.name, 'Today', s.place, 2 + (s.tokens ?? 0) ~/ 2500),
       ...settings.get(endedSessions),
     ]);
   }

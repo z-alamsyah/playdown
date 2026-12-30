@@ -1,6 +1,8 @@
 // An engine that has only terminals: nothing is shown of what it cannot do.
 
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/activity/activity.dart' show ActivityColumn;
 import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/devices/devices.dart' show showDevice;
@@ -10,6 +12,7 @@ import 'package:playdown_desktop/commands/commands.dart' show openPalette;
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/windows.dart';
+import 'package:playdown_desktop/state/work.dart' show LimitsCubit;
 import 'package:playdown_mobile/app/di/di.dart';
 
 import 'support/harness.dart';
@@ -24,6 +27,26 @@ final _few = <Setup>[
 ];
 
 void main() {
+  testWindow('limits that nobody reads yet: where to connect them', (t) async {
+    final app = await pumpWindow(
+      t,
+      place: const Place('mac', '~/code/other'),
+      setups: [put<LimitsCubit>(LimitsCubit.of(const []))],
+    );
+    // The sample has so many sessions that it is below the window.
+    await t.scrollUntilVisible(
+      find.text('Not connected.'),
+      200,
+      scrollable: find.descendant(of: find.byType(ActivityColumn), matching: find.byType(Scrollable)).first,
+    );
+    await app.settle();
+    await app.shot('no-limits');
+    expect(find.text('Not connected.'), findsOneWidget);
+    await t.tap(find.text('Connect'));
+    await app.settle();
+    expect(app.read<WindowsCubit>().state.settings, 'Accounts and limits');
+  });
+
   testWindow('the work view without files, chats and meters', (t) async {
     final app = await pumpWindow(t, place: const Place('mac', '~/code/other'), setups: _few);
     expect(find.text('Files'), findsNothing);

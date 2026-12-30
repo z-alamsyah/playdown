@@ -110,6 +110,7 @@ class _RingPainter extends CustomPainter {
 class Sparkline extends StatelessWidget {
   const Sparkline(this.points, {super.key, this.height = 34, this.color, this.name});
 
+  /// From 0 to 1; below 0 nothing was measured, and there is a gap.
   final List<double> points;
   final double height;
   final Color? color;
@@ -142,15 +143,23 @@ class _SparkPainter extends CustomPainter {
       canvas.drawLine(Offset(x, base), Offset((x + 2).clamp(0, size.width), base), dash);
     }
     if (points.length < 2) return;
-    final line = Path();
+    final line = Path(), area = Path();
+    var last = -1.0;
     for (final (i, p) in points.indexed) {
-      final at = Offset(size.width * i / (points.length - 1), size.height * (1 - p));
-      i == 0 ? line.moveTo(at.dx, at.dy) : line.lineTo(at.dx, at.dy);
+      final x = size.width * i / (points.length - 1), y = size.height * (1 - p);
+      if (p >= 0 && last < 0) {
+        line.moveTo(x, y);
+        area.moveTo(x, base);
+      } else if (p < 0 && last >= 0) {
+        area.lineTo(size.width * (i - 1) / (points.length - 1), base);
+      }
+      if (p >= 0) {
+        line.lineTo(x, y);
+        area.lineTo(x, y);
+      }
+      last = p;
     }
-    final area = Path.from(line)
-      ..lineTo(size.width, base)
-      ..lineTo(0, base)
-      ..close();
+    if (last >= 0) area.lineTo(size.width, base);
     canvas
       ..drawPath(area, Paint()..color = color.withValues(alpha: .13))
       ..drawPath(
