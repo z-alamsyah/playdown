@@ -367,17 +367,19 @@ class Ws:
         mask, n = os.urandom(4), len(data)
         size = bytes([0x80 | n]) if n < 126 else bytes([0xFE]) + struct.pack(">H", n) if n < 65536 \
             else bytes([0xFF]) + struct.pack(">Q", n)
-        body = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+        key = int.from_bytes((mask * (n // 4 + 1))[:n], "big")
+        body = (int.from_bytes(data, "big") ^ key).to_bytes(n, "big")
         self.sock.sendall(bytes([0x82 if binary else 0x81]) + size + mask + body)
 
     def _read(self, n):
-        out = b""
-        while len(out) < n:
-            chunk = self.sock.recv(n - len(out))
-            if not chunk:
+        out = bytearray(n)
+        rest = memoryview(out)
+        while rest:
+            got = self.sock.recv_into(rest)
+            if not got:
                 raise EOFError
-            out += chunk
-        return out
+            rest = rest[got:]
+        return bytes(out)
 
     def recv(self, until):
         """The next message (str or bytes); None when `until` passes, EOFError
@@ -524,6 +526,9 @@ class Remote:
         self.line(lambda e: e["event"] == "pairing" and not e["open"])
         return token
 
+    def open(self, example):
+        """Once its files are there."""
+
     def stop(self):
         for program in reversed(self.programs):
             program.terminate()
@@ -561,6 +566,9 @@ class Engine:
 
     def learn(self):
         return {}
+
+    def open(self, example):
+        """Once its files are there."""
 
     def groups(self):
         """What `hello` says is there, for a client that asks (K6)."""
@@ -619,18 +627,23 @@ class Real(Engine):
     terminals have a real shell in them. What the app and the browser page rely
     on goes over its port, as from a phone; the computer's side is then a
     Playdown Desktop on the socket (K6: the group `remote`)."""
-    has = {"socket", "port", "https"}
+    has = {"socket", "port", "https", "playdown"}
     name = socket.gethostname().split(".")[0]
     line, pair, port = Remote.line, Remote.pair, None
+    # Until it has meters.
+    later = {"frozen/rpc/computer", "frozen/rpc/refused"}
 
     def begin(self, folder, example):
         self.sock, self.home = f"{folder}/engine/engine.sock", f"{folder}/home"
         os.mkdir(self.home)
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "SHELL": "/bin/sh",
                     "PLAYDOWN_ENGINE_HOME": f"{folder}/engine"}
+        if example.name in self.later:
+            raise NotThere("not in the engine yet")
+        self.on_socket = "socket" in example.needs
         if not example.name.startswith("frozen/"):
             return self.run("start", *example.start)
-        self.port, self.lines, self.asked = free_port(), [], 0
+        self.port, self.lines, self.asked, self.is_open = free_port(), [], 0, False
         os.mkdir(f"{folder}/tailnet")
         tailscale(f"{folder}/tailnet", self.port)
         with open(f"{folder}/tailnet/addresses", "w") as f:
@@ -646,6 +659,13 @@ class Real(Engine):
         threading.Thread(target=self.listen, daemon=True).start()
         self.tell({"cmd": "state"})
 
+    def open(self, example):
+        """Whoever may only look does so in a folder that is open."""
+        if "playdown" in example.needs:
+            self.desktop.send(json.dumps({"op": "rpc", "rid": 0, "cmd": "workspace_open",
+                                          "args": {"path": f"{self.home}/made"}}).encode())
+            until(lambda: self.is_open, "the folder to open")
+
     def listen(self):
         """What the computer's side is told, as the lines of the "Supervisor
         protocol"."""
@@ -656,6 +676,8 @@ class Real(Engine):
                 return
             if said["ev"] == "remote":
                 self.lines.append(said["line"])
+            elif said["ev"] == "rpc_result" and said["rid"] == 0:
+                self.is_open = True
             elif said["ev"] == "rpc_result" and isinstance(said.get("result"), dict):
                 self.lines += said["result"]["lines"]
 
@@ -672,7 +694,7 @@ class Real(Engine):
         return {"site": SITE, "run": re.search(r"#t=([0-9a-f]+)", urls[0]["url"])[1]}
 
     def connect(self, path=None):
-        if self.port:
+        if self.port and not self.on_socket:
             return Remote.connect(self)
         sock = super().connect()
         if path:
@@ -1004,6 +1026,7 @@ def one(kind, program, example, record):
             if example.uses("echo"):
                 target.known["echo"] = Echo().address
             example.prepare(target.home)
+            target.open(example)
             Talk(target, example, record).run()
         finally:
             if target:

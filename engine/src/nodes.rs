@@ -26,7 +26,7 @@ type Heard = (String, u64, Option<String>);
 /// The connection to one Member. Dropping it ends it.
 struct Link {
     serial: u64,
-    to: mpsc::Sender<Result<Message, axum::Error>>,
+    to: mpsc::Sender<crate::ws::Heard>,
     /// The `rid` of every `rpc` it has not answered.
     asked: Vec<Value>,
     reads: JoinHandle<()>,
@@ -228,7 +228,8 @@ impl Nodes {
         if req["op"] == "rpc" {
             link.asked.push(req["rid"].clone());
         }
-        room.send(Ok(Message::Text(req.to_string().into())));
+        let line = Ok(Message::Text(req.to_string().into()));
+        room.send((line, crate::ws::Room::Little));
         Ok(())
     }
 }
@@ -288,7 +289,7 @@ mod tests {
     const THERE: &str = "fedcba9876543210";
 
     /// The other end of a connection to the Member.
-    type Far = (mpsc::Receiver<Result<Message, axum::Error>>, Outbox);
+    type Far = (mpsc::Receiver<crate::ws::Heard>, Outbox);
 
     /// A group with one Member, a client that watches, and every connection that
     /// is made to the Member.
@@ -338,7 +339,7 @@ mod tests {
 
     async fn heard(far: &mut Far) -> Value {
         match far.0.recv().await {
-            Some(Ok(Message::Text(text))) => serde_json::from_str(&text).unwrap(),
+            Some((Ok(Message::Text(text)), _)) => serde_json::from_str(&text).unwrap(),
             other => panic!("{other:?}"),
         }
     }

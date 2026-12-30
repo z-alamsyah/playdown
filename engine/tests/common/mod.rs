@@ -304,7 +304,10 @@ impl Desktop {
         let hello = desktop.event("hello").unwrap();
         assert_eq!(
             hello["engine"]["caps"],
-            json!(["engine", "group", "hold", "lost", "nodes", "remote", "settings", "terminal"])
+            json!([
+                "engine", "files", "group", "hold", "lost", "nodes", "remote", "settings",
+                "terminal"
+            ])
         );
         desktop
     }
@@ -384,7 +387,11 @@ impl<S: Read + Write> Client<S> {
     }
 
     pub fn say(&mut self, what: serde_json::Value) {
-        let text = what.to_string().into_bytes();
+        self.send(what.to_string());
+    }
+
+    pub fn send(&mut self, text: String) {
+        let text = text.into_bytes();
         let mut frame = vec![0x81];
         match text.len() {
             size @ ..126 => frame.push(0x80 | size as u8),

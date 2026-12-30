@@ -16,6 +16,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc, Notify};
 use crate::api::{For, News};
+use crate::outbox::Answer;
 use crate::term::Terminals;
 
 pub struct Hub {
@@ -40,7 +41,10 @@ pub struct Hub {
     pub(crate) ui_changed: Notify,
     /// The app connections that may ask Playdown for something (`rpc`), by
     /// the id we gave each: where its answers go.
-    pub(crate) askers: Mutex<HashMap<u64, mpsc::Sender<String>>>,
+    pub(crate) askers: Mutex<HashMap<u64, mpsc::Sender<Answer>>>,
+    /// Engine only: `rpc` goes to its own sessions as it was read, not as a
+    /// line that is read again. It may be a file that is saved.
+    pub(crate) asks: Option<mpsc::Sender<Request>>,
     /// Terminal id → the connections (any kind: page, link, app) showing it.
     /// Playdown covers a terminal a device sized ("in use on another
     /// device"); it is told `detach` (S-C8) when the last connection here
@@ -172,7 +176,7 @@ impl UiWatches {
 
 impl Hub {
     /// A new app connection that may ask: its answers arrive on the receiver.
-    pub fn asker(self: &Arc<Self>) -> (Asker, mpsc::Receiver<String>) {
+    pub fn asker(self: &Arc<Self>) -> (Asker, mpsc::Receiver<Answer>) {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let cid = NEXT.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = mpsc::channel(ANSWERS_WAITING);
@@ -307,8 +311,21 @@ impl Hub {
     /// Hand an answer to the connection that asked. Gone by now: dropped.
     pub(crate) fn answer(&self, cid: u64, line: String) {
         if let Some(to) = self.askers.lock().unwrap().get(&cid) {
-            let _ = to.try_send(line);
+            let _ = to.try_send(line.into());
         }
+    }
+
+    /// Engine only: as `answer`, but it waits for a client that is behind.
+    pub(crate) async fn answer_when(&self, cid: u64, answer: Answer) {
+        let to = self.askers.lock().unwrap().get(&cid).cloned();
+        if let Some(to) = to {
+            let _ = to.send(answer).await;
+        }
+    }
+
+    /// Engine only: whether that connection still asks.
+    pub(crate) fn is_there(&self, cid: u64) -> bool {
+        self.askers.lock().unwrap().contains_key(&cid)
     }
 
     /// Connection `conn` shows terminal `id` now (`attach`).
@@ -442,7 +459,10 @@ fn ui_op(op: &str, id: &str) -> String {
     serde_json::json!({ "op": op, "id": id }).to_string()
 }
 
-fn new_hub(terminals: Terminals) -> (Arc<Hub>, mpsc::Receiver<String>) {
+fn new_hub(
+    terminals: Terminals,
+    asks: Option<mpsc::Sender<Request>>,
+) -> (Arc<Hub>, mpsc::Receiver<String>) {
     let (to_tx, to_rx) = mpsc::channel::<String>(256);
     let hub = Arc::new(Hub {
         to_bridge: to_tx,
@@ -454,6 +474,7 @@ fn new_hub(terminals: Terminals) -> (Arc<Hub>, mpsc::Receiver<String>) {
         ui: Mutex::new(Default::default()),
         ui_changed: Notify::new(),
         askers: Mutex::new(HashMap::new()),
+        asks,
         viewing: Mutex::new(HashMap::new()),
         news: broadcast::channel(64).0,
         standing: Mutex::new(BTreeMap::new()),
@@ -462,16 +483,24 @@ fn new_hub(terminals: Terminals) -> (Arc<Hub>, mpsc::Receiver<String>) {
     (hub, to_rx)
 }
 
-/// The hub of an engine with sessions of its own, and what clients ask of them.
-pub(crate) fn of_the_engine() -> (Arc<Hub>, mpsc::Receiver<String>) {
-    new_hub(Terminals::new(true))
+/// What clients ask of the engine's own sessions: lines, and `rpc`.
+pub(crate) type Asked = (mpsc::Receiver<String>, mpsc::Receiver<Request>);
+
+/// Engine only: an `rpc`, and the room it takes until it is done.
+pub(crate) type Request = (serde_json::Value, crate::ws::Room);
+
+/// The hub of an engine with sessions of its own.
+pub(crate) fn of_the_engine() -> (Arc<Hub>, Asked) {
+    let (asks, rpc) = mpsc::channel(8);
+    let (hub, lines) = new_hub(Terminals::new(true), Some(asks));
+    (hub, (lines, rpc))
 }
 
 /// A hub with no sessions behind it: clients are told `playdown: false`, and
 /// what they ask for is refused or dropped.
 #[cfg(test)]
 pub fn without_sessions() -> Arc<Hub> {
-    let (hub, mut to_rx) = new_hub(Terminals::new(false));
+    let (hub, mut to_rx) = new_hub(Terminals::new(false), None);
     // Taken, or a client would wait for room in the queue for ever.
     tokio::spawn(async move { while to_rx.recv().await.is_some() {} });
     hub
@@ -480,7 +509,7 @@ pub fn without_sessions() -> Arc<Hub> {
 /// `view_only`: this companion lets nobody write. Said in `hello`, so
 /// Playdown refuses every write of an `rpc` on its side as well.
 pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
-    let (hub, mut to_rx) = new_hub(Terminals::new(false));
+    let (hub, mut to_rx) = new_hub(Terminals::new(false), None);
     let hub2 = hub.clone();
     tokio::spawn(async move {
         loop {
@@ -593,6 +622,7 @@ mod tests {
             ui: Mutex::new(Default::default()),
             ui_changed: Notify::new(),
             askers: Mutex::new(HashMap::new()),
+            asks: None,
             viewing: Mutex::new(HashMap::new()),
             terminals: Arc::new(Terminals::new(false)),
         }

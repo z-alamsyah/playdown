@@ -502,9 +502,12 @@ mod tests {
             from.recv().await.unwrap().into_text().unwrap(),
             r#"{"ev":"hello"}"#
         );
-        to.send(Ok(Connected::Text("{\"op\":\"ping\"}".into())))
-            .await
-            .unwrap();
+        to.send((
+            Ok(Connected::Text("{\"op\":\"ping\"}".into())),
+            Room::Little,
+        ))
+        .await
+        .unwrap();
         assert_eq!(hear_soon(&mut its).await, Some(json!({ "op": "ping" })));
         // Good for one connection.
         let mut again = place.call(&one, line).await;

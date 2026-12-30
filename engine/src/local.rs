@@ -11,10 +11,10 @@
 //! hide where it came from is not recognised, and can change the person's files
 //! anyway.
 
-use crate::remote::web::{asks_for_more, client, info, split_ws, AppState, Who};
+use crate::remote::web::{asks_for_more, client, info, AppState, Who};
 use crate::scenario::Scenario;
+use crate::ws::Upgrade;
 use axum::extract::connect_info::{ConnectInfo, Connected};
-use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{Query, State};
 use axum::response::Response;
 use axum::routing::get;
@@ -78,13 +78,13 @@ impl Connected<IncomingStream<'_, OwnersOnly>> for Peer {
 }
 
 async fn ws(
-    ws: WebSocketUpgrade,
+    ws: Upgrade,
     ConnectInfo(peer): ConnectInfo<Peer>,
     Query(q): Query<HashMap<String, String>>,
     State(st): State<AppState>,
 ) -> Response {
     let (more, who) = (asks_for_more(&q), peer.who());
-    ws.on_upgrade(move |socket| client(split_ws(socket), st, who, "local", true, more))
+    ws.on_upgrade(move |socket| client(socket, st, who, "local", true, more))
 }
 
 /// Takes connections from programs of this person only, should the file

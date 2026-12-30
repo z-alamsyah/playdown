@@ -6,6 +6,7 @@
 
 use axum::extract::ws::Message;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::{mpsc, OwnedSemaphorePermit, Semaphore};
 
 /// One message that is larger goes when nothing else waits.
@@ -15,14 +16,34 @@ const PASSED_ON: usize = 32 * 1024;
 /// Below this the client is as good as up to date.
 const LITTLE: usize = 64 * 1024;
 
+/// All huge answers together, from when they are put together until their clients
+/// have them. A larger one is the only one then.
+const HUGE: usize = 20 << 20;
+/// The same for those that are only large, such as most files that people open:
+/// a phone that takes its time with a picture is not in their way.
+const LARGE: usize = 12 << 20;
+/// Up to here an answer is large, and not huge.
+const NOT_HUGE: u64 = 3 << 20;
+/// What is smaller does not count.
+const SMALL: u64 = 256 * 1024;
+/// How long to wait for a client that takes its time with one.
+const PATIENCE: Duration = Duration::from_secs(20);
+
+/// One message, and the room it takes: here, and among the large ones.
+type Item = (Message, OwnedSemaphorePermit, Option<Held>);
+
 pub struct Outbox {
-    to: mpsc::Sender<(Message, OwnedSemaphorePermit)>,
+    to: mpsc::Sender<Item>,
     room: Arc<Semaphore>,
     most: usize,
 }
 
 /// The end that the client is served from.
-pub struct Waiting(mpsc::Receiver<(Message, OwnedSemaphorePermit)>);
+pub struct Waiting {
+    from: mpsc::Receiver<Item>,
+    /// Of the message that is on its way.
+    held: Option<Held>,
+}
 
 pub fn outbox() -> (Outbox, Waiting) {
     with_room(MOST)
@@ -36,18 +57,20 @@ pub fn passage() -> (Outbox, Waiting) {
 fn with_room(most: usize) -> (Outbox, Waiting) {
     let (to, from) = mpsc::channel(256);
     let room = Arc::new(Semaphore::new(most));
-    (Outbox { to, room, most }, Waiting(from))
+    let waiting = Waiting { from, held: None };
+    (Outbox { to, room, most }, waiting)
 }
 
 impl Outbox {
     /// Waits for room. `Err`: the client is gone.
-    pub async fn send(&self, text: String) -> Result<(), ()> {
-        let bytes = text.len().min(self.most) as u32;
+    pub async fn send(&self, what: impl Into<Answer>) -> Result<(), ()> {
+        let Answer { line, held } = what.into();
+        let bytes = line.len().min(self.most) as u32;
         let room = self.room.clone().acquire_many_owned(bytes);
-        let (Ok(room), text) = (room.await, Message::Text(text.into())) else {
+        let (Ok(room), text) = (room.await, Message::Text(line.into())) else {
             return Err(());
         };
-        self.to.send((text, room)).await.map_err(|_| ())
+        self.to.send((text, room, held)).await.map_err(|_| ())
     }
 
     /// Resolves when little waits. For what can be put together later just as
@@ -58,16 +81,90 @@ impl Outbox {
 }
 
 impl Waiting {
+    /// Whoever asks for the next one has passed on the last.
     pub async fn recv(&mut self) -> Option<Message> {
-        self.0.recv().await.map(|(message, _)| message)
+        self.held = None;
+        let (message, _, held) = self.from.recv().await?;
+        self.held = held;
+        Some(message)
+    }
+}
+
+/// Room among the large answers.
+pub struct Held(OwnedSemaphorePermit);
+
+/// The room that there is for large answers, whoever they are for.
+pub struct Large {
+    large: Arc<Semaphore>,
+    huge: Arc<Semaphore>,
+}
+
+impl Default for Large {
+    fn default() -> Large {
+        Large {
+            large: Arc::new(Semaphore::new(LARGE)),
+            huge: Arc::new(Semaphore::new(HUGE)),
+        }
+    }
+}
+
+impl Large {
+    /// Before an answer of about this size is put together.
+    pub async fn room(&self, bytes: u64) -> Result<Option<Held>, String> {
+        if bytes < SMALL {
+            return Ok(None);
+        }
+        let from = if bytes <= NOT_HUGE {
+            &self.large
+        } else {
+            &self.huge
+        };
+        let bytes = bytes.min(HUGE as u64) as u32;
+        let room = from.clone().acquire_many_owned(bytes);
+        match tokio::time::timeout(PATIENCE, room).await {
+            Ok(Ok(room)) => Ok(Some(Held(room))),
+            _ => Err("too much is being read at the same time: try again".into()),
+        }
+    }
+}
+
+/// The answer to one client.
+pub struct Answer {
+    line: String,
+    held: Option<Held>,
+}
+
+impl Answer {
+    /// It keeps no more of the room than it needs.
+    pub fn new(line: String, held: Option<Held>) -> Answer {
+        let held = held.and_then(|Held(mut all)| {
+            let bytes = line.len().min(all.num_permits());
+            all.split(bytes)
+                .filter(|_| line.len() as u64 >= SMALL)
+                .map(Held)
+        });
+        Answer { line, held }
+    }
+}
+
+impl From<String> for Answer {
+    fn from(line: String) -> Answer {
+        Answer { line, held: None }
+    }
+}
+
+impl std::ops::Deref for Answer {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.line
     }
 }
 
 impl Drop for Waiting {
     /// Nobody waits for room that will not come.
     fn drop(&mut self) {
-        self.0.close();
-        while self.0.try_recv().is_ok() {}
+        self.from.close();
+        while self.from.try_recv().is_ok() {}
     }
 }
 
@@ -101,16 +198,44 @@ mod tests {
         out.little_waits().await;
         // More than there is ever room for goes by itself.
         out.send("x".repeat(3 * MOST)).await.unwrap();
-        assert!(waits(out.send("y".into())).await);
+        assert!(waits(out.send("y".to_string())).await);
         assert_eq!(client.recv().await.unwrap().into_data().len(), 3 * MOST);
-        out.send("y".into()).await.unwrap();
+        out.send("y".to_string()).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_large_answer_takes_its_room_until_it_has_gone() {
+        let large = Large::default();
+        let (out, mut client) = outbox();
+        assert!(large.room(SMALL - 1).await.unwrap().is_none());
+        let line = |bytes: usize| "x".repeat(bytes);
+        // Larger than expected, and larger than all there is.
+        let huge = NOT_HUGE + 1;
+        let most = large.room(1 << 30).await.unwrap();
+        assert!(waits(large.room(huge)).await);
+        out.send(Answer::new(line(HUGE + 1), most)).await.unwrap();
+        client.recv().await.unwrap();
+        assert!(waits(large.room(huge)).await, "it is on its way");
+        large.room(NOT_HUGE).await.unwrap();
+        assert!(waits(client.recv()).await);
+        // Smaller than expected.
+        let most = large.room(HUGE as u64).await.unwrap();
+        let answer = Answer::new(line(HUGE / 2), most);
+        let half = large.room(HUGE as u64 / 2).await.unwrap();
+        assert!(waits(large.room(huge)).await);
+        drop(answer);
+        drop(Answer::new("little".into(), half));
+        let all = large.room(HUGE as u64).await.unwrap();
+        out.send(Answer::new(line(HUGE), all)).await.unwrap();
+        drop(client);
+        large.room(HUGE as u64).await.unwrap();
     }
 
     #[tokio::test]
     async fn who_waits_for_a_client_that_leaves_is_told() {
         let (out, client) = outbox();
         out.send("x".repeat(MOST)).await.unwrap();
-        let (sent, ()) = tokio::join!(out.send("more".into()), async {
+        let (sent, ()) = tokio::join!(out.send("more".to_string()), async {
             tokio::time::sleep(Duration::from_millis(20)).await;
             drop(client);
         });

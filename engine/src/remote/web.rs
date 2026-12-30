@@ -28,8 +28,8 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::mpsc;
-pub(crate) use futures_util_split::split_ws;
-use futures_util_split::futures_core_stream::{SinkHalf, StreamHalf};
+pub(crate) use halves::Halves;
+use crate::ws::Upgrade;
 
 const PAGE: &str = include_str!("page.html");
 const XTERM_JS: &str = include_str!("../../assets/xterm.js");
@@ -271,14 +271,14 @@ pub(crate) enum Who {
 }
 
 /// Engine only: the two halves of a connection, whatever carries it.
-pub(crate) type Line = (mpsc::Sender<Result<Message, axum::Error>>, Waiting);
+pub(crate) type Line = (mpsc::Sender<crate::ws::Heard>, Waiting);
 
 /// Engine only: a connection inside this process. The first half is for the
 /// client, the second goes to [`client`].
-pub(crate) fn inside() -> (Line, (SinkHalf, StreamHalf)) {
+pub(crate) fn inside() -> (Line, Halves) {
     let (to, rx) = mpsc::channel(256);
     let (tx, from) = outbox();
-    ((to, from), (SinkHalf(tx), StreamHalf(rx)))
+    ((to, from), Halves::new(tx, rx))
 }
 
 #[derive(Clone)]
@@ -746,7 +746,7 @@ async fn auth(Query(q): Query<HashMap<String, String>>, State(st): State<AppStat
 }
 
 async fn ws_upgrade(
-    ws: WebSocketUpgrade,
+    ws: Upgrade,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
@@ -759,7 +759,7 @@ async fn ws_upgrade(
         if !same_secret(given, &st.token) {
             return (StatusCode::UNAUTHORIZED, "bad token").into_response();
         }
-        return ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Link, "", unseen, more));
+        return ws.on_upgrade(move |socket| client(socket, st, Who::Link, "", unseen, more));
     }
     // A paired app: the token it was given when a person let it in. Good on
     // every address. A cookie device's secret is not accepted here: it never
@@ -767,14 +767,14 @@ async fn ws_upgrade(
     if let Some(given) = q.get("dt") {
         let via = way_in(&peer, &headers);
         return match app_of(&st, given) {
-            Some(device) => ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Device(device), via, unseen, more)),
+            Some(device) => ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), via, unseen, more)),
             None => (StatusCode::UNAUTHORIZED, "not paired").into_response(),
         };
     }
     // A paired device: its cookie, through the HTTPS address, from our page.
     if same_origin(&headers) {
         if let Some((_, device)) = device_of(&peer, &headers, &st) {
-            return ws.on_upgrade(move |socket| client(split_ws(socket), st, Who::Device(device), "https", unseen, more));
+            return ws.on_upgrade(move |socket| client(socket, st, Who::Device(device), "https", unseen, more));
         }
     }
     (StatusCode::UNAUTHORIZED, "bad token").into_response()
@@ -885,7 +885,7 @@ async fn tunnel_upgrade(ws: WebSocketUpgrade, Query(q): Query<HashMap<String, St
 
 ///
 /// `more`: it asked for what is new in the engine ([`asks_for_more`]).
-pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Who, via: &'static str, unseen: bool, more: bool) {
+pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static str, unseen: bool, more: bool) {
     // The page, on the link of this run or as a paired device: it only looks,
     // and only into the folders open in Playdown (`RPC_PAGE`).
     let session = matches!(who, Who::Session);
@@ -944,7 +944,7 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     // the end: dropping it tells Playdown this device left.
     let (asker, mut answers) = st.hub.asker();
 
-    let (mut tx, mut rx) = socket;
+    let Halves(mut tx, mut rx) = socket;
 
     // Where "localhost" links can be reached over Tailscale, for a phone that
     // came in over the LAN. Sent only after the token check, so the page
@@ -1178,12 +1178,20 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
                 // Anything at all says the other side is alive.
                 last_heard = std::time::Instant::now();
                 let text = match msg {
-                    Message::Text(text) => text.to_string(),
+                    Message::Text(text) => text,
                     Message::Close(_) => break,
                     // Ping and pong frames of a native client, and bytes: no request.
                     _ => continue,
                 };
                 let Ok(mut req) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
+                if rx.too_large() {
+                    // It would wait for an answer: gone, it asks again.
+                    if req["op"].is_null() { break; }
+                    if let Some(no) = too_large(&req) {
+                        if tx.send_text(no).await.is_err() { break; }
+                    }
+                    continue;
+                }
                 let mut text = text;
                 // A piece of a large request: with the last one it is as if
                 // the whole had come at once.
@@ -1196,13 +1204,13 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
                     let Some(whole) = whole else { continue };
                     let Ok(all) = serde_json::from_str::<serde_json::Value>(&whole) else { continue };
                     req = all;
-                    text = whole;
+                    text = whole.into();
                 }
                 // For another computer of the group.
                 if let Some(guest) = &mut guest {
                     match guest.pass_on(&mut req).await {
                         Passed::Here => {}
-                        Passed::Named => text = req.to_string(),
+                        Passed::Named => text = req.to_string().into(),
                         Passed::On => continue,
                         Passed::No(why) => {
                             if tx.send_text(why).await.is_err() { break; }
@@ -1262,6 +1270,11 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
                         // answer, and whether it is held to looking.
                         req["cid"] = json!(asker.cid);
                         req["ro"] = json!(page || view_only);
+                        if let Some(asks) = &st.hub.asks {
+                            drop(text);
+                            let _ = asks.send((req, rx.room())).await;
+                            continue;
+                        }
                         let _ = st.hub.to_bridge.send(req.to_string()).await;
                     }
                     "sessions" => {
@@ -1474,6 +1487,23 @@ fn history_refusal(req: &serde_json::Value, view_only: bool) -> Option<serde_jso
     Some(no)
 }
 
+/// Engine only: the answer to a request that is larger than any that is taken in,
+/// if it has one. Of `req` there is only its start.
+fn too_large(req: &serde_json::Value) -> Option<String> {
+    let mut no = match req["op"].as_str()? {
+        "rpc" => json!({ "ev": "rpc_result", "rid": req["rid"], "ok": false, "error": "request too large" }),
+        "ui_send" => {
+            let cid = req["cid"].as_str().filter(|c| cid_ok(c))?;
+            json!({ "ev": "ui_ack", "id": ui_id(req)?, "cid": cid, "ok": false, "why": "big" })
+        }
+        _ => return None,
+    };
+    if let Some(node) = req["node"].as_str() {
+        no["node"] = json!(node);
+    }
+    Some(no.to_string())
+}
+
 /// Largest `ui_*` request forwarded (a message with attachments, base64).
 const MAX_UI_REQUEST: usize = 16 * 1024 * 1024;
 
@@ -1544,70 +1574,61 @@ fn ui_id(req: &serde_json::Value) -> Option<&str> {
     req["id"].as_str().filter(|i| !i.is_empty() && i.len() <= 64)
 }
 
-/// Tiny split helper so we don't pull the futures crate: wraps WebSocket
-/// halves with the two operations we need.
-mod futures_util_split {
-    use axum::extract::ws::{Message, WebSocket};
-    use futures_core_stream::{SinkHalf, StreamHalf};
+/// The two halves of a connection with the operations we need. What carries it
+/// is not theirs: `ws.rs`, or another computer (`link.rs`).
+mod halves {
+    use super::Message;
+    use crate::outbox::{Answer, Outbox};
+    use crate::ws::{Heard, Room};
+    use tokio::sync::mpsc;
 
-    pub fn split_ws(ws: WebSocket) -> (SinkHalf, StreamHalf) {
-        let (sink, stream) = futures_core_stream::split(ws);
-        (sink, stream)
+    pub struct Halves(pub SinkHalf, pub StreamHalf);
+
+    impl Halves {
+        pub fn new(to: Outbox, from: mpsc::Receiver<Heard>) -> Halves {
+            Halves(SinkHalf(to), StreamHalf { from, room: Room::Little })
+        }
     }
 
-    pub mod futures_core_stream {
-        use super::{Message, WebSocket};
+    pub struct SinkHalf(pub Outbox);
 
-        pub struct SinkHalf(pub crate::outbox::Outbox);
-        pub struct StreamHalf(pub tokio::sync::mpsc::Receiver<Result<Message, axum::Error>>);
+    pub struct StreamHalf {
+        from: mpsc::Receiver<Heard>,
+        /// Of the last message.
+        room: Room,
+    }
 
-        /// Split by pumping the socket in a dedicated task — avoids a
-        /// futures-util dependency for Sink/Stream splitting.
-        pub fn split(mut ws: WebSocket) -> (SinkHalf, StreamHalf) {
-            let (out_tx, mut out_rx) = crate::outbox::outbox();
-            let (in_tx, in_rx) = tokio::sync::mpsc::channel::<Result<Message, axum::Error>>(256);
-            tokio::spawn(async move {
-                loop {
-                    tokio::select! {
-                        // Nothing is taken in without a place for it: waiting
-                        // for one would keep back what goes out, and that may
-                        // be what the place waits for.
-                        m = async { (in_tx.reserve().await, ws.recv().await) } => {
-                            match m {
-                                (Ok(place), Some(m)) => place.send(m),
-                                _ => break,
-                            }
-                        }
-                        m = out_rx.recv() => {
-                            match m {
-                                Some(m) => { if ws.send(m).await.is_err() { break; } }
-                                None => break,
-                            }
-                        }
-                    }
-                }
-            });
-            (SinkHalf(out_tx), StreamHalf(in_rx))
+    impl SinkHalf {
+        pub async fn send_text(&mut self, s: impl Into<Answer>) -> Result<(), ()> {
+            self.0.send(s).await
+        }
+        pub async fn little_waits(&self) {
+            self.0.little_waits().await
+        }
+        pub async fn send_all(&mut self, lines: Vec<String>) -> Result<(), ()> {
+            for line in lines {
+                self.send_text(line).await?;
+            }
+            Ok(())
+        }
+    }
+
+    impl StreamHalf {
+        /// Whoever asks for the next one is done with the last.
+        pub async fn next_msg(&mut self) -> Option<Result<Message, axum::Error>> {
+            self.room = Room::Little;
+            let (message, room) = self.from.recv().await?;
+            self.room = room;
+            Some(message)
         }
 
-        impl SinkHalf {
-            pub async fn send_text(&mut self, s: String) -> Result<(), ()> {
-                self.0.send(s).await
-            }
-            pub async fn little_waits(&self) {
-                self.0.little_waits().await
-            }
-            pub async fn send_all(&mut self, lines: Vec<String>) -> Result<(), ()> {
-                for line in lines {
-                    self.send_text(line).await?;
-                }
-                Ok(())
-            }
+        /// The room that the last message takes, for what is not done with it yet.
+        pub fn room(&mut self) -> Room {
+            std::mem::take(&mut self.room)
         }
-        impl StreamHalf {
-            pub async fn next_msg(&mut self) -> Option<Result<Message, axum::Error>> {
-                self.0.recv().await
-            }
+
+        pub fn too_large(&self) -> bool {
+            matches!(self.room, Room::TooLarge)
         }
     }
 }

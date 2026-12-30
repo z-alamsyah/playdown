@@ -2,7 +2,9 @@
 //! or without a window that shows them. It answers what clients ask of these,
 //! as Playdown did through its bridge before 2.0 (`remote/bridge.rs`).
 
-use crate::remote::bridge::{self, Hub};
+use crate::files::Files;
+use crate::outbox::Answer;
+use crate::remote::bridge::{self, Hub, Request};
 use crate::settings::Settings;
 use crate::store::{self, Found, Kept, Kind, Store, Workspace};
 use crate::term::{now_ms, Shell};
@@ -10,7 +12,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{mpsc, oneshot, Notify};
+use tokio::sync::{oneshot, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -22,7 +24,7 @@ const AGAIN: Duration = Duration::from_secs(10);
 /// answer they would become more each time.
 const OFFERED_MOST: usize = 100;
 
-const VIEW_ONLY: &str = "this device is view-only";
+pub const VIEW_ONLY: &str = "this device is view-only";
 const BAD: &str = "bad arguments";
 const NO_WORKSPACE: &str = "no such workspace";
 const NO_FOLDER: &str = "no such folder";
@@ -157,6 +159,7 @@ pub struct Desk {
     store: Arc<Store>,
     /// There may be something new to keep.
     unsaved: Notify,
+    files: Files,
 }
 
 /// The desk, and the tasks that serve it.
@@ -192,6 +195,7 @@ impl Desk {
         let mut open = Open::default();
         open.take_in(found);
         let desk = Arc::new(Desk {
+            files: Files::new(person.clone(), hub.clone()),
             hub,
             settings,
             reports,
@@ -283,7 +287,7 @@ impl Desk {
         &self.hub
     }
 
-    async fn serve(self: Arc<Self>, mut asked: mpsc::Receiver<String>) {
+    async fn serve(self: Arc<Self>, (mut asked, mut rpc): bridge::Asked) {
         let terminals = self.hub.terminals.clone();
         let mut second = tokio::time::interval(Duration::from_secs(1));
         second.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -296,10 +300,7 @@ impl Desk {
                 }
             };
             tokio::select! {
-                line = asked.recv() => match line {
-                    Some(line) => self.take(&line),
-                    None => return,
-                },
+                biased;
                 _ = second.tick(), if !terminals.is_empty() => terminals.second(),
                 _ = self.changed.notified() => {
                     due.get_or_insert_with(|| Instant::now() + TOGETHER);
@@ -310,6 +311,14 @@ impl Desk {
                 _ = tell => {
                     due = None;
                     self.announce();
+                }
+                line = asked.recv() => match line {
+                    Some(line) => self.take(&line),
+                    None => return,
+                },
+                // After what the same client has said before.
+                Some(request) = rpc.recv() => {
+                    tokio::spawn(self.clone().answer(request));
                 }
             }
         }
@@ -360,28 +369,16 @@ impl Desk {
         open.ordered().filter_map(row).collect()
     }
 
-    fn take(self: &Arc<Self>, line: &str) {
+    fn take(&self, line: &str) {
         let Ok(req) = serde_json::from_str::<Value>(line) else {
             return;
         };
         let id = req["id"].as_str().unwrap_or_default();
         match req["op"].as_str().unwrap_or_default() {
-            "rpc" => {
-                let desk = self.clone();
-                tokio::spawn(async move {
-                    let answer = desk.rpc(&req).await;
-                    let Some(cid) = req["cid"].as_u64() else {
-                        return;
-                    };
-                    let mut line = match answer {
-                        Ok(result) => json!({ "ok": true, "result": result }),
-                        Err(why) => json!({ "ok": false, "error": why }),
-                    };
-                    line["ev"] = json!("rpc_result");
-                    line["rid"] = req["rid"].clone();
-                    line["cid"] = req["cid"].clone();
-                    desk.hub.answer(cid, line.to_string());
-                });
+            "client_gone" => {
+                if let Some(cid) = req["cid"].as_u64() {
+                    self.files.left(cid);
+                }
             }
             "sessions" => self.hub.say_sessions_again(),
             "open" => {
@@ -400,10 +397,40 @@ impl Desk {
         }
     }
 
-    async fn rpc(&self, req: &Value) -> Result<Value, String> {
-        let args = &req["args"];
+    async fn answer(self: Arc<Self>, (mut req, room): Request) {
+        let Some(cid) = req["cid"].as_u64() else {
+            return;
+        };
+        let (rid, args) = (req["rid"].take(), req["args"].take());
         let look_only = req["ro"].as_bool().unwrap_or(true);
         let cmd = req["cmd"].as_str().unwrap_or_default();
+        let start = |ok: bool, what: &str| {
+            format!(r#"{{"ev":"rpc_result","rid":{rid},"cid":{cid},"ok":{ok},"{what}":"#)
+        };
+        let good = start(true, "result");
+        let answer = if Files::knows(cmd) {
+            let open = look_only.then(|| self.roots());
+            let cmd = cmd.to_string();
+            self.files.answer(cid, cmd, args, open, good).await
+        } else {
+            let result = self.rpc(cmd, &args, look_only).await;
+            result.map(|result| Answer::from(format!("{good}{result}}}")))
+        };
+        drop(room);
+        let answer = answer.unwrap_or_else(|why| {
+            let why = Value::from(why);
+            format!("{}{why}}}", start(false, "error")).into()
+        });
+        self.hub.answer_when(cid, answer).await;
+    }
+
+    /// The folders that are open.
+    fn roots(&self) -> Vec<String> {
+        let open = self.open.lock().unwrap();
+        open.workspaces.iter().map(|w| w.root.clone()).collect()
+    }
+
+    async fn rpc(&self, cmd: &str, args: &Value, look_only: bool) -> Result<Value, String> {
         if cmd == "default_shell" {
             return Ok(json!(Shell::of_person(None).name()));
         }
@@ -675,7 +702,7 @@ fn label(kind: Kind) -> String {
 }
 
 /// For what may wait for a disk, or for a person.
-async fn off_the_loop<T: Send + 'static>(
+pub async fn off_the_loop<T: Send + 'static>(
     what: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, String> {
     tokio::task::spawn_blocking(what)
@@ -742,7 +769,7 @@ fn new_id() -> String {
 
 /// The branch checked out in `dir`, or its short commit ID. Read from the files
 /// of git, without running it.
-fn branch(dir: &Path) -> Option<String> {
+pub fn branch(dir: &Path) -> Option<String> {
     let mut at = dir.is_absolute().then_some(dir);
     while let Some(dir) = at {
         let dot = dir.join(".git");

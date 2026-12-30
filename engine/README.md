@@ -4,9 +4,9 @@ The part of Playdown 2.0 that keeps running without a window. It owns the
 sessions (terminals, chats, folders, meters); Playdown Desktop, phones and
 browsers only show them.
 
-**Now:** terminals, remote access over Tailscale (a phone or a browser opens a
-terminal without Playdown Desktop), and groups of computers. Chats, files and
-meters come next. For building Playdown Desktop there is a demo mode with made-up
+**Now:** terminals, files, remote access over Tailscale (a phone or a browser opens
+a terminal without Playdown Desktop), and groups of computers. Meters and chats
+come next. For building Playdown Desktop there is a demo mode with made-up
 content, which has all of it.
 
 One binary, no telemetry. macOS and Linux.
@@ -204,7 +204,18 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
     reaches it, and no setting changes that.
   - It opens and closes with Tailscale, and every connection ends with it. Why it
     is closed is in `remote` on the command line, and in the line `network`.
-- **Not there yet:** chats, files and meters. `caps` says so, and what is asked for
+- **Files:** lists, reading and writing, searching, changes as they happen, and what
+  git says of them.
+  - A text is opened up to 16 MB, a picture up to 25 MB. Large answers wait for each
+    other, so that they stay within the memory the engine may take. One that has to
+    wait for more than 20 seconds is refused, with `try again`.
+  - What is deleted goes to the trash of the computer: on a Mac as Finder does it
+    (without "Put Back" in some versions of macOS), on Linux to the folder that file
+    managers there use.
+  - Who may only look is not led out of the open folders by a link either.
+  - Linux watches a folder one by one, 20,000 at most, without `node_modules`,
+    `target` and most of `.git`.
+- **Not there yet:** meters and chats. `caps` says so, and what is asked for
   all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
@@ -214,6 +225,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 
 ```bash
 cargo test --features demo        # unit tests, and the real program in temporary folders
+cargo test files::trash -- --ignored   # on a Mac: the trash, on a small disk image of its own
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
 # tests/systemd_check.sh: installed on Linux, and there after a restart. Only in CI
 cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
@@ -228,9 +240,13 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/engine.rs` | The running engine: lock, socket, ready, stop |
 | `src/local.rs` | The socket. The same connection code as for a phone |
 | `src/desk.rs` | What is open: folders, their sessions, the lists of them |
+| `src/files.rs`, `src/files/` | Files: read and written, whole folders, searching, the trash, git, changes |
+| `src/ws.rs` | The engine's end of a WebSocket: large files go through it without copies that stay |
+| `src/alloc.rs` | Large blocks of memory, which go back to the system at once |
+| `src/tool.rs` | Programs that are run for an answer, such as git |
 | `src/term/` | The terminals: the system's end of one, what is kept of its output, who shows it, its status |
 | `src/proc.rs` | The programs in a terminal, and ending them |
-| `src/outbox.rs` | What waits to go to a client, counted in bytes |
+| `src/outbox.rs` | What waits to go to a client, counted in bytes; room for large answers |
 | `src/api.rs` | What a client with `engine=1` gets: commands, events, who may use them |
 | `src/group.rs` | The group: Master, Members, joining |
 | `src/nodes.rs` | The Members, as one client of the Master sees them |

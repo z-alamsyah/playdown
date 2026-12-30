@@ -1,6 +1,7 @@
 //! playdown-engine: the part of Playdown that keeps running without a window.
 //! It owns the sessions; Playdown Desktop, phones and browsers only show them. This file is the command line; `engine.rs` is the running engine.
 
+mod alloc;
 mod api;
 mod client;
 #[cfg(feature = "demo")]
@@ -8,6 +9,7 @@ mod demo;
 mod desk;
 mod devices_cli;
 mod engine;
+mod files;
 mod group;
 mod group_cli;
 mod home;
@@ -36,6 +38,8 @@ mod scenario;
 mod settings;
 mod store;
 mod term;
+mod tool;
+mod ws;
 
 use devices_cli::Change;
 use group_cli::What;
@@ -245,6 +249,9 @@ fn on_or_off(word: Option<&str>) -> Result<bool, String> {
         _ => Err("on or off?".into()),
     }
 }
+
+#[global_allocator]
+static BLOCKS: alloc::Blocks = alloc::Blocks;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

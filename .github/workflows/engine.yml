@@ -39,7 +39,7 @@ jobs:
       # Without the demo, as it is released, and with it.
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo clippy --locked --all-targets --features demo -- -D warnings
-      - run: cargo test --locked --features demo
+      - run: cargo test --locked --features demo -- --include-ignored
       - run: tests/demo_check.sh
       # How much memory it may take: the limits are in tests/memory.py.
       - run: cargo build --locked --release --features demo

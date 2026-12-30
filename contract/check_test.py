@@ -230,6 +230,9 @@ class Programs(unittest.TestCase):
             if example.groups - {"hold"}:
                 raise NotThere("has no group x")
 
+        def open(self, example):
+            pass
+
         def stop(self):
             pass
 

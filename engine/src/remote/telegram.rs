@@ -509,6 +509,7 @@ mod tests {
             ui: Default::default(),
             ui_changed: Default::default(),
             askers: Default::default(),
+            asks: None,
             viewing: Default::default(),
             terminals: Arc::new(crate::term::Terminals::new(false)),
         });

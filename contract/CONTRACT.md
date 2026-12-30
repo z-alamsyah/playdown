@@ -161,6 +161,12 @@ App 1.2.1 uses all of them except `agent_usage` and `default_shell`.
 | A command that changes something, from a look-only device | `this device is view-only` |
 | A folder that is not open, from a look-only device | `outside the folders open in Playdown` |
 | Anything but reading, from the browser page | `not available in a browser` |
+| A text of more than 16 MB | `the file is too large to open (more than 16 MB)`. New: Playdown read any |
+| A large file, while other clients still take in theirs | `too much is being read at the same time: try again`, after 20 seconds. New |
+
+- Write `op`, `rid` and, for `ui_send`, `id` and `cid` before anything long. Of a request of more than 16 MB only the start is read, to say `request too large` (`big` for `ui_send`). Without an `op` there the connection ends.
+- For a look-only device a search and `list_dir_tree` do not go into folders that links lead to. New: they did, also out of the open folder.
+- `fs_change` can name the watched folder itself. Then so much has changed that the system did not say what: read again what is shown. New.
 
 The browser page has `list_dir`, `stat`, `read_file`, `read_image_data_url`, `sys_sample`, `limits`, `top_processes` and `agent_meters`.
 

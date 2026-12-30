@@ -18,6 +18,7 @@ pub mod master;
 pub mod member;
 
 use crate::outbox::{Outbox, Waiting};
+use crate::ws::{Heard, Room};
 use axum::extract::ws::Message as Line;
 use futures_util::{Sink, SinkExt, StreamExt};
 use serde_json::{json, Value};
@@ -115,9 +116,9 @@ impl Source for Waiting {
     }
 }
 
-impl Source for mpsc::Receiver<Result<Line, axum::Error>> {
+impl Source for mpsc::Receiver<Heard> {
     async fn next(&mut self) -> Option<Line> {
-        self.recv().await?.ok()
+        self.recv().await?.0.ok()
     }
 }
 
@@ -132,10 +133,10 @@ impl Drain for Outbox {
     }
 }
 
-impl Drain for mpsc::Sender<Result<Line, axum::Error>> {
+impl Drain for mpsc::Sender<Heard> {
     async fn take(&self, text: String) -> Result<(), ()> {
         let line = Line::Text(text.into());
-        self.send(Ok(line)).await.map_err(|_| ())
+        self.send((Ok(line), Room::Little)).await.map_err(|_| ())
     }
 }
 
@@ -286,9 +287,10 @@ mod tests {
         let ((to_near, answers), (heard, from_near)) = (mpsc::channel(256), outbox());
         tokio::spawn(carry(near, says, hears));
         tokio::spawn(carry(far, answers, heard));
-        let send = |to: mpsc::Sender<Result<Line, axum::Error>>| async move {
+        let send = |to: mpsc::Sender<Heard>| async move {
             for _ in 0..MANY {
-                to.send(Ok(Line::Text(line().into()))).await.unwrap();
+                let line = Ok(Line::Text(line().into()));
+                to.send((line, Room::Little)).await.unwrap();
             }
             to
         };

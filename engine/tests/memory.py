@@ -288,14 +288,18 @@ def ended(ws, terms, mark):
 
 def all_read(clients, terms, mark):
     readers = [threading.Thread(target=ended, args=(ws, terms, mark)) for ws in clients]
-    for reader in readers:
-        reader.start()
-    for reader in readers:
-        reader.join()
+    all_of(readers)
+
+
+def all_of(threads):
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
 
 
 def u3(engine):
-    """6 terminals, full, with 12 that watch."""
+    """6 terminals, full, with 12 that watch, and files."""
     terminals = Terminals(engine)
     # Many that come and go first: nothing of them may stay.
     for _ in range(5):
@@ -315,9 +319,42 @@ def u3(engine):
     for term in six:
         late.send(json.dumps({"op": "attach", "id": term}).encode())
     ended(late, six, b"END\r\n")
+    asleep = files(engine)
     left = [child for child in engine.children()]
     assert len(left) == 6, f"six terminals, but {left}"
-    return watch, late, terminals
+    return watch, late, terminals, asleep
+
+
+def files(engine):
+    """The largest files there and back, for several at the same time, one of whom
+    does not read; and changes in a folder of many."""
+    folder = f"{engine.home}/files"
+    for n in range(500):
+        os.makedirs(f"{folder}/{n % 20}/{n}")
+        open(f"{folder}/{n % 20}/{n}/a.txt", "w").close()
+    with open(f"{folder}/a.png", "wb") as f:
+        f.write(os.urandom(25 * MB))
+    text = "a line of a text that is not short\n" * (10 * MB // 35)
+    asleep = Client(engine.connect())
+    asleep.say({"op": "rpc", "rid": 1, "cmd": "read_image_data_url", "args": {"path": f"{folder}/a.png"}})
+    time.sleep(0.5)
+    asleep.ws.sock.close()
+
+    def work(n):
+        client = Client(engine.connect())
+        client.ask("fs_watch", path=folder)
+        client.ask("write_file", path=f"{folder}/{n}.txt", contents=text)
+        for _ in range(3):
+            assert client.ask("read_file", path=f"{folder}/{n}.txt") == text
+            assert len(client.ask("read_image_data_url", path=f"{folder}/a.png")) > 33 * MB
+            client.ask("list_dir_tree", path=folder)
+            client.ask("search_in_files", root=folder, query="nowhere")
+        client.ask("git_status", root=folder)
+        mine.append(client)
+    mine = []
+    all_of([threading.Thread(target=work, args=(n,)) for n in range(4)])
+    assert len(mine) == 4
+    return mine
 
 
 def join(master, member):

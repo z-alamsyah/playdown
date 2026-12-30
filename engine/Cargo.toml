@@ -15,6 +15,10 @@ demo = []
 [dependencies]
 tokio = { version = "1", features = ["net", "io-util", "sync", "rt-multi-thread", "macros", "time", "process", "fs", "signal"] }
 axum = { version = "0.8", features = ["ws"] }
+# The connection under a WebSocket (ws.rs). Both already in the tree (axum uses
+# them).
+hyper = { version = "1", default-features = false }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
 # Reading and writing a WebSocket at the same time (tunnel.rs). Already in the
 # tree (axum uses it).
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
@@ -38,6 +42,8 @@ qrcode = "0.14"
 # Not 0.41 or later: these need functions that the SQLite of macOS 12 does not have.
 rusqlite = { version = "0.40", default-features = false }
 if-addrs = "0.16"
+# Tells of changes in folders that a client watches.
+notify = "9"
 # Telegram bot (long polling). rustls so Linux builds don't need OpenSSL.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 # Virtual terminal for readable /tail snippets: TUIs repaint with cursor
