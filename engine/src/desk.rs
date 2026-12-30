@@ -4,17 +4,23 @@
 
 use crate::remote::bridge::{self, Hub};
 use crate::settings::Settings;
-use crate::term::Shell;
+use crate::store::{self, Found, Kept, Kind, Store, Workspace};
+use crate::term::{now_ms, Shell};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{mpsc, Notify};
+use tokio::sync::{mpsc, oneshot, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
 /// Changes this close together are one new list.
 const TOGETHER: Duration = Duration::from_millis(50);
+/// How long until something that did not work is tried again.
+const AGAIN: Duration = Duration::from_secs(10);
+/// The most sessions that are offered after a restart: with nobody there to
+/// answer they would become more each time.
+const OFFERED_MOST: usize = 100;
 
 const VIEW_ONLY: &str = "this device is view-only";
 const BAD: &str = "bad arguments";
@@ -22,30 +28,30 @@ const NO_WORKSPACE: &str = "no such workspace";
 const NO_FOLDER: &str = "no such folder";
 const NO_SESSION: &str = "no such session";
 
-struct Workspace {
-    ws: String,
-    /// Empty: no folder, for terminals that were opened without one.
-    root: String,
-}
-
 struct Session {
-    id: String,
-    ws: String,
+    /// What is kept of it for after a restart.
+    kept: store::Session,
     label: String,
-    /// The name a person gave it.
-    custom: Option<String>,
-    /// It was opened to run the agent.
-    agent: bool,
     /// That its shell has ended was said.
     ended: bool,
+}
+
+impl std::ops::Deref for Session {
+    type Target = store::Session;
+    fn deref(&self) -> &store::Session {
+        &self.kept
+    }
 }
 
 #[derive(Default)]
 struct Open {
     workspaces: Vec<Workspace>,
     sessions: Vec<Session>,
-    /// The number of the next workspace.
-    next: u32,
+    /// Those of before the engine started, until someone says which of them are
+    /// wanted (CONTRACT.md, K6.6, `lost`).
+    offered: Vec<store::Session>,
+    /// The engine before this one crashed, and that was not looked at yet.
+    crashed: bool,
 }
 
 impl Open {
@@ -55,12 +61,15 @@ impl Open {
             return (there.ws.clone(), true);
         }
         // The names of windows, which is what they were before 2.0.
-        let ws = if self.workspaces.iter().any(|w| w.ws == "main") {
-            self.next += 1;
-            format!("win-{}", self.next)
-        } else {
-            "main".into()
+        let taken = |ws: &str| {
+            let ids = self.workspaces.iter().map(|w| &w.ws);
+            ids.chain(self.offered.iter().map(|s| &s.ws))
+                .any(|id| id == ws)
         };
+        let ws = std::iter::once("main".to_string())
+            .chain((1..).map(|n| format!("win-{n}")))
+            .find(|ws| !taken(ws))
+            .unwrap_or_default();
         self.workspaces.push(Workspace {
             ws: ws.clone(),
             root: root.to_string(),
@@ -73,17 +82,59 @@ impl Open {
         Some(&there.root)
     }
 
-    /// Take a session out of the list. One without a folder goes with its last
-    /// session: there is nothing else in it.
+    /// Take a session out of the list.
     fn remove(&mut self, id: &str) -> bool {
         let Some(at) = self.sessions.iter().position(|s| s.id == id) else {
             return false;
         };
-        let ws = self.sessions.remove(at).ws;
-        if !self.sessions.iter().any(|s| s.ws == ws) {
-            self.workspaces.retain(|w| w.ws != ws || !w.root.is_empty());
-        }
+        self.sessions.remove(at);
+        self.sweep();
         true
+    }
+
+    /// A workspace without a folder goes with its last session: there is
+    /// nothing else in it.
+    fn sweep(&mut self) {
+        let used: Vec<&str> = (self.sessions.iter().map(|s| &s.ws))
+            .chain(self.offered.iter().map(|s| &s.ws))
+            .map(String::as_str)
+            .collect();
+        self.workspaces
+            .retain(|w| !w.root.is_empty() || used.contains(&w.ws.as_str()));
+    }
+
+    /// Have what was open before the engine started: the workspaces are open
+    /// again, the sessions are offered.
+    fn take_in(&mut self, found: Found) {
+        for before in found.kept.workspaces {
+            let there = |w: &Workspace| w.ws == before.ws || w.root == before.root;
+            if !self.workspaces.iter().any(there) {
+                self.workspaces.push(before);
+            }
+        }
+        let sessions = found.kept.sessions.into_iter();
+        self.offered
+            .extend(sessions.filter(|s| self.workspaces.iter().any(|w| w.ws == s.ws)));
+        let many = self.offered.len().saturating_sub(OFFERED_MOST);
+        if many > 0 {
+            // The oldest go first.
+            let mut ages: Vec<u64> = self.offered.iter().map(|s| s.opened).collect();
+            ages.sort_unstable();
+            self.offered.retain(|s| s.opened >= ages[many]);
+        }
+        self.crashed |= found.crashed;
+        self.sweep();
+    }
+
+    /// What there would be to offer if the engine ended now.
+    fn kept(&self) -> Kept {
+        let offered = self.offered.iter().cloned();
+        Kept {
+            workspaces: self.workspaces.clone(),
+            sessions: offered
+                .chain(self.ordered().map(|s| s.kept.clone()))
+                .collect(),
+        }
     }
 
     /// In the order of the workspaces, and in each of them in its own.
@@ -103,37 +154,129 @@ pub struct Desk {
     person: PathBuf,
     open: Mutex<Open>,
     changed: Notify,
+    store: Arc<Store>,
+    /// There may be something new to keep.
+    unsaved: Notify,
 }
 
-/// The desk, and the task that serves it.
+/// The desk, and the tasks that serve it.
 pub struct Running {
     pub desk: Arc<Desk>,
     serving: JoinHandle<()>,
+    looking: JoinHandle<()>,
+    keeping: JoinHandle<()>,
+    stop: oneshot::Sender<()>,
 }
 
 impl Running {
     /// Close everything, and wait until it has ended.
     pub async fn end(self) {
         self.serving.abort();
+        self.looking.abort();
+        let _ = self.stop.send(());
+        let _ = self.keeping.await;
         self.desk.hub.terminals.end().await;
     }
 }
 
 impl Desk {
-    pub fn start(settings: Arc<Settings>, reports: PathBuf, person: PathBuf) -> Running {
+    /// `state`: the file with what was open before.
+    pub fn start(
+        settings: Arc<Settings>,
+        reports: PathBuf,
+        person: PathBuf,
+        state: PathBuf,
+    ) -> Result<Running, String> {
         let (hub, asked) = bridge::of_the_engine();
+        let (store, found) = Store::open(state, hub.clone())?;
+        let mut open = Open::default();
+        open.take_in(found);
         let desk = Arc::new(Desk {
             hub,
             settings,
             reports,
             person,
-            open: Mutex::default(),
+            open: Mutex::new(open),
             changed: Notify::new(),
+            store: Arc::new(store),
+            unsaved: Notify::new(),
         });
         desk.announce();
         desk.hub.set_up(true);
-        let serving = tokio::spawn(desk.clone().serve(asked));
-        Running { desk, serving }
+        let (stop, stopped) = oneshot::channel();
+        Ok(Running {
+            serving: tokio::spawn(desk.clone().serve(asked)),
+            looking: tokio::spawn(desk.clone().look()),
+            keeping: tokio::spawn(desk.clone().keep(stopped)),
+            stop,
+            desk,
+        })
+    }
+
+    /// Write down what is open whenever that changes, and once more at the end.
+    async fn keep(self: Arc<Self>, mut stopped: oneshot::Receiver<()>) {
+        let mut saved = None;
+        let mut again = false;
+        loop {
+            let end = tokio::select! {
+                _ = self.unsaved.notified() => false,
+                _ = tokio::time::sleep(AGAIN), if again => false,
+                _ = &mut stopped => true,
+            };
+            let desk = self.clone();
+            let before = saved.take();
+            let kept = tokio::task::spawn_blocking(move || {
+                if let Some(found) = desk.store.found_late() {
+                    desk.open.lock().unwrap().take_in(found);
+                    desk.changed.notify_one();
+                }
+                let now = desk.open.lock().unwrap().kept();
+                let done = before.as_ref() == Some(&now) || desk.store.keep(&now);
+                if end {
+                    desk.store.close();
+                }
+                done.then_some(now)
+            });
+            saved = kept.await.unwrap_or_default();
+            again = saved.is_none();
+            if end {
+                return;
+            }
+        }
+    }
+
+    /// Say which of the folders that are open again the system does not let the
+    /// engine into, until it does.
+    async fn look(self: Arc<Self>) {
+        let mut barred: Vec<String> = Vec::new();
+        let all = |open: &Open| -> Vec<String> {
+            let roots = open.workspaces.iter().map(|w| w.root.clone());
+            roots.filter(|root| !root.is_empty()).collect()
+        };
+        let mut look_at = all(&self.open.lock().unwrap());
+        while !look_at.is_empty() {
+            for root in look_at {
+                let folder = root.clone();
+                // Whoever has to be asked first may take a while to answer.
+                let read = off_the_loop(move || std::fs::read_dir(folder).map(drop)).await;
+                let open = all(&self.open.lock().unwrap()).contains(&root);
+                let no = |e: std::io::Error| e.kind() == std::io::ErrorKind::PermissionDenied;
+                let now = open && read.is_ok_and(|read| read.is_err_and(no));
+                let before = barred.contains(&root);
+                if now && !before {
+                    self.hub
+                        .stand(json!({ "ev": "trouble", "kind": "no_access", "path": root }));
+                    barred.push(root);
+                } else if before && !now {
+                    self.hub.stand(
+                        json!({ "ev": "trouble", "kind": "no_access", "path": root, "over": true }),
+                    );
+                    barred.retain(|known| *known != root);
+                }
+            }
+            tokio::time::sleep(AGAIN).await;
+            look_at = barred.clone();
+        }
     }
 
     pub fn hub(&self) -> &Arc<Hub> {
@@ -193,18 +336,18 @@ impl Desk {
                     .stand(json!({ "ev": "term_end", "id": session.id, "code": code }));
             }
         }
+        self.unsaved.notify_one();
     }
 
     fn sessions(&self, open: &Open) -> Vec<Value> {
         let row = |s: &Session| {
             let mut row = json!({ "id": s.id, "ws": s.ws, "label": s.label });
-            if let Some(terminal) = self.hub.terminals.get(&s.id) {
-                let shown = terminal.shown();
-                row["status"] = json!(shown.status.name());
-                row["since"] = json!(shown.since);
-                if let Some(title) = shown.title {
-                    row["title"] = json!(title);
-                }
+            // None: it is just being closed.
+            let shown = self.hub.terminals.get(&s.id)?.shown();
+            row["status"] = json!(shown.status.name());
+            row["since"] = json!(shown.since);
+            if let Some(title) = shown.title {
+                row["title"] = json!(title);
             }
             if let Some(custom) = &s.custom {
                 row["custom"] = json!(custom);
@@ -212,9 +355,9 @@ impl Desk {
             if s.agent {
                 row["agent"] = json!(true);
             }
-            row
+            Some(row)
         };
-        open.ordered().map(row).collect()
+        open.ordered().filter_map(row).collect()
     }
 
     fn take(self: &Arc<Self>, line: &str) {
@@ -319,6 +462,29 @@ impl Desk {
                 self.close_workspace(args["ws"].as_str().unwrap_or_default())?;
                 Ok(Value::Null)
             }
+            "sessions_lost" => {
+                let open = self.open.lock().unwrap();
+                let row = |s: &store::Session| {
+                    let name = s.custom.clone().unwrap_or_else(|| label(s.kind));
+                    let mut row = json!({
+                        "id": s.id, "kind": s.kind.name(), "name": name, "ws": s.ws, "cwd": s.cwd,
+                    });
+                    if let Some(claude) = &s.claude {
+                        row["session_id"] = json!(claude);
+                    }
+                    row
+                };
+                let sessions: Vec<Value> = open.offered.iter().map(row).collect();
+                Ok(json!({ "crashed": open.crashed, "sessions": sessions }))
+            }
+            "sessions_reopen" => {
+                let ids: Vec<&str> = args["ids"]
+                    .as_array()
+                    .and_then(|ids| ids.iter().map(Value::as_str).collect())
+                    .ok_or(BAD)?;
+                self.reopen(&ids)?;
+                Ok(Value::Null)
+            }
             _ => Err(format!("not in this engine yet: {cmd}")),
         }
     }
@@ -355,12 +521,18 @@ impl Desk {
     }
 
     fn open_terminal(&self, ws: &str, cwd: &Path, agent: bool) -> Result<String, String> {
-        let reports = self.settings.is_on("shellIntegration");
-        let shell = Shell::of_person(reports.then(|| self.reports.clone()));
-        let command = self.settings.get("agentCommand");
-        let first = command.as_str().filter(|_| agent);
-        let id = new_id();
-        self.hub.terminals.open(&id, &shell, cwd, first)?;
+        let session = store::Session {
+            id: new_id(),
+            kind: Kind::Terminal,
+            claude: None,
+            ws: ws.to_string(),
+            cwd: cwd.display().to_string(),
+            custom: None,
+            agent,
+            opened: now_ms(),
+        };
+        let id = session.id.clone();
+        let session = self.start_shell(session, cwd)?;
         let mut open = self.open.lock().unwrap();
         // Closed in the meantime.
         if open.root(ws).is_none() {
@@ -368,16 +540,61 @@ impl Desk {
             self.hub.close_terminal(&id);
             return Err(NO_WORKSPACE.into());
         }
-        open.sessions.push(Session {
-            id: id.clone(),
-            ws: ws.to_string(),
-            label: shell.name(),
-            custom: None,
-            agent,
-            ended: false,
-        });
+        open.sessions.push(session);
         self.changed.notify_one();
         Ok(id)
+    }
+
+    fn start_shell(&self, kept: store::Session, cwd: &Path) -> Result<Session, String> {
+        let reports = self.settings.is_on("shellIntegration");
+        let shell = Shell::of_person(reports.then(|| self.reports.clone()));
+        let command = self.settings.get("agentCommand");
+        let first = command.as_str().filter(|_| kept.agent);
+        self.hub.terminals.open(&kept.id, &shell, cwd, first)?;
+        Ok(Session {
+            kept,
+            label: shell.name(),
+            ended: false,
+        })
+    }
+
+    /// Open those of the offered sessions again, and forget the others. What
+    /// does not open stays offered.
+    fn reopen(&self, ids: &[&str]) -> Result<(), String> {
+        let mut open = self.open.lock().unwrap();
+        if !ids
+            .iter()
+            .all(|id| open.offered.iter().any(|s| s.id == *id))
+        {
+            return Err(NO_SESSION.into());
+        }
+        let (mut back, mut stay, mut wrong) = (Vec::new(), Vec::new(), None);
+        for session in std::mem::take(&mut open.offered) {
+            if !ids.contains(&session.id.as_str()) {
+                continue;
+            }
+            let cwd = Path::new(&session.cwd);
+            let cwd = if cwd.is_dir() {
+                cwd.into()
+            } else {
+                self.start_in(open.root(&session.ws).unwrap_or_default())
+            };
+            match self.start_shell(session.clone(), &cwd) {
+                Ok(session) => back.push(session),
+                Err(why) => {
+                    stay.push(session);
+                    wrong = Some(why);
+                }
+            }
+        }
+        // Where they were: before those that were opened since.
+        back.append(&mut open.sessions);
+        open.sessions = back;
+        open.offered = stay;
+        open.crashed &= wrong.is_some();
+        open.sweep();
+        self.changed.notify_one();
+        wrong.map_or(Ok(()), Err)
     }
 
     fn close(&self, id: &str) {
@@ -390,7 +607,7 @@ impl Desk {
     fn rename(&self, id: &str, name: String) {
         let mut open = self.open.lock().unwrap();
         if let Some(session) = open.sessions.iter_mut().find(|s| s.id == id) {
-            session.custom = (!name.is_empty()).then_some(name);
+            session.kept.custom = (!name.is_empty()).then_some(name);
             self.changed.notify_one();
         }
     }
@@ -414,6 +631,7 @@ impl Desk {
         let mut open = self.open.lock().unwrap();
         open.root(ws).ok_or(NO_WORKSPACE)?;
         open.workspaces.retain(|w| w.ws != ws);
+        open.offered.retain(|s| s.ws != ws);
         let (gone, stay) = std::mem::take(&mut open.sessions)
             .into_iter()
             .partition(|s| s.ws == ws);
@@ -446,6 +664,14 @@ fn workspaces(open: &Open, sessions: &[Value]) -> Vec<Value> {
         row
     };
     open.workspaces.iter().map(row).collect()
+}
+
+/// What a session is called that nobody gave a name.
+fn label(kind: Kind) -> String {
+    match kind {
+        Kind::Terminal => Shell::of_person(None).name(),
+        Kind::Chat => "Claude Code".into(),
+    }
 }
 
 /// For what may wait for a disk, or for a person.

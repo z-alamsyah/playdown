@@ -27,12 +27,18 @@ rand = "0.8"
 ring = "0.17"
 libc = "0.2"
 qrcode = "0.14"
+# `state.db`. With the SQLite of macOS; a Linux server may have none, or an old one.
+# Not 0.41 or later: these need functions that the SQLite of macOS 12 does not have.
+rusqlite = { version = "0.40", default-features = false }
 if-addrs = "0.16"
 # Telegram bot (long polling). rustls so Linux builds don't need OpenSSL.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 # Virtual terminal for readable /tail snippets: TUIs repaint with cursor
 # positioning, so only a rendered screen (not the byte stream) reads as text.
 vt100 = "0.15"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+rusqlite = { version = "0.40", default-features = false, features = ["bundled"] }
 
 # No `panic = "abort"`: a panic in one connection ends that connection, not the
 # engine with every session in it.

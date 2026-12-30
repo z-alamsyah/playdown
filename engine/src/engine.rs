@@ -17,7 +17,9 @@ use crate::scenario::Scenario;
 use crate::settings::Settings;
 use crate::{launch, local, log};
 use rand::RngCore;
+use serde_json::json;
 use std::io::Write;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::signal::unix::{signal, SignalKind};
@@ -130,12 +132,17 @@ async fn serve(
     let node = data
         .node()
         .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
-    let settings = Arc::new(Settings::load(data.settings()));
+    let (settings, broken) = read(data.settings(), Settings::load);
+    let settings = Arc::new(settings);
     if mode != Mode::Demo {
         look_at_login(home, &settings);
     }
     let source = Source::start(data, mode, scenario, &settings).await?;
-    let mut state = state(data, &source.hub, source.person.clone());
+    let (mut state, broken_too) = state(data, &source.hub, source.person.clone());
+    for old in [broken, broken_too].into_iter().flatten() {
+        let trouble = json!({ "ev": "trouble", "kind": "data_reset", "path": old });
+        source.hub.stand(trouble);
+    }
     // Only the demo has other computers yet.
     let (group, wants) = Group::load(
         node.clone(),
@@ -323,10 +330,10 @@ impl Source {
             _ => {
                 let person = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
                 let at = person.clone().unwrap_or_else(|| "/".into());
-                let desk = Desk::start(settings.clone(), home.shell(), at.into());
+                let desk = Desk::start(settings.clone(), home.shell(), at.into(), home.state())?;
                 Ok(Source {
                     hub: desk.desk.hub().clone(),
-                    groups: &["engine", "hold", "settings", "terminal"],
+                    groups: &["engine", "hold", "lost", "settings", "terminal"],
                     person,
                     desk: Some(desk),
                     #[cfg(feature = "demo")]
@@ -349,21 +356,30 @@ impl Source {
     }
 }
 
-/// What the connections of an engine share, still without its `api`.
-pub(crate) fn state(home: &Home, hub: &Arc<Hub>, person: Option<String>) -> AppState {
+/// Read one of its files. The path: where it is now, as it could not be read.
+fn read<T>(path: PathBuf, load: impl FnOnce(PathBuf) -> T) -> (T, Option<PathBuf>) {
+    let there = path.exists();
+    let loaded = load(path.clone());
+    let aside = path.with_extension("json.unreadable");
+    let moved = there && !path.exists() && aside.exists();
+    (loaded, moved.then_some(aside))
+}
+
+/// What the connections of an engine share, still without its `api`. The path is
+/// that of [`read`], for the list of devices.
+pub(crate) fn state(
+    home: &Home,
+    hub: &Arc<Hub>,
+    person: Option<String>,
+) -> (AppState, Option<PathBuf>) {
     let mut bytes = [0u8; 16];
     rand::thread_rng().fill_bytes(&mut bytes);
     let token: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    let (devices, broken) = read(home.devices(), Devices::load);
     // Port 0: none is open.
-    let control = Control::new(
-        true,
-        false,
-        token.clone(),
-        0,
-        Devices::load(home.devices()),
-        https::State::Off,
-    );
+    let control = Control::new(true, false, token.clone(), 0, devices, https::State::Off);
     // Nothing runs until a browser page opens an address in it.
     let web = WebTab::new(home.web_profile(), None);
-    AppState::new(token, hub.clone(), false, control, web, person)
+    let state = AppState::new(token, hub.clone(), false, control, web, person);
+    (state, broken)
 }

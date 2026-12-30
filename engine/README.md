@@ -39,11 +39,13 @@ the Playdown you use now.
 | `engine.sock` | The socket for Playdown Desktop and the command line (`0600`) |
 | `engine.lock` | Held while the engine runs: one engine per folder |
 | `engine.log` | What went wrong, 1 MB at most. Never chat, terminal text, tokens or codes |
+| `state.db` | Which folders and sessions are open, for after a restart (`0600`). No text of a chat or a terminal. `state.db-wal` and `-shm` belong to it |
 | `settings.json` | The settings that someone changed (`0600`: it can have the Telegram token) |
 | `node` | The ID of this computer |
 | `launchd.plist`, `start.lock` | How `launchd` started it; one `start` at a time |
 | `group.json` | The group it is in (demo only, for now) |
 | `devices.json` | Paired devices, once there are any |
+| `state.db.bad-<time>`, `....json.unreadable` | A file that could not be read, put aside. Safe to delete |
 | `demo/`, `demo.py`, `fake_desktop.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
 | `server/`, `server.sock` | The same for the demo's made-up server |
 | `scenario/` | All of that for `--scenario` |
@@ -136,6 +138,8 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - **Terminals**, with the person's own shell: folders, tabs, their order, names,
   titles and status. `PLAYDOWN_ENGINE_HOME=/tmp/pde playdown-engine start --hold` is
   one to try things in.
+- **After a restart** the folders are open again, and the sessions of before are
+  offered (`sessions_lost`), also when the engine was killed.
 - **Not there yet:** chats, files, meters, phones and browsers. `caps` says so, and
   what is asked for all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
@@ -169,6 +173,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/launch.rs` | How it is started: launchd on a Mac; start at login |
 | `src/client.rs` | The command line as a client of the engine that runs |
 | `src/settings.rs` | The settings it keeps for every client |
+| `src/store.rs` | `state.db`: what is open, for after a restart |
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
 | `src/memory.rs` | How much memory the engine uses |
 | `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs`, `src/scenario.rs` | Demo mode (`--features demo`): its content, its remote access, its group, its troubles |

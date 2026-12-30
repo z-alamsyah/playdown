@@ -304,7 +304,7 @@ impl Server {
         let lock = Lock::take(&place.lock())
             .map_err(|e| e.to_string())?
             .ok_or("its folder is in use")?;
-        let mut state = state(&place, &demo.hub, Some(demo.dir.display().to_string()));
+        let (mut state, _) = state(&place, &demo.hub, Some(demo.dir.display().to_string()));
         state.api = Some(Api::new(Parts {
             mode: Mode::Demo,
             groups: SERVER_GROUPS,

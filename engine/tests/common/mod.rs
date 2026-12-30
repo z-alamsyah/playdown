@@ -99,6 +99,12 @@ pub fn gone_within(pid: i32, limit: Duration) -> bool {
     true
 }
 
+/// Text as `input` takes it.
+pub fn b64(text: &str) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(text)
+}
+
 /// Playdown Desktop on the engine's socket: a WebSocket by hand, so no package
 /// is needed for it. Dropping it is a Desktop that crashed.
 pub struct Desktop(pub UnixStream);
@@ -109,7 +115,7 @@ impl Desktop {
         let hello = desktop.event("hello").unwrap();
         assert_eq!(
             hello["engine"]["caps"],
-            serde_json::json!(["engine", "hold", "settings", "terminal"])
+            serde_json::json!(["engine", "hold", "lost", "settings", "terminal"])
         );
         desktop
     }

@@ -140,6 +140,10 @@ impl Home {
     pub fn devices(&self) -> PathBuf {
         self.dir.join("devices.json")
     }
+    /// What is open, for after a restart (`store.rs`).
+    pub fn state(&self) -> PathBuf {
+        self.dir.join("state.db")
+    }
     pub fn settings(&self) -> PathBuf {
         self.dir.join("settings.json")
     }

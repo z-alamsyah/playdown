@@ -1393,6 +1393,10 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
                     // tab management, stopping a terminal's program: S-D5
                     // `interrupt`) is blocked for view-only watchers.
                     "input" | "resize" | "open" | "close" | "rename" | "interrupt" if !view_only => {
+                        // Engine only: what this client sends next finds it closed.
+                        if op == "close" {
+                            st.hub.close_terminal(req["id"].as_str().unwrap_or_default());
+                        }
                         let _ = st.hub.to_bridge.send(text.to_string()).await;
                     }
                     _ => {}

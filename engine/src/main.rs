@@ -29,6 +29,7 @@ mod proc;
 mod remote;
 mod scenario;
 mod settings;
+mod store;
 mod term;
 
 use home::Home;
