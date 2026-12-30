@@ -29,10 +29,11 @@ QUIET = 1.0                             # how long "nothing" is listened for
 
 # Events that Playdown sends when something happens there, not as an answer.
 # An example passes over them; anything else it does not name is a failure.
-BY_ITSELF = {"sessions", "workspaces", "output", "ui", "fs_change"}
-# These too, whole every time: a device or a computer comes, goes or is changed.
+BY_ITSELF = {"sessions", "workspaces", "output", "ui", "fs_change", "session_info"}
+# These too, whole every time: a device or a computer comes, goes or is changed,
+# an address is there, a session is at something else.
 # Where an example names one, it waits for the one that is as described.
-LISTS = {"remote devices", "group state", "nodes"}
+LISTS = {"remote devices", "remote urls", "remote network", "group state", "nodes", "session_info"}
 
 
 def kind_of(message):
@@ -529,12 +530,13 @@ class Engine:
     """playdown-engine in its demo mode: through its own socket, where whoever
     comes is the computer's owner. No port, so nobody pairs."""
     has = {"socket", "demo", "playdown"}
+    name = NAME
 
     def __init__(self, program, folder, example):
         self.program = program
         self.begin(folder, example)
         self.pid = json.loads(self.run("status", "--json"))["pid"]
-        self.known = {"computer": socket.gethostname().split(".")[0], "home": self.home}
+        self.known = {"computer": self.name, "home": self.home}
         if example.groups:
             lacks = example.groups - self.groups()
             if lacks:
@@ -607,6 +609,7 @@ class Real(Engine):
     """playdown-engine itself, for a person whose home folder is empty. Its
     terminals have a real shell in them."""
     has = {"socket"}
+    name = socket.gethostname().split(".")[0]
 
     def begin(self, folder, example):
         self.sock, self.home = f"{folder}/engine/engine.sock", f"{folder}/home"

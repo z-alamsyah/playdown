@@ -78,7 +78,7 @@ One line is one message: who, `→` sent or `←` answered, and what. A line tha
 
 Known from the start: `${home}` (the home folder), `${computer}` (its name), `${full}` and `${view}` (the tokens of two apps that are paired already, one of them look-only), `${run}` (the token of the link), `${site}` (the HTTPS address), `${echo}` (a program that sends back what it gets), and after `POST /pair` `${confirm}` (the 6 digits, made as an app makes them).
 
-- **Lists that are sent whole** also come by themselves: `remote` with `devices`, `group` with `state`, and `nodes`. Where an example names one, the one that is as described is waited for.
+- **Lists that are sent whole** also come by themselves: `remote` with `devices`, `urls` or `network`, `group` with `state`, `nodes`, and `session_info`. Where an example names one, the one that is as described is waited for.
 - **`node`:** a message of another computer of the group is another message. `sessions` with a `node` is waited for as such.
 - **`# needs:`** `port`, `https`, `socket`, `playdown`, `fresh` or `demo`. `playdown`: something that answers about files and chats, which `playdown-remote` hands on. `fresh`: no agent was ever used in its home folder; the demo has made-up ones. `demo`: only the made-up Playdown can do it, such as a phone that asks to be let in.
 - **`# group: hold settings`** leaves the example out when the program's `hello.engine.caps` does not name these.

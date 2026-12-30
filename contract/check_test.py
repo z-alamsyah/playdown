@@ -153,7 +153,7 @@ class Conversations(unittest.TestCase):
     def test_the_list_of_devices_may_come_at_any_time(self):
         def devices(*names):
             return {"ev": "remote", "line": {"event": "devices", "devices": list(names)}}
-        other = {"ev": "remote", "line": {"event": "urls", "urls": []}}
+        other = {"ev": "remote", "line": {"event": "pairing", "open": False}}
         pong, start = {"ev": "pong"}, OPEN + "phone ← hello\n"
         talk(Scripted(frames(HELLO, devices("a"), pong)), start + 'phone ← {"ev":"pong"}\n')
         self.refuses(Scripted(frames(HELLO, other, pong)), start + 'phone ← {"ev":"pong"}\n')

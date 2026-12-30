@@ -287,6 +287,49 @@ async def session_fork(a):
     return {"id": cid}
 
 
+def given(a, key, known):
+    """What a chat starts with: one of those that its `meta` offers."""
+    v = arg(a, key, str, None)
+    if v is not None and v not in known:
+        raise RpcError(BAD)
+    return v
+
+
+@command(then=fake.lists_changed)
+async def chat_open(a):
+    ws, resume, title = arg(a, "ws", str, next(iter(ROOTS), None)), arg(a, "resume", str, None), arg(a, "title", str, None)
+    if ws not in ROOTS:
+        raise RpcError("no such workspace")
+    cwd = arg(a, "cwd", str, None) or ROOTS[ws]
+    if not os.path.isabs(cwd) or not os.path.isdir(cwd):
+        raise RpcError("no such folder")
+    must_be_own(cwd)
+    offers = CHATS["c1"].meta() if "c1" in CHATS else fake.Chat("none", "", "", ws, 0).meta()
+    model, mode = given(a, "model", [m["v"] for m in offers["models"]]), given(a, "mode", [m[0] for m in offers["modes"]])
+    effort = given(a, "effort", [x[0] for x in offers["levels"]])
+    count = 0
+    if resume is not None:
+        there = next((c for c in CHATS.values() if c.sid == resume), None)
+        if there:
+            return {"id": there.id}
+        past = next((r for root in ROOTS.values() for r in fake.history_rows(root) if r["id"] == resume), None)
+        if past is None:
+            raise RpcError("no such session")
+        title, count = title or past["t"], 6
+    await asyncio.sleep(0.5)  # Claude Code takes a moment to start
+    cid = fake.new_id("c")
+    chat = fake.Chat(cid, title or "New chat", resume or f"00000000-0000-4000-8000-{int(cid[1:]):012d}", ws, count)
+    chat.mode, chat.model, chat.effort = mode or chat.mode, model or chat.model, effort
+    CHATS[cid], FOLDERS[cid] = chat, cwd
+    return {"id": cid}
+
+
+@command()
+async def claude_status(a):
+    await asyncio.sleep(0.3)  # Claude Code is asked
+    return {"found": True, "version": "2.1.92", "signed_in": True, "plan": fake.provider()["plan"]}
+
+
 @command()
 async def list_skills(a):
     scopes = [(USER, "user")] + ([(scope(a), "project")] if a.get("root") else [])
@@ -1265,7 +1308,88 @@ async def app_update_install(a):
     return NEWER
 
 
+# ---- after a crash (group `lost`) ------------------------------------------------
+
+# What was open when the engine ended, and whether it crashed. FAKE_LOST=1: all
+# that the demo has otherwise.
+lost = {"crashed": False, "sessions": []}
+KEPT = {}
+
+
+def lose_all():
+    for row in fake.all_sessions():
+        sid, chat = row["id"], CHATS.get(row["id"])
+        KEPT[sid] = chat or (next(x for x in SESS if x["id"] == sid), TERMS[sid])
+        talk = chat.sid if chat else claude_in(row)
+        lost["sessions"].append({
+            "id": sid, "kind": "chat" if chat else "terminal", "name": row.get("custom") or row.get("title") or row["label"],
+            "ws": row["ws"], "cwd": folder_of(row), **({"session_id": talk} if talk else {})})
+    lost["crashed"] = True
+    for gone in (SESS, TERMS, CHATS):
+        gone.clear()
+
+
+@command()
+async def sessions_lost(a):
+    return lost
+
+
+@command(then=fake.lists_changed)
+async def sessions_reopen(a):
+    ids = texts(a, "ids")
+    if not set(ids) <= {s["id"] for s in lost["sessions"]}:
+        raise RpcError("no such session")
+    await asyncio.sleep(0.5)
+    for s in lost["sessions"]:
+        if s["id"] not in ids:
+            continue
+        if s["kind"] == "chat":
+            CHATS[s["id"]] = chat = KEPT[s["id"]]
+            chat.busy, chat.pending, chat.bg_on = False, [], False
+        else:
+            row, _ = KEPT[s["id"]]
+            SESS.append({**row, "status": "idle"})
+            screen = f"claude --resume {s['session_id']}\r\n> " if "session_id" in s else "$ "
+            TERMS[s["id"]] = fake.Term(s["id"], screen.encode())
+    lost.update(crashed=False, sessions=[])
+
+
 # ---- by itself -------------------------------------------------------------------
+
+def info(row):
+    """What the list says of a session besides its row (`session_info`)."""
+    chat, out = CHATS.get(row["id"]), {"ev": "session_info", "id": row["id"]}
+    if chat:
+        m = chat.meta()
+        steps = [r for r in chat.turns[-1]["rows"] if r.get("s") == "run"] if chat.turns else []
+        if steps and (chat.busy or chat.pending):
+            out["now"] = {key: steps[-1][key] for key in ("n", "v", "d")}
+        out.update({"model": m["modelName"], "context_left": round(1 - m["tok"] / m["ctx"], 3)})
+        if chat.err:
+            out["failed"] = True
+    elif claude_in(row):
+        m = fake.agent_meters({"ids": [row["id"]]})[0]
+        out.update({"model": m["model"], "context_left": round(1 - m["context_used"] / m["context_size"], 3)})
+    return out
+
+
+async def infos():
+    """The engine has the last one of each session for who comes later. One that
+    connects anew has none."""
+    told, conns = {}, set()
+    while True:
+        try:
+            if conns != fake.CONNS:
+                told, conns = {}, set(fake.CONNS)
+            for row in fake.all_sessions():
+                new = info(row)
+                if told.get(row["id"], {"ev": "session_info", "id": row["id"]}) != new:
+                    told[row["id"]] = new
+                    await fake.to_all(new)
+        except Exception:
+            traceback.print_exc()
+        await asyncio.sleep(0.5)
+
 
 async def tick():
     """Every 5 seconds: a sample of the CPU and memory of everything, and whether
@@ -1290,3 +1414,5 @@ OPENED.update({c.id: c.t0 // 1000 for c in CHATS.values()})
 awake_told = awake_now()
 make_page()
 USER.write()
+if os.environ.get("FAKE_LOST") == "1":
+    lose_all()

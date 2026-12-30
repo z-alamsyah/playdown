@@ -42,6 +42,8 @@ const COMMANDS: &[(&str, &str, For)] = &[
     ("awake", "keep_awake_get", For::Full),
     ("awake", "keep_awake_set", For::Full),
     ("chat", "chat_as_terminal", For::Full),
+    ("chat", "chat_open", For::Full),
+    ("chat", "claude_status", For::Full),
     ("chat", "list_skills", For::Full),
     ("chat", "session_fork", For::Full),
     ("chat", "term_claude", For::Full),
@@ -64,6 +66,8 @@ const COMMANDS: &[(&str, &str, For)] = &[
     ("hold", "engine_hold", For::Socket),
     ("hold", "engine_quit", For::Socket),
     ("limits", "client_limits", For::All),
+    ("lost", "sessions_lost", For::Full),
+    ("lost", "sessions_reopen", For::Full),
     ("nodes", "nodes_watch", For::All),
     ("preview", "html_preview_file", For::Full),
     ("quota", "agent_folder_add", For::Full),
@@ -256,6 +260,16 @@ impl Api {
     #[cfg(feature = "demo")]
     pub fn listen(&self) -> broadcast::Receiver<News> {
         self.hub.news.subscribe()
+    }
+
+    /// The demo is in pictures and recordings: it does not show where this
+    /// computer really is.
+    pub fn made_up_address(&self) -> Option<&'static str> {
+        #[cfg(feature = "demo")]
+        if self.mode == Mode::Demo {
+            return Some(crate::pretend::IP);
+        }
+        None
     }
 
     pub fn mode(&self) -> Mode {
@@ -475,21 +489,10 @@ impl Guest {
         })
     }
 
-    /// The terminals that a device holds right now, for a client that has just
-    /// come: from here on `news` tells of changes.
-    pub fn held(&self) -> Vec<String> {
-        if self.rights >= For::Full {
-            self.api
-                .hub
-                .held
-                .lock()
-                .unwrap()
-                .values()
-                .cloned()
-                .collect()
-        } else {
-            Vec::new()
-        }
+    /// What was said before and still holds, for a client that has just come:
+    /// from here on `news` tells of changes.
+    pub fn stands(&self) -> Vec<String> {
+        self.api.hub.stands(self.rights)
     }
 
     /// The next event for this connection. `None`: some went by unseen, and it
@@ -697,7 +700,7 @@ mod tests {
     }
 
     const ALL: &[&str] = &[
-        "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "nodes",
+        "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
         "preview", "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage",
         "voice",
     ];

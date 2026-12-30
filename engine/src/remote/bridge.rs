@@ -48,9 +48,9 @@ pub struct Hub {
     pub(crate) viewing: Mutex<HashMap<String, HashSet<u64>>>,
     /// Engine only: the events of clients that asked for more (`api.rs`).
     pub(crate) news: broadcast::Sender<News>,
-    /// Engine only: the `term_owner` line of each terminal that a device
-    /// holds, for a client that comes later.
-    pub(crate) held: Mutex<BTreeMap<String, String>>,
+    /// Engine only: what was said and still holds, for a client that asks for
+    /// more and comes later ([`Hub::stand`]).
+    pub(crate) standing: Mutex<BTreeMap<String, News>>,
     /// Engine only: the terminals it runs itself. Clients read these straight
     /// from there (`term/view.rs`), not from `events`.
     pub(crate) terminals: Arc<Terminals>,
@@ -196,7 +196,7 @@ impl Hub {
         if !up {
             *self.last_sessions.lock().unwrap() = None;
             *self.last_workspaces.lock().unwrap() = None;
-            self.held.lock().unwrap().clear();
+            self.standing.lock().unwrap().clear();
         }
         let _ = self.events.send(format!("{{\"ev\":\"playdown\",\"up\":{up}}}"));
     }
@@ -213,25 +213,49 @@ impl Hub {
         let _ = self.news.send(News { to, usage: None, line: event.to_string() });
     }
 
-    /// `{"ev":"term_owner","id","by"}`: which device a terminal has its size
-    /// from. Only for clients that asked for more.
-    fn owner(&self, line: String) {
-        let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else { return };
-        let Some(id) = event["id"].as_str() else { return };
+    /// Engine only: an event that holds until the next one about the same thing.
+    /// Only for clients that asked for more, also for one that comes later.
+    /// `term_owner`: which device a terminal has its size from. `term_end`: how
+    /// its shell ended. `session_info`: what a session is at. `trouble`: what is
+    /// wrong with the engine.
+    pub(crate) fn stand(&self, event: serde_json::Value) {
+        let text = |key: &str| event[key].as_str().unwrap_or_default().to_string();
+        let ev = text("ev");
+        let (to, of, holds) = match ev.as_str() {
+            "term_owner" => (For::Full, text("id"), event["by"].is_string()),
+            "term_end" => (For::All, text("id"), true),
+            "session_info" => (For::All, text("id"), event.as_object().is_some_and(|e| e.len() > 2)),
+            "trouble" => (For::Full, text("kind") + " " + &text("path"), event["over"] != true),
+            _ => return,
+        };
+        let news = News { to, usage: None, line: event.to_string() };
         {
-            let mut held = self.held.lock().unwrap();
-            if event["by"].is_string() {
-                held.insert(id.to_string(), line.clone());
+            let mut standing = self.standing.lock().unwrap();
+            let key = format!("{ev} {of}");
+            if holds {
+                standing.insert(key, news.clone());
             } else {
-                held.remove(id);
+                standing.remove(&key);
             }
         }
-        let _ = self.news.send(News { to: For::Full, usage: None, line });
+        let _ = self.news.send(news);
+    }
+
+    /// Engine only: what holds now, for a newcomer with these rights. Of a
+    /// session that was closed nothing does.
+    pub(crate) fn stands(&self, rights: For) -> Vec<String> {
+        let sessions = self.last_sessions.lock().unwrap().clone().unwrap_or_default();
+        let mut standing = self.standing.lock().unwrap();
+        standing.retain(|key, _| {
+            let (ev, of) = key.split_once(' ').unwrap_or_default();
+            ev == "trouble" || sessions.contains(&format!("\"id\":{}", serde_json::Value::from(of)))
+        });
+        standing.values().filter(|news| rights >= news.to).map(|news| news.line.clone()).collect()
     }
 
     /// Engine only: the device that `id` has its size from is another one now.
     pub(crate) fn term_owner(&self, id: &str, by: Option<&str>) {
-        self.owner(serde_json::json!({ "ev": "term_owner", "id": id, "by": by }).to_string());
+        self.stand(serde_json::json!({ "ev": "term_owner", "id": id, "by": by }));
     }
 
     /// Engine only: close a terminal of its own, and end what runs in it.
@@ -239,6 +263,7 @@ impl Hub {
         if self.terminals.close(id) {
             self.term_owner(id, None);
         }
+        self.standing.lock().unwrap().remove(&format!("term_end {id}"));
     }
 
     /// Engine only: what is open now, for everyone if it is new.
@@ -262,8 +287,10 @@ impl Hub {
     /// Engine only: keep a line that is just for clients that asked for more.
     /// Any other line comes back.
     fn more(&self, line: String) -> Option<String> {
-        if line.starts_with("{\"ev\":\"term_owner\"") {
-            self.owner(line);
+        if ["term_owner", "term_end", "session_info", "trouble"].iter().any(|ev| line.starts_with(&format!("{{\"ev\":\"{ev}\""))) {
+            if let Ok(event) = serde_json::from_str(&line) {
+                self.stand(event);
+            }
         } else if line.starts_with("{\"ev\":\"awake\"") {
             let _ = self.news.send(News { to: For::Full, usage: None, line });
         } else if line.starts_with("{\"ev\":\"usage\"") {
@@ -429,7 +456,7 @@ fn new_hub(terminals: Terminals) -> (Arc<Hub>, mpsc::Receiver<String>) {
         askers: Mutex::new(HashMap::new()),
         viewing: Mutex::new(HashMap::new()),
         news: broadcast::channel(64).0,
-        held: Mutex::new(BTreeMap::new()),
+        standing: Mutex::new(BTreeMap::new()),
         terminals: Arc::new(terminals),
     });
     (hub, to_rx)
@@ -558,7 +585,7 @@ mod tests {
             to_bridge: mpsc::channel(1).0,
             events: broadcast::channel(4).0,
             news: broadcast::channel(4).0,
-            held: Default::default(),
+            standing: Default::default(),
             last_sessions: Mutex::new(None),
             last_workspaces: Mutex::new(None),
             connected: Mutex::new(false),
@@ -581,6 +608,36 @@ mod tests {
         assert!(!greeting_has_detach(r#"{"ev":"hello","v":1,"app":"playdown","version":"1"}"#));
         assert!(!greeting_has_detach(r#"{"ev":"hello","caps":["redraw"]}"#));
         assert!(!greeting_has_detach(r#"{"ev":"hello","caps":"detach"}"#));
+    }
+
+    #[test]
+    fn a_newcomer_hears_what_holds_and_nothing_of_a_closed_session() {
+        use serde_json::json;
+        let h = hub();
+        let has = |ids: &[&str]| {
+            let sessions: Vec<_> = ids.iter().map(|id| json!({ "id": id })).collect();
+            *h.last_sessions.lock().unwrap() = Some(json!({ "ev": "sessions", "sessions": sessions }).to_string());
+        };
+        let holds = |rights| -> Vec<String> {
+            let kind = |line: String| serde_json::from_str::<serde_json::Value>(&line).unwrap()["ev"].as_str().unwrap().to_string();
+            h.stands(rights).into_iter().map(kind).collect()
+        };
+        has(&["t1", "t2"]);
+        h.stand(json!({ "ev": "term_owner", "id": "t1", "by": "Pixel 8" }));
+        h.stand(json!({ "ev": "term_end", "id": "t2", "code": 0 }));
+        h.stand(json!({ "ev": "session_info", "id": "t1", "model": "Opus" }));
+        h.stand(json!({ "ev": "trouble", "kind": "no_access", "path": "/a b" }));
+        assert_eq!(holds(For::Full), ["session_info", "term_end", "term_owner", "trouble"]);
+        assert_eq!(holds(For::All), ["session_info", "term_end"]);
+        h.stand(json!({ "ev": "trouble", "kind": "no_access", "path": "/a", "over": true })); // another folder
+        h.stand(json!({ "ev": "session_info", "id": "t1" })); // nothing to say of it anymore
+        h.stand(json!({ "ev": "term_owner", "id": "t1", "by": null }));
+        assert_eq!(holds(For::Full), ["term_end", "trouble"]);
+        h.stand(json!({ "ev": "trouble", "kind": "no_access", "path": "/a b", "over": true }));
+        has(&["t1"]);
+        assert_eq!(holds(For::Full), [""; 0]);
+        has(&["t1", "t2"]);
+        assert_eq!(holds(For::Full), [""; 0], "it was forgotten, not left out");
     }
 
     #[test]

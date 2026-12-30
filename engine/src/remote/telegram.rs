@@ -499,7 +499,7 @@ mod tests {
             to_bridge: to_tx,
             events: tokio::sync::broadcast::channel(8).0,
             news: tokio::sync::broadcast::channel(8).0,
-            held: Default::default(),
+            standing: Default::default(),
             last_sessions: Mutex::new(Some(
                 r#"{"ev":"sessions","sessions":[{"id":"s1","label":"zsh","status":"idle"}]}"#.to_string(),
             )),

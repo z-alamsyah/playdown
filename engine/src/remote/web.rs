@@ -945,7 +945,10 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     // Where "localhost" links can be reached over Tailscale, for a phone that
     // came in over the LAN. Sent only after the token check, so the page
     // itself never shows this address to anyone.
-    let tailscale = crate::remote::tailscale_ips().first().map(|ip| ip.to_string());
+    let tailscale = match st.api.as_ref().and_then(|api| api.made_up_address()) {
+        Some(made_up) => Some(made_up.to_string()),
+        None => crate::remote::tailscale_ips().first().map(|ip| ip.to_string()),
+    };
     // Listening starts here, before `hello` and the replayed lists: what
     // Playdown says from now on is not missed, and whether it is there is
     // read in the same step (see `Hub::subscribe`), so `playdown` in `hello`
@@ -1008,7 +1011,7 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
         }
     }
     if let Some(guest) = &guest {
-        if tx.send_all(guest.held()).await.is_err() {
+        if tx.send_all(guest.stands()).await.is_err() {
             return;
         }
     }

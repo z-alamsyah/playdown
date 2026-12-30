@@ -88,6 +88,12 @@ pub(crate) fn computer_name() -> String {
     host_name()
 }
 
+/// Engine only: the name of the demo, which does not show the computer's own.
+#[cfg(feature = "demo")]
+pub(crate) fn set_name(name: &str) {
+    let _ = NAME.set(name.to_string());
+}
+
 /// What `--name` gives: cleaned as a device name is (one line, 40 characters
 /// at most). `None` for a name with nothing left once cleaned: the host name
 /// is used then.

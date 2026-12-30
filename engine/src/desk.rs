@@ -36,6 +36,8 @@ struct Session {
     custom: Option<String>,
     /// It was opened to run the agent.
     agent: bool,
+    /// That its shell has ended was said.
+    ended: bool,
 }
 
 #[derive(Default)]
@@ -182,6 +184,15 @@ impl Desk {
             json!({ "ev": "sessions", "sessions": sessions }).to_string(),
             json!({ "ev": "workspaces", "workspaces": workspaces }).to_string(),
         );
+        for session in &mut self.open.lock().unwrap().sessions {
+            let terminal = self.hub.terminals.get(&session.id);
+            let code = terminal.and_then(|terminal| terminal.shown().ended);
+            if let (Some(code), false) = (code, session.ended) {
+                session.ended = true;
+                self.hub
+                    .stand(json!({ "ev": "term_end", "id": session.id, "code": code }));
+            }
+        }
     }
 
     fn sessions(&self, open: &Open) -> Vec<Value> {
@@ -363,6 +374,7 @@ impl Desk {
             label: shell.name(),
             custom: None,
             agent,
+            ended: false,
         });
         self.changed.notify_one();
         Ok(id)

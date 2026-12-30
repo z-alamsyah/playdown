@@ -19,6 +19,8 @@ use tokio::sync::broadcast::error::RecvError;
 use tokio::task::{AbortHandle, JoinHandle, JoinSet};
 
 /// In a range that Tailscale uses, and a name that nobody can have.
+/// Where the demo says this computer is on Tailscale.
+pub const IP: &str = "100.64.0.7";
 const ADDR: &str = "100.64.0.7:7424";
 const HTTPS: &str = "https://demo-mac.example.ts.net/";
 

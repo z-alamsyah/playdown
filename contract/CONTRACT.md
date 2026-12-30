@@ -212,9 +212,12 @@ Through the unix socket, or from a device with full access over Tailscale. A loo
 | `engine` | `engine_status` | Version, memory, number of sessions, mode |
 | `terminal` | `term_open` `{ws, cwd, agent}` → `{id}` | Opens a terminal in a folder and says its ID |
 | `terminal` | `session_move` `{id, position}`, `workspace_close` `{ws}` | Order of the tabs, closing a workspace |
+| `chat` | `chat_open` `{ws, cwd?, resume?, ...}` → `{id}` | Opens a chat and says its ID |
+| `chat` | `claude_status` | Whether Claude Code is on this computer, its version and who pays for it |
 | `chat` | `term_claude`, `term_claude_take`, `chat_as_terminal` `{id}` | A terminal that becomes a chat, and a chat that becomes a terminal |
 | `chat` | `list_skills` `{root?}` | Skills, subagents and commands, for the slash menu |
 | `chat` | `session_fork` `{id, k?}` → `{id}` | A fork of an open session or of a past one. With `k` (the key of a turn) it has the conversation **before** that message, as `fork` in `ui_open`. Without `k`, all of it |
+| `lost` | `sessions_lost`, `sessions_reopen` `{ids}` | What was open when the engine ended the last time, and opening it again |
 | `settings` | `settings_get`, `settings_set` `{key, value}` | The settings of sessions, which the engine keeps. A secret is never sent |
 | `files` | `path_info` `{path, base?}` | Where a path leads that stands in a text |
 | `preview` | `html_preview_file` `{page, path}` | A file that belongs to an HTML page |
@@ -262,10 +265,16 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `awake` | `{state}`: what `keep_awake_get` would answer now | Clients with full access |
 | `nodes` | `{nodes}`: the computers that this client can open. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
 | `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
+| `term_end` | `{id, code}`: the shell of a terminal ended, with this exit code (128 and the number of the signal, when one ended it). The terminal stays in `sessions` with what it shows, until someone closes it | Everyone |
+| `session_info` | `{id, now?, model?, context_left?, failed?}`: what a list can say of a session besides its row (below) | Everyone |
+| `trouble` | `{kind, path?}`: something is wrong with the engine. With `over: true`: not anymore (below) | Clients with full access |
 | `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
 | `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", and `network`. With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
 | `group` | `{state}`: something in the group changed. `{request}` and `{request_end}`: a computer asks to join. `{join}`: how it goes, on the computer that joins | The unix socket only |
 
+- **`term_owner`, `term_end`, `session_info` and `trouble` hold until the next one** about the same thing. A client that connects gets those that hold, right after `workspaces`.
+- **`session_info`** is whole every time: a field that is not there does not hold anymore. `now` is the step that runs, `{n, v, d}` as in a tool's row of a chat. `model` is its name for people. `context_left` goes from 1 (empty) to 0. `failed: true`: Claude Code stopped with an error; which one is in `meta.err` of the chat. It can come a moment before `sessions` has a new session.
+- **`trouble`:** `disk_full`: nothing can be saved. `no_access`: the system does not let the engine into the folder `path`. `data_reset`: its data could not be read, so it began anew; `path` is where the old file is. This one holds until the engine ends.
 - **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
 
 The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). Every group has both now: K6.6, with examples in `engine/`. Until the engine itself has a group, it can still be changed when Desktop turns out to need something else (K9).
@@ -425,15 +434,29 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 
 | `cmd` | `args` | `result` |
 |---|---|---|
+| `chat_open` | `{ws?, cwd?, resume?, title?, model?, mode?, effort?}`. `ws` and `cwd` as in `term_open`. `resume`: the ID of a Claude session. `model`, `mode`, `effort` as in `ui_model`, `ui_mode`, `ui_effort` | `{id}`. When a chat with that session is open already, it is that one |
+| `claude_status` | | `{found, version?, signed_in?, plan?}`. `plan` as in `agent_providers` |
 | `term_claude` | `{id}` of a terminal | `{session_id, cwd, busy}`: the Claude session that runs in it. `null`: none |
 | `term_claude_take` | `{id}` | `{id}` of a chat with that session. The terminal is closed, and the chat has its place among the tabs |
 | `chat_as_terminal` | `{id}` of a chat | `{id}` of a terminal with that session, in its place |
 | `session_fork` | `{id, k?}`; `id` of an open chat, or the ID of a Claude session, open or past | `{id}` of the new chat, right after the one it comes from |
 | `list_skills` | `{root?}`: a project, for what it has besides | `[{kind, name, description, path, scope}]`; `kind`: `skill`, `agent`, `command`; `scope`: `user`, `project`, `plugin:<name>` |
 
-Errors: `no such session`, `not a chat`, `no such message` (no message of the person has that `k`), `no Claude session in this terminal`, `Claude is working`.
+Errors: `no such workspace`, `no such folder`, `no such session`, `not a chat`, `no such message` (no message of the person has that `k`), `no Claude session in this terminal`, `Claude is working`.
 
 What a subagent wrote comes with the chat and with `ui_kids`, the steps of a workflow with `ui_steps` (K4). There is no command that sends Claude's own files.
+
+**`lost`**
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `sessions_lost` | | `{crashed, sessions}`. `sessions`: `[{id, kind, name, ws, cwd, session_id?}]`, with `kind` as in `session_detail`. `crashed: false`: it was stopped |
+| `sessions_reopen` | `{ids}`: those that are wanted, or none | `null`. The others are forgotten, and `sessions_lost` is empty from then on |
+
+- Projects are open again by themselves when the engine starts, sessions are not: a person may have closed Playdown to be rid of them.
+- They come back with the same `id`, name and place. A chat goes on with its Claude session. A terminal has a new shell in the same folder; what it showed is gone.
+
+Error: `no such session`.
 
 **`row`**
 
@@ -637,6 +660,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
   | `few-caps` | `caps` is only `engine`, `hold` and `settings` |
   | `empty` | No project, no session |
   | `long` | One more chat, of 3,000 turns |
+  | `lost` | The engine crashed before: no session is open, and `sessions_lost` has them |
   | `group`, `view` | A Master with one Member that is online; with `view` it lets its Master only look |
   | `member`, `master-off` | A Member of `Mac mini`; with `master-off` that one is not there |
   | `removed` | A Member that its Master takes out, 3 seconds after a client connected |

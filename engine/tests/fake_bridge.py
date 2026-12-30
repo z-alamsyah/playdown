@@ -40,6 +40,8 @@ Environment:
                         fake_desktop.py beside this file (the engine's demo)
     FAKE_EMPTY=1        no project, terminal or chat: nothing was ever opened
     FAKE_LONG=<n>       one more chat, of n turns
+    FAKE_LOST=1         it crashed before: no session is open, and those that
+                        were can be opened again (the engine's demo)
     FAKE_CRASH=1        whoever started this one is killed in the middle of the
                         first turn (the engine's demo)
     FAKE_STOP_WITH_STDIN=1  stop when stdin closes: whoever started this one
@@ -85,6 +87,8 @@ every half second):
                             thumbnails (ims "") and get them back 2 s later
     pics on | pics off      answer ui_pic, or stay silent (the app times out)
     steps on | steps off    answer ui_steps, or stay silent
+    fail <chat> on|off      Claude Code stopped with an error in that chat
+                            (meta.err), or it did not
     nack <why>              the next ui_send is refused with ui_ack why=<why>
                             (big|readonly|busy|starting|empty|gone) instead
     ultraok <chat> on|off   meta.ultraOk (Ultracode offered) for that chat
@@ -99,6 +103,8 @@ every half second):
     owner <id> [device]     terminal <id> has its size from that device from now
                             on (`term_owner`, only for Playdown 2.0's engine),
                             or from the computer again
+    end <id> [code]         its shell ends (`term_end`, only for Playdown 2.0's
+                            engine), as when someone types `exit 3` in it
     tui <id> on|off         a full-screen program starts (alternate screen,
                             mouse, bracketed paste, app cursor keys, hidden
                             cursor) or ends in that terminal (t4 runs one)
@@ -114,6 +120,10 @@ every half second):
     limits <5h%> <7d%>      the Claude limits in agent_meters rows and limits
     limits on|off           with limits, or none (five_hour/seven_day null)
     codex on|off            limits says Codex is logged in (with its windows)
+  the engine (Playdown 2.0 only)
+    trouble <kind> [path]   something is wrong with it (`trouble`): disk_full,
+                            no_access or data_reset
+    trouble off <kind> [path]  not anymore
     {...}                   any JSON line, sent to every companion as it is
 """
 import asyncio, base64, collections, json, os, re, shutil, signal, struct, sys, threading, time, zlib
@@ -474,6 +484,7 @@ class Chat:
         # Pictures sent from a phone, for ui_pic: (turn key, n) -> (mime, data).
         self.pics = {}
         self.pending = pending or []
+        self.err = None
         self.busy = False
         # A turn finished and nobody started another: Playdown says `done`.
         self.done = False
@@ -495,7 +506,7 @@ class Chat:
     def meta(self):
         m = {"st": self.status(), "busy": self.busy, "starting": False, "mode": self.mode, "model": self.model,
              "modelName": "Sonnet 5.5" if self.model == "sonnet" else self.model, "effort": self.effort, "ultra": self.ultra,
-             "tok": 41200, "cost": self.cost, "cwd": ROOTS.get(self.ws, SHOP), "err": None,
+             "tok": 41200, "cost": self.cost, "cwd": ROOTS.get(self.ws, SHOP), "err": self.err,
              "models": [{"v": "default", "t": "Default", "s": "recommended", "e": False},
                         {"v": "sonnet", "t": "Sonnet 5.5", "s": "fast", "e": False},
                         {"v": "opus", "t": "Opus 5.5", "s": "most capable", "e": False},
@@ -947,7 +958,7 @@ async def poll_cmd():
                 await set_workflow(words[1], words[2])
             elif words[:1] == ["owner"] and len(words) >= 2 and words[1] in TERMS:
                 await term_owner(words[1], " ".join(words[2:]) or None)
-            elif words[:1] in (["tail"], ["bel"], ["split"], ["flood"], ["tui"]):
+            elif words[:1] in (["tail"], ["bel"], ["split"], ["flood"], ["tui"], ["end"]):
                 await term_cmd(words)
             elif words[:1] == ["bg"] and len(words) == 3 and words[2] in ("on", "off"):
                 chat = CHATS.get(words[1])
@@ -956,6 +967,15 @@ async def poll_cmd():
                 set_fixtures(chat, words[2] == "on")
                 chat.bg_t0 = now_ms() - 65_000
                 await to_watchers(chat.id, chat.ui(frm=220))
+            elif words[:1] == ["fail"] and len(words) == 3 and words[1] in CHATS:
+                chat = CHATS[words[1]]
+                chat.err, chat.busy = ("Claude Code stopped (exit 1)." if words[2] == "on" else None), False
+                await to_watchers(chat.id, chat.ui(frm=len(chat.turns)))
+                await lists_changed()
+            elif words[:1] == ["trouble"] and len(words) > 1:
+                over = words[1] == "off"
+                kind, *path = c.split(None, 3 if over else 2)[2 if over else 1:]
+                await to_all({"ev": "trouble", "kind": kind, **({"path": path[0]} if path else {}), **({"over": True} if over else {})})
             elif words[:1] == ["thumbs"] and len(words) == 2 and words[1] in CHATS:
                 asyncio.ensure_future(refill_thumbs(CHATS[words[1]]))
             elif c in ("pics on", "pics off"):
@@ -1108,6 +1128,7 @@ class Term:
         self.carry = b""
         self.cols, self.rows = 80, 24
         self.tui = False           # a full-screen program runs
+        self.ended = False         # its shell has
         self.tui_lines = collections.deque(maxlen=200)
         self.typed = ""            # the TUI's input line
         self.line = ""             # the shell's input line
@@ -1307,6 +1328,8 @@ async def term_input(t, d):
         await tui_redraw(t)
         return
     out = ""
+    if t.ended:
+        return
     if pasted is not None:
         text = pasted.decode("utf-8", "replace")
         t.line += text.replace("\r", "").replace("\n", " ")
@@ -1322,6 +1345,10 @@ async def term_input(t, d):
                 await term_out(t.id, out)
                 await tui_set(t, True)
                 return
+            if DESKTOP and re.fullmatch(r"\s*exit(\s+\d+)?\s*", cmd):
+                await term_out(t.id, out + "\r\n")
+                await term_end(t, int((cmd.split() + ["0"])[1]))
+                return
             out += "\r\n" + shell_run(cmd) + "$ "
         elif ch == "\x03":
             t.line = ""
@@ -1334,6 +1361,16 @@ async def term_input(t, d):
             t.line += ch
             out += ch
     await term_out(t.id, out)
+
+
+async def term_end(t, code):
+    """The shell in it has ended. The terminal stays until someone closes it."""
+    t.ended = True
+    if t.tail:
+        t.tail.cancel()
+        t.tail = None
+    await term_out(t.id, "\r\n\x1b[90m[process exited]\x1b[0m\r\n")
+    await to_all({"ev": "term_end", "id": t.id, "code": code % 256})
 
 
 async def tail_loop(t):
@@ -1380,6 +1417,8 @@ async def term_cmd(words):
         await term_out(tid, *[data[i:i + 4096] for i in range(0, len(data), 4096)])
     elif what == "tui" and len(words) == 3 and words[2] in ("on", "off"):
         await tui_set(t, words[2] == "on")
+    elif what == "end":
+        await term_end(t, int(words[2]) if len(words) > 2 else 0)
     else:
         raise Exception("tail <id> on|off | bel <id> | split <id> | flood <id> [kb] | tui <id> on|off")
 
@@ -2587,7 +2626,7 @@ async def serve2(conn, r, w):
                 continue
             print("TERM input", m["id"], repr(d)[:160], flush=True)
             t = TERMS.get(m["id"])
-            if t is None:
+            if t is None or t.ended:
                 send({"ev": "error", "msg": "write failed"})
             else:
                 await term_input(t, d)
@@ -2803,6 +2842,7 @@ async def main():
     asyncio.ensure_future(poll_cmd())
     if DESKTOP:
         asyncio.ensure_future(DESKTOP.tick())
+        asyncio.ensure_future(DESKTOP.infos())
     async with srv:
         await srv.serve_forever()
 

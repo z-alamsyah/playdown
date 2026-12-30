@@ -101,6 +101,11 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
   | `removed` | On a Member: the Master takes this computer out |
 - **"In use on another device":** `echo "owner t1 Pixel 8" > ~/.playdown-demo/demo/cmd`,
   and `owner t1` to let go.
+- **More of what can happen**, written into the same file: `end t1 3` (the shell of
+  `t1` ends with that exit code, as `exit 3` typed in it does), `fail c2 on` (Claude
+  Code stopped with an error), `trouble disk_full`, `trouble no_access /some/folder`,
+  `trouble data_reset /the/old/file`, and `trouble off disk_full`.
+- **After a crash:** `start --demo --scenario lost` offers the sessions of before.
 - **`Long texts and subagents`** is a chat with everything that comes cut: a long
   message, answer, command, output, diff and plan, a subagent with 140 rows, and a
   command that still runs.

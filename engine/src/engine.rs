@@ -304,6 +304,7 @@ impl Source {
         match mode {
             #[cfg(feature = "demo")]
             Mode::Demo => {
+                crate::remote::set_name("demo-mac");
                 let demo = crate::demo::Demo::start(crate::demo::Content {
                     dir: home.dir().join("demo"),
                     sock: home.dir().join("demo.sock"),

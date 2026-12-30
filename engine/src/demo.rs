@@ -33,8 +33,9 @@ pub fn groups(scenario: Option<Scenario>) -> &'static [&'static str] {
 
 /// What the demo has of CONTRACT.md K6.
 const GROUPS: &[&str] = &[
-    "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "nodes", "preview",
-    "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage", "voice",
+    "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
+    "preview", "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage",
+    "voice",
 ];
 
 const FAKE: &str = include_str!("../tests/fake_bridge.py");

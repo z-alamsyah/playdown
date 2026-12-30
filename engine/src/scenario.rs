@@ -18,6 +18,8 @@ pub enum Scenario {
     Empty,
     /// A chat of thousands of turns.
     Long,
+    /// The engine crashed before: its sessions can be opened again.
+    Lost,
     /// A Master with one Member.
     Group,
     /// The same, and the Member lets it only look.
@@ -38,6 +40,7 @@ const NAMES: &[(&str, Scenario)] = &[
     ("few-caps", Scenario::FewCaps),
     ("empty", Scenario::Empty),
     ("long", Scenario::Long),
+    ("lost", Scenario::Lost),
     ("group", Scenario::Group),
     ("view", Scenario::View),
     ("member", Scenario::Member),
@@ -70,6 +73,7 @@ pub fn switches(scenario: Option<Scenario>) -> &'static [(&'static str, &'static
         Some(Scenario::Busy) => &[("FAKE_BUSY", "1")],
         Some(Scenario::Empty) => &[("FAKE_EMPTY", "1")],
         Some(Scenario::Long) => &[("FAKE_LONG", "3000")],
+        Some(Scenario::Lost) => &[("FAKE_LOST", "1")],
         _ => &[],
     }
 }

@@ -18,6 +18,7 @@ use ring::Ring;
 use signs::Signs;
 use std::collections::HashMap;
 use std::io;
+use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -70,8 +71,8 @@ struct Inner {
     /// The connection of the device whose size it has, and that device's name.
     holder: Option<(u64, String)>,
     redrawn: Option<Instant>,
-    /// The shell has ended.
-    ended: bool,
+    /// How the shell ended.
+    ended: Option<i32>,
 }
 
 /// What the list of sessions says of a terminal.
@@ -80,6 +81,7 @@ pub struct Shown {
     pub title: Option<String>,
     pub status: Status,
     pub since: u64,
+    pub ended: Option<i32>,
 }
 
 impl Terminal {
@@ -93,13 +95,14 @@ impl Terminal {
             title: inner.signs.title.clone(),
             status: inner.signs.status,
             since: inner.since,
+            ended: inner.ended,
         }
     }
 
     /// As if typed at the keyboard.
     pub fn type_in(&self, data: Vec<u8>) -> Result<(), ()> {
         let len = data.len();
-        if self.inner.lock().unwrap().ended
+        if self.inner.lock().unwrap().ended.is_some()
             || self.waiting.load(Ordering::Relaxed) + len > TYPED_MOST
         {
             return Err(());
@@ -245,7 +248,7 @@ impl Terminal {
         loop {
             tokio::select! {
                 _ = self.stop.notified() => return,
-                _ = child.wait(), if !ended => {
+                how = child.wait(), if !ended => {
                     ended = true;
                     // Its last words first.
                     for _ in 0..64 {
@@ -254,8 +257,11 @@ impl Terminal {
                             _ => break,
                         }
                     }
-                    self.inner.lock().unwrap().ended = true;
+                    self.inner.lock().unwrap().ended = Some(code(how));
                     self.output(ENDED);
+                    if let Some(changed) = self.changed.upgrade() {
+                        changed.notify_one();
+                    }
                 }
                 ready = terminal.readable(), if open => {
                     open = ready.is_ok_and(|ready| self.read(ready, &mut buf));
@@ -320,6 +326,13 @@ impl Terminal {
     }
 }
 
+/// As a shell would say it: that of a program which a signal ended is 128 and
+/// the number of the signal.
+fn code(how: io::Result<std::process::ExitStatus>) -> i32 {
+    let code = |how: std::process::ExitStatus| how.code().or(how.signal().map(|n| 128 + n));
+    how.ok().and_then(code).unwrap_or(-1)
+}
+
 /// All of them.
 pub struct Terminals {
     all: Mutex<HashMap<String, Arc<Terminal>>>,
@@ -348,7 +361,8 @@ impl Terminals {
         self.all.lock().unwrap().is_empty()
     }
 
-    /// Resolves when a title or status is another one than before.
+    /// Resolves when a title or status is another one than before, or a shell
+    /// has ended.
     pub async fn changed(&self) {
         self.changed.notified().await;
     }
@@ -387,7 +401,7 @@ impl Terminals {
                 watch: HashMap::new(),
                 holder: None,
                 redrawn: None,
-                ended: false,
+                ended: None,
             }),
             typed,
             waiting: AtomicUsize::new(0),

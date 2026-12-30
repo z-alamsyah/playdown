@@ -1,0 +1,21 @@
+# Something is wrong with the engine, and is not anymore.
+# needs: demo
+# group: engine
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+demo → trouble disk_full
+desktop ← {"ev": "trouble", "kind": "disk_full"}
+demo → trouble no_access /Users/dev/Documents/shop
+desktop ← {"ev": "trouble", "kind": "no_access", "path": "/Users/dev/Documents/shop"}
+demo → trouble off disk_full
+desktop ← {"ev": "trouble", "kind": "disk_full", "over": true}
+
+# Who comes later is told what holds.
+second → WS /ws?engine=1
+second ← 101
+second ← hello
+second ← {"ev": "sessions", "sessions": "${sessions:list}"}
+second ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+second ← {"ev": "trouble", "kind": "no_access", "path": "/Users/dev/Documents/shop"}
