@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick open, search, commands</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ov{width:640px;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.ovi{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;font-size:14px}
+.ovm{display:flex;align-items:center;gap:8px;padding:0 10px 8px;border-bottom:1px solid var(--border)}
+.ovf{display:flex;align-items:center;gap:14px;height:30px;padding:0 12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.cr{display:flex;align-items:center;gap:6px;height:22px;font-size:12px;white-space:nowrap}
+.cr kbd{margin-left:auto}
+.cg{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--pri);height:22px;display:flex;align-items:center}
+.hit{font-family:var(--mono);font-size:12px}
+.mi.on .hl{color:var(--on-pri)}
+</style>
+</helmet>
+<div class="pd dark doc fc g16" style="width: 1440px; height: 1420px; padding: 32px">
+<div class="fx g16" style="align-items: stretch">
+
+<div class="spec ns" style="width: 670px"><span class="cap">Go to · Files</span>
+<div class="pop ov">
+<div class="ovi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">disc<span class="pri">|</span></span><button class="ib" aria-label="Close"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="ovm"><div class="seg sm"><span class="on"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Files<kbd class="q">⌘P</kbd></span><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v6H9zM9 9V6.500A2.500 2.500 0 1 0 6.500 9H9zM15 9V6.500A2.500 2.500 0 1 1 17.500 9H15zM9 15v2.500A2.500 2.500 0 1 1 6.500 15H9zM15 15v2.500a2.500 2.500 0 1 0 2.500-2.500H15z"/></svg>Commands<kbd class="q">⌘⇧P</kbd></span><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search in files<kbd class="q">⌘⇧F</kbd></span></div><span class="sp"></span><span class="note">5 files</span></div>
+<div class="fc" style="padding: 4px">
+<div class="mh">Recent</div>
+<button class="mi on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">discount.ts</span><span class="t-xs mono">src/checkout</span><kbd>↵</kbd></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>discount.test.ts</span><span class="t-xs mono mu">src/checkout</span></button>
+<div class="mh">All files</div>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>discount-rules.md</span><span class="t-xs mono mu">docs</span></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>prd-checkout.md</span><span class="t-xs mono mu">docs</span></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>discounts.sql</span><span class="chip pri" style="height: 18px">buildbox</span><span class="t-xs mono mu">~/projects/shop-api/db</span></button>
+</div>
+<div class="ovf"><span class="fx g4"><kbd>↑</kbd><kbd>↓</kbd>move</span><span class="fx g4"><kbd>↵</kbd>open</span><span class="fx g4"><kbd>Esc</kbd>close</span><span class="sp"></span><span>Matches the path, best 100 shown</span></div>
+</div>
+<div class="fx g12" style="align-items: stretch">
+<div class="card p12 fc g4 grow"><span class="b">No files match “dixc”</span><span class="note">Checked harbor-shop and buildbox.</span></div>
+<div class="card p12 fc g8 grow"><span class="b">No folder open</span><span class="note">Open a folder to search files.</span><button class="btn sm prim" style="align-self: flex-start"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open folder<kbd>⌘O</kbd></button></div>
+</div>
+</div>
+
+<div class="spec grow"><span class="cap">Go to · Commands</span>
+<div class="pop ov">
+<div class="ovi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v6H9zM9 9V6.500A2.500 2.500 0 1 0 6.500 9H9zM15 9V6.500A2.500 2.500 0 1 1 17.500 9H15zM9 15v2.500A2.500 2.500 0 1 1 6.500 15H9zM15 15v2.500a2.500 2.500 0 1 0 2.500-2.500H15z"/></svg><span class="grow ph">Run a command…</span><button class="ib" aria-label="Close"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="ovm"><div class="seg sm"><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Files<kbd class="q">⌘P</kbd></span><span class="on"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v6H9zM9 9V6.500A2.500 2.500 0 1 0 6.500 9H9zM15 9V6.500A2.500 2.500 0 1 1 17.500 9H15zM9 15v2.500A2.500 2.500 0 1 1 6.500 15H9zM15 15v2.500a2.500 2.500 0 1 0 2.500-2.500H15z"/></svg>Commands<kbd class="q">⌘⇧P</kbd></span><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search in files<kbd class="q">⌘⇧F</kbd></span></div><span class="sp"></span><span class="note">67 commands</span></div>
+<div class="fc" style="padding: 4px">
+<div class="mh">Recently used</div>
+<button class="mi on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Toggle edit / preview<kbd>⌘E</kbd></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>New worktree + agent…<span class="hint mu t-xs">Git</span></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L16 8M14 6l4 4M18 2v3M21 5h-3M6 4v2M7 5H5"/></svg>Format JSON<kbd>⌥⇧F</kbd></button>
+<div class="mh">Session</div>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New session…<kbd>⌘N</kbd></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>New terminal<kbd>⌘T</kbd></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg>New agent terminal (claude)<span class="hint mu t-xs">runs the agent command</span></button>
+</div>
+<div class="ovf"><span class="fx g4"><kbd>↑</kbd><kbd>↓</kbd>move</span><span class="fx g4"><kbd>↵</kbd>run</span><span class="fx g4"><kbd>Esc</kbd>close</span><span class="sp"></span><span>Matches label and group</span></div>
+</div>
+<div class="fx g12" style="align-items: stretch">
+<div class="card p12 fc g4 grow"><span class="b">No matching command</span><span class="note">Try fewer letters, or search files instead.</span></div>
+<div class="card p12 fc g4 grow"><span class="b">Not available here</span><span class="note">A command whose capability is missing is left out, not greyed.</span></div>
+</div>
+</div>
+</div>
+
+<div class="fx g16" style="align-items: stretch">
+<div class="spec ns" style="width: 670px"><span class="cap">Go to · Search in files</span>
+<div class="pop ov">
+<div class="ovi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">percentOff<span class="pri">|</span></span><button class="ib" aria-label="Close"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="ovm"><div class="seg sm"><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Files<kbd class="q">⌘P</kbd></span><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v6H9zM9 9V6.500A2.500 2.500 0 1 0 6.500 9H9zM15 9V6.500A2.500 2.500 0 1 1 17.500 9H15zM9 15v2.500A2.500 2.500 0 1 1 6.500 15H9zM15 15v2.500a2.500 2.500 0 1 0 2.500-2.500H15z"/></svg>Commands<kbd class="q">⌘⇧P</kbd></span><span class="on"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search in files<kbd class="q">⌘⇧F</kbd></span></div><span class="sp"></span><span class="note">6 matches in 3 files</span></div>
+<div class="fx g8 wrap" style="padding: 8px 10px; border-bottom: 1px solid var(--border)">
+<button class="chip pri"><span class="chk on" style="transform: scale(.8)"></span>Match case</button><button class="chip"><span class="chk" style="transform: scale(.8)"></span>Whole word</button><button class="chip"><span class="chk" style="transform: scale(.8)"></span>Regex</button>
+<div class="inp grow" style="height: 24px; font-size: 12px"><span class="mu">Include</span><span class="mono">src/**</span></div>
+<div class="inp grow" style="height: 24px; font-size: 12px"><span class="mu">Exclude</span><span class="mono">*.snap</span></div>
+</div>
+<div class="fc" style="padding: 4px">
+<div class="mi" style="background: var(--high)"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">discount.ts</span><span class="t-xs mono mu">src/checkout</span><span class="badge q" style="margin-left: auto">3</span></div>
+<button class="mi on hit"><span style="width: 28px; text-align: right">13</span><span class="ell">if (rule.kind === 'percent') return <span class="hl">percentOff</span>(items, rule.value);</span></button>
+<button class="mi hit"><span class="mu" style="width: 28px; text-align: right">18</span><span class="ell">function <span class="hl">percentOff</span>(items: Item[], value: number) {</span></button>
+<button class="mi hit"><span class="mu" style="width: 28px; text-align: right">17</span><span class="ell">// <span class="hl">percentOff</span> never touches sale items.</span></button>
+<div class="mi" style="background: var(--high)"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">discount.test.ts</span><span class="t-xs mono mu">src/checkout</span><span class="badge q" style="margin-left: auto">2</span></div>
+<button class="mi hit"><span class="mu" style="width: 28px; text-align: right">4</span><span class="ell">import { applyCode, <span class="hl">percentOff</span> } from './discount';</span></button>
+<div class="mi" style="background: var(--high)"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">pricing.md</span><span class="chip pri" style="height: 18px">buildbox</span><span class="t-xs mono mu">~/projects/shop-api/docs</span><span class="badge q" style="margin-left: auto">1</span></div>
+</div>
+<div class="ovf"><span class="fx g4"><kbd>↵</kbd>open at the line</span><span class="fx g4"><kbd>Esc</kbd>close</span><span class="sp"></span><button class="lnk">Keep results in the Search sidebar</button></div>
+</div>
+</div>
+
+<div class="spec ns" style="width: 298px"><span class="cap">Search sidebar: results stay</span>
+<div class="side" style="width: 268px; height: 372px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden">
+<div class="sh"><span class="t-h grow">Search</span><button class="btn sm ghost">Clear</button></div>
+<div class="fc g6" style="padding: 0 8px 8px">
+<div class="inp foc" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">percentOff</span></div>
+<div class="fx g4"><button class="chip pri">Case</button><button class="chip">Word</button><button class="chip">Regex</button><span class="sp"></span><button class="lnk t-xs">Filters</button></div>
+</div>
+<div class="gh"><span class="grow">6 matches · 3 files</span></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.ts</span><span class="meta">3</span></button>
+<button class="row d1 sel hit"><span class="mu">13</span><span class="ell grow">return <span class="hl">percentOff</span>(items</span></button>
+<button class="row d1 hit"><span class="mu">18</span><span class="ell grow">function <span class="hl">percentOff</span>(</span></button>
+<button class="row d1 hit"><span class="mu">17</span><span class="ell grow">// <span class="hl">percentOff</span> never</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.test.ts</span><span class="meta">2</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">pricing.md</span><span class="chip pri" style="height: 18px">buildbox</span><span class="meta" style="margin-left: 0">1</span></button>
+<div class="sp"></div>
+<div class="bt fx" style="height: 28px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow ell">3 large files skipped</span><button class="lnk">Show</button></div>
+</div>
+</div>
+
+<div class="spec grow"><span class="cap">Search states</span>
+<div class="card fx g8" style="padding: 8px 12px"><i class="st work"></i><span>Searching harbor-shop and buildbox…</span></div>
+<div class="card fc g4" style="padding: 8px 12px"><span class="b">No results for “percentOf”</span><span class="note">Searched 2 folders. Match case is on.</span></div>
+<div class="card fc g6" style="padding: 8px 12px"><span class="b">No folder open</span><span class="note">Open a folder to search in files.</span><button class="btn sm" style="align-self: flex-start">Open folder<kbd>⌘O</kbd></button></div>
+<div class="card fc g4" style="padding: 8px 12px; background: var(--warn-c)"><span class="b">Showing the first 500 matches</span><span class="t-s">Refine the query to see the rest.</span></div>
+<div class="card fx g8" style="padding: 8px 12px"><span class="grow">3 large files skipped (over 1.5 MB)</span><button class="lnk">Show list</button></div>
+<div class="card fx g8" style="padding: 8px 12px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Couldn't search tide-api: permission denied</span><button class="btn sm">Try again</button></div>
+</div>
+</div>
+
+<div class="spec"><span class="cap">Commands: every entry, by group (the list scrolls in the overlay)</span>
+<div class="fs g24">
+<div class="fc grow"><span class="cg">Session</span>
+<div class="cr">New session…<kbd>⌘N</kbd></div><div class="cr">New Claude chat</div><div class="cr">New terminal<kbd>⌘T</kbd></div><div class="cr">New agent terminal (claude)</div><div class="cr">New local terminal (on this Mac)</div><div class="cr">Resume a Claude session…</div><div class="cr">Show session as chat / as terminal</div><div class="cr">Rename session…</div><div class="cr">End session<kbd>⌘X</kbd></div><div class="cr">Next session<kbd>⌘⌥↓</kbd></div><div class="cr">Previous session<kbd>⌘⌥↑</kbd></div><div class="cr">Browse skills, agents &amp; commands</div><div class="cr">Voice input: hold or tap</div></div>
+<div class="fc grow"><span class="cg">File</span>
+<div class="cr">Open folder…<kbd>⌘O</kbd></div><div class="cr">Open recent: tide-api</div><div class="cr">Open recent: notes-site</div><div class="cr">Close folder: harbor-shop</div><div class="cr">New window<kbd>⌘⇧N</kbd></div><div class="cr">Go to file<kbd>⌘P</kbd></div><div class="cr">Search in files<kbd>⌘⇧F</kbd></div><div class="cr">Save file<kbd>⌘S</kbd></div><div class="cr">Find in file<kbd>⌘F</kbd></div><div class="cr">Go to line<kbd>⌘G</kbd></div><div class="cr">Format JSON<kbd>⌥⇧F</kbd></div><div class="cr">Minify JSON<kbd>⌘⇧M</kbd></div><div class="cr">Reveal active file in tree</div><div class="cr">Close tab<kbd>⌘W</kbd></div><div class="cr">Close other tabs<kbd>⌘⌥W</kbd></div><div class="cr">Close all tabs<kbd>⌘⇧W</kbd></div></div>
+<div class="fc grow"><span class="cg">View</span>
+<div class="cr">Command palette<kbd>⌘⇧P</kbd></div><div class="cr">Toggle edit / preview<kbd>⌘E</kbd></div><div class="cr">Toggle annotate mode<kbd>⌘⇧A</kbd></div><div class="cr">Split right<kbd>⌘\</kbd></div><div class="cr">Next tab<kbd>⌃Tab</kbd></div><div class="cr">Previous tab<kbd>⌃⇧Tab</kbd></div><div class="cr">Focus next group<kbd>⌘⌥→</kbd></div><div class="cr">Focus previous group<kbd>⌘⌥←</kbd></div><div class="cr">Collapse / expand the sidebar<kbd>⌘B</kbd></div><div class="cr">Show Files · Show Servers</div><div class="cr">Show / hide Outline<kbd>⌘⇧O</kbd></div><div class="cr">Show / hide Meters</div><div class="cr">Sidebar on the left / right</div><div class="cr">Zoom in<kbd>⌘=</kbd></div><div class="cr">Zoom out<kbd>⌘-</kbd></div><div class="cr">Reset zoom<kbd>⌘0</kbd></div><div class="cr">Theme: Auto, Dark, Dimmed, Light</div></div>
+<div class="fc grow"><span class="cg">Terminal</span>
+<div class="cr">Toggle dock<kbd>⌃`</kbd></div><div class="cr">Focus terminal / editor<kbd>⌘J</kbd></div><div class="cr">Split terminal: add a pane<kbd>⌘\</kbd></div><div class="cr">Switch terminal pane<kbd>⌘⌥J</kbd></div><div class="cr">Unsplit terminal<kbd>⌘⇧\</kbd></div><div class="cr">Arrange panes: grid (now one line)</div><div class="cr">Dock on the right / bottom</div>
+<span class="cg" style="margin-top: 8px">Git</span>
+<div class="cr">New worktree + agent…</div><div class="cr">Switch to worktree: fix/cart-test</div><div class="cr">Remove worktree: fix/cart-test…</div><div class="cr">Pull requests (GitHub)…</div><div class="cr">Diff vs HEAD: active file</div></div>
+<div class="fc grow"><span class="cg">Servers</span>
+<div class="cr">Connect to server…</div><div class="cr">Disconnect from buildbox…</div><div class="cr">Show buildbox's folder in Files</div><div class="cr">Open a folder on buildbox…</div><div class="cr">Close buildbox's folder in Files</div>
+<span class="cg" style="margin-top: 8px">Settings</span>
+<div class="cr">Open settings<kbd>⌘,</kbd></div><div class="cr">Agent setup: skills, rules, subagents</div><div class="cr">Keep awake on / off</div><div class="cr">Check for update</div>
+<span class="note" style="margin-top: 8px">Server and worktree entries appear only while they apply. Keep awake and voice only on macOS.</span></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

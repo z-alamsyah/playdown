@@ -1,0 +1,106 @@
+P-029	changed	Settings-Accounts.dc.html	Row "Limits reader (quota-axi)" in Agents and accounts; spec "Limits reader: install" shows not installed, installing with Stop, installed toast. The two long notes moved behind "What is read and sent"
+P-030	changed	Settings-Accounts.dc.html	Row shows Installed 0.1.74, "Update to 0.1.80", "Uninstall…". Uninstall now asks first (spec with the confirm and the toast)
+P-031	drawn	Settings-Accounts.dc.html	Spec "Node.js missing": Install Node.js, installing with Stop, no Homebrew reason, toast
+P-032	drawn	Settings-Accounts.dc.html, Settings-Voice.dc.html	"Stop" on every running install; toast "Install stopped." (limits reader, Node.js, speech engine)
+P-033	changed	Settings-Accounts.dc.html	Claude Code has its own card; "Other agents" card lists the rest, set-up ones first. Loading state "Looking for logins" in the spec of other states
+P-034	drawn	Settings-Accounts.dc.html	State words per row: Connected, Login found, Login in the macOS Keychain, Login expired, Not set up
+P-035	changed	Settings-Accounts.dc.html	"Connect" and "Disconnect…" per row with a Connected chip. Disconnect now asks first (spec "Disconnect and remove")
+P-036	drawn	Settings-Accounts.dc.html	Cursor row "Allow Keychain access"; spec with waiting for macOS, allowed, not given. The explanation sits behind "About Keychain access"
+P-037	drawn	Settings-Accounts.dc.html	Link "Show all 19 providers" under the list. Rule: once open the same link reads "Hide the ones not set up"
+P-038	drawn	Settings-Accounts.dc.html	"Check again" in the page header, one for the whole page
+P-039	changed	Settings-Accounts.dc.html	Disclosure "What is read and sent" instead of a paragraph that is always shown
+P-040	drawn	Settings-Accounts.dc.html	Spec "Add another account": name field, hint, Add and Cancel. The row says "1 more found · 2 of 8 accounts", so the limit is known before it is hit
+P-041	drawn	Settings-Accounts.dc.html	"Found on this computer" list with Add, inside the add spec
+P-042	drawn	Settings-Accounts.dc.html	Extra account row "work ~/.claude-work" with its login state under the provider
+P-043	changed	Settings-Accounts.dc.html	"Log in" opens a terminal beside Settings (drawn as a split). Settings stays open and the row updates itself; no "press Check again" step
+P-044	changed	Settings-Accounts.dc.html	"Remove…" asks first; the sheet says the folder and its login stay
+P-045	changed	Settings-Accounts.dc.html	Errors show under the field, not as toasts (spec "Name and folder errors"), with the 8 account limit
+P-046	changed	Settings-Accounts.dc.html	One Claude Code row holds login and connection. Spec "Claude Code row: other states": checking, not found, not logged in, logged in
+P-047	changed	Settings-Accounts.dc.html	Merged into Connect / Disconnect… of the Claude Code row; "Connecting…" state drawn. Rule: settings.json is still backed up first
+P-048	changed	Settings-Accounts.dc.html	"Log in" on the row opens the terminal beside Settings, as in P-043
+P-049	changed	Settings-Accounts.dc.html	Covered by the single "Check again" in the page header
+P-050	changed	Settings-Accounts.dc.html	Errors show in the row, not as toasts: "settings.json is not valid JSON" is drawn; the other two use the same place
+P-051	drawn	Settings-Voice.dc.html	Row "Voice input" with switch; spec "off, with the reason" (needs parts, ready, checking) and the toast; macOS only note in the last spec
+P-052	changed	Settings-Voice.dc.html	Row "Speech engine (whisper.cpp)": Installed with path, "Install with Homebrew", Installing with Stop, Homebrew hint, toasts. New: "Remove…" and an "Install failed" state with Try again
+P-053	drawn	Settings-Voice.dc.html	Model select in the row; spec with "Choose…", the list and the 10 MB rule
+P-054	changed	Settings-Voice.dc.html	"Download (574 MB)", progress "212 of 574 MB" with Stop, both toasts, "Get the recommended model". New: "Remove…", failed check and no disk space
+P-055	drawn	Settings-Voice.dc.html	Language segment Auto / Indonesian / English, with the speed note
+P-056	drawn	Settings-Voice.dc.html	"Refresh" in the page header and in the Homebrew state
+P-057	drawn	Settings-Voice.dc.html	"How it works" list and the Shortcut row. Rule: 150 ms hold, 250 ms tap, 120 s limit and 0.4 s minimum stay as today
+P-058	drawn	Editor-Voice.dc.html	The voice pill is on that board. Settings-Voice.dc.html names it in "How it works"
+P-059	drawn	Settings-Voice.dc.html	"How it works": text goes into the field in focus, else the active terminal; "Enter is never sent"
+P-060	drawn	Editor-Voice.dc.html, Settings-Voice.dc.html	Toasts while talking are on Editor-Voice. Settings-Voice adds the "Microphone access" row. The "off" toast now points to Settings > Voice
+P-061	drawn	Settings-Remote.dc.html	Row "Remote access" with switch: On · Port 7423 · Tailscale connected · 1 device online
+P-062	removed		N-051, E-31 / R3: no separate program to install
+P-063	changed	Settings-Remote.dc.html	Spec "Turning on and start error": "Remote access did not start: port 7423 is in use" with Try again. Names the engine, not playdown-remote
+P-064	removed		N-051, E-31 / R3: no child process that can stop by itself
+P-065	removed		N-051, E-31 / R3: remote access is part of the engine and updates with the app
+P-066	drawn	Settings-Remote.dc.html	Row "HTTPS address through Tailscale" with switch; spec "Turn on HTTPS" first-time sheet with the public certificate log warning
+P-067	changed	Settings-Remote.dc.html	Spec "HTTPS states": setting up, ready with Copy, error with Try again, still set up in Tailscale with "Remove the address". The "too old" message is gone (N-051)
+P-068	changed	Settings-Remote.dc.html	Card "One-time link, without pairing": always shown, QR and address with Copy. No Tailscale / Wi-Fi tabs (N-049, N-050)
+P-069	removed		N-051, E-31 / R3: no companion arguments. The Telegram token has its own field (N-036)
+P-070	removed		N-052, E R3
+P-071	removed		N-052, E R3
+P-072	changed	Settings-Remote.dc.html	Card "Telegram": switch, bot token field with Show and Change…, "Send test message"; spec with set up and errors (N-036)
+P-073	changed	Settings-Remote.dc.html	Primary button "Pair a device…" above the list. The old companion message is gone (N-051)
+P-074	changed	Settings-Pairing.dc.html	Sheet "Pair a device". Closing or hiding it no longer ends pairing: a banner stays with "Show code" and "Stop pairing". Spec "Opening and no answer"
+P-075	drawn	Settings-Pairing.dc.html	Spec "in a browser": QR, code 482 913, address with Copy, "HTTPS is starting" and "HTTPS off" lines
+P-076	changed	Settings-Pairing.dc.html	Spec "in the Playdown app": QR, code, addresses with "Tailscale, encrypted" or HTTPS chips. No Wi-Fi address or badge (N-049)
+P-077	drawn	Settings-Pairing.dc.html	Footer "Open for 4:32 · several devices can pair". Rule: "Closing…" shows after Stop pairing
+P-078	changed	Settings-Pairing.dc.html	Spec "Let this device in?": name, platform, number 27, the rule text, Deny / Approve. No Wi-Fi warning (N-049)
+P-079	drawn	Settings-Pairing.dc.html	"It may: Do everything / Look only" in the approve view
+P-080	drawn	Settings-Pairing.dc.html	Spec "Outcomes": paired, turned away, nobody answered, stopped waiting, 12 devices already
+P-081	changed	Settings-Pairing.dc.html	Spec "Pairing closed, with the reason": expired, stopped by you, wrong code five times, remote access stopped; "Open again", "Done"
+P-082	changed	Settings-Remote.dc.html	"Paired devices · 3 of 12": name, App or Browser, platform, Tailscale or HTTPS, last seen. Empty state in a spec. No "Wi-Fi, not encrypted" (N-049)
+P-083	drawn	Settings-Remote.dc.html	Segment "Everything / Look only" on each row; toast "can look only now". Always there (N-051)
+P-084	drawn	Settings-Remote.dc.html	"Rename…" and the sheet "Rename device" with the 48 character limit
+P-085	drawn	Settings-Remote.dc.html	"Remove…" and the confirm sheet: cut off now, has to pair again
+P-086	drawn	Settings-Remote.dc.html	Warning banner "The device list could not be saved" in the spec with the empty list
+P-087	drawn	Term-Remote.dc.html	"In use on another device" and "Take back here" are on that board. Settings-Remote.dc.html names it under "What a paired device can do here"
+P-088	behaviour	Settings-Remote.dc.html, Term-Remote.dc.html	Rule, listed under "What a paired device can do here": open, close, rename and stop tabs, open a folder, start an agent login
+P-089	changed	Settings-Remote.dc.html	Was not shown anywhere. Now one line in "What a paired device can do here": 8 MB each, kept 3 days in ~/.playdown/uploads
+P-090	changed	Settings-Remote.dc.html	Was not shown anywhere. Now the line "Read your plan limits" in the same list
+P-122	changed	Settings-AgentSetup.dc.html	Agent setup is a section of Settings, not a tab of its own; "beta" chip in the header; the Windows note is in the last spec
+P-123	drawn	Settings-AgentSetup.dc.html	Segment "Global / Project: harbor-shop" in the header
+P-124	drawn	Settings-AgentSetup.dc.html	"Refresh" in the header. Rule: it reads "Reading…" while it runs
+P-125	drawn	Settings-AgentSetup.dc.html	Red banner "Couldn't read the agent files" with Try again, last spec
+P-126	drawn	Settings-AgentSetup.dc.html	Segment "Skills 7 / Rules 4 / Subagents 2"; "Subagents are shown only"
+P-127	drawn	Settings-AgentSetup.dc.html	The three empty texts in the last spec
+P-128	drawn	Settings-AgentSetup.dc.html	Checkbox "Show all agents (2 were not found here)"
+P-129	drawn	Settings-AgentSetup.dc.html	Banner above the table with the button "Add the line @AGENTS.md to CLAUDE.md"
+P-130	drawn	Settings-AgentSetup.dc.html	Fold "Also read by the agents (4 files)"; opened in a spec with Open and Reveal in Finder
+P-131	changed	Settings-AgentSetup.dc.html	The key is above the table and uses words: Reads it, Does not, Different copy, Not known, Locked
+P-132	changed	Settings-AgentSetup.dc.html	Plain table, skill × agent. The config folder is printed under each agent name, not in a tooltip. Cells are words with a box, not symbols
+P-133	changed	Settings-AgentSetup.dc.html	Cells are checkboxes with a word; hint "Click a box to add or remove it for that agent". "Different copy" opens the row
+P-134	drawn	Settings-AgentSetup.dc.html	Card for "review-checklist": source, places, Main copy and Different content tags, Open, Reveal in Finder, preview. Rule: link tags use the same chip
+P-135	drawn	Settings-AgentSetup.dc.html, Files-Git.dc.html	"Compare with the main copy" / "…main text" in the row details; it opens the diff tab drawn on Files-Git
+P-136	drawn	Settings-AgentSetup.dc.html	"Keep this one" (skill) and "Keep this text" (rule)
+P-137	drawn	Settings-AgentSetup.dc.html	"Edit…" in the opened rule row
+P-138	drawn	Settings-AgentSetup.dc.html	"Give to all agents shown…" on rule and skill rows
+P-139	drawn	Settings-AgentSetup.dc.html	"Delete…" as a red word; the plan sheet names Move to Trash
+P-140	drawn	Settings-AgentSetup.dc.html	"Update from its repository…" in the skill details; "Read before install" spec shows Changed and View changes
+P-141	drawn	Settings-AgentSetup.dc.html	"Copy to the shared folder…" on a managed skill, with the reason in a line below
+P-142	drawn	Settings-AgentSetup.dc.html	Fold "Managed by Claude Code (3)"; opened in a spec with plugin, claude.ai and Shown only tags
+P-143	drawn	Settings-AgentSetup.dc.html	Spec "A change shows its plan first": steps, Read by afterwards, No longer read by, warning, Cancel / Continue
+P-144	drawn	Settings-AgentSetup.dc.html	Spec "Blocked, guards and results": "Can't delete pr-summary: it belongs to a plugin"
+P-145	drawn	Settings-AgentSetup.dc.html	Same spec: "Save or close CLAUDE.md first", with a new "Show file" button
+P-146	drawn	Settings-AgentSetup.dc.html	Same spec: "The files changed in the meantime, so nothing was done"
+P-147	changed	Settings-AgentSetup.dc.html	Both success toasts as today. The failure toast gets "Restore…"
+P-148	changed	Settings-AgentSetup.dc.html	New "Backups…" button and a list of the last 50 changes, each with "Restore…"
+P-149	drawn	Settings-AgentSetup.dc.html	Limits line in the rules spec and the warning in the plan sheet (32 KiB, 24,000 bytes)
+P-150	drawn	Settings-AgentSetup.dc.html	Sheet "Add a rule": title, text, For checkboxes, locked Codex, counters, "Add rule…"
+P-151	changed	Settings-AgentSetup.dc.html	Edit uses the same sheet. New "Rename…" on the row, because the title could not be changed
+P-152	drawn	Settings-AgentSetup.dc.html	"Discard what you typed?" with Keep editing / Discard
+P-153	drawn	Settings-AgentSetup.dc.html	"Install from a repository…", address field, Fetch; "git is fetching a copy…" with Cancel
+P-154	drawn	Settings-AgentSetup.dc.html	Warning band "Skills are instructions and scripts… Playdown does not scan them"
+P-155	drawn	Settings-AgentSetup.dc.html	List with checkboxes and tags: New, Installed 2 files differ, Cannot be installed, Installed same content
+P-156	drawn	Settings-AgentSetup.dc.html	Spec "Read before install": SKILL.md text, files with size and tags, Open, View changes, "And 2 more files"
+P-157	drawn	Settings-AgentSetup.dc.html	Checkbox "Replace the installed copy. The old folder goes to the Trash."
+P-158	drawn	Settings-AgentSetup.dc.html	"Install 2 skills", "Installing…" with "Close waits until it ends", toast "Installed pr-review, review-checklist."
+P-159	drawn	Settings-AgentSetup.dc.html	Spec "Fetch: progress and errors" lists all six
+N-020	drawn	Settings-Remote.dc.html, Settings-Pairing.dc.html	Spec "Tailscale is off: a reason, not a QR" on Settings-Remote; spec "No Tailscale" on Settings-Pairing
+N-036	drawn	Settings-Remote.dc.html	Card "Telegram" with its own switch, token field and test message
+N-049	removed		E 4.3: no Wi-Fi tab, address, badge or warning on any S2 board
+N-050	removed		E 4.3: the one-time link needs Tailscale; no other way is drawn
+N-051	removed		E-31 / R3: no install, start again, version, update or arguments for a separate program
+N-052	removed		E R3: no "Connected" list and no bridge socket line

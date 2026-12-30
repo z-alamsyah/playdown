@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor pane</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd fc bg" style="width: {{w}}px; height: {{h}}px">
+<div class="cbar">
+<span class="fx g4 mono ell">src <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> checkout <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> <span style="color: var(--text)">discount.ts</span></span>
+<span class="chip warn"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Unsaved</span>
+<div class="sp"></div>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Find<kbd class="q">⌘F</kbd></button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Changes</button>
+<button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Save<kbd class="q" style="color: var(--on-pri)">⌘S</kbd></button>
+<button class="ib" aria-label="More file actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</div>
+<div class="ed lines grow mh0 hid" data-cut="1" style="padding: 8px 0">
+<div><span class="ln">9</span><span class="k">export function</span> <span class="f">applyCode</span>(cart: Cart, code: <span class="n">string</span>) {</div>
+<div><span class="ln">10</span>  <span class="k">const</span> rule = rules.<span class="f">find</span>((r) =&gt; r.code === code);</div>
+<div><span class="ln">11</span>  <span class="k">if</span> (!rule) <span class="k">throw new</span> <span class="f">CodeError</span>(<span class="s">'unknown'</span>);</div>
+<div class="cur gut-a"><span class="ln">12</span>  <span class="k">const</span> items = cart.items.<span class="f">filter</span>((i) =&gt; !i.onSale);</div>
+<div class="gut-a"><span class="ln">13</span>  <span class="k">if</span> (rule.kind === <span class="s">'percent'</span>) <span class="k">return</span> <span class="f">percentOff</span>(items, rule.value);</div>
+<div class="gut-m"><span class="ln">14</span>  <span class="k">return</span> cart.total - rule.amount;</div>
+<div><span class="ln">15</span>}</div>
+<div><span class="ln">16</span></div>
+<div class="gut-a"><span class="ln">17</span><span class="c">// Sale items never get a percent code.</span></div>
+<div class="gut-a"><span class="ln">18</span><span class="k">function</span> <span class="f">percentOff</span>(items: Item[], value: <span class="n">number</span>) {</div>
+<div class="gut-a"><span class="ln">19</span>  <span class="k">const</span> base = <span class="f">sum</span>(items.<span class="f">map</span>((i) =&gt; i.price));</div>
+<div class="gut-a"><span class="ln">20</span>  <span class="k">return</span> Math.<span class="f">round</span>(base * (<span class="n">100</span> - value)) / <span class="n">100</span>;</div>
+<div class="gut-a"><span class="ln">21</span>}</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":560},"h":{"editor":"int","default":610},"$preview":{"width":560,"height":610}}'>
+class Component extends DCLogic {
+renderVals() { return { w: this.props.w ?? 560, h: this.props.h ?? 610 }; }
+}
+</script>
+</body>
+</html>

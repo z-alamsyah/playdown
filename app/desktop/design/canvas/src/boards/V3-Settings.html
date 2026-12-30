@@ -1,0 +1,58 @@
+<!-- board w=1440 h=900 title="V3 Settings: opens as a tab, sections on the left" -->
+<div class="pd dark v-app" style="width: 1440px; height: 900px">
+<<v3strip sel="web-app">>
+<div class="v-body">
+<<v3rail files="1" meters="1" settings="1">>
+<aside class="v-side nb" aria-label="Sidebar">
+<<v3new>>
+<<v3filesp h="290">>
+<div class="v-rzh" role="separator" aria-label="Resize panels"></div>
+<<v3metersp>>
+</aside>
+<div class="v-rzv" role="separator" aria-label="Resize sidebar"></div>
+<main class="v-main">
+<div class="v-panes"><section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab"><span class="v-sic">[[chat:13]]<i class="run"></i></span>Wave 2 build<span class="v-badge">UI</span><button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab file"><span class="v-ext ts">TS</span>list.ts<button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab on"><span class="v-sic tm">[[gear:13]]</span>Settings<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<div class="v-stab">
+<nav class="v-set" aria-label="Settings">
+<button class="v-sr">[[tune:19]]<span>General</span></button>
+<button class="v-sr on">[[palette:19]]<span>Appearance</span><em style="color: inherit">Auto</em></button>
+<button class="v-sr">[[chat:19]]<span>Sessions</span></button>
+<button class="v-sr">[[bell:19]]<span>Notifications</span><em>on</em></button>
+<button class="v-sr">[[mic:19]]<span>Voice</span><em>on</em></button>
+<button class="v-sr">[[account:19]]<span>Accounts</span><em>2</em></button>
+<button class="v-sr">[[devices:19]]<span>Devices</span><em>3</em></button>
+<button class="v-sr">[[memory:19]]<span>Engine</span><em>running</em></button>
+<button class="v-sr">[[kbd:19]]<span>Shortcuts</span></button>
+<button class="v-sr">[[info:19]]<span>About</span><em>2.1.0</em></button>
+</nav>
+<section class="v-sc2" aria-label="Appearance">
+<p class="v-lab">Theme</p>
+<div class="v-themes" role="radiogroup" aria-label="Theme">
+<button class="v-th on" role="radio" aria-checked="true"><span class="pv" style="background: linear-gradient(90deg,#f6f8fa 50%,#0d1117 50%)"><u style="background:#58a6ff"></u><u style="background:#8d96a0"></u></span><span>Auto</span></button>
+<button class="v-th" role="radio" aria-checked="false"><span class="pv" style="background:#0d1117"><u style="background:#58a6ff"></u><u style="background:#30363d"></u></span><span>Dark</span></button>
+<button class="v-th" role="radio" aria-checked="false"><span class="pv" style="background:#22272e"><u style="background:#539bf5"></u><u style="background:#444c56"></u></span><span>Dimmed</span></button>
+<button class="v-th" role="radio" aria-checked="false"><span class="pv" style="background:#ffffff"><u style="background:#0969da"></u><u style="background:#d0d7de"></u></span><span>Light</span></button>
+</div>
+<div class="v-sub" style="margin-top: 8px">Auto follows the time of day.</div>
+
+<p class="v-lab gap">Window</p>
+<div class="v-row">[[palette:19]]<span class="n">Window colour</span><span class="v-sws" role="radiogroup" aria-label="Window colour"><i class="on" style="background:#58a6ff" title="Blue"></i><i style="background:#d69d80" title="Clay"></i><i style="background:#6cbbb3" title="Teal"></i><i style="background:#dd979f" title="Rose"></i><i style="background:#9ab589" title="Sage"></i></span></div>
+<div class="v-row">[[zoomin:19]]<span class="n">Zoom</span><span class="v-stepper"><button aria-label="Smaller">[[minus:16]]</button><b>110%</b><button aria-label="Larger">[[plus:16]]</button></span></div>
+<div class="v-row">[[sidebar:19]]<span class="n">Sidebar on the right</span><span class="sw" role="switch" aria-checked="false"></span></div>
+
+<p class="v-lab gap">Text</p>
+<div class="v-row">[[code:19]]<span class="n">Editor text size</span><span class="v-stepper"><button aria-label="Smaller">[[minus:16]]</button><b>13 px</b><button aria-label="Larger">[[plus:16]]</button></span></div>
+<div class="v-row">[[term:19]]<span class="n">Terminal text size</span><span class="v-stepper"><button aria-label="Smaller">[[minus:16]]</button><b>13 px</b><button aria-label="Larger">[[plus:16]]</button></span></div>
+</section>
+</div>
+</section></div>
+</main>
+</div>
+<footer class="v-sb" aria-label="Status bar"><<v3sbl>><span class="sp"></span><<v3sbr counts="1" zoom="110%">></footer>
+</div>

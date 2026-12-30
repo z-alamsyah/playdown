@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playdown: collapsed sidebar and status popovers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ed{white-space:normal}.ed>div{white-space:pre}
+.cbar>span{white-space:nowrap;flex-shrink:0}.cbar>span.ell{flex-shrink:1}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="none" h="835" hint-size="58px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab cur"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Fix flaky cart test</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">prd-checkout.md</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split right<kbd class="q">⌘\</kbd></button></div>
+</div>
+<dc-import name="X-ChatPane" w="1382" h="610" hint-size="1382px,610px"></dc-import>
+<div class="split-v"></div>
+<dc-import name="X-Dock" w="1382" h="190" hint-size="1382px,190px"></dc-import>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+<div class="abs tip" style="left: 76px; top: 384px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14"/></svg>Sidebar hidden<kbd>⌘B</kbd><span class="mu">Click a rail item to show it</span></div>
+<div class="abs card fc g8" style="left: 76px; top: 128px; width: 250px; padding: 12px">
+<span class="cap">Sidebar on the right</span>
+<div class="fx" style="height: 96px; gap: 0; align-items: stretch; border: 1px solid var(--border); border-radius: 6px; overflow: hidden">
+<div class="grow bg fc" style="padding: 8px; gap: 5px"><i style="height: 5px; width: 70%; background: var(--highest); border-radius: 2px; display: block"></i><i style="height: 5px; width: 90%; background: var(--highest); border-radius: 2px; display: block"></i><i style="height: 5px; width: 55%; background: var(--highest); border-radius: 2px; display: block"></i></div>
+<div class="low bl fc" style="width: 70px; padding: 8px; gap: 5px"><i style="height: 5px; background: var(--sc); border-radius: 2px; display: block"></i><i style="height: 5px; background: var(--highest); border-radius: 2px; display: block"></i><i style="height: 5px; background: var(--highest); border-radius: 2px; display: block"></i></div>
+<div class="low bl" style="width: 16px"></div>
+</div>
+<span class="note">Rail and sidebar move to the right edge; the dock and note panel mirror. Set in Settings, Appearance. Drag the sidebar edge to resize: 160 px to half the window.</span>
+</div>
+<div class="abs menu" style="right: 150px; top: 44px; width: 360px">
+<div class="mh">Needs you · 1</div>
+<button class="mi two on"><i class="st need"></i><span class="fc grow" style="gap: 1px"><span class="b ell">Discount codes at checkout</span><span class="t-xs ell">Allow Bash: pnpm test discount · harbor-shop</span></span><span class="t-xs">2m</span></button>
+<div class="mh">Working · 2</div>
+<button class="mi"><i class="st work"></i><span class="grow ell">Fix flaky cart test</span><span class="mu t-xs">harbor-shop · 6m</span></button>
+<button class="mi"><i class="st work"></i><span class="grow ell">cargo watch</span><span class="mu t-xs">tide-api · 18m</span></button>
+<div class="mh">Finished · 1</div>
+<button class="mi"><i class="st done"></i><span class="grow ell">Rollout notes</span><span class="mu t-xs">harbor-shop · 14:02</span></button>
+<div class="msep"></div>
+<div class="note" style="padding: 2px 8px 4px">Click the chip again to go to the next one.</div>
+<button class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13v9H8l-3 3v-3H3zM19 9h2v9h-2v3l-3-3h-5"/></svg>Show all sessions</button>
+</div>
+<div class="abs pop fc g8" style="left: 720px; bottom: 30px; width: 290px">
+<div class="fx"><span class="t-h grow">Zoom</span><span class="note">50% to 300%</span></div>
+<div class="fx g6"><button class="btn" aria-label="Zoom out" style="width: 32px; padding: 0">−</button><button class="btn grow" style="font-weight: 600">100%</button><button class="btn" aria-label="Zoom in" style="width: 32px; padding: 0">+</button><button class="btn">Reset</button></div>
+<div class="fx g6 note"><kbd>⌘=</kbd><kbd>⌘-</kbd><kbd>⌘0</kbd><span>or pinch</span></div>
+<span class="note">Scales everything, terminals too.</span>
+</div>
+<div class="abs menu" style="right: 92px; bottom: 30px; width: 336px">
+<div class="mh">Theme</div>
+<button class="mi two"><span style="color: var(--pri)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span class="fc grow" style="gap: 1px"><span class="b">Auto, by time of day</span><span class="t-xs mu">Now Dark · Light 10:00 to 15:00, Dimmed at the edges</span></span></button>
+<div class="msep"></div>
+<button class="mi"><span style="width: 16px"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg>Dark</button>
+<button class="mi"><span style="width: 16px"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l5 0M12 12h7.5M12 16h5"/></svg>Dimmed</button>
+<button class="mi"><span style="width: 16px"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>Light</button>
+<div class="msep"></div>
+<div class="note" style="padding: 2px 8px 4px">Auto is on. Picking a theme here turns Auto off; pick Auto to turn it back on.</div>
+<button class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Appearance settings…</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat: tool cards</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.th .v{color:var(--text)}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.ln2{display:inline-block;width:24px;text-align:right;margin-right:8px;opacity:.75}
+.thumb{width:96px;height:60px;border-radius:6px;background:var(--highest);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+.act{display:flex;align-items:center;gap:12px;padding:6px 10px;border-top:1px solid var(--border);font-size:12px}
+</style>
+</helmet>
+<div class="pd dark doc fc g16" style="width: 1440px; height: 1480px; padding: 28px 32px">
+<div class="fx"><h1 class="t-xl">Chat: tool cards</h1><span class="mu">One card anatomy: status mark, verb, detail, notes, actions, fold. Edit, Write and Update todos start open.</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<div class="col">
+<div class="spec"><span class="cap">Card states (folded)</span>
+<div class="tool"><div class="th"><i class="st work"></i><span class="v">Bash</span><span class="d ell grow">pnpm test discount</span><span class="mu">Working · 12s</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Bash</span><span class="d ell grow">pnpm test discount</span><span class="mu">3.1s</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool err"><div class="th"><i class="st fail"></i><span class="v">Bash</span><span class="d ell grow">pnpm test cart</span><span class="chip fail" style="height: 18px">exit 1</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg><span class="v">Bash</span><span class="d ell grow">pnpm e2e</span><span class="chip" style="height: 18px">Stopped</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st idle"></i><span class="v">Fetch</span><span class="d ell grow">https://docs.example.com/tax</span><span class="chip" style="height: 18px">No result</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div></div>
+
+<div class="spec"><span class="cap">Bash: open</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Bash</span><span class="d ell grow">Run the discount tests</span><span class="mu">3.1s</span><span class="chip" style="height: 18px">exit 0</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g6"><div class="code">$ pnpm test discount
+
+ <span class="okc">✓</span> discount.test.ts (14 tests) 212ms
+ Test Files  1 passed (1)
+      Tests  14 passed (14)</div></div>
+<div class="act"><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy command</button><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy output</button></div></div></div>
+
+<div class="spec"><span class="cap">Bash: failed, long output</span>
+<div class="tool err"><div class="th"><i class="st fail"></i><span class="v">Bash</span><span class="d ell grow">pnpm test cart</span><span class="mu">8.4s</span><span class="chip fail" style="height: 18px">exit 1</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g6"><div class="code">$ pnpm test cart
+
+ <span class="dangerc">✗ cart.test.ts &gt; totals &gt; applies one code</span>
+ <span class="dangerc">  AssertionError: expected 90 to equal 81</span>
+ <span class="dangerc">  at cart.test.ts:42:18</span></div>
+<div class="fx g12 t-s"><span class="mu nw">14 of 100 lines</span><button class="lnk">Show 86 more lines</button></div></div></div>
+<span class="cap">After “Show more”: the box scrolls, and folds back</span>
+<div class="fx g12 t-s"><span class="mu nw">All 100 lines</span><button class="lnk nw">Collapse</button></div>
+<span class="cap">Output longer than the engine sends at once</span>
+<div class="fx g12 t-s"><span class="mu nw">Cut at 16,000 characters</span><button class="lnk nw">Load the rest</button></div></div>
+
+<div class="spec"><span class="cap">Bash output · Stop shell</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Bash output</span><span class="d ell grow">shell 3 · pnpm dev</span><span class="mu">24 lines</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Stop shell</span><span class="d ell grow">shell 3 · pnpm dev</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<span class="cap">Started in the background</span>
+<div class="tool"><div class="th"><i class="st work"></i><span class="v">Bash</span><span class="d ell grow">pnpm dev</span><span class="chip pri" style="height: 18px">In background · running</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Bash</span><span class="d ell grow">pnpm build</span><span class="chip" style="height: 18px">In background · completed</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div></div>
+
+<div class="spec"><span class="cap">Input still streaming</span>
+<div class="tool"><div class="th"><i class="st work"></i><span class="v">Write</span><span class="d ell grow">receiving input…</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody"><div class="code mu">{"file_path": "src/checkout/percent.ts", "con▍</div></div></div></div>
+</div>
+
+<div class="col">
+<div class="spec"><span class="cap">Read</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Read</span><span class="d ell grow">src/checkout/discount.ts</span><span class="mu">84 lines</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="act" style="border-top: 1px solid var(--border)"><span class="mono mu grow ell">src/checkout/discount.ts · from line 40</span><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button></div></div>
+<div class="tool err"><div class="th"><i class="st fail"></i><span class="v">Read</span><span class="d ell grow">src/checkout/coupon.ts</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody dangerc">File does not exist.</div></div></div>
+
+<div class="spec"><span class="cap">Write</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Write</span><span class="d ell grow">src/checkout/percent.ts</span><span class="okc mono">+12</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="bt" style="padding: 4px 0"><span class="dl add"><span class="ln2">1</span>+ import { sum } from '../util';</span><span class="dl add"><span class="ln2">2</span>+</span><span class="dl add"><span class="ln2">3</span>+ export function percentOff(items, value) {</span><span class="dl add"><span class="ln2">4</span>+   const base = sum(items.map((i) =&gt; i.price));</span></div>
+<div class="act"><span class="mu grow nw">4 of 12 lines</span><button class="lnk">Show 8 more lines</button><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button></div></div></div>
+
+<div class="spec"><span class="cap">Edit · MultiEdit</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Edit</span><span class="d ell grow">src/checkout/discount.ts</span><span class="okc mono">+3</span><span class="dangerc mono">−1</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="bt" style="padding: 4px 0"><span class="dl hunk">@@ 12,5 → 12,7 @@ applyCode(cart, code)</span><span class="dl"><span class="ln2">12</span><span class="ln2">12</span>  const rule = rules.find(byCode(code));</span><span class="dl del"><span class="ln2">13</span><span class="ln2"></span>- return cart.total - <b>rule.amount</b>;</span><span class="dl add"><span class="ln2"></span><span class="ln2">13</span>+ const items = notOnSale(cart.items);</span><span class="dl add"><span class="ln2"></span><span class="ln2">14</span>+ if (rule.percent) return pct(items);</span><span class="dl add"><span class="ln2"></span><span class="ln2">15</span>+ return cart.total - <b>amountOf(rule)</b>;</span><span class="dl hunk">@@ 40,3 → 42,9 @@ export const rules</span></div>
+<div class="act"><span class="mu grow nw">60 of 102 lines</span><button class="lnk">Show 42 more lines</button><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Open diff</button><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button></div></div>
+<span class="cap">Edit failed</span>
+<div class="tool err"><div class="th"><i class="st fail"></i><span class="v">MultiEdit</span><span class="d ell grow">src/cart/totals.ts</span><span class="mu">2 edits</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="bt" style="padding: 4px 0"><span class="dl del"><span class="ln2">8</span>- const total = subtotal;</span><span class="dl add"><span class="ln2">8</span>+ const total = applyCode(cart, code);</span></div>
+<div class="tbody dangerc">The text to replace was not found in the file.</div></div></div>
+
+<div class="spec"><span class="cap">Plan · Question (after you answered)</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Plan</span><span class="d ell grow">Approved · auto-accept edits</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Question</span><span class="d ell grow">2 answers</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g6"><span class="fc g2"><span class="mu t-s">Which codes can stack?</span><span>None: one code per order</span></span><span class="fc g2"><span class="mu t-s">Round up or down?</span><span>Other: “half even, like tax”</span></span></div></div></div>
+
+<div class="spec"><span class="cap">Edit notebook</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Edit notebook</span><span class="d ell grow">analysis/discounts.ipynb · cell 4</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div></div>
+
+<div class="spec"><span class="cap">Picture in a tool result</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Read</span><span class="d ell grow">shots/checkout-total.png</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fx g12"><button class="thumb" aria-label="Open picture full size"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg></button><span class="fc g2"><span>checkout-total.png</span><span class="mu t-s">1280 × 800 · 214 KB</span><button class="lnk t-s">Open full size</button></span></div></div></div>
+</div>
+
+<div class="col">
+<div class="spec"><span class="cap">Search · Find files</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Search</span><span class="d ell grow">percentOff in src</span><span class="mu">3 matches</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody"><div class="code">src/checkout/discount.ts:13  percentOff(items, v)
+src/checkout/discount.ts:18  function percentOff(
+src/checkout/discount.test.ts:9  percentOff(items</div></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Find files</span><span class="d ell grow">**/*.test.ts</span><span class="mu">12 files</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div></div>
+
+<div class="spec"><span class="cap">Fetch · Web search</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Fetch</span><span class="d ell grow">https://docs.example.com/tax/rounding</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Web search</span><span class="d ell grow">round half even currency javascript</span><span class="mu">5 results</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g4 t-s"><span>Rounding money in JavaScript · docs.example.com</span><span>Banker's rounding explained · notes.example.org</span><button class="lnk" style="align-self: flex-start">Show 3 more results</button></div></div></div>
+
+<div class="spec"><span class="cap">Update todos</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Update todos</span><span class="d ell grow">3 items</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g6"><span class="fx g8 mu" style="text-decoration: line-through"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Add the percent rule</span><span class="fx g8 b"><i class="st work sm"></i>Updating cart totals</span><span class="fx g8"><i class="st idle sm"></i>Write the rollout note</span></div></div></div>
+
+<div class="spec"><span class="cap">Skill</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Skill</span><span class="d ell grow">release-notes</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div></div>
+
+<div class="spec"><span class="cap">MCP tool</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Create issue</span><span class="chip" style="height: 18px">MCP · tracker</span><span class="sp"></span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g6"><span class="cap">Input</span><div class="code">{ "title": "Percent codes skip sale items",
+  "labels": ["checkout"] }</div><span class="cap">Output</span><div class="code">Created HS-482</div></div>
+<div class="act"><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy input</button><button class="lnk fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy output</button></div></div></div>
+
+<div class="spec"><span class="cap">Any other tool (shown by its own name)</span>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">SchemaCheck</span><span class="d ell grow">db/schema.sql</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g6"><span class="cap">Input</span><div class="code">{ "path": "db/schema.sql" }</div><span class="cap">Output</span><div class="code">ok: 14 tables, no drift</div></div></div></div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1480}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!-- board w=1440 h=900 title="V3 Main: menu bar, rail, folders, Files and Meters, chat, terminal dock, status bar" -->
+<div class="pd dark v-app" style="width: 1440px; height: 900px">
+<<v3mbar>>
+<<v3strip sel="web-app">>
+<div class="v-body">
+<<v3rail files="1" meters="1">>
+<aside class="v-side nb" aria-label="Sidebar">
+<<v3new>>
+<<v3filesp h="290">>
+<div class="v-rzh" role="separator" aria-label="Resize panels"></div>
+<<v3metersp>>
+</aside>
+<div class="v-rzv" role="separator" aria-label="Resize sidebar"></div>
+<main class="v-main">
+<div class="v-panes"><section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab on"><span class="v-sic">[[chat:13]]<i class="run"></i></span>Wave 2 build<span class="v-badge">UI</span><button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab"><span class="v-sic">[[chat:13]]<i class="ask"></i></span>Project module revamp<button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab file"><span class="v-ext ts">TS</span>list.ts<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<<v3chat>>
+</section></div>
+<<v3dock h="214">>
+</main>
+</div>
+<footer class="v-sb" aria-label="Status bar"><<v3sbl>><span class="sp"></span><<v3sbr counts="1" dock="1">></footer>
+</div>

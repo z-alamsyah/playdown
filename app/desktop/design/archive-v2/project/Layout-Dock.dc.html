@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar hidden, dock at the right</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<main class="main">
+<div class="cols">
+<div class="pane">
+<div class="strip focus" style="padding-left: 14px">
+<span class="lights" style="margin-right: 8px"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Show sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<div class="tab on" style="margin-left: 8px"><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+<span class="ell">Discount codes at checkout</span></div>
+<div class="tab"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+<span class="ell">Fix flaky cart test</span></div>
+<div class="tab"><span class="ell">discount.ts</span></div>
+<button class="ib" aria-label="New chat"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+</div>
+<div class="body"><div class="chatpane">
+<div class="c-list" data-cut="1"><div class="c-col">
+<div class="c-md">
+<p>Only fixed amounts. <code>applyCode()</code> looks the code up in <code>rules</code> and subtracts <code>rule.amount</code> from the cart total. There is no percent kind yet.</p>
+<table>
+<thead><tr><th>Code</th><th>Kind</th><th>Sale items</th></tr></thead>
+<tbody>
+<tr><td>FIVEOFF</td><td>Amount</td><td>Included</td></tr>
+</tbody>
+</table>
+</div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>13:52 · 21s · $0.06 total</span></div>
+<div class="c-bubble">Add percent discount codes to checkout. Sale items are excluded.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>14:01</span></div>
+<div class="c-md"><p>Percent codes need one new rule in <code>src/checkout/discount.ts</code> and a guard for sale items.</p></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><div class="c-diff"><div><span class="h">@@ -9,4 +9,6 @@</span><span>  const rule = rules.find((r) =&gt; r.code === code);</span><span>  if (!rule) return cart.total;</span><span class="a">+ const items = cart.items.filter((i) =&gt; !i.onSale);</span><span class="a">+ if (rule.kind === "percent") return percentOff(items, rule.value);</span><span>  return cart.total - rule.amount;</span></div></div></div></div>
+<div class="c-md"><p>The rule is in. I want to run the discount tests before I touch the cart totals.</p></div>
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and don't ask again for Bash(pnpm test:*)</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+<div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr">
+<button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+<button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button>
+<button class="c-model">Opus 5.5 · High</button>
+<button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button>
+<button class="c-cb send" aria-label="Send"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+<div class="dock right" style="width: 500px">
+<div class="pane">
+<div class="strip">
+<div class="tab on hov"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+<span class="ell">pnpm dev</span><button class="x" aria-label="Close tab"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4Z"/></svg></button></div>
+<div class="tab"><span class="ell">zsh</span></div>
+<button class="ib" aria-label="New terminal"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+<span class="grow"></span>
+<button class="ib hov" aria-label="Split"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13H11V15H3V13ZM3 17H11V19H3V17ZM3 9H11V11H3V9ZM3 5H11V7H3V5ZM19 7V17H15V7H19ZM21 5H13V19H21V5Z"/></svg></button>
+<button class="ib on" aria-label="Hide dock"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></button>
+</div>
+<div class="term" data-cut="1"><span class="d">~/code/harbor-shop</span> <span class="b">feat/discount-codes</span>
+<span class="g">❯</span> pnpm dev
+  <span class="g">VITE v6.2</span>  ready in 412 ms
+  <span class="d">➜</span>  Local:   <span class="b">http://localhost:5173/</span>
+<span class="d">14:03:12</span> [hmr] update /src/checkout/discount.ts
+<span class="d">14:03:41</span> GET /api/cart/discount <span class="r">422</span> 4ms
+<span class="d">14:04:02</span> [hmr] update /src/checkout/discount.ts
+<span class="cur"></span></div>
+
+</div>
+<div class="pane">
+<div class="strip sm">
+<div class="tab on"><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+<span class="ell">PR 214 review</span></div>
+</div>
+<div class="rel"><div class="term" data-cut="1"><span class="g">❯</span> gh pr checkout 214 &amp;&amp; pnpm test cart
+Switched to branch 'pr-214'
+ <span class="r">✗</span> src/cart/cart.test.ts (9 tests | 1 failed) 388ms
+   <span class="r">×</span> keeps the cart when the session expires
+     AssertionError: expected 2 to be 3
+
+ Test Files  <span class="r">1 failed</span> (1)
+      Tests  <span class="r">1 failed</span> | 8 passed (9)
+<span class="d">[process exited: 1]</span></div>
+
+<div class="cover"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1 7 1C5.9 1 5 1.9 5 3V21C5 22.1 5.9 23 7 23H17C18.1 23 19 22.1 19 21V3C19 1.9 18.1 1 17 1ZM17 19H7V5H17V19Z"/></svg><span>In use on Pixel phone</span><button class="btn">Take Back Here</button></div></div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

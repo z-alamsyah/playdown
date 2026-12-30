@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prototype: try +, Yes, the file tab, the red dot</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pd .row.btnrow,.pd .tab.btnrow{cursor:pointer}
+.pd .lights button{width:12px;height:12px;border-radius:50%;background:#ff5f57;display:block;cursor:pointer}
+.pd .codein{all:unset;flex:1;font:inherit;color:var(--text);min-width:0}
+.pd .gone{position:absolute;inset:0;background:var(--page);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5}
+.pd .prev .pick{cursor:pointer}
+.pd .nfield.abs{z-index:2}
+.pd .nfield textarea{all:unset;min-height:54px;border-radius:8px;border:1px solid var(--accent);background:var(--bg);padding:7px 10px;line-height:1.4;font:inherit;color:var(--text);white-space:pre-wrap}
+</style>
+</helmet>
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<aside class="sb">
+<div class="sb-top">
+<span class="lights"><button aria-label="Quit" onClick="{{quit}}"></button><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Sessions"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg></button>
+<button class="ib" aria-label="Files"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg></button>
+<button class="ib" aria-label="Search"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg></button>
+</div>
+<div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<button class="row btnrow {{cChat}}" style="width: calc(100% - 16px)" onClick="{{goChat}}"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow" style="text-align: left">Discount codes at checkout</span><sc-if value="{{permAsk}}" hint-placeholder-val="{{true}}"><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</sc-if><sc-if value="{{permRun}}" hint-placeholder-val="{{false}}"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</sc-if><sc-if value="{{permDone}}" hint-placeholder-val="{{false}}"><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</sc-if></button>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">pnpm dev</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rollout notes</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<sc-if value="{{hasNew}}" hint-placeholder-val="{{false}}"><button class="row btnrow {{cNew}}" style="width: calc(100% - 16px)" onClick="{{goNew}}"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow" style="text-align: left">{{newName}}</span><sc-if value="{{newSent}}" hint-placeholder-val="{{false}}"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</sc-if></button></sc-if>
+<div class="grp"><span class="ell grow">tide-api</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rate limit headers</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp"><span class="ell grow">notes-site</span></div>
+</div>
+<div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+
+</aside>
+<main class="main">
+<div class="strip focus lead">
+<button class="tab btnrow {{cChat}}" onClick="{{goChat}}"><span class="ell">Discount codes at checkout</span></button>
+<button class="tab btnrow {{cPrd}}" onClick="{{goPrd}}"><span class="ell">prd-checkout.md</span><sc-if value="{{dirty}}" hint-placeholder-val="{{false}}"><span class="unsaved" role="img" aria-label="Unsaved"></span></sc-if></button>
+<sc-if value="{{hasNew}}" hint-placeholder-val="{{false}}"><button class="tab btnrow {{cNew}}" onClick="{{goNew}}"><span class="ell">{{newName}}</span></button></sc-if>
+<button class="ib" aria-label="New chat" onClick="{{newChat}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+<span class="grow"></span>
+<sc-if value="{{tPrd}}" hint-placeholder-val="{{false}}"><button class="ib {{cNotes}}" aria-label="Notes" onClick="{{toggleNotes}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 4C22 2.9 21.1 2 20 2H4C2.9 2 2 2.9 2 4V16C2 17.1 2.9 18 4 18H18L22 22V4ZM20 17.2 18.8 16H4V4H20V17.2ZM13 5H11V9H7V11H11V15H13V11H17V9H13V5Z"/></svg></button></sc-if>
+<sc-if value="{{preview}}" hint-placeholder-val="{{false}}"><button class="ib" aria-label="Edit" onClick="{{toEdit}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 9 15 9.9 5.9 19H5V18.1L14.1 9ZM17.7 3C17.4 3 17.2 3.1 17 3.3L15.1 5.1L18.9 8.9L20.7 7C21.1 6.7 21.1 6 20.7 5.6L18.4 3.3C18.2 3.1 17.9 3 17.7 3ZM14.1 6.2 3 17.2V21H6.8L17.8 9.9L14.1 6.2Z"/></svg></button></sc-if>
+<sc-if value="{{editing}}" hint-placeholder-val="{{false}}"><button class="ib" aria-label="Preview" onClick="{{toPreview}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C15.8 6 19.2 8.1 20.8 11.5C19.2 14.9 15.8 17 12 17C8.2 17 4.8 14.9 3.2 11.5C4.8 8.1 8.2 6 12 6ZM12 4C7 4 2.7 7.1 1 11.5C2.7 15.9 7 19 12 19C17 19 21.3 15.9 23 11.5C21.3 7.1 17 4 12 4ZM12 9C13.4 9 14.5 10.1 14.5 11.5C14.5 12.9 13.4 14 12 14C10.6 14 9.5 12.9 9.5 11.5C9.5 10.1 10.6 9 12 9ZM12 7C9.5 7 7.5 9 7.5 11.5C7.5 14 9.5 16 12 16C14.5 16 16.5 14 16.5 11.5C16.5 9 14.5 7 12 7Z"/></svg></button></sc-if>
+<button class="ib {{cDock}}" aria-label="Dock" onClick="{{toggleDock}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3C1.9 3 1 3.9 1 5V19C1 20.1 1.9 21 3 21H21C22.1 21 23 20.1 23 19V5C23 3.9 22.1 3 21 3ZM21 16H3V5H21V16Z"/></svg></button>
+</div>
+
+<sc-if value="{{tChat}}" hint-placeholder-val="{{true}}"><div class="body"><div class="chatpane">
+<div class="c-list" data-cut="1"><div class="c-col">
+<div class="c-bubble">Add percent discount codes to checkout. Sale items are excluded.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>14:01</span></div>
+<div class="c-md"><p>Percent codes need one new rule in <code>src/checkout/discount.ts</code> and a guard for sale items.</p></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<sc-if value="{{permAsk}}" hint-placeholder-val="{{true}}"><div class="c-md"><p>The rule is in. I want to run the discount tests before I touch the cart totals.</p></div>
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-acts"><button class="c-btn fill" onClick="{{yes}}">Yes</button><button class="c-btn" onClick="{{yes}}">Yes, and don't ask again for Bash(pnpm test:*)</button><button class="c-btn danger" onClick="{{no}}">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div></sc-if>
+<sc-if value="{{permRun}}" hint-placeholder-val="{{false}}"><div class="c-md"><p>The rule is in. Running the discount tests now.</p></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Bash</b><span class="d">pnpm test discount</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div></sc-if>
+<sc-if value="{{permDone}}" hint-placeholder-val="{{false}}"><div class="c-md"><p>The rule is in and all 14 discount tests pass.</p></div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>14:03 · 1m 12s · $0.31 total</span></div></sc-if>
+</div></div>
+<sc-if value="{{permAsk}}" hint-placeholder-val="{{true}}"><div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div></sc-if>
+<sc-if value="{{permRun}}" hint-placeholder-val="{{false}}"><div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div></sc-if>
+<sc-if value="{{permDone}}" hint-placeholder-val="{{false}}"><div class="c-status"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg><span>harbor-shop · 45.2k tokens · $0.31</span></div></sc-if>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message" defaultValue="{{composerText}}"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Send"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button></div>
+</div>
+</div></div></sc-if>
+
+<sc-if value="{{tNew}}" hint-placeholder-val="{{false}}"><div class="body"><div class="chatpane">
+<sc-if value="{{newEmpty}}" hint-placeholder-val="{{false}}"><div class="c-list c-hint">Say something to Claude to begin.</div>
+<div class="c-status"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg><span>harbor-shop</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message" onInput="{{onDraft}}" onKeyDown="{{draftKey}}"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Send" onClick="{{send}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button></div>
+</div></sc-if>
+<sc-if value="{{newSent}}" hint-placeholder-val="{{false}}"><div class="c-list" data-cut="1"><div class="c-col">
+<div class="c-bubble">{{sentText}}</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>14:06</span></div>
+<div class="c-note">Thinking…</div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr">
+<button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+<button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button>
+<button class="c-model">Opus 5.5 · High</button>
+<button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button>
+<button class="c-cb send" aria-label="Stop"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6H16C17.1 6 18 6.9 18 8V16C18 17.1 17.1 18 16 18H8C6.9 18 6 17.1 6 16V8C6 6.9 6.9 6 8 6Z"/></svg></button>
+</div>
+</div>
+</sc-if>
+</div></div></sc-if>
+
+<sc-if value="{{preview}}" hint-placeholder-val="{{false}}"><div class="jump"><span>docs</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span>prd-checkout.md</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><b>Totals</b></div>
+<div class="body"><div class="cols">
+<div class="prev" data-cut="1" style="position: relative"><div>
+<h1>Discount codes at checkout</h1>
+<p>Shoppers can enter one code on the cart page. The code lowers the total before tax and shows as its own line.</p>
+<h2>Rules</h2>
+<ul><li>A code is either a fixed amount or a percent.</li><li>Percent codes skip sale items.</li><li>One code per order. A second code replaces the first.</li></ul>
+<h2>Totals</h2>
+<p class="blk {{cHot}}" onClick="{{pick}}"><sc-if value="{{hasNote}}" hint-placeholder-val="{{false}}"><i class="nn">1</i></sc-if>{{lineText}} The total can never go below zero.</p>
+<sc-if value="{{noteOpen}}" hint-placeholder-val="{{false}}"><div class="pop nfield" style="margin: 0 0 14px"><q>The discount is rounded per line, then summed.</q><textarea aria-label="Note" placeholder="Note" onInput="{{onNote}}"></textarea><div class="acts"><button class="btn sm quiet" onClick="{{cancelNote}}">Cancel</button><button class="btn sm pri" onClick="{{addNote}}">Add</button></div></div></sc-if>
+<p>Tax is worked out after the discount.</p>
+</div></div>
+<sc-if value="{{notesOn}}" hint-placeholder-val="{{false}}"><aside class="np" aria-label="Notes">
+<sc-if value="{{noNote}}" hint-placeholder-val="{{false}}"><div class="empty"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 4C22 2.9 21.1 2 20 2H4C2.9 2 2 2.9 2 4V16C2 17.1 2.9 18 4 18H18L22 22V4ZM20 17.2 18.8 16H4V4H20V17.2ZM13 5H11V9H7V11H11V15H13V11H17V9H13V5Z"/></svg><span>Click any part of the page</span></div></sc-if>
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{false}}"><div class="ls"><div class="nt {{cSent}}"><i class="nn"><sc-if value="{{noteLive}}" hint-placeholder-val="{{true}}">1</sc-if><sc-if value="{{noteSent}}" hint-placeholder-val="{{false}}"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12 3.4 13.4 9 19 21 7 19.6 5.6 9 16.2Z"/></svg></sc-if></i><div><q>The discount is rounded per line, then summed.</q><p>{{noteText}}</p></div></div></div>
+<sc-if value="{{noteLive}}" hint-placeholder-val="{{true}}"><div class="foot"><button class="sel" aria-label="Send to"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell">Discount codes at checkout</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10 12 15 17 10H7Z"/></svg></button><button class="ib pri" aria-label="Send note" onClick="{{sendNote}}"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button></div></sc-if>
+<sc-if value="{{noteSent}}" hint-placeholder-val="{{false}}"><div class="foot"><button class="btn sm" onClick="{{undoNote}}">Undo</button></div></sc-if></sc-if>
+</aside></sc-if>
+</div></div></sc-if>
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{false}}"><div class="jump"><span>docs</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span>prd-checkout.md</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><b>Totals</b><span class="grow"></span><span>14:1</span></div>
+<div class="body"><div class="code"><div class="ln"><u>1</u><span><span class="kw"># Discount codes at checkout</span></span></div><div class="ln"><u>2</u><span> </span></div><div class="ln"><u>3</u><span>Shoppers can enter one code on the cart page. The code lowers the total</span></div><div class="ln"><u>4</u><span>before tax and shows as its own line.</span></div><div class="ln"><u>5</u><span> </span></div><div class="ln"><u>6</u><span><span class="kw">## Rules</span></span></div><div class="ln"><u>7</u><span> </span></div><div class="ln"><u>8</u><span>- A code is either a fixed amount or a percent.</span></div><div class="ln"><u>9</u><span>- Percent codes skip sale items.</span></div><div class="ln"><u>10</u><span>- One code per order. A second code replaces the first.</span></div><div class="ln"><u>11</u><span> </span></div><div class="ln"><u>12</u><span><span class="kw">## Totals</span></span></div><div class="ln cur"><u>14</u><input class="codein" aria-label="Line 14" defaultValue="{{lineText}}" onInput="{{onLine}}" onKeyDown="{{lineKey}}"></div><div class="ln"><u>15</u><span>The total can never go below zero.</span></div><div class="ln"><u>16</u><span> </span></div><div class="ln"><u>17</u><span>Tax is worked out after the discount.</span></div></div></div></sc-if>
+
+<sc-if value="{{dock}}" hint-placeholder-val="{{false}}"><div class="dock" style="height: 240px"><div class="pane"><div class="strip sm"><div class="tab on"><span class="ell">pnpm dev</span></div><div class="tab"><span class="ell">zsh</span></div><button class="ib" aria-label="New terminal"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div><div class="term" data-cut="1"><span class="d">~/code/harbor-shop</span> <span class="b">feat/discount-codes</span>
+<span class="g">❯</span> pnpm dev
+  <span class="g">VITE v6.2</span>  ready in 412 ms
+  <span class="d">➜</span>  Local:   <span class="b">http://localhost:5173/</span>
+<span class="d">14:03:12</span> [hmr] update /src/checkout/discount.ts
+<span class="d">14:03:41</span> GET /api/cart/discount <span class="r">422</span> 4ms
+<span class="d">14:04:02</span> [hmr] update /src/checkout/discount.ts
+<span class="cur"></span></div>
+</div></div></sc-if>
+</main>
+
+<sc-if value="{{anyDlg}}" hint-placeholder-val="{{false}}"><div class="scrim">
+<sc-if value="{{dlgSave}}" hint-placeholder-val="{{false}}"><div class="dlg"><h3>Save prd-checkout.md?</h3>
+<div class="acts"><button class="btn left" onClick="{{dontSave}}">Don’t Save</button><button class="btn quiet" onClick="{{cancel}}">Cancel</button><button class="btn pri" onClick="{{save}}">Save</button></div></div></sc-if>
+<sc-if value="{{dlgWork}}" hint-placeholder-val="{{false}}"><div class="dlg wide"><h3>{{workTitle}}</h3><p class="names">{{workNames}}</p>
+<div class="acts"><button class="btn quiet left" onClick="{{cancel}}">Cancel</button><button class="btn" onClick="{{keep}}">Keep Running</button><button class="btn dng" onClick="{{stopQuit}}">Stop and Quit</button></div></div></sc-if>
+</div></sc-if>
+
+<sc-if value="{{gone}}" hint-placeholder-val="{{false}}"><div class="gone">
+<sc-if value="{{goneKeep}}" hint-placeholder-val="{{false}}"><div class="mbar abs" style="top: 0; left: 0; right: 0"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span>Tue 14:07</span></div></sc-if>
+<button class="btn" onClick="{{reopen}}">Open Playdown</button>
+</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { tab: "chat", perm: "ask", hasNew: false, sent: "", mode: "preview", notes: false, noteOpen: false, note: "", noteSent: false, dirty: false, dock: false, dlg: "", gone: "" };
+draft = ""; noteDraft = ""; line = "The discount is rounded per line, then summed.";
+go(tab) { this.setState({ tab }); }
+renderVals() {
+  const s = this.state;
+  const working = ["Fix flaky cart test", "pnpm dev"];
+  if (s.perm === "run") working.unshift("Discount codes at checkout");
+  if (s.sent) working.push("Round totals once");
+  return {
+    tChat: s.tab === "chat", tNew: s.tab === "new", tPrd: s.tab === "prd",
+    cChat: s.tab === "chat" ? "on" : "", cNew: s.tab === "new" ? "on" : "", cPrd: s.tab === "prd" ? "on" : "",
+    permAsk: s.perm === "ask", permRun: s.perm === "run", permDone: s.perm === "done",
+    hasNew: s.hasNew, newName: s.sent ? "Round totals once" : "New chat", newEmpty: s.hasNew && !s.sent, newSent: !!s.sent, sentText: s.sent,
+    preview: s.tab === "prd" && s.mode === "preview", editing: s.tab === "prd" && s.mode === "edit",
+    notesOn: s.notes, cNotes: s.notes ? "on" : "", noteOpen: s.noteOpen, hasNote: !!s.note, noNote: s.notes && !s.note, noteText: s.note,
+    noteLive: !!s.note && !s.noteSent, noteSent: s.noteSent, cHot: s.note ? "hot" : (s.notes ? "pick" : ""), cSent: s.noteSent ? "sent" : "",
+    composerText: s.noteSent ? "prd-checkout.md, “The discount is rounded per line, then summed.” " + s.note : "",
+    dirty: s.dirty, lineText: this.line, dock: s.dock, cDock: s.dock ? "on" : "",
+    dlgSave: s.dlg === "save", dlgWork: s.dlg === "work", anyDlg: !!s.dlg, workNames: working.join(", "), workTitle: working.length + " sessions are still working",
+    gone: !!s.gone, goneKeep: s.gone === "keep",
+    goChat: () => this.go("chat"), goNew: () => this.go("new"), goPrd: () => this.go("prd"),
+    newChat: () => this.setState({ hasNew: true, tab: "new" }),
+    onDraft: (e) => { this.draft = e.target.value; },
+    draftKey: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.send(); } },
+    send: () => this.send(),
+    yes: () => { this.setState({ perm: "run" }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ perm: "done" }), 2600); },
+    no: () => this.setState({ perm: "done" }),
+    toEdit: () => this.setState({ mode: "edit", noteOpen: false }), toPreview: () => this.setState({ mode: "preview" }),
+    toggleNotes: () => this.setState({ notes: !s.notes, noteOpen: false, mode: "preview" }),
+    pick: () => { if (s.notes && !s.note) this.setState({ noteOpen: true }); },
+    onNote: (e) => { this.noteDraft = e.target.value; },
+    addNote: () => this.setState({ note: this.noteDraft.trim() || "Round once, on the order total.", noteOpen: false }),
+    cancelNote: () => this.setState({ noteOpen: false }),
+    sendNote: () => this.setState({ noteSent: true }), undoNote: () => this.setState({ noteSent: false }),
+    onLine: (e) => { this.line = e.target.value; if (!s.dirty) this.setState({ dirty: true }); },
+    lineKey: (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); this.setState({ dirty: false }); } },
+    toggleDock: () => this.setState({ dock: !s.dock }),
+    quit: () => this.setState({ dlg: s.dirty ? "save" : "work" }),
+    cancel: () => this.setState({ dlg: "" }),
+    save: () => this.setState({ dirty: false, dlg: "work" }), dontSave: () => this.setState({ dlg: "work" }),
+    keep: () => this.setState({ dlg: "", gone: "keep" }), stopQuit: () => this.setState({ dlg: "", gone: "stop" }),
+    reopen: () => this.setState({ gone: "" }),
+  };
+}
+send() { const t = (this.draft || "").trim() || "Round the discount once, on the order total."; this.draft = ""; this.setState({ sent: t }); }
+}
+</script>
+</body>
+</html>

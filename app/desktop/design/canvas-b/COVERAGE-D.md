@@ -1,0 +1,4 @@
+- O2-Engine: drawn N-001, N-012, N-013, N-014, N-015, N-016, N-017, N-018, N-019, N-039. Added beyond the inventory: "Show log", "Not now", "Restart now", "Check for update" buttons. N-020 is on O2-Devices.
+- O2-Dialogs: drawn N-005, N-007, N-008, N-009, S-209, S-212, S-214, S-215, S-218, S-219, S-220, S-221, S-222, S-223, P-096, P-097-100, close-tab and open-folder unsaved dialogs (S-206). Without-a-question cases: N-010, N-011, spec 4.3. Added beyond the inventory: End session and save-before-close dialogs, two "Couldn’t" toast samples (S-212).
+- O2-Menus: drawn S-004-008, S-253, S-254, P-091-095, C-131-141. Also menu bar titles View, Session, Terminal, Go, Window, Help (new in this design), theme list (S-016), context menus for session row, tab, terminal, selected text.
+- O2-Light: O2-Main, O2-Files, O2-Sessions, O2-Computers in the light theme (S-016 light). The terminal is drawn light (tokens.css has no light terminal value).

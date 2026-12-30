@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Servers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pn{width:268px;border:1px solid var(--border);border-radius:8px;overflow:hidden;height:auto}
+.on1{width:8px;height:8px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.of1{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted);flex-shrink:0}
+.fl{display:flex;gap:8px;align-items:flex-start;font-size:12px}
+.lb{font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div class="pd dark doc fx" style="width: 1440px; height: 1100px; padding: 28px; gap: 16px; align-items: flex-start">
+<div class="fc g16 ns" style="width: 298px">
+<div class="spec"><span class="cap">Servers view: not connected</span>
+<div class="side pn">
+<div class="sh"><span class="t-h grow">Servers</span><span class="t-xs mu">SSH or Tailscale</span></div>
+<div class="fc g6" style="padding: 2px 12px 10px">
+<label class="lb" for="sv-h">Host</label><div class="inp foc" id="sv-h"><span class="ell">dev@buildbox</span></div>
+<label class="lb" for="sv-f">Folder on the server</label><div class="fx g6"><div class="inp grow" id="sv-f"><span class="mono">~/srv/harbor</span></div><button class="btn sm dis" aria-disabled="true" data-nolint="1">Browse…</button></div>
+<label class="fx g8"><i class="chk on"></i><span>Show this folder in Files</span></label>
+<button class="btn prim">Connect<kbd>↵</kbd></button>
+<span class="note">Host is user@host or a name from ~/.ssh/config. Empty folder means ~. Connect is off without a host; Browse works once connected.</span>
+</div>
+<div class="hr"></div>
+<div class="gh" style="margin-top: 4px"><span>Recent</span></div>
+<div class="row two"><span class="fc grow" style="gap: 1px"><span class="ell">dev@buildbox</span><span class="t-xs mu mono ell">~/srv/harbor</span></span><button class="btn sm">Connect</button><button class="ib" aria-label="Remove dev@buildbox from recent"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="row two"><span class="fc grow" style="gap: 1px"><span class="ell">ops@lab-linux</span><span class="t-xs mu mono ell">~</span></span><button class="btn sm">Connect</button><button class="ib" aria-label="Remove ops@lab-linux from recent"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="gh" style="margin-top: 4px"><span class="grow">Tailscale machines</span><button class="lnk" style="text-transform: none; letter-spacing: 0">Refresh</button></div>
+<div class="row two"><i class="on1"></i><span class="fc grow" style="gap: 1px"><span class="ell">buildbox</span><span class="t-xs mu ell">Online · Linux</span></span><button class="btn sm">Connect</button></div>
+<div class="row two"><i class="of1"></i><span class="fc grow" style="gap: 1px"><span class="ell">lab-linux</span><span class="t-xs mu ell">Offline · Linux</span></span><button class="btn sm">Fill in</button></div>
+<div class="row two"><i class="on1"></i><span class="fc grow" style="gap: 1px"><span class="ell">studio-mini</span><span class="t-xs mu ell">Online · macOS · Linux only for now</span></span></div>
+<div class="bt t-xs mu" style="padding: 8px 12px 10px; margin-top: 6px">Terminals you open while connected run on the server and keep running if the connection drops. Files dropped on a server folder are uploaded there.</div>
+</div></div>
+<div class="spec"><span class="cap">Tailscale list: other states</span>
+<div class="fx g8"><i class="st work"></i><span>Looking for machines…</span></div><div class="hr"></div>
+<span class="t-s">No other machines on your tailnet.</span><div class="hr"></div>
+<span class="t-s">Tailscale isn’t installed on this computer.</span><div class="hr"></div>
+<div class="fx g8"><span class="t-s grow">Tailscale isn’t connected on this computer.</span><button class="btn sm">Refresh</button></div>
+</div>
+</div>
+<div class="fc g16 ns" style="width: 322px">
+<div class="spec"><span class="cap">Connecting: one step at a time, Cancel always there</span>
+<div class="fc g8">
+<div class="fl"><i class="st done"></i><span class="grow">Connecting to dev@buildbox</span></div>
+<div class="fl"><i class="st need"></i><span class="grow b">Approve this login in your browser, then come back.</span></div>
+<div class="fl mu"><i class="st idle"></i><span class="grow">Downloading the server helper (under 1 MB, once per version)</span></div>
+<div class="fl mu"><i class="st idle"></i><span class="grow">Installing the server helper in ~/.playdown on the server</span></div>
+<div class="fx g8"><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Open login page</button><button class="btn sm">Cancel<kbd>Esc</kbd></button></div>
+</div></div>
+<div class="spec"><span class="cap">Login approval: not a Tailscale address</span>
+<span class="t-s">Open this address on a device where you can sign in:</span>
+<div class="fx g6"><div class="code grow ell">https://login.example.net/a/7f3k2</div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button></div>
+<span class="note">On a reconnect the button reads “Approve login”.</span></div>
+<div class="spec"><span class="cap">Connect failed: the reason and the fix, in the panel</span>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">The server refused the login.</span> Set up an SSH key for it, or turn on Tailscale SSH there.</span></div>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">Unknown host: buildbx.</span> Check the spelling.</span></div>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">Can’t reach buildbox.</span> Is it online, with SSH on?</span><button class="btn sm">Try again</button></div>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">The server’s host key changed.</span> If you expected that, remove the old key, then connect again.</span></div>
+<div class="fx g6"><div class="code grow ell">ssh-keygen -R buildbox</div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button></div>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">studio-mini runs macOS.</span> Remote servers are Linux only for now.</span></div>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">No server helper for riscv64 processors yet.</span></span></div>
+<div class="fl"><span class="dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow"><span class="b">Timed out waiting for the login.</span></span><button class="btn sm">Try again</button></div>
+</div>
+<div class="spec"><span class="cap">Could not open a folder on the server</span>
+<div class="toast" style="max-width: none"><i class="st fail"></i><span class="grow">Couldn’t open ~/srv/harbour on buildbox: no such folder. The folder you had stays open.</span></div></div>
+</div>
+<div class="fc g16 ns" style="width: 322px">
+<div class="spec"><span class="cap">Connected</span>
+<div class="card fc g8" style="padding: 12px">
+<div class="fx g8"><i class="on1"></i><span class="b grow">Connected to buildbox</span><span class="t-xs mu">Linux · x86_64</span></div>
+<span class="mono t-s mu">dev@buildbox · ~/srv/harbor</span>
+<div class="fc g6"><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>New terminal on buildbox<kbd>⌘T</kbd></button><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg>New local terminal</button><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open a folder on buildbox…</button><button class="btn dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg>Disconnect…</button></div>
+<label class="fx g8"><i class="chk on"></i><span>Show its folder in Files</span></label>
+</div>
+<span class="note">After connecting: sessions already running there come back as tabs (2 found), new terminals open on buildbox, and Files shows a second root named buildbox.</span></div>
+<div class="spec"><span class="cap">Open a folder on buildbox: a browser, not a typed path</span>
+<div class="pop fc g6" style="padding: 10px">
+<div class="inp"><span class="mono grow">~/srv/</span></div>
+<div class="row sel" style="margin: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="grow">harbor</span></div>
+<div class="row" style="margin: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="grow">tide-api</span></div>
+<div class="row" style="margin: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="grow">scratch</span></div>
+<div class="fx g6" style="justify-content: flex-end"><button class="btn sm">Cancel</button><button class="btn sm prim">Open<kbd>↵</kbd></button></div>
+</div></div>
+<div class="spec"><span class="cap">Connection dropped</span>
+<div class="card fc g8" style="padding: 12px">
+<div class="fx g8"><i class="st off"></i><span class="b grow">Disconnected from buildbox</span></div>
+<div class="fx g8 t-s"><i class="st work sm"></i><span class="grow">Reconnecting by itself. Terminals there keep running.</span></div>
+<div class="term" style="border-radius: 6px; font-size: 11.5px; white-space: pre-wrap">[connection lost - reconnecting...]</div>
+<div class="fx g8 t-s"><span class="grow">If a login is needed again:</span><button class="btn sm">Approve login</button></div>
+</div></div>
+<div class="spec"><span class="cap">Another server, or the same one again</span>
+<span class="t-s">One server per window. Connecting to lab-linux keeps buildbox’s tabs working; buildbox is let go when nothing uses it.</span>
+<span class="t-s mu">Connecting to buildbox again only changes the starting folder.</span></div>
+</div>
+<div class="fc g16 grow">
+<div class="spec"><span class="cap">Disconnect: lists what ends and what is unsaved</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<h2 class="t-l">Disconnect from buildbox?</h2>
+<div class="fc g6 t-s">
+<div class="fl"><i class="st work"></i><span class="grow"><span class="b">Ends:</span> “nightly build” (Working), started from this window.</span></div>
+<div class="fl"><i class="st idle"></i><span class="grow"><span class="b">Keeps running on buildbox:</span> “db console”. Its tab closes here.</span></div>
+<div class="fl"><span class="dot" style="margin: 3px"></span><span class="grow"><span class="b">Unsaved:</span> deploy.yml on buildbox.</span></div>
+</div>
+<div class="acts"><button class="btn">Cancel</button><button class="btn">Save and disconnect</button><button class="btn dng">Disconnect</button></div>
+</div>
+<span class="note">With nothing running and nothing unsaved it disconnects at once.</span></div>
+<div class="spec"><span class="cap">Server files: what is not there, said in the file’s ⋯ menu</span>
+<div class="menu" style="min-width: 0">
+<div class="mh">Not available for files on a server</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Diff vs HEAD and change marks</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>Worktrees and pull requests</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>HTML preview</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Reveal in Finder, Open in Browser</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download to this Mac</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Claude chats (use a terminal)</div>
+</div></div>
+<div class="spec"><span class="cap">Later (Server Group): Servers becomes Computers</span>
+<div class="card fc" style="padding: 4px 0">
+<div class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span class="grow b">This Mac</span><span class="chip pri">Master</span></div>
+<div class="row"><i class="on1"></i><span class="grow">buildbox</span><span class="t-xs mu">Member · Look only</span></div>
+<div class="row"><i class="st off"></i><span class="grow">studio-mini</span><span class="chip warn">Needs update</span></div>
+<div class="row mu" style="height: 20px"><span class="t-xs" style="padding-left: 21px">Disconnected · last seen 2h ago</span></div>
+</div>
+<div class="fx g6 wrap"><button class="btn sm">Add a computer over SSH…</button><button class="btn sm">Invite…</button><button class="btn sm">Join a group…</button><button class="btn sm dng">Remove…</button></div>
+<label class="fx g8 t-s"><i class="swt"></i><span>Members may see the other computers</span></label>
+<div class="banner warn t-s" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span>Joining as a Member: devices paired with this Mac lose access. An invite lasts 10 minutes and the Master approves the name.</span></div>
+<span class="note">Roles: Standalone (default), Master, Member. A Member can leave; the Master can remove one. Set in Settings ▸ Computers. The SSH Servers view goes away then.</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+P-105	drawn	Meters	Tab page "Meters" in the main window; it reads only while the tab is visible.
+P-106	drawn	Meters	CPU ring: 23%, "10 cores"; Busy from 70% and Critical from 90% recolour the arc and add a mark.
+P-107	drawn	Meters	Memory ring: 78%, "25.0 of 32 GB", amber arc and the mark Busy (macOS pressure).
+P-108	drawn	Meters	Line "CPU, 2 minutes" at the top right, with the hover value "92% 14:32:10".
+N-026	drawn	Meters	Graph under the rings: segmented CPU / Memory and 1h / 24h / 7d; lines System, Agents, Engine, Playdown named at their ends.
+N-025	drawn	Meters	Same graph: the lines stop where the Mac slept (moon glyph on the axis), no joining line.
+P-109	changed	Meters	"Top processes" is always open (not folded): 10 rows, name, app, CPU, memory; sort by a click on the CPU or Memory header (arrow on CPU).
+P-110	drawn	Meters	Word button "Quit" on row hover (row node), also in the row's context menu; dialog "Quit a process".
+P-111	drawn	Meters	"Force quit" in the dialog "Quit a process" and in the toast "Process would not quit".
+P-112	drawn	Meters	Piece "Process would not quit": toast; the second error text uses the same toast.
+P-113	drawn	Meters	"Accounts" with the icons Refresh and Manage accounts (opens Settings, Accounts).
+P-114	drawn	Meters	Piece "No accounts": "No account connected." + Connect…; loading = the turning ring (piece "Account states" row 2).
+P-115	changed	Meters	An account is a plain block: name, email · plan, a mark. The nine badges become four marks (check live, ring reading or waiting, amber disc log in / setup / Keychain, dashed ring stale or not available), names in tooltips: piece "Account states".
+P-116	drawn	Meters	Bars "5-hour" and "Weekly": percent, tick for the time passed, "resets in …"; spend and outlook in the bar's tooltip ("May run out about 5 h before the reset").
+P-117	changed	Meters	"Log in" sits in the account row (Claude Code ~/.claude-work) and the page refreshes itself afterwards; "Open Settings" is the Manage icon.
+P-118	changed	Meters	Updated time, credits and source are the tooltip of the account's mark (not drawn open).
+P-119	drawn	Meters	Table "Sessions, 6 hours": name, model, context bar, "Cost, est."; agent terminals are rows too (PR 214 review).
+P-120	drawn	Meters	Table "Sessions, 6 hours", grouped by folder (harbor-shop, tide-api).
+P-121	drawn	Meters	Piece "Limit reached": weekly bar at 100% in red, fail mark, and the session row "until Friday 09:00".
+P-101	changed	Meters	No status bar: with "Meters in the sidebar" on, the Meters icon in the sidebar foot becomes two small rings (CPU, memory), amber or red when Busy or Critical; numbers in the tooltip; a click opens Meters (piece "Meters in the sidebar").
+S-229	changed	Meters	Same as P-101.
+P-096	drawn	Meters	Piece "Keep awake failed": toast with Retry.

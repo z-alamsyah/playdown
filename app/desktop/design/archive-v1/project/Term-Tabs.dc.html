@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal: tabs, status, exit codes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark doc fc g12" style="width: 1440px; height: 900px; padding: 20px 28px">
+<div class="spec" style="gap: 8px">
+<span class="cap">Dock tab strip: one tab per status</span>
+<div class="tabs" style="height: 32px; border: 1px solid var(--border); border-radius: 6px">
+<span class="tab" style="border: 0; padding-right: 4px"><span class="up">Dock</span></span>
+<button class="tab cur"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>pnpm dev<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="max-width: none"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Discount codes at checkout<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><i class="st done"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Rollout notes<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="max-width: none"><i class="st fail"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>PR #214 review<span class="chip fail" style="height: 18px">exit 1</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>zsh<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="max-width: none"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="chip" style="height: 18px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg>buildbox</span>deploy logs<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New terminal<kbd class="q">⌘T</kbd></button>
+</div>
+<div class="fx g8 wrap">
+<span class="fx g6 t-s"><i class="st work"></i>Working</span><span class="fx g6 t-s"><i class="st need"></i>Needs you</span><span class="fx g6 t-s"><i class="st done"></i>Finished</span><span class="fx g6 t-s"><i class="st fail"></i>Failed</span><span class="fx g6 t-s"><i class="st idle"></i>Idle</span><span class="fx g6 t-s"><i class="st off"></i>Disconnected</span>
+<span class="sp"></span>
+<span class="tip"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>The last command exited with code 1</span>
+<span class="tip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close tab <kbd>⌘W</kbd> The session keeps running.</span>
+<span class="tip">Double-click the name to rename · drag to split or reorder</span>
+</div>
+<div class="fx g12 wrap t-s mu"><span>Next session <kbd>⌘⌥↓</kbd></span><span>Previous session <kbd>⌘⌥↑</kbd></span><span>Focus terminal or editor <kbd>⌘J</kbd></span><span>Show or hide the dock <kbd>⌃`</kbd></span><span>End session, terminal focused <kbd>⌘X</kbd></span><span class="sp"></span><span>Terminal text: SF Mono 12.5 px, follows app zoom and theme · 5,000 lines of history · name = yours, else the program's title, else the shell</span></div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec" style="width: 266px"><span class="cap">Tab menu: local terminal</span>
+<div class="menu">
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Rename…</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Move to main area</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Show in a new pane<kbd>⌘\</kbd></div>
+<div class="msep"></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Show as chat</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Session details</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close tab<kbd>⌘W</kbd></div>
+<div class="mi dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>End session…<kbd>⌘X</kbd></div>
+</div>
+<span class="note">While Claude works the item reads "Show as chat (when Claude is idle)" and switches when the turn ends.</span>
+</div>
+<div class="spec" style="width: 300px"><span class="cap">Tab menu: chat</span>
+<div class="menu">
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Rename…</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Move to dock</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Show in a new pane<kbd>⌘\</kbd></div>
+<div class="msep"></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>Show as terminal<span class="hint t-xs mu">when Claude is idle</span></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Session details</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy session ID</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close tab<kbd>⌘W</kbd></div>
+<div class="mi dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>End session…</div>
+</div>
+</div>
+<div class="spec" style="width: 266px"><span class="cap">Tab menu: server terminal</span>
+<div class="menu">
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Rename…</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Move to main area</div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Show in a new pane<kbd>⌘\</kbd></div>
+<div class="msep"></div>
+<div class="mi dis" data-nolint="1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Show as chat<span class="hint t-xs">this Mac only</span></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Session details</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close tab<kbd>⌘W</kbd></div>
+<div class="mi dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>End session…<kbd>⌘X</kbd></div>
+</div>
+<span class="note">Same menu on tabs, pane headers and Sessions rows.</span>
+</div>
+<div class="spec grow"><span class="cap">Rename</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="t-l">Rename session</span>
+<label class="fc g4"><span class="t-s mu">Name</span><span class="inp foc">PR #214 review</span></label>
+<button class="btn sm ghost" style="padding: 0; align-self: flex-start"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6L4 10l4 4M4 10h10a5 5 0 0 1 0 10h-3"/></svg>Use automatic name</button><span class="note">The automatic name is "gh pr checkout 214".</span>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn prim">Rename<kbd>↵</kbd></button></div>
+</div>
+</div>
+<div class="spec grow"><span class="cap">Empty dock</span>
+<div class="fc g8" style="background: var(--term); border-radius: 6px; padding: 22px 16px; align-items: center; text-align: center; flex: 1; justify-content: center">
+<span class="t-l">No terminal open in the dock</span>
+<span class="note" style="max-width: 250px">Sessions keep running when their tab is closed. Open one from Sessions, or start a new one.</span>
+<div class="fc g8"><button class="btn prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>New terminal<kbd>⌘T</kbd></button><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>New chat<kbd>⌘N</kbd></button></div>
+</div>
+</div>
+</div>
+
+<div class="fx g12 grow mh0" style="align-items: stretch">
+<div class="spec" style="width: 420px"><span class="cap">Process ended</span>
+<div class="fc" style="border-radius: 6px; overflow: hidden; border: 1px solid var(--border)">
+<div class="term" style="height: 92px"><span class="mu">~/code/harbor-shop</span> pnpm build
+✓ built in 8.2s
+dist/assets/index.js  184 kB
+</div>
+<div class="banner"><i class="st idle"></i><span class="grow">The process ended (exit 0).</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Restart</button><button class="btn sm">Close tab</button></div>
+</div>
+<span class="cap" style="margin-top: 4px">Could not start</span>
+<div class="fc" style="border-radius: 6px; overflow: hidden; border: 1px solid var(--border)">
+<div class="term" style="height: 44px"><span class="dangerc">/opt/tools/fish: no such file</span></div>
+<div class="banner dng"><i class="st fail"></i><span class="grow">Did not start.</span><button class="btn sm">Try again</button><button class="btn sm">Terminal settings</button></div>
+</div>
+</div>
+<div class="spec grow"><span class="cap">Chat ⇄ terminal: the button in the context bar</span>
+<div class="cbar" style="border: 1px solid var(--border); border-radius: 6px"><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>Terminal</span><span class="fx g6 b" style="color: var(--text)"><i class="st idle"></i>Idle</span><span class="nw">runs Claude Code</span><div class="sp"></div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Show as chat</button></div>
+<div class="cbar" style="border: 1px solid var(--border); border-radius: 6px"><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Chat</span><span class="fx g6 b sw-work"><i class="st work"></i>Working</span><div class="sp"></div><button class="btn sm dis" data-nolint="1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>Show as terminal</button><span class="note nw">when Claude is idle</span></div>
+<div class="toast"><i class="st work"></i><span>Switching to chat… the conversation loads in this tab.</span></div>
+<span class="cap" style="margin-top: 2px">When it cannot switch</span>
+<div class="toast"><i class="st fail"></i><span class="grow">Claude is working. Wait, or stop the turn.</span><button class="btn sm">Stop turn</button></div>
+<div class="toast"><i class="st fail"></i><span>Send a message first: this session has nothing to continue yet.</span></div>
+<div class="toast"><i class="st fail"></i><span>Chats run on this Mac. Use a terminal for server folders.</span></div>
+</div>
+<div class="spec grow"><span class="cap">More switch messages</span>
+<div class="toast"><i class="st fail"></i><span>No Claude Code session is running in this terminal.</span></div>
+<div class="toast"><i class="st fail"></i><span>The terminal closed, but its Claude Code did not exit, so the chat was not started.</span></div>
+<div class="toast"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow">Claude Code closed. This tab is a shell again.</span><button class="btn sm">Resume chat</button></div>
+<span class="cap" style="margin-top: 2px">Where the switch is offered</span>
+<span class="note">Chats, and local terminals that run Claude Code, between turns. Hidden for server terminals and when the engine lacks the chat capability. The same action is in the tab menu, the Session menu and the command palette.</span>
+<span class="note"><kbd>⌘X</kbd> with the terminal focused ends the session. It asks first when the session is Working.</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

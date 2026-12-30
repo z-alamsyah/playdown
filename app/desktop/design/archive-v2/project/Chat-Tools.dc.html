@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tools and workflows</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.colx{display:flex;flex-direction:column;gap:40px}
+</style>
+</helmet>
+<div class="pd dark board" style="width: 2540px; height: 3085px">
+
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Tool rows, closed</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Read</b><span class="d">src/checkout/discount.ts</span></div></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Bash</b><span class="d">Run the discount tests</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Bash output</b><span class="d">pnpm dev</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Stop shell</b><span class="d">pnpm dev</span></div></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Write</b><span class="d">src/checkout/percent.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit notebook</b><span class="d">notebooks/discounts.ipynb</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Search</b><span class="d">applyCode in src</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Find files</b><span class="d">src/**/*.test.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Fetch</b><span class="d">https://harbor-shop.example/docs/pricing</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Web search</b><span class="d">percent discount rounding rules</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Update todos</b><span class="d">3 items</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Agent</b><span class="d">Explore · Find every place a discount is applied</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Skill</b><span class="d">release-notes</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Plan</b><span class="d"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Question</b><span class="d">Rounding</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>create_issue</b><span class="d">tracker</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>NotebookRead</b><span class="d">notebooks/discounts.ipynb</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Row end words</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Agent</b><span class="d">Explore · Find every place a discount is applied</span><span class="t">running</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Agent</b><span class="d">Explore · Find every place a discount is applied</span><span class="t">done</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot ask"></i><b>Agent</b><span class="d">general-purpose · Check the sale price guard</span><span class="t">failed</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot off"></i><b>Agent</b><span class="d">Explore · List the shipping rules</span><span class="t">stopped</span></div></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot off"></i><b>Agent</b><span class="d">Explore · Count the coupon tables</span><span class="t">no result</span></div></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Command</b><span class="d">“pnpm dev”</span><span class="t">finished</span></div></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot ask"></i><b>Command</b><span class="d">“pnpm build”</span><span class="t">exit 1</span></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Update todos</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Update todos</b><span class="d">3 items</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><ul class="c-todo"><li class="done">Find where the discount is applied twice</li><li class="now">Fixing applyDiscount in src/checkout/discount.ts</li><li>Add tests for carts with several items</li></ul></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Plan, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Plan</b><span class="d"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><div class="c-md"><h3>Percent discount codes</h3><ol><li>Add a <code>percent</code> kind to the rules</li><li>Leave sale items out</li><li>Cover it with tests</li></ol></div></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Question, answered</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Question</b><span class="d">Rounding</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">How should a discounted total be rounded? To the nearest cent</pre></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Agent steps: loading, none, failed</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-wf open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot run"></i><b>Workflow</b><span class="d">fix-discount · wf_3f9a</span><span class="t">3 agents · 1m · 22k tokens</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-wf-ag"><div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot run"></i><span class="m"><span class="l"><b>planner</b><code>Plan</code></span></span><span class="n">4 tools · 18k tok · 41s</span></button>
+<div class="c-agent-b"><button class="c-wf-link">Hide steps</button>
+<p class="c-steps-note">Loading…</p></div></div>
+<div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot run"></i><span class="m"><span class="l"><b>implementer</b><code>general-purpose</code></span></span><span class="n">0 tools · 2k tok · 5s</span></button>
+<div class="c-agent-b"><button class="c-wf-link">Hide steps</button>
+<p class="c-steps-note">No steps recorded.</p></div></div>
+<div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot run"></i><span class="m"><span class="l"><b>verifier</b><code>general-purpose</code></span></span><span class="n">3 tools · 2k tok · 9s</span></button>
+<div class="c-agent-b"><button class="c-wf-link">Hide steps</button>
+<p class="c-steps-note">Could not load the steps.</p></div></div></div>
+<div class="c-wf-sum">Started in the background · 3 running · 7 tool uses · 22k tokens · 1m</div></div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Bash, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Bash</b><span class="d">Run the discount tests</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">$ pnpm test discount</pre><pre class="c-code"> ✓ src/checkout/discount.test.ts (14 tests) 212ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)</pre></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Bash, failed</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool err open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot ask"></i><b>Bash</b><span class="d">Type-check the project</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">$ pnpm tsc --noEmit</pre><pre class="c-code">src/checkout/discount.ts(21,10): error TS2304: Cannot find name 'round'.</pre></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Edit, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><div class="c-diff"><div><span class="h">@@ -18,7 +18,6 @@</span><span>  export function applyDiscount(cart: Cart, code: DiscountCode): number {</span><span class="d">- const lines = cart.items.map((item) =&gt; discountLine(item, code));</span><span class="d">- return round(sum(lines) * (1 - code.percent / 100));</span><span class="a">+ if (cart.usedCodes.includes(code.id)) return cart.total;</span><span class="a">+ return round(cart.total * (1 - code.percent / 100));</span><span>  }</span></div></div></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Write, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Write</b><span class="d">src/checkout/percent.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><div class="c-diff"><div><span class="a">+ import type { CartItem } from "../cart/types";</span><span class="a">+</span><span class="a">+ export function percentOff(items: CartItem[], value: number): number {</span><span class="a">+   const total = items.reduce((sum, i) =&gt; sum + i.price * i.qty, 0);</span><span class="a">+   return Math.round(total * (1 - value / 100));</span><span class="a">+ }</span></div></div></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Search and fetch, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Search</b><span class="d">applyCode in src</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">src/checkout/discount.ts:9:export function applyCode(cart: Cart, code: string): number {
+src/checkout/totals.ts:17:  const total = applyCode(cart, cart.code);
+src/checkout/discount.test.ts:4:import { applyCode } from "./discount";</pre></div></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Find files</b><span class="d">src/**/*.test.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">src/cart/cart.test.ts
+src/checkout/discount.test.ts</pre></div></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Fetch</b><span class="d">https://harbor-shop.example/docs/pricing</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">Pricing rules
+
+A discount code is applied once per order, to the total of the items that are not on sale.</pre></div></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Web search</b><span class="d">percent discount rounding rules</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">Rounding a percentage discount: harbor-shop.example/docs/rounding
+Half-up or half-even for prices: harbor-shop.example/docs/half-even</pre></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Agent, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Agent</b><span class="d">Explore · Find every place a discount is applied</span><span class="t">done</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><div class="c-kids">
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Search</b><span class="d">applyDiscount  in src</span></div></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Read</b><span class="d">src/checkout/cart.ts</span></div></div>
+</div><pre class="c-code">applyDiscount is called from two places: src/checkout/cart.ts:41 (per line item) and src/checkout/total.ts:17 (cart total).</pre></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Skill, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Skill</b><span class="d">release-notes</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">Launching skill: release-notes</pre></div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Other tools, open</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>create_issue</b><span class="d">tracker</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">{
+  "title": "Percent codes ignore sale items",
+  "labels": ["checkout"]
+}</pre><pre class="c-code">Created HS-482</pre></div></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>NotebookRead</b><span class="d">notebooks/discounts.ipynb</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">{
+  "notebook_path": "notebooks/discounts.ipynb"
+}</pre><pre class="c-code">3 cells</pre></div></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Read</b><span class="d">docs/checkout-flow.png</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">[image]</pre></div></div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Workflow starting</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-wf open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot run"></i><b>Workflow</b><span class="d">starting…</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-wf-now">Starting agents…</div>
+<div class="c-wf-sum">Started in the background</div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Workflow running</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-wf open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot run"></i><b>Workflow</b><span class="d">fix-discount · wf_3f9a</span><span class="t">5 agents · 2m · 86k tokens</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-wf-now">implementer: Edit: src/checkout/discount.ts</div>
+<div class="c-wf-ph open"><button class="c-wf-phh" aria-expanded="true"><i class="c-dot run"></i><span><b>Phase 2 of 4</b> · Implement · next: Verify</span><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button>
+<div class="c-wf-chips"><span class="c-chip done">✓ Plan</span><i>→</i><span class="c-chip now">● Implement</span><i>→</i><span class="c-chip">Verify</span><i>→</i><span class="c-chip skipped">Report</span></div></div>
+<div class="c-wf-ag"><button class="c-wf-link">Show 2 earlier agents</button>
+<div class="c-agent"><button class="c-agent-h" aria-expanded="false"><i class="c-dot"></i><span class="m"><span class="l"><b>planner</b><code>Plan</code></span><span class="ln">The discount must be applied to the cart total only.</span></span><span class="n">4 tools · 18k tok · 41s</span></button></div>
+<div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot run"></i><span class="m"><span class="l"><b>implementer</b><code>general-purpose</code></span></span><span class="n">6 tools · 31k tok · 1m</span></button>
+<div class="c-agent-b"><div class="c-step">Read: src/checkout/discount.ts</div><div class="c-step">Bash: pnpm test discount</div><div class="c-step now">Edit: src/checkout/discount.ts</div>
+<button class="c-wf-link">Hide steps</button>
+<div class="c-steps"><div><i>1.</i><span>Read: src/checkout/cart.ts</span></div><div><i>2.</i><span>Search: applyDiscount  in src</span></div><div><i>3.</i><span>Read: src/checkout/discount.ts</span></div><div><i>4.</i><span>Bash: pnpm test discount</span></div><div><i>5.</i><span>Read: src/checkout/discount.test.ts</span></div><div><i>6.</i><span>Edit: src/checkout/discount.ts</span></div></div></div></div>
+<div class="c-agent err"><button class="c-agent-h" aria-expanded="false"><i class="c-dot err"></i><span class="m"><span class="l"><b>verifier</b><code>general-purpose</code></span><span class="ln">pnpm test discount failed: 2 tests</span></span><span class="n">3 tools · 9k tok · 22s</span></button></div>
+</div>
+<div class="c-wf-sum">Started in the background · 1 running · 3 done · 1 failed · 27 tool uses · 86k tokens · 2m</div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Workflow closed</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-wf"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Workflow</b><span class="d">fix-discount · wf_3f9a</span><span class="t">3 agents · 4m · 86k tokens</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Workflow completed</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-wf open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Workflow</b><span class="d">fix-discount · wf_3f9a</span><span class="t">3 agents · 4m · 86k tokens</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-wf-ph"><button class="c-wf-phh" aria-expanded="false"><i class="c-dot"></i><span><b>Phase 4 of 4</b> · Report</span><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-wf-ag"><div class="c-agent"><button class="c-agent-h" aria-expanded="false"><i class="c-dot"></i><span class="m"><span class="l"><b>planner</b><code>Plan</code></span><span class="ln">The discount must be applied to the cart total only.</span></span><span class="n">4 tools · 18k tok · 41s</span></button></div>
+<div class="c-agent"><button class="c-agent-h" aria-expanded="false"><i class="c-dot"></i><span class="m"><span class="l"><b>implementer</b><code>general-purpose</code></span><span class="ln">Done: percent rule and sale guard are in.</span></span><span class="n">9 tools · 44k tok · 2m</span></button></div>
+<div class="c-agent"><button class="c-agent-h" aria-expanded="false"><i class="c-dot"></i><span class="m"><span class="l"><b>verifier</b><code>general-purpose</code></span><span class="ln">Done: 14 tests pass.</span></span><span class="n">3 tools · 9k tok · 22s</span></button></div>
+</div>
+<div class="c-wf-sum">Completed · 3 done · 16 tool uses · 86k tokens · 4m</div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Workflow failed</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-wf err open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot err"></i><b>Workflow</b><span class="d">release-notes · wf_81c2</span><span class="t">9 agents · 6m · 120k tokens</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-wf-ph open"><button class="c-wf-phh" aria-expanded="true"><i class="c-dot err"></i><span><b>Phase 2 of 3</b> · Write</span><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button>
+<div class="c-wf-chips"><span class="c-chip done">✓ Collect</span><i>→</i><span class="c-chip failed">✕ Write</span><i>→</i><span class="c-chip stopped">■ Review</span></div></div>
+<div class="c-wf-ag"><div class="c-wf-older">3 older agents not shown</div>
+<div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot"></i><span class="m"><span class="l"><b>collector</b><code>Explore</code></span></span><span class="n">12 tools · 40k tok · 2m</span></button>
+<div class="c-agent-b"><button class="c-wf-link">Hide steps</button>
+<div class="c-steps"><div><i>31.</i><span>Read: CHANGELOG.md</span></div><div><i>32.</i><span>Bash: git log v1.4.0..HEAD --oneline</span></div></div>
+<p class="c-steps-note">The oldest 30 steps are left out.</p></div></div>
+</div>
+<div class="c-wf-sum">Not finished in this session · 8 done · 1 failed · 61 tool uses · 120k tokens · 6m</div></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Background pill</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"></div>
+<button class="c-bgpill"><svg class="c-mark start" width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M5.6 0A5.6 5.6 0 1 1-1.73-5.326"/></svg><span>1 workflow running (2 agents) · 1 agent running · 1 command</span></button>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Stop"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6H16C17.1 6 18 6.9 18 8V16C18 17.1 17.1 18 16 18H8C6.9 18 6 17.1 6 16V8C6 6.9 6.9 6 8 6Z"/></svg></button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Background pill, commands only</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"></div>
+<button class="c-bgpill"><i class="c-dot"></i><span>1 command in background</span></button>
+<div class="c-status"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg><span>harbor-shop · 45.2k tokens · $0.31</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Send"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Running in the background</div>
+<div class="frame chatpane" style="width:780px;height:640px;flex:none">
+<div class="c-list" data-cut="1"><div class="c-col">
+<div class="c-bubble">Add percent codes and write the release notes.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>14:01</span></div>
+<div class="c-wf open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot run"></i><b>Workflow</b><span class="d">starting…</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-wf-now">Starting agents…</div>
+<div class="c-wf-sum">Started in the background</div></div>
+</div></div>
+<button class="c-bgpill"><svg class="c-mark start" width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M5.6 0A5.6 5.6 0 1 1-1.73-5.326"/></svg><span>1 workflow running (2 agents) · 1 agent running · 1 command</span></button>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Stop"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6H16C17.1 6 18 6.9 18 8V16C18 17.1 17.1 18 16 18H8C6.9 18 6 17.1 6 16V8C6 6.9 6.9 6 8 6Z"/></svg></button></div>
+</div>
+<div class="c-scrim abs" style="inset:0">
+<div class="c-sheet"><h3 class="c-sheet-t">Running in the background</h3>
+<div class="c-sheet-rows">
+<button class="c-bg-w"><b>fix-discount</b><span>2 active</span></button>
+<button class="c-bg-t"><i class="c-dot run"></i><span class="m"><b>implementer</b><span>Edit: src/checkout/discount.ts</span></span></button>
+<button class="c-bg-t"><i class="c-dot run"></i><span class="m"><b>verifier</b><span>Bash: pnpm test discount</span></span></button>
+<button class="c-bg-w"><b>release-notes</b><span>0 active</span></button>
+<div class="c-bg-idle">Between agents…</div>
+<button class="c-bg-t"><i class="c-dot run"></i><span class="m"><b>Find every place a discount is applied</b><span>Explore · Read: src/checkout/cart.ts</span></span><span>3m</span></button>
+<button class="c-bg-t"><i class="c-dot"></i><span class="m"><b>pnpm dev</b><span>command</span></span><span>1h 2m</span></button>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2540,"height":3085}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

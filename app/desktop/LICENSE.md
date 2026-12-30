@@ -1,3 +1,2 @@
-The licence of this folder is not decided yet. Until it is, the MIT licence of
-this repository does not cover `app/desktop`, except `third_party/`, whose
-folders have their own licences.
+The licence of this folder follows the decision of the repository owner, which
+is still open. The folders in `third_party/` have their own licences.

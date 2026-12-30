@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: general</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sr{display:flex;align-items:center;gap:16px;min-height:38px;border-bottom:1px solid var(--border);padding:2px 0}
+.sr .l{flex:1 1 0;display:flex;flex-direction:column;min-width:0}
+.sr .h{font-size:12px;color:var(--muted)}
+.sec{font-size:15px;font-weight:600;margin:9px 0 1px}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="settings" h="835" hint-size="58px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="ell">Settings</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split right<kbd class="q">⌘\</kbd></button></div>
+</div>
+<div class="grow mh0" style="display: flex">
+<nav class="fc low br ns" style="width: 232px; padding: 10px 4px; gap: 1px" aria-label="Settings sections">
+<div style="padding: 0 4px 8px"><label class="inp"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph grow">Search settings</span><kbd>⌘F</kbd></label></div>
+<button class="row sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span class="b">Appearance</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg><span>Editor</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span>Terminal</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span>Notifications</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Agents and accounts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span>Agent setup</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span>Voice</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span>Remote and devices</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.300 7a8 8 0 1 0 11.400 0"/></svg><span>Engine</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Updates</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg><span>Command line</span></button>
+<div class="sp"></div>
+<div class="note" style="padding: 0 12px 4px">Playdown 1.2.1 · engine 0.3.0</div>
+</nav>
+<div class="grow rel hid" style="padding: 12px 28px 0">
+<div class="fc" style="width: 690px">
+<div class="fx"><h1 class="t-xl grow">Appearance</h1><span class="note">Changes apply at once</span></div>
+<div class="fc g6" style="padding: 8px 0 6px; border-bottom: 1px solid var(--border)">
+<span>Theme</span>
+<div class="fx g8">
+<button class="card fc g6" style="width: 164px; padding: 6px; border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri)"><span style="display: flex; height: 34px; border-radius: 5px; overflow: hidden; border: 1px solid var(--border)"><span style="flex: 1; background: #0d1117"></span><span style="flex: 1; background: #22272e"></span><span style="flex: 1; background: #ffffff"></span></span><span class="fx g6"><i class="rad on"></i>Auto</span></button>
+<button class="card fc g6" style="width: 164px; padding: 6px"><span class="fc g4" style="height: 34px; border-radius: 5px; border: 1px solid #30363d; background: #0d1117; padding: 7px 9px"><span style="height: 5px; width: 54px; border-radius: 3px; background: #58a6ff"></span><span style="height: 5px; width: 84px; border-radius: 3px; background: #30363d"></span></span><span class="fx g6"><i class="rad"></i>Dark</span></button>
+<button class="card fc g6" style="width: 164px; padding: 6px"><span class="fc g4" style="height: 34px; border-radius: 5px; border: 1px solid #444c56; background: #22272e; padding: 7px 9px"><span style="height: 5px; width: 54px; border-radius: 3px; background: #539bf5"></span><span style="height: 5px; width: 84px; border-radius: 3px; background: #444c56"></span></span><span class="fx g6"><i class="rad"></i>Dimmed</span></button>
+<button class="card fc g6" style="width: 164px; padding: 6px"><span class="fc g4" style="height: 34px; border-radius: 5px; border: 1px solid #d0d7de; background: #ffffff; padding: 7px 9px"><span style="height: 5px; width: 54px; border-radius: 3px; background: #0969da"></span><span style="height: 5px; width: 84px; border-radius: 3px; background: #d0d7de"></span></span><span class="fx g6"><i class="rad"></i>Light</span></button>
+</div>
+<span class="t-s mu">Auto follows the clock: Dark 18:00 to 06:00, Dimmed 06:01 to 10:00 and 15:01 to 17:59, Light 10:01 to 15:00. Right now: Dark.</span>
+</div>
+<div class="sr"><div class="l"><span>Window colour</span><span class="h">This window only. Colours the top stripe.</span></div>
+<div class="seg"><span class="on"><span class="dot" style="background: #ff3e00"></span>Orange</span><span><span class="dot" style="background: var(--pri)"></span>Plain</span><span><span class="dot" style="background: #0ea5e9"></span>Sky blue</span><span><span class="dot" style="background: #b91c1c"></span>Dark red</span><span><span class="dot" style="background: #15803d"></span>Green</span></div></div>
+<div class="sr"><div class="l"><span>Sidebar side</span><span class="h">The rail and sidebar move together.</span></div><div class="seg"><span class="on">Left</span><span>Right</span></div></div>
+<div class="sr"><div class="l"><span>Zoom</span><span class="h">50% to 300%, terminal text included. Also <kbd>⌘=</kbd> <kbd>⌘-</kbd> <kbd>⌘0</kbd> or pinch.</span></div><div class="fx g4"><button class="btn sm" aria-label="Zoom out">−</button><span class="mono" style="width: 44px; text-align: center">100%</span><button class="btn sm" aria-label="Zoom in">+</button><button class="btn sm ghost">Reset</button></div></div>
+<div class="sr"><div class="l"><span>CPU and memory in the status bar</span><span class="h">A chip that opens Meters.</span></div><i class="swt"></i></div>
+<h2 class="sec">Editor</h2>
+<div class="sr"><div class="l"><span>Sort keys on Format and Minify JSON</span><span class="h">Object keys go A to Z at every level. Arrays keep their order.</span></div><i class="swt"></i></div>
+<h2 class="sec">Terminal</h2>
+<div class="sr"><div class="l"><span>Agent command</span><span class="h">Empty goes back to claude. Saved in the engine: also applies to your phone.</span></div><label class="inp mono" style="width: 200px">claude</label></div>
+<div class="sr"><div class="l"><span>Show failed commands</span><span class="h">An “exit 1” chip on the tab when a command fails. zsh, new terminals.</span></div><i class="swt on"></i></div>
+<div class="sr"><div class="l"><span>Open new terminals in</span><span class="h">Chats always open in the main area.</span></div><div class="seg"><span class="on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Dock</span><span>Main area</span></div></div>
+<h2 class="sec">Notifications</h2>
+<div class="sr"><div class="l"><span class="fx g6"><i class="st done sm"></i>Allowed in macOS</span><span class="h">Shown only while Playdown is open. Click one to jump to its session.</span></div><button class="btn sm">Open System Settings</button></div>
+<div class="sr" style="min-height: 32px"><div class="l"><span class="fx g8"><span style="width: 130px">Needs you</span><span class="h">A session asks for permission or an answer</span></span></div><i class="swt on"></i></div>
+<div class="sr" style="min-height: 32px"><div class="l"><span class="fx g8"><span style="width: 130px">Finished</span><span class="h">A session finishes while you look elsewhere</span></span></div><i class="swt on"></i></div>
+<div class="sr" style="min-height: 32px"><div class="l"><span class="fx g8"><span style="width: 130px">Command failed</span><span class="h">A command that ran 10 s or more exits with an error</span></span></div><i class="swt on"></i></div>
+<div class="sr" style="min-height: 32px; border: 0"><div class="l"><span class="fx g8"><span style="width: 130px">Command finished</span><span class="h">A command that ran 10 s or more ends</span></span></div><i class="swt"></i></div>
+</div>
+<div class="abs fc g12" style="right: 28px; top: 14px; width: 380px">
+<div class="spec">
+<span class="cap">Searching settings</span>
+<label class="inp foc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">awake</span><span class="t-xs mu">3 results</span><button class="ib" style="width: 20px; height: 20px" aria-label="Clear search"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label>
+<div class="card fc" style="padding: 4px 10px">
+<span class="cap" style="padding: 6px 0 0">Engine</span>
+<div class="sr"><div class="l"><span>Keep <span class="hl">awake</span></span><span class="h">Stops the Mac from sleeping</span></div><button class="btn sm">While agents are working<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="sr"><div class="l"><span>Keep the screen on too</span><span class="h">With Keep <span class="hl" style="color: var(--text)">awake</span></span></div><i class="swt"></i></div>
+<span class="cap" style="padding: 8px 0 0">Shortcuts</span>
+<div class="sr" style="border: 0"><div class="l"><span>Keep <span class="hl">awake</span> on / off</span><span class="h">No key set</span></div><button class="btn sm">Set key</button></div>
+</div>
+<span class="note">Enter opens the first result in its section. Esc clears.</span>
+</div>
+<div class="spec">
+<span class="cap">Notifications blocked in macOS</span>
+<div class="banner warn" style="border-radius: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Blocked in macOS. Playdown cannot show notifications.</span><button class="btn sm">Open System Settings</button></div>
+</div>
+<div class="spec">
+<span class="cap">No result</span>
+<div class="fc g6"><span>Nothing matches “telegrm”.</span><span class="note">Search looks at labels, help text and section names.</span><button class="btn sm" style="align-self: flex-start">Clear search</button></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playdown: terminal docked bottom</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ed{white-space:normal}.ed>div{white-space:pre}
+.cbar>span{white-space:nowrap;flex-shrink:0}.cbar>span.ell{flex-shrink:1}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="files" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Files" sel="discount" h="835" hint-size="268px,835px"></dc-import>
+<div class="main rel">
+<div class="fx ns" style="height: 564px; gap: 0; align-items: stretch">
+<div class="fc ns" style="width: 700px">
+<div class="tabs">
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">index.ts</span><span class="mu t-xs">checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">index.ts</span><span class="mu t-xs">cart</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg><span class="ell">discount.ts (HEAD)</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="ib" aria-label="Group menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+</div>
+<dc-import name="X-EditorPane" w="700" h="530" hint-size="700px,530px"></dc-import>
+</div>
+<div class="split-h"></div>
+<div class="fc grow">
+<div class="tabs">
+<button class="tab" style="border: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New tab</button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost">Close group</button></div>
+</div>
+<div class="fc grow" style="align-items: center; justify-content: center; gap: 14px">
+<span class="mu"><svg class="i s24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg></span>
+<div class="fc" style="align-items: center; gap: 2px"><span class="t-l">No tab open</span><span class="mu">Open something in this group, or close it.</span></div>
+<div class="fc g6" style="width: 250px">
+<button class="btn" style="justify-content: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">Go to file</span><kbd>⌘P</kbd></button>
+<button class="btn" style="justify-content: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="grow">New chat</span><kbd>⌘N</kbd></button>
+<button class="btn" style="justify-content: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="grow">New terminal here</span><kbd>⌘T</kbd></button>
+<button class="btn" style="justify-content: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="grow">Resume a session</span><kbd>⌘⇧H</kbd></button>
+<button class="btn ghost" style="justify-content: flex-start"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close group</button>
+</div>
+<span class="note">Drag a tab or a session here to show it.</span>
+</div>
+</div>
+</div>
+<div class="split-v" style="height: 3px; background: var(--pri)"></div>
+<div class="pd fc" style="height: 268px; background: var(--term)">
+<div class="tabs" style="height: 30px">
+<span class="tab" style="border: 0; padding-right: 4px"><span class="up">Dock</span></span>
+<button class="tab cur"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>pnpm dev<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><i class="st fail"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>PR #214 review<span class="chip fail" style="height: 18px">exit 1</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>zsh<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New terminal<kbd class="q">⌘T</kbd></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split<kbd class="q">⌘\</kbd></button><div class="seg sm"><span class="on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Bottom</span><span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM15 5v14"/></svg>Right</span></div><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Hide<kbd class="q">⌃`</kbd></button></div>
+</div>
+<div class="term grow mh0" data-cut="1"><span style="color: var(--ok)">VITE v6.2</span>  ready in 412 ms
+<span class="mu">➜</span>  Local:   http://localhost:5173/
+<span class="mu">14:03:12</span> [hmr] update /src/checkout/discount.ts
+<span class="mu">14:03:40</span> GET /api/cart 200 38ms
+<span class="mu">14:03:41</span> GET /api/cart/discount <span style="color: var(--danger)">422</span> 4ms
+<span class="mu">14:04:02</span> [hmr] update /src/checkout/discount.ts
+<span class="mu">14:04:09</span> GET /api/cart/discount 200 6ms
+▍</div>
+</div>
+<div class="abs tip" style="left: 470px; top: 536px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg>Drag to resize the dock · 120 px to 85% of the window</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" file="src/checkout/discount.ts" unsaved="yes" pos="Ln 12, Col 5" counts="64 words · 18 lines" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

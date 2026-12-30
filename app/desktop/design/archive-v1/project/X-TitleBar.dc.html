@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Title bar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd fc" style="width: {{w}}px; height: 41px">
+<div class="stripe"></div>
+<div class="tbar">
+<div class="lights"><i></i><i></i><i></i></div>
+<button class="ib" aria-label="Hide sidebar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14"/></svg></button>
+<button class="wtab on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="b">harbor-shop</span><span class="br2">feat/discount-codes</span><span class="badge">1</span></button>
+<button class="wtab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>tide-api</span><span class="br2">main</span><i class="st work sm"></i></button>
+<button class="wtab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Open folder</span><kbd>⌘O</kbd></button>
+<div class="sp"></div>
+<button class="inp" style="width: 320px; height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph grow">Go to file, session or command</span><kbd>⌘P</kbd></button>
+<div class="sp"></div>
+<button class="chip need" style="height: 24px"><i class="st need sm"></i>1 needs you</button>
+<span class="chip" style="height: 24px"><i class="st work sm"></i>2 working</span>
+<button class="btn prim sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat<kbd>⌘N</kbd></button>
+<button class="btn prim sm" aria-label="Other kinds of session" style="padding: 0 5px; margin-left: -6px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1440},"$preview":{"width":1440,"height":41}}'>
+class Component extends DCLogic {
+renderVals() { return { w: this.props.w ?? 1440 }; }
+}
+</script>
+</body>
+</html>

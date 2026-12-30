@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Four ways to arrange it</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.lf{width:640px;height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;overflow:hidden;position:relative}
+.lf .s{width:150px;background:var(--low);padding:34px 12px 0;display:flex;flex-direction:column;gap:9px;flex:none}
+.lf .m{flex:1;display:flex;flex-direction:column;min-width:0}
+.lf .t{height:34px;display:flex;align-items:center;gap:14px;padding:0 14px;flex:none}
+.lf b{display:block;height:6px;border-radius:3px;background:var(--outline);flex:none}
+.lf b.h{background:var(--text)}
+.lf b.g{background:var(--border);height:5px}
+.lf b.a{background:var(--primary)}
+.lf .d{width:6px;height:6px;border-radius:50%;background:var(--warn);margin-left:auto;flex:none}
+.lf .r{display:flex;align-items:center;gap:6px}
+.lf .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;padding:0 0 16px}
+.lf .bub{align-self:flex-end;margin-right:22%;width:120px;height:20px;border-radius:10px 10px 3px 10px;background:var(--user-bubble)}
+.lf .cmp{width:56%;height:44px;border-radius:14px;border:1px solid var(--border);background:var(--low)}
+.lf .ln{width:56%;display:flex;flex-direction:column;gap:7px}
+.lf .pl{font-size:13px;color:var(--muted);line-height:1}
+.pick{color:var(--text);font-weight:600}
+</style>
+</helmet>
+<div class="pd dark board" style="width: 1440px; height: 900px; gap: 48px 80px">
+
+<div class="piece"><div class="cap pick">A · Folders are groups, tabs are plain text (chosen)</div>
+<div class="lf">
+<div class="s"><b class="g" style="width:52px"></b><div class="r"><b class="h" style="width:92px"></b><i class="d"></i></div><div class="r"><b style="width:70px"></b></div><div class="r"><b style="width:48px"></b></div><b class="g" style="width:40px;margin-top:8px"></b><div class="r"><b style="width:80px"></b></div><b class="g" style="width:56px;margin-top:8px"></b></div>
+<div class="m"><div class="t"><div><b class="h" style="width:96px"></b><b class="a" style="width:96px;height:2px;margin-top:6px"></b></div><b style="width:70px"></b><b style="width:54px"></b><span class="pl">+</span></div>
+<div class="c"><div class="bub"></div><div class="ln"><b style="width:100%"></b><b style="width:82%"></b></div><div class="cmp"></div></div></div>
+</div></div>
+
+<div class="piece"><div class="cap">B · One folder at a time, chosen in the title bar</div>
+<div class="lf">
+<div class="s"><div class="r"><b class="h" style="width:92px"></b><i class="d"></i></div><div class="r"><b style="width:70px"></b></div><div class="r"><b style="width:48px"></b></div><b class="g" style="width:100%;height:1px;margin:8px 0 2px"></b><div class="r"><b style="width:40px"></b></div><div class="r"><b style="width:66px;margin-left:10px"></b></div><div class="r"><b style="width:58px;margin-left:10px"></b></div><div class="r"><b style="width:50px"></b></div></div>
+<div class="m"><div class="t" style="justify-content:center"><b class="h" style="width:80px"></b><span class="pl">⌄</span></div>
+<div class="t" style="height:26px"><div><b class="h" style="width:96px"></b></div><b style="width:70px"></b><b style="width:54px"></b></div>
+<div class="c"><div class="bub"></div><div class="ln"><b style="width:100%"></b><b style="width:82%"></b></div><div class="cmp"></div></div></div>
+</div></div>
+
+<div class="piece"><div class="cap">C · Three columns, no tabs until you split</div>
+<div class="lf">
+<div class="s" style="width:96px"><div class="r"><b class="h" style="width:60px"></b><i class="d"></i></div><div class="r"><b style="width:44px"></b></div><div class="r"><b style="width:58px"></b></div></div>
+<div class="s" style="width:150px;background:var(--elev)"><div class="r"><b class="h" style="width:92px"></b><i class="d"></i></div><div class="r"><b style="width:70px"></b></div><div class="r"><b style="width:48px"></b></div><div class="r"><b style="width:84px"></b></div></div>
+<div class="m"><div class="t"></div>
+<div class="c"><div class="bub" style="margin-right:14%"></div><div class="ln" style="width:72%"><b style="width:100%"></b><b style="width:82%"></b></div><div class="cmp" style="width:72%"></div></div></div>
+</div></div>
+
+<div class="piece"><div class="cap">D · No sidebar: sessions are the tabs, folder in a menu</div>
+<div class="lf">
+<div class="m"><div class="t" style="padding-left:76px"><b class="g" style="width:60px;height:6px"></b><span class="pl">⌄</span><div><b class="h" style="width:96px"></b><b class="a" style="width:96px;height:2px;margin-top:6px"></b></div><div class="r"><b style="width:70px"></b><i class="d" style="margin-left:0"></i></div><b style="width:54px"></b><b style="width:62px"></b><span class="pl">+</span></div>
+<div class="c"><div class="bub" style="margin-right:27%"></div><div class="ln" style="width:46%"><b style="width:100%"></b><b style="width:82%"></b></div><div class="cmp" style="width:46%"></div></div></div>
+</div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{"title":"Playdown desktop","created":"2026-12-29T15:40:00Z",
+"pages":[
+{"id":"p1","name":"1 Foundations","rows":[
+ {"title":"Foundations","boards":[["F-Tokens",1440,1180,"Tokens: dark, dim, light, type, spacing"],["F-Status",1440,900,"Status vocabulary and icons"],["F-Components",1440,1500,"Core components and states"]]},
+ {"title":"Shared pieces used by every screen","boards":[["X-TitleBar",1440,41,"Title bar"],["X-StatusBar",1440,24,"Status bar"],["X-Rail",58,835,"Rail"],["X-Sessions",268,835,"Sessions panel"],["X-Files",268,835,"Files panel"],["X-ChatPane",1114,610,"Chat pane"],["X-EditorPane",560,610,"Editor pane"],["X-Dock",1114,190,"Terminal dock"]]}]},
+{"id":"p2","name":"2 Main window","rows":[
+ {"title":"Main window","boards":[["Main",1440,900,"Everyday layout"],["Main-Light",1440,900,"Everyday layout, light"],["Main-Start",1440,900,"First run and start page"],["Main-Split",1440,900,"Split layout"]]},
+ {"title":"Dock, sidebar, windows","boards":[["Main-DockBottom",1440,900,"Terminal docked bottom"],["Main-DockRight",1440,900,"Terminal docked right"],["Main-Collapsed",1440,900,"Collapsed sidebar"],["Main-Windows",1440,900,"Several windows and workspaces"]]},
+ {"title":"Menus and shortcuts","boards":[["Main-Menus",1440,1200,"Menu bar and tab menus"],["Main-Shortcuts",1440,1400,"All shortcuts"]]}]},
+{"id":"p3","name":"3 Sessions","rows":[
+ {"title":"Sessions","boards":[["Sessions-List",1440,900,"Sessions list"],["Sessions-New",1440,900,"New session"],["Sessions-History",1440,900,"History, resume, search"]]},
+ {"title":"Worktrees, pull requests, servers, detail","boards":[["Sessions-Worktrees",1440,900,"Worktrees"],["Sessions-PRs",1440,900,"Pull requests"],["Sessions-Servers",1440,1100,"Servers"],["Sessions-Detail",1440,900,"Session detail and graphs"]]}]},
+{"id":"p4","name":"4 Chat","rows":[
+ {"title":"Chat","boards":[["Chat-Rows",1440,1400,"Message rows"],["Chat-Tools",1440,1500,"Tool cards"],["Chat-Requests",1440,1400,"Permission, question, plan"],["Chat-Agents",1440,1300,"Subagents, workflows, background work"]]},
+ {"title":"Composer, states, light","boards":[["Chat-Composer",1440,1400,"Composer and its menus"],["Chat-States",1440,1300,"Long history, errors, links"],["Chat-Skills",1440,900,"Skills, agents and commands"],["Chat-Light",1440,900,"Chat, light"]]}]},
+{"id":"p5","name":"5 Terminal","rows":[
+ {"title":"Terminal","boards":[["Term-Tabs",1440,900,"Tabs, status, exit codes"],["Term-Panes",1440,900,"Split panes"],["Term-Drop",1440,900,"Drag and drop zones"],["Term-Remote",1440,900,"In use on another device"]]}]},
+{"id":"p6","name":"6 Files and editor","rows":[
+ {"title":"Files, search, git","boards":[["Files-Tree",1440,1300,"Files tree and its menus"],["Files-Search",1440,1100,"Quick open, search, commands"],["Files-Git",1440,900,"Changes, diff, compare"],["Files-Outline",1440,900,"Outline"]]},
+ {"title":"Editor, preview, annotate, data, voice","boards":[["Editor-Text",1440,900,"Text editor"],["Editor-Preview",1440,900,"Markdown and HTML preview"],["Editor-Annotate",1440,900,"Annotate and send"],["Editor-Data",1440,900,"JSON tools and images"],["Editor-Voice",1440,900,"Voice input"]]}]},
+{"id":"p7","name":"7 Settings","rows":[
+ {"title":"Settings","boards":[["Settings-General",1440,900,"Settings: general"],["Settings-Shortcuts",1440,900,"Settings: shortcuts"],["Settings-Engine",1440,1100,"Engine, updates, command line"],["Settings-Meters",1440,1100,"Meters and keep awake"]]},
+ {"title":"Accounts, remote, agents, voice","boards":[["Settings-Accounts",1440,1100,"Agent accounts and limits"],["Settings-Remote",1440,1100,"Remote access and devices"],["Settings-Pairing",1440,1000,"Pairing a device"],["Settings-AgentSetup",1440,1200,"Agent setup"],["Settings-Voice",1440,900,"Voice setup"]]}]},
+{"id":"p8","name":"8 System states","rows":[
+ {"title":"System states","boards":[["State-Engine",1440,1300,"Engine and connection"],["State-Quit",1440,1300,"Quit, close, unsaved"],["State-Files",1440,1100,"Save conflicts and disk changes"],["State-Notify",1440,1200,"Toasts, notifications, confirmations"]]}]},
+{"id":"p9","name":"9 Prototype","rows":[
+ {"title":"","boards":[["Proto",1440,900,"Clickable prototype: main journeys","interactive"]]}]}
+]}

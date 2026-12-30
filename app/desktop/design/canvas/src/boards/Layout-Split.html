@@ -1,0 +1,39 @@
+<!-- board w=1440 h=900 title="Split and dock below" radius=12 -->
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<aside class="sb">
+<<sbtop view="sessions">>
+<<sessions sel="s1">>
+<<sbfoot>>
+</aside>
+<main class="main">
+<div class="cols">
+<div class="pane">
+<div class="strip lead">
+<div class="tab on"><span class="ell">Discount codes at checkout</span></div>
+<div class="tab"><span class="ell">Fix flaky cart test</span></div>
+<button class="ib" aria-label="New chat">[[plus:18]]</button>
+</div>
+<div class="body"><<chat-main short="1">></div>
+</div>
+<div class="pane">
+<div class="strip focus">
+<div class="tab on"><span class="ell">discount.ts</span><span class="unsaved" role="img" aria-label="Unsaved"></span></div>
+<div class="tab"><span class="ell">prd-checkout.md</span></div>
+<button class="ib" aria-label="New chat">[[plus:18]]</button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Hide dock">[[dockb:18]]</button>
+</div>
+<div class="jump"><span>src</span>[[right:14]]<span>checkout</span>[[right:14]]<span>discount.ts</span>[[right:14]]<b>applyCode</b><span class="grow"></span><span>12:5</span></div>
+<div class="body"><div class="code" data-cut="1"><<code-discount>></div></div>
+</div>
+</div>
+<div class="dock" style="height: 232px">
+<div class="strip sm lead">
+<div class="tab on"><span class="ell">pnpm dev</span></div>
+<div class="tab"><span class="ell">zsh</span></div>
+<button class="ib" aria-label="New terminal">[[plus:18]]</button>
+</div>
+<<term-dev>>
+</div>
+</main>
+</div>

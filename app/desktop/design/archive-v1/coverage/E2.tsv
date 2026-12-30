@@ -1,0 +1,104 @@
+E-032	changed	Editor-Preview.dc.html	Markdown opens in Preview with a three-way control Edit / Preview / Side by side in the context bar; "Markdown" chip. Change: the view is per file, see E-070
+E-033	drawn	Editor-Preview.dc.html	Insets "HTML preview (macOS, local file): own toolbar" and "HTML with no preview here" (server file shown as code with the reason)
+E-034	drawn	Editor-Data.dc.html	Inset "JSON file: tools in the context bar"; "Result messages" states ".jsonc and .json5 open as plain text."
+E-035	changed	Editor-Data.dc.html	Insets "Image viewer with controls" and "SVG: picture or source". Change: an SVG can be read as source (Picture / Source), it was picture only
+E-036	drawn	Editor-Text.dc.html	Main window: discount.ts with "TypeScript" chip and coloured code; no code tools beyond highlighting
+E-037	drawn	Editor-Text.dc.html	Inset "File kind with no grammar: plain text" (deploy.conf, "Plain text" chip)
+E-038	changed	Editor-Text.dc.html	Inset "Binary or not UTF-8": one message "Not a text file" for local and server, with "Open in default app" and "Reveal in Finder". Was a raw system error and no way on
+E-039	changed	Editor-Text.dc.html	Inset "Too large": names the size and the 10 MB server limit, offers "Download a copy" and "Copy path". Rule kept: a path clicked in chat opens by itself only up to 2 MB of text
+E-040	changed	Editor-Text.dc.html	Inset "Opening a slow server file": the tab appears at once with "Opening nginx.conf from buildbox…" and Cancel. Was no tab until loaded
+E-041	changed	Editor-Text.dc.html	Context bar "Save ⌘S" button and "Unsaved" chip; inset "Save feedback" Unsaved → Saving… → Saved 14:06. Manual save kept; adds a visible result. Rule: saves of one file queue, text typed during a save stays Unsaved
+E-042	changed	State-Files.dc.html	Save-failed banner on the file (stays until saved) instead of a 4 s toast; file stays Unsaved
+E-043	changed	State-Files.dc.html	Save conflict sheet for local and server files: Replace / Use the version on disk / Compare first. Was server files only, as a system dialog
+E-044	drawn	State-Files.dc.html	"your changes" compare tab opened by Compare first; edits stay unsaved
+E-045	changed	State-Files.dc.html	Silent reload note: a file with no edits reloads in place and says so once. Editor-Data.dc.html shows the same for images
+E-046	changed	State-Files.dc.html	Changed-on-disk banner when the file has edits; a local save now checks the disk version (conflict sheet) instead of overwriting
+E-047	changed	State-Files.dc.html	Deleted-on-disk banner on the tab; was no marker
+E-048	changed	State-Quit.dc.html	Unsaved files at quit or window close, and closing a tab with unsaved changes, ask first. Was no prompt
+E-049	changed	Editor-Text.dc.html	Window status bar and inset "Status bar by tab kind": path, Unsaved, "Ln 12, Col 5", words · characters · lines in words; images show size, diffs and previews show no counts. Was "0w · 0c · 0L" and no cursor position
+E-050	drawn	Editor-Text.dc.html	Main editor: line numbers, active line 12 highlighted, fold gutter, 14 px mono. Rule: wrapping on, bracket matching, undo/redo
+E-051	behaviour	Editor-Text.dc.html	Rule: multiple selections are enabled, so ⌥ drag selects a column and ⌘D adds the next match (both listed in "Editing keys"); "Select all matches ⌘⇧L" is in the find bar
+E-052	drawn	Editor-Preview.dc.html	Left pane of Side by side: Markdown source coloured, the ts fence coloured by language. Rule: Enter continues a list
+E-053	drawn	Editor-Text.dc.html, Editor-Preview.dc.html	Inset "Frontmatter in a Markdown file" (tint, left border, fold arrow on line 1); also lines 1-5 of the source pane
+E-054	drawn	Editor-Text.dc.html	Fold arrows in the gutter, "3 lines folded" chip in the code; keys ⌘⌥[ ⌘⌥] in "Editing keys"
+E-055	behaviour	Editor-Text.dc.html	Rule: editor colours follow the app theme (Dark, Dim, Light) and switch live without reloading the document
+E-056	changed	Editor-Text.dc.html	Find and replace bar under the context bar: "3 of 12" counter, labelled Match case / Whole word / Regex, Previous, Next, Replace, Replace all 12, Close. Adds the counter; "Find ⌘F" is also a button
+E-057	drawn	Editor-Text.dc.html	Find bar shows ⇧↵ / ↵ / Esc and "Select all matches ⌘⇧L"; F3 ⇧F3 and ⌘D are in "Editing keys"
+E-058	changed	Editor-Text.dc.html	Inset "Go to line" (42:7, +5, −5, 50%) and "Go to line ⌘G" in the context bar. Change: in Preview it scrolls to the block of that line instead of doing nothing
+E-059	drawn	Editor-Text.dc.html	Inset "Editing keys (also listed in Settings, Shortcuts)", two tables
+E-060	changed	Editor-Data.dc.html	"Format ⌥⇧F" button in the JSON context bar; toast "Formatted" / "Already formatted"; also "Format JSON" in the ⋯ menu on Editor-Text (disabled on other kinds, with the reason in "Result messages")
+E-061	changed	Editor-Data.dc.html	"Minify ⌘⇧M" button; own toasts "Minified" / "Already minified" (it used to say "JSON formatted")
+E-062	changed	Editor-Data.dc.html	Inset "Invalid JSON: marked at the line": line 4 underlined with the reason inline, toast "Not formatted: invalid JSON on line 4" with "Go to line 4". The line is always found by our own parser
+E-063	drawn	Editor-Data.dc.html, Settings-General.dc.html	"Sort keys" switch beside Format in the JSON context bar (same setting as Settings, General, JSON "Sort keys"); toast "Formatted · keys sorted"
+E-064	drawn	Editor-Text.dc.html, Main.dc.html	Git gutter beside the line numbers: green added, blue modified, red deleted mark
+E-065	changed	Editor-Text.dc.html	Click on a marked line opens an inline peek "Line 14 changed since HEAD" with the old text, "Revert change" and "Open diff". A click on an unmarked line does nothing. Was: any click opened the diff tab
+E-066	behaviour	Editor-Text.dc.html	Rule: marks refresh after every commit, in a worktree too (was only on reopen)
+E-067	drawn	Editor-Text.dc.html, Settings-General.dc.html	"100%" in the window status bar; zoom setting on Settings-General. Rule: ⌘= ⌘- ⌘0 and pinch zoom the whole app
+E-068	drawn	Editor-Text.dc.html	Inset "Read-only": banner "Read-only: this device has Look only access." above the text
+E-069	changed	Editor-Preview.dc.html	Context bar control "Edit | Preview | Side by side" with words, ⌘E beside it. ⌘E switches Edit and Preview. Was an icon-only two-mode toggle
+E-070	changed	Editor-Preview.dc.html	Inset "View is kept per file": each file keeps its own view; switching one no longer changes the other tabs. New Markdown files open in Preview, "New file" opens in Edit
+E-071	changed	Editor-Preview.dc.html	Main window: "Side by side" is one click, source left and preview right, scroll kept in step. Was a manual split
+E-072	drawn	Editor-Preview.dc.html	Right pane: heading, paragraph, lists, table, code, at reading width
+E-073	changed	Editor-Preview.dc.html	Code block has the language label "ts" and a "Copy" button
+E-074	changed	Editor-Preview.dc.html	Task list: ticking a box writes [x] to the file (caption "a tick is written to the file"); source line 14 shows it
+E-075	changed	Editor-Preview.dc.html	Inset "Links in a preview": #anchor scrolls, a relative file opens in a tab, web opens the browser, mailto opens the mail app
+E-076	changed	Editor-Preview.dc.html	Relative image "./img/checkout-flow.png" is resolved from the document folder and shown (image card at the end of the preview)
+E-077	drawn	Editor-Preview.dc.html	"Frontmatter" card above the preview, one row per key
+E-078	changed	Editor-Preview.dc.html	Mermaid diagram card with "Copy source"; inset "Mermaid: drawing, error" shows "Drawing diagram…" while it loads
+E-079	changed	Editor-Preview.dc.html	Inset "Mermaid: drawing, error": "Diagram error on line 2: arrow expected", the source, "Edit source", "Copy source"
+E-080	changed	Editor-Preview.dc.html	Note in the Mermaid inset: "Every fence style counts: ```mermaid, ~~~mermaid, any letter case."
+E-081	drawn	Editor-Preview.dc.html	Find bar at the top of the preview: field "code", "2/7", Previous ⇧↵, Next ↵, close; matches highlighted
+E-082	behaviour	Editor-Preview.dc.html	Rule: preview find ignores case and has no options or replace; the bar says "Edit to replace". Matches across bold or coloured code are now found
+E-083	behaviour	-	JSON has no preview; nothing is drawn. Unreachable code; proposed to drop, see E2-decisions.md
+E-084	changed	Editor-Preview.dc.html	Inset "Empty document": "This file is empty", "Switch to Edit". Was a blank pane
+E-085	changed	Editor-Preview.dc.html	Inset "HTML preview…: own toolbar": Reload, Open in browser, width Fit / 390 / 768 / 1280, page on white. Sandbox rule kept: no popups, camera, microphone or screen capture
+E-086	changed	Editor-Preview.dc.html	"Live reload on" chip; note "Reloads 0.4 s after a change to the page or to a CSS or JS file it loads. Scroll position is kept." CSS and JS changes are new
+E-087	changed	Editor-Preview.dc.html	Inset "HTML preview: loading, error, paused": "Loading page…"
+E-088	drawn	Editor-Preview.dc.html	Same inset: "This file is too large to preview", "Over 5 MB.", "Open in browser". The other reasons use the same layout
+E-089	changed	Editor-Preview.dc.html	"2 files blocked" chip in the HTML toolbar tells when a resource was refused (it was silent). Allowed list and 20 MB limit unchanged
+E-090	changed	Editor-Preview.dc.html	Same inset: "Preview paused to save memory", "More than 8 previews were open.", "Reload". Was the error text "closed"
+E-091	behaviour	Editor-Preview.dc.html	Rule for links inside an HTML page: web links open the browser, files in the folder open as a tab, # stays in the page, at most one per 2 s. Same outcomes as the inset "Links in a preview"
+E-092	changed	Editor-Preview.dc.html	Note under the HTML preview: "App shortcuts still work while the page has focus, ⌘S and ⌘W too." ⌘F shows the message of E-093
+E-093	changed	Editor-Preview.dc.html	Bar under the page: "Find is not available in HTML preview." with "Open in browser to search". Was nothing
+E-094	changed	Editor-Preview.dc.html, Editor-Text.dc.html	"Open in browser" button in the HTML toolbar and in the error state; "Open in browser" in the ⋯ menu (HTML only)
+E-095	drawn	Editor-Data.dc.html	Inset "Image viewer with controls": picture centred on a checkerboard, fitted
+E-096	changed	Editor-Data.dc.html	Same inset: file size and dimensions, Fit / 100%, − 42% +, background Checker / Dark / Light, Copy, Reveal in Finder. Was no controls
+E-097	drawn	Editor-Data.dc.html	Inset "Image: loading, too large": "Loading image…" and the over-25 MB message; "Cannot read hero.avif" in the next inset
+E-098	changed	Editor-Data.dc.html	Inset "Image changed on disk": "Reloaded 14:07: changed on disk by Fix flaky cart test." Was stale until reopened
+E-110	drawn	Editor-Annotate.dc.html	Context bar switch "Annotate on ⌘⇧A"; hint line with "Done". Rule: turning it on moves the file to Preview; one state for the window; off after restart
+E-111	changed	Editor-Annotate.dc.html	Right panel "Notes · 3 in this file" with × that ends Annotate. Renamed from "Annotations"
+E-112	behaviour	Editor-Annotate.dc.html	Rule: drag the panel's inner edge, 240 px to 60% of the window, default 320, remembered
+E-113	drawn	Editor-Annotate.dc.html	Hovered list item with dashed outline and "Click to add a note" tip; hint says links do not open
+E-114	drawn	Editor-Annotate.dc.html	Selected text "Amount codes apply to the whole cart" becomes the quote in the note popover
+E-115	drawn	Editor-Annotate.dc.html	Inset "HTML preview: pick an element": blue outline, "<button> · line 42" tag, note "⌘-click follows a link as usual"
+E-116	changed	Editor-Annotate.dc.html	Note popover beside the block: "Note on line 16", quote, text box, "Enter adds a new line", Cancel Esc, Add note ⌘↵. Change: a click outside keeps the text (inset "Draft kept after clicking away": Continue / Discard)
+E-117	changed	Editor-Annotate.dc.html	Marks carry the note number (1, 2, 3) in the margin and a tint; HTML: dashed amber outline with number. Was a bar without number
+E-118	changed	Editor-Annotate.dc.html	Panel cards: number, "L8", quote in two lines, note, Edit, Delete (words, not ×). HTML cards add the tag
+E-119	drawn	Editor-Annotate.dc.html	Card 2 is selected and its block (mark 2) is the one in view. Rule: click or Enter scrolls there and flashes; in Edit the caret goes to the line
+E-120	changed	Editor-Annotate.dc.html	"Delete" on the card, then toast "Note deleted" with Undo (inset "Edit a note · delete with undo")
+E-121	changed	Editor-Annotate.dc.html	"Edit" on each card; inset shows the card in "Editing" with Cancel / Save ⌘↵. Was not possible
+E-122	changed	Editor-Annotate.dc.html	"Clear this file's notes" in the panel footer, then toast "3 notes cleared in prd-checkout.md" with Undo instead of a confirm dialog
+E-123	changed	Editor-Annotate.dc.html	"Other files with notes": a list of files with counts, each opens that file. Was a count only
+E-124	changed	Editor-Annotate.dc.html	Inset "Notes panel: empty states by file kind": no notes yet / "discount.ts has no preview" / "No file open"
+E-125	drawn	Editor-Annotate.dc.html	"Copy as prompt" in the panel head; "Copied" state in the inset "After sending"; notes stay
+E-126	changed	Editor-Annotate.dc.html	"Send to…" opens a chooser of sessions (inset), with "New chat with these notes" and "Preview the prompt first…". After sending the notes stay, marked "Sent 14:06 to Discount codes at checkout", toast with Undo, "Clear sent notes". Was: active session only, notes deleted
+E-127	drawn	Editor-Annotate.dc.html	Inset "Prompt preview": the exact text with the opening sentence, "## docs/prd-checkout.md" and numbered "Line N" items
+E-128	behaviour	Editor-Annotate.dc.html	Rule: notes live in app data per file, across restarts; nothing is written to the repo. A failed save of the notes shows a toast
+E-129	changed	Editor-Annotate.dc.html	Card 3 "Text changed": "The quote moved or was edited." with "Re-attach". Notes follow their quote, not a line number, and move with a renamed file
+E-135	drawn	Editor-Voice.dc.html	Inset "Ways to start and stop", row "Hold Right ⌥" (starts after 0.15 s, release to finish); pill hint "Release Right ⌥ to finish"
+E-136	changed	Editor-Voice.dc.html	Row "Tap Right ⌥"; adds a mic button in the message box and "Start voice input" in the Edit menu and command list
+E-137	drawn	Editor-Voice.dc.html	Row "Your own shortcut": hold or tap, set in Settings, Shortcuts, "Voice input"
+E-138	changed	Editor-Voice.dc.html	Row "Esc or Cancel" and the Cancel button on the pill; a short notice "Voice input cancelled" (it was silent)
+E-139	changed	Editor-Voice.dc.html	Insets "Voice pill next to the caret" and "The same state in the status bar: click to finish": Starting says "Opening the microphone…", Recording shows time and level, Transcribing…; tooltip kept. New: pill at the caret, status item is clickable
+E-140	changed	Editor-Voice.dc.html	State "Close to the 2 minute limit" with "0:15 left"; note "A clip shorter than 0.4 s is ignored. At 2 minutes the clip ends and is transcribed."; toast "The microphone did not start" with "Try again"
+E-141	changed	Editor-Voice.dc.html	State "Transcribing…" has a Cancel button (it could not be cancelled)
+E-142	changed	Editor-Voice.dc.html	Inset "Where the text goes": text field, the text editor (new: it counts as a field), terminal without Enter, else the active session; toast "Inserted in Discount codes at checkout. Not sent."
+E-143	drawn	Editor-Voice.dc.html	Inset "Messages": "No speech heard", "No speech recognized"
+E-144	changed	Editor-Voice.dc.html	Inset "Messages": "Microphone blocked for Playdown" with "Open System Settings", "No microphone found", "Voice input failed: the speech engine is missing" with "Open Settings, Voice". Errors stay until closed and carry the fix as a button
+E-145	changed	Editor-Voice.dc.html	Toast "Voice input is off" with "Open Settings, Voice" (the old text named a tab that does not exist)
+E-146	drawn	Settings-Voice.dc.html, Editor-Voice.dc.html	Voice on/off on Settings-Voice; inset "Not available": "Voice input is macOS only for now."
+E-147	drawn	Settings-Voice.dc.html	Whisper engine install row and its states
+E-148	drawn	Settings-Voice.dc.html	Model download with progress and Stop
+E-149	drawn	Settings-Voice.dc.html	Choose or remove a model
+E-150	drawn	Settings-Voice.dc.html	Language choice
+E-151	drawn	Settings-Voice.dc.html	Refresh and "setup finished" state

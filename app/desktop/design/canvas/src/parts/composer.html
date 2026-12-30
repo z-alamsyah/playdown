@@ -1,0 +1,10 @@
+<div class="c-composer{?mode=bypass} bypass{/}">
+<textarea class="c-input" rows="1" placeholder="{$ph|Message Claude…}" aria-label="Message">{$text}</textarea>
+<div class="c-cr">
+<button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+<button class="c-cb{?mode=bypass} danger{/}" aria-label="Mode: {$modename|Manual}">{?mode=|manual|bypass}[[shield:18]]{/}{?mode=edits}[[edit:18]]{/}{?mode=plan}[[list:18]]{/}{?mode=auto}[[spark:18]]{/}</button>
+<button class="c-model">{$model|Opus 5.5 · High}</button>
+<button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+{?send=stop}<button class="c-cb send" aria-label="Stop">[[stop:18]]</button>{/}{?send=|send}<button class="c-cb send" aria-label="Send">[[up:18]]</button>{/}
+</div>
+</div>

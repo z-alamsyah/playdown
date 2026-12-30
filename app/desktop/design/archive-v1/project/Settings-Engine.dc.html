@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: engine, updates, command line</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sr{display:flex;align-items:center;gap:16px;min-height:38px;border-bottom:1px solid var(--border);padding:2px 0}
+.sr .l{flex:1 1 0;display:flex;flex-direction:column;min-width:0}
+.sr .h{font-size:12px;color:var(--muted)}
+.sec{font-size:15px;font-weight:600;margin:9px 0 1px}
+</style>
+</helmet>
+<div class="pd dark doc fc g16" style="width: 1440px; height: 1360px; padding: 28px 32px">
+<h1 class="t-xl">Settings · Engine, Updates, Command line</h1>
+<div class="fs g24" style="gap: 28px">
+<div class="fc g12" style="width: 440px">
+<div class="spec">
+<span class="cap">Engine: running</span>
+<div class="card fx" style="padding: 10px 12px"><i class="st done"></i><div class="fc grow"><span class="b">Running</span><span class="t-s mu">Engine 0.3.0 · 84 MB memory · up 3h 12m · 6 sessions, 2 working</span></div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.300 7a8 8 0 1 0 11.400 0"/></svg>Stop…</button></div>
+<div class="sr"><div class="l"><span>Keep Playdown running in the background</span><span class="h">Sessions and phone access go on after you quit. Adds a menu bar icon.</span></div><i class="swt on"></i></div>
+<div class="sr"><div class="l"><span>Start at login</span><span class="h">Starts the engine, not the window.</span></div><i class="swt"></i></div>
+<div class="sr"><div class="l"><span>Keep awake</span><span class="h">Remembered after restart. Same for every window.</span></div><button class="btn sm">While agents are working<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="sr"><div class="l"><span>Keep the screen on too</span><span class="h">Closing the lid still puts the Mac to sleep.</span></div><i class="swt"></i></div>
+<div class="sr" style="border: 0"><div class="l"><span>CPU and memory history</span><span class="h">7 days kept for the graphs · 3.1 MB</span></div><button class="btn sm">Clear history…</button></div>
+</div>
+<div class="spec">
+<span class="cap">Engine: stopped</span>
+<div class="card fx" style="padding: 10px 12px"><i class="st idle"></i><div class="fc grow"><span class="b">Stopped</span><span class="t-s mu">The session list is kept. Chats can be resumed, terminals cannot.</span></div><button class="btn sm prim">Start engine</button></div>
+</div>
+<div class="spec">
+<span class="cap">Stop… while sessions are working</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 8px">
+<h3 class="t-l">Stop the engine?</h3>
+<p class="mu">2 sessions are working and will stop now:</p>
+<div class="fc g4"><span class="fx g6"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Fix flaky cart test</span><span class="fx g6"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>pnpm dev</span></div>
+<p class="note">Chats can be resumed later. Terminal output is lost. Paired devices are cut off.</p>
+<div class="acts"><button class="btn">Cancel</button><button class="btn dng">Stop engine</button></div>
+</div>
+</div>
+<div class="spec">
+<span class="cap">Turning background running off while something works</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 8px">
+<h3 class="t-l">Turn off background running?</h3>
+<p class="mu">Playdown’s window is closed and 2 sessions are working. Without background running they stop as soon as this is off.</p>
+<div class="acts"><button class="btn prim">Keep it on</button><button class="btn dng">Turn off and stop 2 sessions</button></div>
+</div>
+</div>
+<div class="spec">
+<span class="cap">Menu bar icon (background running only) · Clear history…</span>
+<div class="fs g12">
+<div class="menu" style="min-width: 196px"><span class="mh">Playdown engine · running</span><span class="mi"><i class="st need sm"></i>1 needs you</span><span class="mi"><i class="st work sm"></i>2 working</span><span class="msep"></span><span class="mi">Open Playdown</span><span class="mi dng">Stop engine…</span></div>
+<div class="sheet grow" style="width: auto; padding: 14px; gap: 8px"><h3 class="t-h">Clear CPU and memory history?</h3><p class="note">Graphs start again from now. Sessions are not touched.</p><div class="acts"><button class="btn sm">Cancel</button><button class="btn sm dng">Clear history</button></div></div>
+</div>
+</div>
+</div>
+<div class="fc g12" style="width: 440px">
+<div class="spec">
+<span class="cap">Updates: up to date</span>
+<div class="sr"><div class="l"><span>Playdown 1.2.1 · engine 0.3.0</span><span class="h">Up to date. Checked today at 14:02.</span></div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Check now</button></div>
+<div class="sr" style="border: 0"><div class="l"><span>Check by itself once a day</span><span class="h">Off: Playdown asks only when you click Check now.</span></div><i class="swt"></i></div>
+</div>
+<div class="spec">
+<span class="cap">Update found, with what is new</span>
+<div class="fx"><div class="fc grow"><span class="b">Playdown 1.3.0 is available</span><span class="t-s mu">You have 1.2.1 · 58 MB</span></div><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Update to 1.3.0</button></div>
+<div class="card fc g2" style="padding: 8px 12px; font-size: 12.5px"><span class="cap">New in 1.3.0</span><span>· Session detail with CPU and memory graphs</span><span>· Search in chat history</span><span>· Fixes for split panes in the dock</span><a href="#notes" class="t-s">All release notes <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg></a></div>
+<span class="note">Sessions keep running while it downloads. A title-bar chip “Update ready” shows when one is found.</span>
+</div>
+<div class="spec">
+<span class="cap">Downloading · Installed, restart to finish</span>
+<div class="fx"><div class="fc grow g4"><span>Downloading 1.3.0 · 42 of 58 MB</span><div class="bar"><i style="width: 72%"></i></div></div><button class="btn sm">Cancel</button></div>
+<div class="hr"></div>
+<div class="fx"><div class="fc grow"><span class="fx g6"><i class="st done sm"></i>1.3.0 is installed</span><span class="t-s mu">Sessions keep running until you restart. The engine updates when no session is open, or when you agree.</span></div><button class="btn sm prim">Restart to finish…</button></div>
+</div>
+<div class="spec">
+<span class="cap">Restart to finish… asks first, counts every window</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 8px">
+<h3 class="t-l">Restart into 1.3.0?</h3>
+<p class="mu">Every Playdown window closes and opens again. In all 2 windows:</p>
+<div class="fc g4"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>3 terminals stop: pnpm dev, zsh, PR #214 review</span><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>3 chats pause and resume by themselves</span><span class="fx g6 sw-need"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>1 file has unsaved changes: discount.ts</span></div>
+<div class="acts"><button class="btn">Not now</button><button class="btn">Review unsaved…</button><button class="btn prim">Restart</button></div>
+</div>
+</div>
+<div class="spec">
+<span class="cap">Other installs: by command, by download page</span>
+<div class="fx"><span class="code grow">playdown --update</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy command</button></div>
+<div class="fx"><span class="grow t-s mu">This copy cannot update itself.</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Open the download page</button></div>
+</div>
+<div class="spec">
+<span class="cap">Update errors</span>
+<div class="banner dng" style="border-radius: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Could not check for an update: no connection.</span><button class="btn sm">Try again</button></div>
+<div class="banner dng" style="border-radius: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Update failed: the download stopped at 42 MB.</span><button class="btn sm">Try again</button></div>
+<div class="banner dng" style="border-radius: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">No recent release has a build for this computer.</span></div>
+<div class="banner dng" style="border-radius: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">The installer finished, but the app is still 1.2.1.</span><button class="btn sm">Download page</button></div>
+</div>
+</div>
+<div class="fc g12" style="width: 440px">
+<div class="spec">
+<span class="cap">Claude Code check (in Engine)</span>
+<div class="card fx" style="padding: 10px 12px"><i class="st done"></i><div class="fc grow"><span class="b">Claude Code 2.4.1 · logged in</span><span class="t-s mu">sam@example.com · Max</span></div><button class="btn sm">Check again</button></div>
+<div class="card fx" style="padding: 10px 12px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><div class="fc grow"><span class="b">Claude Code 2.5.0 · logged in</span><span class="t-s mu">Newer than the version Playdown was tested with. It should work.</span></div></div>
+<div class="card fx" style="padding: 10px 12px"><i class="st need"></i><div class="fc grow"><span class="b">Claude Code 2.4.1 · not logged in</span><span class="t-s mu">Log in opens a terminal in the dock. This page checks again by itself.</span></div><button class="btn sm prim">Log in</button></div>
+<div class="card fx" style="padding: 10px 12px"><i class="st fail"></i><div class="fc grow"><span class="b">Claude Code was not found</span><span class="t-s mu">Check that claude starts in a terminal, then check again.</span></div><button class="btn sm">Check again</button></div>
+</div>
+<div class="spec">
+<span class="cap">Command line: not installed · installing · installed</span>
+<div class="sr"><div class="l"><span>playdown command</span><span class="h">Run playdown . in any folder to open it here.</span></div><button class="btn sm prim">Install</button></div>
+<div class="sr"><div class="l"><span>playdown command</span><span class="h">Installing…</span></div><button class="btn sm dis" data-nolint="1" disabled>Installing…</button></div>
+<div class="sr" style="border: 0"><div class="l"><span class="fx g8">playdown command<span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Installed</span></span><span class="h mono">/opt/homebrew/bin/playdown</span></div><button class="btn sm">Uninstall…</button></div>
+</div>
+<div class="spec">
+<span class="cap">Uninstall… asks · install error</span>
+<div class="sheet" style="width: 100%; padding: 14px; gap: 8px"><h3 class="t-h">Remove the playdown command?</h3><p class="note">Only the command in /opt/homebrew/bin goes. Playdown itself stays.</p><div class="acts"><button class="btn sm">Cancel</button><button class="btn sm dng">Remove</button></div></div>
+<div class="banner dng" style="border-radius: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">No folder on PATH can be written to. Tried /opt/homebrew/bin, /usr/local/bin and ~/.local/bin.</span></div>
+</div>
+<div class="spec">
+<span class="cap">Commands</span>
+<table class="tbl">
+<thead><tr><th scope="col" style="width: 60%">Command</th><th scope="col" style="width: 40%">Does</th></tr></thead>
+<tbody>
+<tr><th scope="row" class="mono t-s nw">playdown .</th><td>Opens this folder</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown &lt;path&gt;</th><td>Opens a folder or a file</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown --update</th><td>Updates Playdown</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown --version · --help</th><td>Version, usage</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown-engine start · stop</th><td>Starts, stops the engine</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown-engine status · logs</th><td>State (--json), log</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown-engine pair · devices</th><td>Pairs, lists devices</td></tr>
+<tr><th scope="row" class="mono t-s nw">playdown-engine update</th><td>Updates when idle</td></tr>
+</tbody>
+</table>
+<span class="note">Run from inside a Playdown session, stop and permission answers are refused.</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

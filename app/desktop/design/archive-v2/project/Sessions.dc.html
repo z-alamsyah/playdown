@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar and sessions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="pd dark board" style="width: 1920px; height: 1560px">
+
+<div class="piece"><div class="cap">At rest</div>
+<div class="frame" style="width: 248px; height: 470px; display: flex"><aside class="sb"><div class="sb-top">
+<span class="lights"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Sessions"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg></button>
+<button class="ib" aria-label="Files"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg></button>
+<button class="ib" aria-label="Search"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg></button>
+</div>
+<div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row on"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Discount codes at checkout</span><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">pnpm dev</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rollout notes</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">PR 214 review</span><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">zsh</span></div>
+
+<div class="grp"><span class="ell grow">tide-api</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rate limit headers</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp"><span class="ell grow">notes-site</span></div>
+
+</div>
+<div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+</aside></div>
+</div>
+
+<div class="piece"><div class="cap">Pointer on a row and a folder</div>
+<div class="frame" style="width: 248px; height: 470px; display: flex"><aside class="sb"><div class="sb-top">
+<span class="lights"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Sessions"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg></button>
+<button class="ib" aria-label="Files"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg></button>
+<button class="ib" aria-label="Search"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg></button>
+</div>
+
+<div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span><button class="ib sm" aria-label="New chat in harbor-shop"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
+<div class="row on"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Discount codes at checkout</span><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="row hov"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><button class="ib sm" aria-label="More"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10C4.9 10 4 10.9 4 12C4 13.1 4.9 14 6 14C7.1 14 8 13.1 8 12C8 10.9 7.1 10 6 10ZM18 10C16.9 10 16 10.9 16 12C16 13.1 16.9 14 18 14C19.1 14 20 13.1 20 12C20 10.9 19.1 10 18 10ZM12 10C10.9 10 10 10.9 10 12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12C14 10.9 13.1 10 12 10Z"/></svg></button><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">pnpm dev</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rollout notes</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">PR 214 review</span><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">zsh</span></div>
+<div class="grp"><span class="ell grow">tide-api</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rate limit headers</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp"><span class="ell grow">notes-site</span></div>
+</div><div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+
+<span class="tip abs" style="left: 112px; top: 130px">Working · 6 min</span>
+<span class="tip abs" style="left: 128px; top: 20px; z-index: 2">New chat <span class="k">⌘N</span></span>
+</aside></div>
+</div>
+
+<div class="piece"><div class="cap">Session menu</div>
+<div class="menu">
+<div class="mi">Open</div><div class="mi">Open to the Side</div><div class="mi">Move to Dock</div>
+<div class="msep"></div>
+<div class="mi">Rename<span class="k">↩</span></div><div class="mi">Show as Terminal</div><div class="mi on">Details<span class="k">⌥⌘I</span></div><div class="mi">Copy Session ID</div>
+<div class="msep"></div>
+<div class="mi dng">End Session<span class="k">⌘X</span></div>
+</div></div>
+
+<div class="piece"><div class="cap">Details</div>
+<div class="pop det">
+<div class="nm"><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="wh"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg><span>harbor-shop</span><span style="width:6px"></span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4 16.3 6.3 13.4 9.2 14.8 10.6 17.7 7.7 20 10V4H14ZM10 4H4V10L6.3 7.7L11 12.4V20H13V11.6L7.7 6.3L10 4Z"/></svg><span>feat/discount-codes</span></div>
+<dl>
+<dt>Kind</dt><dd>Chat</dd>
+<dt>Opened</dt><dd>13:20</dd>
+<dt>Working</dt><dd>6 min</dd>
+<dt>Model</dt><dd>Opus 5.5 · High</dd>
+<dt>Mode</dt><dd>Accept edits</dd>
+<dt>Context</dt><dd><span class="bar grow"><i style="width:23%"></i></span><span>45.2k of 200k</span></dd>
+<dt>Tokens</dt><dd>212k</dd>
+<dt>Cost</dt><dd>$0.31</dd>
+</dl>
+<div class="gh"><span class="lg">CPU</span><span class="lg b">Memory</span><span class="grow"></span><div class="seg"><button class="on">1h</button><button>24h</button><button>7d</button></div></div>
+<svg class="g" viewBox="0 0 344 92" preserveAspectRatio="none" role="img" aria-label="CPU and memory, last hour"><path d="M0 91.5H344" stroke="var(--border)"/><path d="M0 70 20 66 40 72 60 40 80 44 100 30 120 52 140 58M196 60 216 34 236 22 256 38 276 50 296 46 316 28 344 36" fill="none" stroke="var(--primary)" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M0 60 40 58 80 54 120 52 140 52M196 56 236 50 276 48 316 44 344 44" fill="none" stroke="var(--ok)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+<dl style="margin-top: 8px"><dt>Average</dt><dd>18% · 1.2 GB</dd><dt>Peak</dt><dd>64% · 1.6 GB</dd></dl>
+<table><tbody>
+<tr><td>claude</td><td>12%</td><td>420 MB</td></tr>
+<tr><td>node (vitest)</td><td>31%</td><td>690 MB</td></tr>
+<tr><td>esbuild</td><td>4%</td><td>88 MB</td></tr>
+<tr><td>git</td><td>0%</td><td>12 MB</td></tr>
+<tr><td>zsh</td><td>0%</td><td>6 MB</td></tr>
+</tbody></table>
+</div></div>
+
+<div class="piece"><div class="cap">Details, session on a server</div>
+<div class="pop det">
+<div class="nm"><span class="ell grow">deploy logs</span></div>
+<div class="wh"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span>buildbox</span><span style="width:6px"></span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg><span>~/harbor-shop</span></div>
+<dl><dt>Kind</dt><dd>Terminal</dd><dt>Opened</dt><dd>09:12</dd></dl>
+<div class="empty" style="padding: 26px 0 12px"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5 9.5 12.5 13.5 16.5 22 6.9 20.6 5.5 13.5 13.5 9.5 9.5 2 17 3.5 18.5Z"/></svg><span>No CPU or memory for server sessions yet</span></div>
+</div></div>
+
+<div class="piece"><div class="cap">Renaming</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top:8px">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row on"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><input aria-label="Session name" value="Discount codes"><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Typing filters the list</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top:8px">
+<label class="inp focus" style="margin: 0 10px 6px; height: 26px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg><input aria-label="Filter sessions" value="cart"></label>
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Worktrees, a server, a folded folder</div>
+<div class="frame" style="width: 248px; height: 420px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top:8px">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Discount codes at checkout</span><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">pnpm dev</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp sub" style="margin-top:4px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4 16.3 6.3 13.4 9.2 14.8 10.6 17.7 7.7 20 10V4H14ZM10 4H4V10L6.3 7.7L11 12.4V20H13V11.6L7.7 6.3L10 4Z"/></svg><span class="ell grow">fix/cart-test</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp sub" style="margin-top:4px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4 16.3 6.3 13.4 9.2 14.8 10.6 17.7 7.7 20 10V4H14ZM10 4H4V10L6.3 7.7L11 12.4V20H13V11.6L7.7 6.3L10 4Z"/></svg><span class="ell grow">pr-214</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">PR 214 review</span><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow">buildbox · harbor-shop</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">deploy logs</span><span class="mark off" role="img" aria-label="Disconnected"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.3"/></svg></span>
+</div>
+<div class="row dimmed"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">htop</span><span class="mark off" role="img" aria-label="Disconnected"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.3"/></svg></span>
+</div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="ell grow">tide-api</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17C13.1 17 14 16.1 14 15C14 13.9 13.1 13 12 13C10.9 13 10 13.9 10 15C10 16.1 10.9 17 12 17ZM18 8H17V6C17 3.2 14.8 1 12 1C9.2 1 7 3.2 7 6V8H6C4.9 8 4 8.9 4 10V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V10C20 8.9 19.1 8 18 8ZM8.9 6C8.9 4.3 10.3 2.9 12 2.9C13.7 2.9 15.1 4.3 15.1 6V8H8.9V6ZM18 20H6V10H18V20Z"/></svg><span class="ell grow">notes-site</span></div>
+</div><span class="tip abs" style="left: 112px; top: 212px">Failed · exit 1</span></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Folder menu, also on + held</div>
+<div class="menu">
+<div class="mi on">New Chat<span class="k">⌘N</span></div><div class="mi">New Terminal<span class="k">⌘T</span></div><div class="mi">New Agent Terminal</div>
+<div class="msep"></div>
+<div class="mi">Resume…<span class="k">⇧⌘H</span></div><div class="mi">New Worktree…</div><div class="mi">Pull Requests…</div>
+<div class="msep"></div>
+<div class="mi">Reveal in Finder</div><div class="mi">Copy Path</div><div class="mi">Close Folder</div>
+</div></div>
+
+<div class="piece"><div class="cap">Foot: awake, a device, meters</div>
+<div class="frame" style="width: 248px; height: 86px; display: flex"><aside class="sb"><span class="grow"></span><div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+<span class='mut' style='font-size:12px;margin-right:4px;white-space:nowrap'>31% · 10.7 GB</span><button class='ib' aria-label='Pixel phone is connected'><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H22V4H4C2.9 4 2 4.9 2 6V17H0V20H14V17H4V6ZM23 8H17C16.5 8 16 8.4 16 9V19C16 19.5 16.5 20 17 20H23C23.5 20 24 19.5 24 19V9C24 8.4 23.5 8 23 8ZM22 17H18V10H22V17Z"/></svg></button>
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib acc" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+
+<span class="tip abs" style="left: 96px; top: 8px">Awake until 16:20</span></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Foot: engine not reachable</div>
+<div class="frame" style="width: 248px; height: 86px; display: flex"><aside class="sb"><span class="grow"></span><div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+<button class='ib' style='color:var(--warn)' aria-label='Reconnecting to the engine'><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M24 15C24 12.4 21.9 10.2 19.4 10C18.7 6.6 15.7 4 12 4C10.7 4 9.4 4.4 8.3 5L9.8 6.5C10.5 6.2 11.2 6 12 6C15 6 17.5 8.4 17.5 11.5V12H19C20.7 12 22 13.4 22 15C22 16 21.5 16.8 20.8 17.4L22.2 18.8C23.3 17.9 24 16.5 24 15ZM4.4 3.8 3 5.2 5.8 8.1H5.3C2.3 8.3 0 10.9 0 14C0 17.3 2.7 20 6 20H17.7L19.7 22L21.1 20.6L4.4 3.8ZM6 18C3.8 18 2 16.2 2 14C2 11.8 3.8 10 6 10H7.7L15.8 18H6Z"/></svg></button>
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+
+<span class="tip abs" style="left: 70px; top: 8px">Reconnecting…</span></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Keep awake menu</div>
+<div class="menu" style="width: 210px">
+<div class="mi chk y">While Agents Work</div><div class="mi chk">For 1 Hour</div><div class="mi chk">For 2 Hours</div><div class="mi chk">For 4 Hours</div><div class="mi chk">Until Turned Off</div>
+<div class="msep"></div><div class="mi chk y">Keep Screen On</div><div class="msep"></div><div class="mi chk">Off</div>
+</div></div>
+
+<div class="piece"><div class="cap">Open folder, held</div>
+<div class="menu" style="width: 210px">
+<div class="mi on">Open Folder…<span class="k">⌘O</span></div><div class="mi">Connect to Server…</div>
+<div class="msep"></div><div class="mh">Recent</div><div class="mi">lab-notes</div><div class="mi">pier-ui</div><div class="msep"></div><div class="mi">Clear Recent</div>
+</div></div>
+
+<div class="piece"><div class="cap">Nothing open yet</div>
+<div class="frame" style="width: 560px; height: 300px; display: flex"><aside class="sb" style="width:180px"><div class="sb-top">
+<span class="lights"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Sessions"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg></button>
+<button class="ib" aria-label="Files"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg></button>
+<button class="ib" aria-label="Search"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg></button>
+</div>
+<div class="sb-list"></div><div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+</aside>
+<div class="empty"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg><button class="btn pri">Open Folder</button></div></div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

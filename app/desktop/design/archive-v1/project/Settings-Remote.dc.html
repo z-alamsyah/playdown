@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: remote and devices</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);min-height:46px}
+.sr:last-child{border-bottom:0}
+.sr .t{font-weight:600}
+.sr .d,.d{font-size:12px;color:var(--muted)}
+.sec{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.spec .sheet{width:100%;padding:14px;gap:8px}
+.qr{width:112px;height:112px;border-radius:6px;border:8px solid #fff;flex-shrink:0;background-color:#fff;background-image:repeating-linear-gradient(0deg,#111 0 8px,transparent 8px 16px),repeating-linear-gradient(90deg,#111 0 8px,transparent 8px 24px)}
+</style>
+</helmet>
+<div class="pd dark doc" style="width: 1440px; height: 1560px">
+<div style="width: 1440px; height: 900px"><div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="settings" h="835" hint-size="58px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+</div>
+<div class="fx grow mh0" style="align-items: stretch; gap: 0">
+<div class="fc low br ns" style="width: 216px; padding: 10px 2px; gap: 1px">
+<div style="padding: 0 6px 8px"><div class="inp" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph">Search settings</span></div></div>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span class="ell">Appearance</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg><span class="ell">Editor</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell">Terminal</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span class="ell">Notifications</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span class="ell">Shortcuts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="ell">Agents and accounts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span class="ell">Agent setup</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span class="ell">Voice</span></button>
+<button class="row sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="ell">Remote and devices</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.300 7a8 8 0 1 0 11.400 0"/></svg><span class="ell">Engine</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="ell">Updates</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg><span class="ell">Command line</span></button>
+</div>
+<div class="fc grow mh0" style="padding: 18px 24px">
+<h1 class="t-xl">Remote and devices</h1>
+<p class="note" style="margin-top: 2px">Use Playdown from a phone, a tablet or a browser. It works through Tailscale only.</p>
+<div class="fs" style="gap: 24px">
+<div class="fc" style="width: 600px">
+<div class="sec">Remote access</div>
+<div class="card">
+<div class="sr"><span class="fc grow"><span class="t">Remote access</span><span class="d fx g6"><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>On</span>Port 7423 · Tailscale connected · 1 device online</span></span><i class="swt on" role="img" aria-label="On"></i></div>
+<div class="sr"><span class="fc grow g4"><span class="t">HTTPS address through Tailscale</span><span class="fx g6"><span class="chip ok">Ready</span><span class="mono t-s ell">https://this-mac.example.ts.net</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button></span></span><i class="swt on" role="img" aria-label="On"></i></div>
+</div>
+<div class="sec">Telegram</div>
+<div class="card">
+<div class="sr"><span class="fc grow"><span class="t">Telegram messages</span><span class="d">Tells you when a session needs you, finishes or fails. Answer there with Enter, Esc, 1, 2 or 3.</span></span><i class="swt on" role="img" aria-label="On"></i></div>
+<div class="sr"><label class="t ns" for="tok">Bot token</label><span class="inp grow mono" id="tok">••••••••••••••••••••4f2a</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Show</button><button class="btn sm">Change…</button></div>
+<div class="sr" style="min-height: 38px"><span class="d grow">Test message arrived 14:05</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4L3 11l6 2 2 6 3-4 4 3z"/></svg>Send test message</button></div>
+</div>
+<div class="sec">One-time link, without pairing</div>
+<div class="card"><div class="sr"><div class="qr" role="img" aria-label="QR code placeholder" style="width: 96px; height: 96px"></div><span class="fc grow g6"><span class="d">For a quick look from a browser. Both devices must be on Tailscale. The link changes each time the engine starts.</span><span class="fx g6"><span class="mono t-s ell">http://100.64.0.12:7423/?t=k3v9…</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button></span></span></div></div>
+<div class="sec">When Playdown quits</div>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Devices stay connected only in Engine mode</span><span class="d">Engine mode is off: quitting Playdown also ends remote access. With the desktop closed, alerts come by phone or Telegram only.</span></span><button class="btn sm">Open Engine settings</button></div></div>
+</div>
+<div class="fc grow">
+<div class="fx" style="align-items: flex-end"><div class="sec grow">Paired devices · 3 of 12</div><button class="btn sm prim" style="margin-bottom: 6px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Pair a device…</button></div>
+<div class="card">
+<div class="sr"><span class="fc grow g6"><span class="fx g6"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="t">Pixel phone</span><span class="chip ok">Online now</span><span class="d">App · Android · Tailscale</span></span><span class="fx g6"><span class="d">Access</span><span class="seg sm"><span class="on">Everything</span><span>Look only</span></span><span class="sp"></span><button class="btn sm">Rename…</button><button class="btn sm">Remove…</button></span></span></div>
+<div class="sr"><span class="fc grow g6"><span class="fx g6"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span class="t">Studio tablet</span><span class="d">5 min ago · Browser · iPadOS · HTTPS</span></span><span class="fx g6"><span class="d">Access</span><span class="seg sm"><span>Everything</span><span class="on">Look only</span></span><span class="sp"></span><button class="btn sm">Rename…</button><button class="btn sm">Remove…</button></span></span></div>
+<div class="sr"><span class="fc grow g6"><span class="fx g6"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span class="t">Lab laptop</span><span class="d">Never connected · Browser · Linux · Tailscale</span></span><span class="fx g6"><span class="d">Access</span><span class="seg sm"><span class="on">Everything</span><span>Look only</span></span><span class="sp"></span><button class="btn sm">Rename…</button><button class="btn sm">Remove…</button></span></span></div>
+</div>
+<div class="sec">What a paired device can do here</div>
+<div class="card fc g6" style="padding: 10px 12px; font-size: 12.500px">
+<span class="fx"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18"/></svg>Open, close, rename and stop tabs, and open a folder as a new window</span>
+<span class="fx"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2"/></svg>Start an agent login in a new terminal</span>
+<span class="fx"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>Send files: 8 MB each, kept 3 days in ~/.playdown/uploads</span>
+<span class="fx"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Read your plan limits</span>
+<span class="fx mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>A Look only device can read, and nothing else</span>
+<span class="fx mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>A terminal a device types in shows "In use on another device"</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div></div>
+<div class="fx wrap" style="padding: 24px 32px; gap: 16px; align-items: stretch">
+<div class="spec" style="width: 332px"><span class="cap">Tailscale is off: a reason, not a QR</span>
+<div class="fx"><i class="st off"></i><span class="b grow">Off: Tailscale is not connected</span><i class="swt" role="img" aria-label="Off"></i></div>
+<span class="note">Phones and browsers reach Playdown only through Tailscale. The port is closed now and opens again when Tailscale is back.</span>
+<div class="fx"><button class="btn sm">Open Tailscale</button><button class="btn sm">Check again</button></div>
+<div class="hr"></div><span class="t-s">Tailscale isn't installed on this computer.</span></div>
+<div class="spec" style="width: 332px"><span class="cap">Turning on and start error</span>
+<div class="fx"><i class="st work"></i><span class="grow">Turning on remote access…</span></div>
+<div class="hr"></div>
+<div class="fs"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow">Remote access did not start: port 7423 is in use by another program.</span></div>
+<div class="fx"><button class="btn sm">Try again</button><span class="d">Sessions go on as before</span></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Turn on HTTPS: asked the first time</span>
+<div class="sheet"><span class="t-h">Turn on HTTPS?</span><span class="note">Tailscale makes a certificate for this Mac. Its name, this-mac.example.ts.net, goes into the public certificate log.</span><div class="acts"><button class="btn sm">Cancel</button><button class="btn sm prim">Turn on</button></div></div></div>
+<div class="spec" style="width: 332px"><span class="cap">HTTPS states</span>
+<div class="fx"><i class="st work"></i>Setting up the address…</div>
+<div class="hr"></div>
+<div class="fs"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow">Tailscale could not make the certificate. Turn on HTTPS for your tailnet in Tailscale, then try again.</span></div>
+<button class="btn sm" style="align-self: flex-start">Try again</button>
+<div class="hr"></div>
+<span class="t-s">Off here, but the address is still set up in Tailscale.</span>
+<button class="btn sm" style="align-self: flex-start">Remove the address</button></div>
+<div class="spec" style="width: 332px"><span class="cap">Rename and remove a device</span>
+<div class="sheet"><label class="t-h" for="dn">Rename device</label><input id="dn" class="inp foc" value="Studio tablet"><span class="note">For example: Work tablet. 48 characters at most.</span><div class="acts"><button class="btn sm">Cancel</button><button class="btn sm prim">Rename</button></div></div>
+<div class="sheet"><span class="t-h">Remove "Studio tablet"?</span><span class="note">It is cut off now and has to be paired again to come back.</span><div class="acts"><button class="btn sm">Cancel</button><button class="btn sm dng">Remove</button></div></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Devices: none yet, list not saved</span>
+<div class="card fc g8" style="padding: 16px; align-items: center"><span class="mu"><svg class="i s24" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></span><span>No device is paired yet.</span><button class="btn sm prim">Pair a device…</button></div>
+<div class="banner warn" style="border-radius: 6px; align-items: flex-start"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>The device list could not be saved (the disk is full). A device you removed stays out while Playdown is running.</span></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Telegram: set up and errors</span>
+<label class="t-s b" for="tk2">Bot token</label><input id="tk2" class="inp" placeholder="Paste the bot token">
+<span class="note">Make a bot in Telegram, paste its token here, then send /start to the bot.</span>
+<div class="hr"></div>
+<div class="fs"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Telegram refused this token.</span></div>
+<div class="fs"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>No chat yet: send /start to your bot, then press Send test message.</span></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Results</span>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Studio tablet can look only now.</div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Lab laptop was removed and is cut off.</div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Address copied.</div>
+<span class="note">While Tailscale is off the one-time link shows the same reason as above instead of a QR code.</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

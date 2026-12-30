@@ -1,0 +1,89 @@
+S-237	drawn	Settings	Gear at the right of the sidebar foot (pieces "Cup at rest", "Keep awake menu"); it opens the Settings window. The key ⌘, lives in the menu and tooltip.
+P-001	changed	Settings	Own macOS window 780 x 560 instead of a 560 px modal; closes with the red light, ⌘W or Esc. Drawn seven times, once per section.
+P-002	changed	Settings	Seven sections in a left column (General, Sessions, Voice, Accounts, Remote, Engine, Shortcuts) with a search field; the last section is remembered. Left column of every window; piece "Search".
+P-005	drawn	Settings	Window "General": Theme, segmented Auto / Dark / Dimmed / Light, no emoji.
+P-006	drawn	Settings	Piece "Tooltips": the tooltip of Auto, "Light from 06:00, dark from 18:00".
+P-007	changed	Settings	Named "Window colour" (there is no title bar); five round swatches in "General", Plain = the accent; names as tooltips (piece "Tooltips": Orange).
+P-008	drawn	Settings	Window "General": Sidebar, segmented Left / Right.
+P-009	drawn	Settings	Window "General": Zoom, minus, 100%, plus; a click on the percent resets.
+P-010	drawn	Settings	Window "General": Sort JSON keys, switch.
+P-025	changed	Settings	Three switches under "Notify when" in "Sessions": a session needs you, a session finishes, a command fails. Refused permission: piece "Notifications blocked" (mark + Open System Settings).
+P-026	drawn	Settings	Window "Sessions": Mark failed commands, switch.
+P-027	drawn	Settings	Window "Sessions": Agent command, text field "claude".
+P-028	changed	Settings	No status bar: the switch is "Meters in the sidebar" in "Sessions"; what it turns on is drawn on the Meters board.
+P-029	drawn	Settings	Piece "Usage limits states" row 1: quota-axi, Install. No paragraphs.
+P-030	drawn	Settings	Window "Accounts": quota-axi 0.9.2, Remove; states piece: "0.9.4 available", Update, Remove; dialog "Remove usage tool" names the Keychain permissions.
+P-031	drawn	Settings	Piece "Usage limits states" row 2: Node.js, mark Missing, Install.
+P-032	changed	Settings	Stop is a button in the installing row (states piece row 3, also Speech engine); no toast, the row returns to Install.
+P-033	drawn	Settings	Window "Accounts" under "Usage limits": provider rows Cursor, Gemini, z.ai, sorted by state.
+P-034	changed	Settings	State is a mark instead of four texts: green check logged in, amber disc not logged in, turning ring waiting (window "Accounts" Cursor; states piece Gemini, Copilot). Names in tooltips.
+P-035	changed	Settings	A switch per provider instead of Connect / Disconnect buttons (window "Accounts").
+P-036	drawn	Settings	Window "Accounts": Gemini, button "Keychain…"; waiting state in the states piece (ring, button disabled). The long explanation is gone.
+P-037	drawn	Settings	Window "Accounts": quiet button "Show all 19".
+P-038	drawn	Settings	Window "Accounts": reload icon (Check again) at the end of the provider list.
+P-039	changed	Settings	One .risk sentence under the providers instead of the privacy paragraph.
+P-040	drawn	Settings	Window "Accounts": field "Account folder" + Add; typed state in piece "Account row states".
+P-041	drawn	Settings	Window "Accounts": row with the search glyph, ~/.codex-team, Add; tooltip "Found on this Mac" in the states piece.
+P-042	drawn	Settings	Window "Accounts": row ~/.claude-work, mark, email, Log in.
+P-043	changed	Settings	Log in opens a terminal tab in the main window and Settings stays open; the row shows the working mark and Cancel and updates itself (states piece row 2).
+P-044	drawn	Settings	Trash icon on row hover (states piece row 1), also in the row's context menu; dialog "Remove account".
+P-045	drawn	Settings	States piece: .risk line "Eight accounts is the most. Remove one first."
+P-046	changed	Settings	One Claude Code row (mark, email · plan, Log out); the two mechanisms for Claude limits are one.
+P-047	changed	Settings	No separate status-line row: the status line is connected when the account is logged in and removed with Log out; a failure shows in the row (states piece row 3).
+P-048	drawn	Settings	Log in / Log out button on the Claude Code row ("Accounts"; logged-out state in "Engine states" row 3).
+P-049	changed	Settings	The state refreshes itself; the reload icon in "Accounts" checks everything again.
+P-050	changed	Settings	Errors show in the row (fail mark, short text, Retry: states piece row 3) instead of three toasts.
+P-167	behaviour	Settings	Window size, panel sizes and tab layout are remembered by the desktop; there is no setting.
+N-002	drawn	Settings	Window "Engine" row 1: mark Running, 1.0.3 · 212 MB · 7 sessions, Stop; stopped state in piece "Engine states" (dashed mark, Start).
+N-003	drawn	Settings	Window "Engine": Keep running after quit, switch.
+N-004	drawn	Settings	Window "Engine": Start at login, switch.
+N-007	drawn	Settings	Dialog "Stop engine": "3 sessions are working and will stop."
+N-028	drawn	Settings	Window "Engine": Usage history, 7 days · 14 MB, Clear; dialog "Clear usage history".
+N-035	behaviour	Settings	Rows owned by the engine (agent command, accounts, remote, engine, keep awake) change live while the window is open; they look the same as desktop rows.
+N-040	drawn	Settings	Window "Engine": Claude Code, mark, 2.4.1; piece "Engine states": not found + Install, logged out + Log in, untested version with the amber mark.
+P-160	changed	Settings	Window "Shortcuts": actions in plain groups with key caps, a filter field; on hover change, reset, clear (row "Go to anything"); piece "Shortcut recording and clash": "Press keys…", and "⌘B is used by Show sidebar." with Replace.
+P-161	drawn	Settings	Window "Shortcuts": quiet button "Reset all"; dialog "Reset shortcuts".
+P-162	drawn	Settings	Window "Shortcuts", group Files: ⌘O, ⌘P, ⇧⌘F, ⇧⌘P, ⌘S (the full list is on Ref-Shortcuts).
+P-163	drawn	Settings	Window "Shortcuts", groups View and Tabs: ⌘B, ⌘E, ⌘\, ⌘W, ⌃Tab (the rest is below the cut; full list on Ref-Shortcuts).
+P-164	drawn	Settings	Window "Shortcuts", group View: Zoom in ⌘= (the rest is below the cut).
+P-165	drawn	Settings	Window "Shortcuts", group Terminal: ⌘T, ⌃` (the rest is below the cut).
+P-166	drawn	Settings	Window "Shortcuts": "Voice input" with the dashed key cap "Set".
+P-103	changed	Settings	No status bar and no theme button: Theme is the segmented control in "General".
+P-104	changed	Settings	No status bar value: Zoom is the row in "General".
+S-209	drawn	Settings	Dialog "Restart to update": counts every window and the working sessions.
+S-210	drawn	Settings	Piece "Update states": checking, up to date, available, updating, ready, failed. The state survives closing Settings (piece "Update waiting": dot on the gear).
+P-011	drawn	Settings	Piece "Command line tool states": Install, installing; installed in "General".
+P-012	drawn	Settings	Window "General": Command line tool, /usr/local/bin/playdown, Remove (no confirm: one click installs it again).
+P-013	drawn	Settings	Piece "Command line tool states" row 3: fail mark, "No folder in PATH can be written", Retry.
+P-017	drawn	Settings	Window "General": Updates, 2.0.4, Check.
+P-018	changed	Settings	No toast: a green check beside the version (piece "Update states" row 2).
+P-019	drawn	Settings	Piece "Update states" rows 3 and 4: "2.1.0 available" + Update; progress bar, percent, cancel.
+P-020	drawn	Settings	Piece "Update states" row 5: "2.1.0 ready", Restart.
+P-021	drawn	Settings	Dialog "Restart to update": "2 windows close and 3 working sessions stop."
+P-022	behaviour	Settings	Linux stays on the old app (N-056); no "Copy command" row in this macOS design.
+P-023	behaviour	Settings	An install that cannot update in place gets the same "Update" button; it opens the download page.
+P-024	drawn	Settings	Piece "Update states" row 6: fail mark, "No connection", Retry; the other error texts use the same row.
+N-039	drawn	Settings	Dialog "Restart to update" names the working sessions; "Later" waits until none is working.
+E-146	drawn	Settings	Window "Voice": Hold right ⌥ to talk, switch; disabled until engine and model exist (piece "Voice setup states" row 1).
+P-051	drawn	Settings	Same row as E-146.
+E-147	drawn	Settings	Piece "Voice setup states": Speech engine Install; installing with the ring and Stop; installed "whisper.cpp 1.7.4" + Remove in the window (remove is new).
+P-052	drawn	Settings	Same rows as E-147.
+E-148	drawn	Settings	Piece "Voice setup states": Model, 574 MB, Download; progress bar "212 of 574 MB" with stop; Remove in the window (new).
+P-054	drawn	Settings	Same rows as E-148.
+E-149	drawn	Settings	Window "Voice": Model, select "large-v3-turbo".
+P-053	drawn	Settings	Same control as E-149.
+E-150	drawn	Settings	Window "Voice": Language, segmented Auto / Indonesian / English.
+P-055	drawn	Settings	Same control as E-150.
+E-151	changed	Settings	No Refresh button: the rows refresh themselves and the switch turns on when both parts exist.
+P-056	changed	Settings	Same as E-151.
+E-137	drawn	Settings	Window "Voice": Shortcut with key caps; unset = dashed cap "Set" (states piece).
+P-057	behaviour	Settings	Right ⌥: hold after 150 ms, tap within 250 ms, 120 s at most; the row "Hold right ⌥ to talk" names it.
+S-233	changed	Settings	Cup in the sidebar foot without a label; accent colour while it holds the Mac awake; the tooltip says until when (pieces "Cup while awake", "Cup at rest").
+P-091	changed	Settings	Same as S-233.
+S-234	drawn	Settings	Piece "Keep awake menu": While agents work, 1 hour, 2 hours, 4 hours, Until turned off, Keep screen on, Off; a check on the current choice; same for all windows.
+P-092	drawn	Settings	Same menu as S-234.
+P-093	behaviour	Settings	"While agents work" holds 5 more minutes after the last agent; the tooltip then reads "Awake while agents work".
+P-094	drawn	Settings	Piece "Keep awake menu": "Keep screen on" with its own check.
+S-235	behaviour	Settings	Palette action "Keep awake" toggles Off and "Until turned off" (palette board).
+P-095	behaviour	Settings	Same as S-235.
+N-037	behaviour	Settings	The choice is an engine setting: after a restart the same item is checked.

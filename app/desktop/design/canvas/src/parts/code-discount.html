@@ -1,0 +1,25 @@
+<<code lang="ts" cur="{$cur|12}" g="{$g|10:ga,11:ga,12:gm}" find="{$find}">>
+import { Cart, CartItem } from "../cart/types";
+import { rules } from "./rules";
+
+export type Code = { code: string; kind: "amount" | "percent"; value: number };
+
+/** Applies a discount code to the cart. Sale items are excluded. */
+export function applyCode(cart: Cart, code: string): number {
+  const rule = rules.find((r) => r.code === code);
+  if (!rule) return cart.total;
+  const items = cart.items.filter((i) => !i.onSale);
+  if (rule.kind === "percent") return percentOff(items, rule.value);
+  return cart.total - rule.amount;
+}
+
+function percentOff(items: CartItem[], percent: number): number {
+  const base = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  return Math.round(base * (1 - percent / 100));
+}
+
+export function describe(code: Code): string {
+  if (code.kind === "percent") return `${code.value}% off`;
+  return `${code.value} off`;
+}
+<</code>>

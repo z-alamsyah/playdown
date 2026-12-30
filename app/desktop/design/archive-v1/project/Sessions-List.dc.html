@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sessions list: states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pn{width:268px;border:1px solid var(--border);border-radius:8px;overflow:hidden;height:auto}
+</style>
+</helmet>
+<div class="pd dark doc fx" style="width: 1440px; height: 900px; padding: 28px; gap: 16px; align-items: flex-start">
+<div class="spec ns"><span class="cap">Default: grouped by status</span><dc-import name="X-Sessions" sel="s1" h="776" hint-size="268px,776px"></dc-import></div>
+<div class="fc g16 grow">
+<div class="spec"><span class="cap">Row under the pointer or keyboard focus: labelled actions</span>
+<div class="side pn">
+<div class="gh"><span class="sw-work">Working</span><span>3</span></div>
+<div class="row hov foc" style="height: auto; padding-top: 6px; padding-bottom: 7px; align-items: flex-start"><i class="st work" style="margin-top: 2px"></i><span class="fc grow g6"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="meta">6m</span></span><span class="fx g4"><button class="btn sm">Open</button><button class="btn sm">Rename</button><button class="btn sm dng">End…</button><button class="ib" style="height: 24px" aria-label="More actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></span></span></div>
+<button class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">pnpm dev</span><span class="chip pri" style="height: 18px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Pixel phone</span></button>
+<button class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Write release notes</span><span class="chip q" style="height: 18px">No tab</span></button>
+<div class="gh" style="margin-top: 6px"><span>Idle</span><span>1</span></div>
+<button class="row two"><i class="st idle"></i><span class="fc grow" style="gap: 1px"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Spike: coupon stacking</span></span><span class="t-xs mu ell">History not available</span></span><span class="meta">3d</span></button>
+<div style="height: 6px"></div>
+</div>
+<span class="note">“Pixel phone” = a paired device is driving it. “No tab” = running, tab closed. “History not available” = Claude Code deleted the conversation file.</span>
+</div>
+<div class="spec"><span class="cap">Rename in place</span>
+<div class="side pn">
+<div class="row sel" style="height: 34px"><i class="st done"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="inp foc grow" style="height: 24px">Rollout notes v2</span></div>
+<div class="fx g6" style="padding: 4px 12px 8px 40px"><button class="btn sm prim">Save<kbd>↵</kbd></button><button class="btn sm">Cancel<kbd>Esc</kbd></button></div>
+<div class="fx g6 t-s" style="padding: 0 12px 10px 40px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6L4 10l4 4M4 10h10a5 5 0 0 1 0 10h-3"/></svg><button class="lnk">Use automatic name</button></div>
+</div></div>
+<div class="spec"><span class="cap">Drag to reorder inside a group</span>
+<div class="side pn rel">
+<div class="gh"><span>Idle</span><span>3</span></div>
+<button class="row"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">zsh</span><span class="meta">1h</span></button>
+<div style="height: 2px; margin: 0 8px; background: var(--pri); border-radius: 1px"></div>
+<button class="row"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">db console</span><span class="meta">2h</span></button>
+<button class="row" style="opacity: .45" data-nolint="1" aria-disabled="true"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Rollout notes</span><span class="meta">3h</span></button>
+<div class="tip abs" style="left: 150px; top: 40px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Rollout notes</div>
+<div style="height: 6px"></div>
+</div></div>
+</div>
+<div class="fc g16 grow">
+<div class="spec"><span class="cap">Row menu: chat (right-click, ⋯ or ⇧F10)</span>
+<div class="menu" style="width: 300px">
+<div class="mi on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Open<kbd>↵</kbd></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Open in split</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>Show as terminal</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Rename…<kbd>F2</kbd></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Details</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy session ID</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V7M12 13v4"/></svg>Fork…</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Move up</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Move down</div>
+<div class="msep"></div>
+<div class="mi dng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>End session…</div>
+</div></div>
+<div class="spec"><span class="cap">Row menu: what differs</span>
+<div class="menu" style="width: 300px">
+<div class="mh">Terminal running Claude Code</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Show as chat</div>
+<div class="mh">While Claude is working</div>
+<div class="mi dis" data-nolint="1" aria-disabled="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>Show as terminal<span class="hint t-xs">when idle</span></div>
+</div><span class="note">Server terminals get the same menu, without “Show as chat”.</span></div>
+<div class="spec"><span class="cap">Filter with matches</span>
+<div class="side pn">
+<div style="padding: 8px 8px 6px"><div class="inp foc" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="grow">cart</span><button class="ib" style="width: 20px; height: 20px" aria-label="Clear filter"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+<div class="gh"><span class="sw-work">Working</span><span>1</span></div>
+<button class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Fix flaky <span class="hl">cart</span> test</span><span class="meta">6m</span></button>
+<div class="gh" style="margin-top: 6px"><span>Other workspaces</span><span>1</span></div>
+<button class="row"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">tide-api · <span class="hl">cart</span> api logs</span></button>
+<div class="fx g6 t-s mu" style="padding: 8px 12px 10px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span>Not here?</span><button class="lnk">Search history for “cart”</button></div>
+</div></div>
+</div>
+<div class="fc g16 grow">
+<div class="spec"><span class="cap">Other workspaces, unfolded</span>
+<div class="side pn">
+<div class="gh"><span>Other workspaces</span></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">tide-api</span><span class="lnk t-xs">Switch to it</span></button>
+<button class="row d1"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Rate limit headers</span><span class="meta">12m</span></button>
+<button class="row d1"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">zsh</span><span class="meta">4h</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">notes-site</span><span class="meta">2 idle</span></button>
+<div style="height: 6px"></div>
+</div></div>
+<div class="spec"><span class="cap">Later (Server Group): grouped by computer</span>
+<div class="side pn">
+<div class="gh"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span class="grow">This Mac</span><span>6</span></div>
+<button class="row"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Discount codes at checkout</span></button>
+<div class="gh" style="margin-top: 4px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg><span class="grow">buildbox</span><span>2</span></div>
+<button class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">nightly build</span><span class="meta">18m</span></button>
+<button class="row"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">zsh</span></button>
+<div class="gh" style="margin-top: 4px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg><span class="grow">studio-mini</span></div>
+<div class="row"><i class="st off"></i><span class="ell grow mu">Disconnected · last seen 2h ago</span></div>
+<div style="height: 6px"></div>
+</div><span class="note">On the Master: every computer. On a Member: only its own.</span></div>
+<div class="spec"><span class="cap">Empty workspace</span>
+<div class="side pn" style="padding: 16px 14px; gap: 10px">
+<span class="t-h">No sessions in harbor-shop yet</span>
+<span class="t-s mu">A session is a Claude chat or a terminal. It keeps running when you close its tab.</span>
+<button class="btn prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>New chat<kbd>⌘N</kbd></button>
+<button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>New terminal<kbd>⌘T</kbd></button>
+<button class="btn ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Resume from history…</button>
+</div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

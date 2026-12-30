@@ -1,0 +1,38 @@
+P-061	drawn	Settings-Remote	Window "Remote": Remote access, switch, with the one .risk sentence.
+P-062	removed	Settings-Remote	E-spec 3.4: remote is part of the engine, nothing to install.
+P-063	drawn	Settings-Remote	Piece "Remote row states" row 1: fail mark, "Port 7423 is in use", Retry (names the port, not playdown-remote).
+P-064	removed	Settings-Remote	E-spec 3.4: no child process that can stop alone.
+P-065	removed	Settings-Remote	E-spec 3.4: remote updates with the app.
+P-066	drawn	Settings-Remote	Window "Remote": HTTPS via Tailscale, switch; dialog "HTTPS, first time".
+P-067	drawn	Settings-Remote	Ready: address + copy icon (window); setting up and error with Retry (piece "Remote row states" rows 2, 3).
+P-068	changed	Settings-Remote	"One-time link" row with copy and QR icons (window); piece "One-time link": a picture QR and the address. Tailscale only, no Wi-Fi tab, no collapsible.
+P-069	removed	Settings-Remote	E-spec 3.4: no companion arguments; the Telegram token has its own field.
+P-070	removed	Settings-Remote	E-spec R3: no connected companions list.
+P-071	removed	Settings-Remote	E-spec R3: no bridge socket line.
+P-072	drawn	Settings-Remote	Window "Remote": Telegram, token as dots, Test, switch; empty, test sent and token refused in piece "Remote row states".
+N-036	drawn	Settings-Remote	Same row as P-072.
+P-073	drawn	Settings-Remote	Window "Remote": "Pair…" on the Devices row.
+P-074	changed	Settings-Remote	Dialog "Pair a device" (pieces "Pair, app", "Pair, browser"); Done closes the dialog but pairing stays open until the time runs out, and a request opens the approve dialog wherever the user is.
+P-075	drawn	Settings-Remote	Piece "Pair, browser": QR, 6-digit code, address with copy.
+P-076	drawn	Settings-Remote	Piece "Pair, app": QR, code, the Tailscale address; no Wi-Fi addresses.
+P-077	drawn	Settings-Remote	Timer icon and "4:32" at the bottom left of the pair dialog.
+P-078	drawn	Settings-Remote	Dialog "Approve a device": "Let this device in?", Pixel phone · Android, 129 724, Deny / Approve.
+P-079	drawn	Settings-Remote	Dialog "Approve a device": segmented Everything / Look only.
+P-080	drawn	Settings-Remote	Pieces "Approved", "Denied", "Device limit" (12 devices).
+P-081	drawn	Settings-Remote	Piece "Expired": "Pairing closed", "No device asked within 5 minutes.", Done / Open again.
+P-082	drawn	Settings-Remote	Window "Remote": Devices list, glyph phone / tablet / globe, name, last seen; platform and link in the tooltip (piece "Device row, hover and rename").
+P-083	drawn	Settings-Remote	Window "Remote": segmented Everything / Look only on each device row.
+P-084	drawn	Settings-Remote	Piece "Device row, hover and rename": pencil on hover; the name becomes a field (48 characters).
+P-085	drawn	Settings-Remote	Piece "Device row, hover and rename": trash on hover; dialog "Remove a device".
+P-086	drawn	Settings-Remote	Piece "Devices not saved": toast with Retry.
+P-088	changed	Settings-Remote	What a device does is named once in a toast (piece "Device did something": "Pixel phone opened tide-api"); proposal, see decisions.
+S-014	changed	Settings-Remote	Same toast as P-088 when a device opens a folder or window.
+S-277	changed	Settings-Remote	Same toast as P-088; while a device is connected the devices mark shows in the sidebar foot (piece "A device is connected").
+C-142	behaviour	Settings-Remote	Messages and answers from a phone are normal chat rows; only the devices mark in the sidebar foot says a device is connected.
+P-089	behaviour	Settings-Remote	Uploads from a device (8 MB each, kept 3 days) have no desktop UI.
+P-090	behaviour	Settings-Remote	Plan limits are read for a device without desktop UI.
+N-020	drawn	Settings-Remote	Piece "No Tailscale": "Tailscale is not running." + Open Tailscale instead of the rows.
+N-049	removed	Settings-Remote	Spec ch.1: no Wi-Fi or LAN tab, address, badge, warning or setting.
+N-050	removed	Settings-Remote	E-spec 4.3: Tailscale is always required.
+N-051	removed	Settings-Remote	E-spec 3.4: no install, restart, version, update or arguments rows.
+N-052	removed	Settings-Remote	E-spec R3: no "Connected" list, no bridge socket line.

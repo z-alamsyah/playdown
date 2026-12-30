@@ -1,0 +1,38 @@
+<!-- board w=1440 h=900 title="Sidebar hidden, dock at the right" radius=12 -->
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<main class="main">
+<div class="cols">
+<div class="pane">
+<div class="strip focus" style="padding-left: 14px">
+<span class="lights" style="margin-right: 8px"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Show sidebar"><span style="transform:scaleX(-1);display:block">[[sidebar:18]]</span></button>
+<div class="tab on" style="margin-left: 8px"><<m-need>><span class="ell">Discount codes at checkout</span></div>
+<div class="tab"><<m-work>><span class="ell">Fix flaky cart test</span></div>
+<div class="tab"><span class="ell">discount.ts</span></div>
+<button class="ib" aria-label="New chat">[[plus:18]]</button>
+</div>
+<div class="body"><<chat-main>></div>
+</div>
+<div class="dock right" style="width: 500px">
+<div class="pane">
+<div class="strip">
+<div class="tab on hov"><<m-work>><span class="ell">pnpm dev</span><button class="x" aria-label="Close tab">[[close:14]]</button></div>
+<div class="tab"><span class="ell">zsh</span></div>
+<button class="ib" aria-label="New terminal">[[plus:18]]</button>
+<span class="grow"></span>
+<button class="ib hov" aria-label="Split">[[split:18]]</button>
+<button class="ib on" aria-label="Hide dock">[[sidebar:18]]</button>
+</div>
+<<term-dev>>
+</div>
+<div class="pane">
+<div class="strip sm">
+<div class="tab on"><<m-fail>><span class="ell">PR 214 review</span></div>
+</div>
+<div class="rel"><<term-fail>>
+<div class="cover">[[phone:28]]<span>In use on Pixel phone</span><button class="btn">Take Back Here</button></div></div>
+</div>
+</div>
+</div>
+</main>
+</div>

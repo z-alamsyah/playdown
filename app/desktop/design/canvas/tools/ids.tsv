@@ -1,0 +1,813 @@
+S-001	Main window with default and minimum size	shell	V	-	1100x720, min 600x400; remember size and position per window
+S-002	In-app title bar with active tab name	shell	V	-	Drags the window; traffic-light padding only on macOS
+S-003	Title bar colour per window	shell	V	-	Five colours, stored per window; also drives highlight colour
+S-004	New window	shell	K	-	⌘⇧N; menu only today, add to palette; windows independent
+S-005	Native menu Playdown on macOS	menus	K	-	About, Services, Hide, Hide Others, Show All, Quit
+S-006	Native menu File	menus	K	-	Only New Window, Close Window; every command needs a menu home
+S-007	Native menu Edit on macOS	menus	K	-	Undo, Redo, Cut, Copy, Paste, Select All; no Find
+S-008	Native menu Window on macOS	menus	K	-	Minimize, Close Window; ⌘W clashes with Close tab
+S-009	Closing a window	system	V	-	Spec 4.3: sessions keep running; ask about unsaved buffers
+S-010	Quitting the app	system	V	-	Spec 4.3: unsaved asked first, then three quit choices
+S-011	Launch state always the start page	shell	B	-	Spec 7 stores tab layout; decide restore on launch
+S-012	Open a folder from the shell command	system	B	-	Only one window should react, not every window
+S-013	CLI flags version, help, update	system	B	-	Help promises a file argument; only folders open
+S-014	Window opened by a paired device	remote	B	-	Say which device opened it
+S-015	App zoom 50 to 300 percent	shell	V	-	Scales everything, terminals too; value shown in status bar
+S-016	Theme dark, dim, light or auto by clock	shell	V	-	Auto follows the clock, not macOS; never end auto silently
+S-017	Overall layout of the main window	shell	V	-	Sidebar side left or right mirrors everything
+S-018	Start page	shell	V	-	Tagline says markdown editor; it is an agent workbench
+S-019	Start page shortcut hints	shell	V	-	Hints must follow the live keymap and platform
+S-020	Start page recent folders	shell	V	-	5 shown, 8 stored; add remove and clear
+S-021	Terminal fills main area when no tabs	shell	B	-	Start page vanishes behind terminal; keep both reachable
+S-022	Empty editor group	editor	V	-	Offer actions; key hint from live keymap
+S-023	Editor split panes with draggable dividers	editor	V	-	Each side keeps 12%; add double-click reset
+S-024	Drag ghost label	shell	V	-	Name the destination; tell copy from move
+S-025	Toast	system	V	-	One at a time, 4 s; needs close and action buttons
+S-026	Icon rail	sidebar	V	-	38 px, stays visible when sidebar is collapsed
+S-027	Rail item Files	sidebar	V	-	Default view
+S-028	Rail item Servers	sidebar	V	-	Hidden without ssh cap
+S-029	Rail item Meters	sidebar	V	-	Three entry points today; hidden without quota cap
+S-030	Rail item Outline	sidebar	V	-	⌘⇧O
+S-031	Rail item Agent setup opens a tab	sidebar	V	-	Looks like a toggle but opens a tab; tell apart
+S-032	Rail toggle rules	sidebar	B	-	Views toggle into a stack; hiding the last collapses sidebar
+S-033	Stacked sidebar sections	sidebar	V	-	Fixed order, no reorder, no resize between sections
+S-034	Fold a sidebar section	sidebar	V	-	Chevron in header; remembered
+S-035	Files header shows the folder name	files	V	-	Tooltip full path; "Files" when a server is in play
+S-036	Collapse sidebar to the rail	sidebar	V	-	⌘B; remembered
+S-037	Resize sidebar by dragging its edge	sidebar	B	-	160 px to half the window, default 250
+S-038	Outline heading list in the sidebar	sidebar	V	-	Click scrolls the document; two empty texts
+S-039	Open folder	files	V	-	Replaces the open folder without asking; never silently
+S-040	Files header action buttons	files	V	-	Hidden until hover; keep them always visible
+S-041	New file from the header	files	V	-	Target is selected folder or root; opens in edit mode
+S-042	New folder from the header	files	V	-	Same target rule as New file
+S-043	Refresh the tree	files	V	-	No spinner, failure only logged; show both
+S-044	Close folder	files	V	-	Confirms only with unsaved changes
+S-045	Local and server roots stacked	files	V	-	Badge per root, own actions, own scrolling
+S-046	Open a folder on the server	servers	V	-	Typed path only; system picker locally. Offer a browser
+S-047	Tree loading state	files	V	-	-
+S-048	Empty state no local folder	files	V	-	"Open a folder, or drag one onto the window."
+S-049	Empty state no server folder	files	V	-	Link "Open a folder" on the server
+S-050	Error state cannot list folder	files	V	-	Add a retry
+S-051	Empty folder message	files	V	-	Says "No markdown files found." for any folder; fix wording
+S-052	Very large folder notice	files	V	-	Cap 60,000 local, 20,000 server entries
+S-053	What the tree lists and leaves out	files	B	-	node_modules, dist, build etc. hidden silently; name them
+S-054	Auto refresh on disk changes	files	B	-	Unmodified files reload; unsaved ones left alone, no notice
+S-055	Reveal a file in the explorer	files	B	-	Only from chat paths; add a command for the active tab
+S-056	Folder row	files	V	-	Collapsing a parent forgets open subfolders
+S-057	File row	files	V	-	No git status, size or date on rows
+S-058	Double-click HTML opens the system browser	files	B	-	Hidden gesture; give it a visible entry
+S-059	Multi-select add with modifier click	files	V	-	-
+S-060	Multi-select range with Shift-click	files	B	-	Visible rows from the anchor, one tree
+S-061	Clear multi-select with Esc	files	K	-	Back to the anchor row
+S-062	Rename by Enter key	files	K	-	Enter should open; rename needs another key
+S-063	Delete by key	files	K	-	⌘⌫ or Delete; one confirmation for the selection
+S-064	Copy path by key	files	K	-	⌘C; one path per line; toast
+S-065	No arrow keys or type-ahead in tree	files	K	-	Add arrow navigation and type-ahead
+S-066	Row menu Open in Browser	files	K	-	Local HTML only, first item
+S-067	Row menu Reveal in Finder	files	K	-	Label differs per OS; local only
+S-068	Row menu Copy Path	files	K	-	-
+S-069	Row menu Copy Relative Path	files	K	-	-
+S-070	Row menu Rename	files	K	-	Existing name refused; open tabs follow
+S-071	Row menu New File	files	K	-	-
+S-072	Row menu New Folder	files	K	-	-
+S-073	Row menu Compare with Selected	files	K	-	Shown only after Select for Compare; name the marked file
+S-074	Row menu Select for Compare	files	K	-	No feedback, mark or cancel; add all three
+S-075	Row menu Diff vs HEAD	files	K	-	Offered for unchanged and untracked files too
+S-076	Row menu Delete	files	K	-	Red, last; confirmation then Trash
+S-077	Row menu order	files	K	-	Keep groups: open, copy, edit, compare, delete
+S-078	Selection menu for several rows	files	K	-	"Copy n Paths", "Delete n Items"
+S-079	No menu on tree background	files	K	-	Add a background and root-header menu
+S-080	Context menu widget	menus	V	-	No Esc, arrows, icons, shortcuts or disabled items
+S-081	Start a drag after 5 px	shell	B	-	No Esc to cancel; add it
+S-082	Move files in the tree by drag	files	V	-	Target folder outlined; selection drags as "n items"
+S-083	Refused moves	files	B	-	No highlight means refused; name clash is a toast
+S-084	Drag local rows onto a server folder	files	B	-	It copies, not moves; ghost must say so
+S-085	Drop OS files onto the tree	files	B	-	Copied; clash gets " (1)"; failures only logged
+S-086	Drop OS files outside the tree	files	B	-	Each opens as a tab
+S-087	Drop an OS folder opens it as workspace	files	B	-	Row lights up yet workspace is replaced; fix
+S-088	Drop from OS onto a server folder	files	B	-	Uploads everything, folders included
+S-089	Upload progress block	files	V	-	Bar, sent of total, cancel; gone when finished
+S-090	Editor tab	editor	V	-	Name, folder hint, unsaved dot, close; two active looks
+S-091	Editor tab context menu	editor	K	-	Close, Close Others, Close All; lacks copy path, reveal, split
+S-092	Close a tab with unsaved edits	editor	B	-	No question; text hidden in memory, lost on quit (D-14)
+S-093	Close Others and Close All keep unsaved	editor	B	-	Behaves unlike single close; say what stayed open
+S-094	Drag a tab to split	editor	V	-	D-05; overlay shows the half; outer 22%
+S-095	Drag a tab to another group	editor	V	-	Emptied group closes
+S-096	Reorder tabs by drag does not work	editor	B	-	README promises it; add insertion marker (D-05)
+S-097	Virtual tabs	editor	V	-	"a ↔ b", "(HEAD)", "(your changes)", "Agent setup"
+S-098	Annotate switch in group header	annotate	V	-	Only for previewable files; forces preview, opens panel
+S-099	Edit or preview button	preview	V	-	Icon only; markdown and local HTML on macOS
+S-100	Split right button	editor	V	-	Disabled without a tab
+S-101	Picker overlay behaviour	palette	V	-	Max 640 px; global shortcuts off while open
+S-102	Quick open	search	V	-	"No files match" even when no folder open; add recents
+S-103	Global search in files	search	V	-	Plain, case-insensitive, all open folders
+S-104	Global search results	search	V	-	Grouped by file with count; opens at the line
+S-105	Global search states	search	V	-	Files over 1.5 MB skipped silently; say so
+S-106	Global search limits	search	B	-	No case, word, regex, filters or replace; results vanish
+S-107	Command palette	palette	V	-	No groups or recently used; fuzzy on label only
+S-108	Palette lists the 41 standard actions	palette	K	-	macOS-only actions listed everywhere; hide where unavailable
+S-109	Palette New agent terminal	palette	K	-	Runs the configured agent command
+S-110	Palette Split terminal or add a pane	palette	K	-	-
+S-111	Palette arrange terminal panes	palette	K	-	Label names the next layout, not the current
+S-112	Palette Connect to server	palette	K	-	Opens Servers view and focuses Host
+S-113	Palette Disconnect from server	palette	K	-	Closes its terminals here
+S-114	Palette Show server folder in explorer	palette	K	-	-
+S-115	Palette Open a folder on server	palette	K	-	-
+S-116	Palette New local terminal	palette	K	-	Only way to a local shell while connected
+S-117	Palette New worktree and agent	palette	K	-	Worktrees exist only in the palette; surface them
+S-118	Palette Switch to worktree	palette	K	-	One entry per other worktree
+S-119	Palette Remove worktree	palette	K	-	Not for the main one
+S-120	Palette Close folder	palette	K	-	-
+S-121	Palette Close server folder in explorer	palette	K	-	Stays connected
+S-122	Palette Open recent folder	palette	K	-	Up to 8, without the open one
+S-123	Commands missing from the palette	palette	B	-	New window, theme, dock side, rename terminal, update check
+S-124	Shortcut Open folder	shortcuts	K	-	⌘O
+S-125	Shortcut Quick open	shortcuts	K	-	⌘P
+S-126	Shortcut Search in files	shortcuts	K	-	⌘⇧F
+S-127	Shortcut Command palette	shortcuts	K	-	⌘⇧P
+S-128	Shortcut Save file	shortcuts	K	-	⌘S
+S-129	Shortcut Go to line	shortcuts	K	-	⌘G; edit mode only
+S-130	Shortcut Toggle edit or preview	shortcuts	K	-	⌘E
+S-131	Shortcut Collapse or expand sidebar	shortcuts	K	-	⌘B
+S-132	Shortcut Show or hide Outline	shortcuts	K	-	⌘⇧O
+S-133	Shortcut Close tab	shortcuts	K	-	⌘W; clashes with Close Window
+S-134	Shortcut Close other tabs	shortcuts	K	-	⌘⌥W
+S-135	Shortcut Close all tabs	shortcuts	K	-	⌘⇧W
+S-136	Shortcut Split right	shortcuts	K	-	⌘\; in the terminal it adds a pane instead
+S-137	Shortcut Next tab	shortcuts	K	-	⌃Tab; can never match off macOS
+S-138	Shortcut Previous tab	shortcuts	K	-	⌃⇧Tab; can never match off macOS
+S-139	Shortcut Focus next group	shortcuts	K	-	⌘⌥→; next pane in a split terminal
+S-140	Shortcut Focus previous group	shortcuts	K	-	⌘⌥←; previous pane in a split terminal
+S-141	Shortcut Zoom in	shortcuts	K	-	⌘=
+S-142	Shortcut Zoom out	shortcuts	K	-	⌘-
+S-143	Shortcut Reset zoom	shortcuts	K	-	⌘0
+S-144	Shortcut Format JSON	shortcuts	K	-	⌥⇧F; does nothing on other files
+S-145	Shortcut Minify JSON	shortcuts	K	-	⌘⇧M; does nothing on other files
+S-146	Shortcut Toggle terminal	shortcuts	K	-	⌃`; can never match off macOS
+S-147	Shortcut New terminal session	shortcuts	K	-	⌘T
+S-148	Shortcut Next terminal session	shortcuts	K	-	⌘⌥↓; only while the panel is open
+S-149	Shortcut Previous terminal session	shortcuts	K	-	⌘⌥↑; only while the panel is open
+S-150	Shortcut Close terminal session	shortcuts	K	-	⌘X is Cut elsewhere; kills without asking
+S-151	Shortcut Focus terminal or editor	shortcuts	K	-	⌘J
+S-152	Shortcut Switch terminal pane	shortcuts	K	-	⌘⌥J
+S-153	Shortcut Unsplit terminal	shortcuts	K	-	⌘⇧\; by key only in the terminal
+S-154	Shortcut Toggle annotate mode	shortcuts	K	-	⌘⇧A
+S-155	Action Browse skills, agents and commands	shortcuts	K	-	No default key
+S-156	Action Pull requests	shortcuts	K	-	No default key; palette entry only in a git folder
+S-157	Action Agent setup	shortcuts	K	-	No default key
+S-158	Action Show or hide Meters	shortcuts	K	-	No default key
+S-159	Action Voice input	shortcuts	K	-	No default key; macOS only
+S-160	Action Keep awake on or off	shortcuts	K	-	No default key; macOS only
+S-161	Action New Claude session as chat	shortcuts	K	-	No default key; v1 proposed ⌘N
+S-162	Action Resume Claude session	shortcuts	K	-	No default key; v1 proposed ⌘⇧H
+S-163	Action Show Claude session as chat or terminal	shortcuts	K	-	No default key; active session only
+S-164	Shortcut Open settings	shortcuts	K	-	⌘,
+S-165	Fixed keys select tab 1 to 9	shortcuts	K	-	⌘1–⌘9; not rebindable
+S-166	Fixed key Find	shortcuts	K	-	⌘F; editor or markdown preview; not rebindable
+S-167	Fixed key Ctrl+C in a Claude chat	shortcuts	K	-	Stop, clear or exit; off macOS copies selection
+S-168	Fixed keys in the files tree	shortcuts	K	-	⌘C, Enter, ⌘⌫ or Delete, Esc
+S-169	Fixed key New window	shortcuts	K	-	⌘⇧N; not rebindable
+S-170	Fixed keys for voice input	shortcuts	K	-	Right Option hold or tap; Esc cancels
+S-171	Prompt dialog keys	shortcuts	K	-	Enter submits, Esc cancels, ⌘↵ in multi-line
+S-172	Second action key in pickers	shortcuts	K	-	⌘↵ only; give it a visible button too
+S-173	Rebinding shortcuts in Settings	shortcuts	V	-	No conflict warning, no per-shortcut reset or clear
+S-174	New worktree and agent prompt	worktrees	V	-	No progress while git runs; open folder unchanged
+S-175	Worktree creation errors	worktrees	V	-	Four texts or git's own, as toasts; show at the field
+S-176	Remove worktree	worktrees	V	-	Refused when open or has terminals; branch kept
+S-177	Pull requests picker	prs	V	-	Up to 30 open PRs; only in the palette today
+S-178	Pull request row	prs	V	-	Number, title, draft, author, branch, checks, review state
+S-179	Check out a pull request	prs	V	-	Worktree pr-n, agent terminal, review prompt on clipboard
+S-180	Open a pull request on GitHub	prs	K	-	⌘↵ only; add a mouse way
+S-181	Pull request states	prs	V	-	Loading, empty, no match, gh missing, not signed in, timeout
+S-182	Browse skills, agents and commands	composer	V	-	⌘↵ types /name; only by keyboard
+S-183	Servers panel	servers	V	-	Form, recents and Tailscale machines; hidden without ssh cap
+S-184	Current connection block	servers	V	-	Connected or Reconnecting, OS, New terminal, Disconnect
+S-185	Host field	servers	V	-	"user@host, or a name from ~/.ssh/config"; Enter connects
+S-186	Folder field	servers	V	-	Start folder for terminals and explorer
+S-187	Show this folder in the explorer checkbox	servers	V	-	On by default, remembered
+S-188	Connect and Cancel buttons	servers	V	-	Esc while connecting must cancel
+S-189	Connect steps	servers	V	-	Four step texts incl. browser approval and helper install
+S-190	Login approval	servers	V	-	Link plus button for Tailscale; other addresses text only
+S-191	Connect failure	servers	V	-	Seven reasons; each needs a next step
+S-192	Recent servers list	servers	V	-	Double-click connects (hidden); no remove
+S-193	Tailscale machines list	servers	V	-	Offline or non-Linux greyed but clickable
+S-194	Tailscale list states	servers	V	-	Reads "Looking..." before it starts; add refresh
+S-195	Servers panel note	servers	V	-	Explains server terminals, uploads, Linux only
+S-196	What happens after connecting	servers	B	-	Running sessions come back as tabs; folder shows
+S-197	Connect to the same host again	servers	B	-	Only changes the starting folder
+S-198	Switch servers	servers	B	-	One current server per window; old tabs keep working
+S-199	Disconnect from a server	servers	V	-	Asks only for unsaved files, not running terminals
+S-200	Dropped server connection	servers	V	-	Amber dot, auto reconnect, login URL printed in terminal
+S-201	Save conflict on a server file	editor	V	-	Replace, Use the server's, Compare first; local saves never check
+S-202	Not possible with server files	servers	B	-	Git, preview, reveal, browser, download, chat; show the reason
+S-203	Prompt dialog	system	V	-	App shortcuts stay active behind it; block them
+S-204	Rename terminal dialog	terminal	V	-	Empty name refused, so automatic title cannot return
+S-205	Delete confirmation	system	V	-	Four texts: one, several, server, mixed
+S-206	Close folder confirmation	system	V	-	Only with unsaved changes
+S-207	Disconnect confirmation	system	V	-	Only for unsaved server files
+S-208	Remove worktree confirmation	system	V	-	Shows path; "The branch is kept."
+S-209	Restart after an update confirmation	updates	V	-	Counts this window only; count every window
+S-210	Update states	updates	V	-	Checking, installing, installed, found, error; survives closing Settings
+S-211	Actions that never confirm	system	B	-	Kill terminal, close tab, close window, quit, replace folder
+S-212	Explorer toasts	system	V	-	One item to Trash shows no toast
+S-213	Upload toasts	system	V	-	Cancelled is silent
+S-214	Save failure toast	system	V	-	Success shows nothing; failure is a 4 s toast
+S-215	JSON toasts	system	V	-	"JSON formatted ✓" shown after minify too
+S-216	Worktree and pull request toasts	system	V	-	PR toast stays 6 s
+S-217	Server folder toast	system	V	-	-
+S-218	Terminal split toast	system	V	-	Shown for ⌘⌥J when not split
+S-219	Chat and terminal switch toasts	system	V	-	Five texts
+S-220	Keep awake failure toast	system	V	-	-
+S-221	Notification Agent needs input	system	V	-	D-23: only while the desktop is open
+S-222	Notification Agent finished	system	V	-	Missed when a visible terminal finishes in the background
+S-223	Notification Command failed or finished	system	V	-	Commands over 10 s; exit 130 never notifies
+S-224	Notification rules	system	B	-	Click does nothing; one switch for all kinds
+S-225	Status bar file path	shell	V	-	Relative path, tooltip full; unsaved dot
+S-226	Status bar word, character, line counts	shell	V	-	Shows 0w for images and diffs
+S-227	Status bar voice pill	voice	V	-	Dot, seconds, level; not clickable
+S-228	Status bar zoom value	shell	V	-	Text only; make it a control
+S-229	Status bar meters chip	meters	V	-	Off by default; Busy 70%, Critical 90%; opens Meters
+S-230	Status bar agent chip	sessions	V	-	Working, blocked, done counts; repeated clicks should cycle
+S-231	Status bar server chip	servers	V	-	Green connected, amber reconnecting; opens Servers
+S-232	Status bar terminal button	terminal	V	-	No on state
+S-233	Status bar keep awake cup	awake	V	-	macOS only; label shows mode and time left
+S-234	Keep awake menu	awake	V	-	Five modes, screen-on toggle, Off; shared by all windows
+S-235	Keep awake palette action	awake	K	-	Only Off or "Until I turn it off"
+S-236	Status bar theme button	shell	V	-	Cycling silently leaves auto mode for good
+S-237	Status bar settings button	settings	V	-	⌘,
+S-238	Missing from the status bar	shell	B	-	Git branch, line and column, language, encoding
+S-239	Show or hide the terminal panel	terminal	V	-	Hiding keeps sessions; four entry points
+S-240	Terminal dock bottom	terminal	V	-	D-05; vertical session list on the right
+S-241	Terminal dock right	terminal	V	-	D-05; horizontal tab strip; remembered
+S-242	Resize the terminal panel	terminal	B	-	Size remembered per dock
+S-243	New session plus menu	terminal	V	-	"(terminal)" item runs the agent command, maybe not Claude
+S-244	New terminal	terminal	V	-	Opens in open folder or on the connected server
+S-245	Session tab	terminal	V	-	Status, server chip, UI chip, name, exit code, kill
+S-246	Session tab tooltip	terminal	V	-	Only place that explains double-click rename and drag
+S-247	Session name rule	terminal	B	-	Your name, else program title, else shell; engine owns names
+S-248	Session status idle	terminal	V	-	Hollow ring
+S-249	Session status working	terminal	V	-	Spinner; guessed from output rate
+S-250	Session status blocked	terminal	V	-	Pulsing red dot until you type; words differ across app
+S-251	Session status done	terminal	V	-	Green dot until you type
+S-252	Exit code badge	terminal	V	-	"x1" reads as a counter or close; say "exit 1"
+S-253	Terminal tab context menu	terminal	K	-	Rename, Hide from split, Show as chat UI, Kill
+S-254	Chat tab context menu	terminal	K	-	Rename, Hide from split, Show as terminal, Copy session id, Kill
+S-255	Server terminals have no context menu	terminal	K	-	Give them the same menu
+S-256	Kill a session	terminal	V	-	Never asks; × kills, hides or closes depending on place
+S-257	Terminal empty state	terminal	V	-	"No terminal sessions", no button; add actions
+S-258	Switch between chat UI and terminal	terminal	V	-	D-08; between turns only
+S-259	Next and previous session	terminal	K	-	⌘⌥↓ ⌘⌥↑; wraps; only while panel is open
+S-260	Move focus between editor and terminal	terminal	K	-	⌘J; opens the panel when hidden
+S-261	Sessions cannot be reordered	terminal	B	-	D-05 drag; engine session_move sets tab order
+S-262	Split the terminal or add a pane	terminal	V	-	D-05; no upper limit of panes
+S-263	Pane header	terminal	V	-	Status, name, hide; click focuses, drag moves
+S-264	Focused pane frame	terminal	V	-	2 px accent frame; others faint
+S-265	Drop on a pane edge	terminal	V	-	Outer 28%; the half lights up
+S-266	Drop on the panel rim	terminal	V	-	Outer 14 px takes that whole side
+S-267	Drop in a pane middle	terminal	V	-	Takes its place; visible panes swap
+S-268	Resize terminal panes	terminal	B	-	Double-click evens; sizes not remembered
+S-269	Arrange terminal panes	terminal	V	-	Button names the next layout, not the current
+S-270	Unsplit the terminal	terminal	V	-	Others go on as tabs; layout forgotten
+S-271	Move between panes by keyboard	terminal	K	-	⌘⌥→ ⌘⌥← stop at ends; ⌘⌥J goes round
+S-272	Click another tab while split	terminal	B	-	Visible one gets focus; hidden one replaces focused pane
+S-273	Terminal view	terminal	V	-	D-01: only visible terminals render; 5,000 lines; follows zoom
+S-274	Terminal process ended	terminal	V	-	"[process exited]"; add a restart
+S-275	Terminal start failure	terminal	V	-	Red "[error]" text only
+S-276	Terminal in use on another device cover	terminal	V	-	D-06: "In use on another device", "Take back here"
+S-277	Actions from a paired device	remote	B	-	Device can open, close, rename tabs; nothing marks it
+S-278	Paste into the terminal from other tools	terminal	B	-	Never sends Enter
+S-279	Missing terminal features	terminal	B	-	No output search, clickable links, context menu, clear
+C-001	New chat	sessions	V	-	No default key; process starts with the first message
+C-002	New Claude session in a terminal	sessions	K	-	Runs the agent command, which may not be Claude
+C-003	Which folder a chat runs in	sessions	B	-	No folder picker; folder shown only in empty state
+C-004	Resume picker	sessions	V	-	D-07; one folder, 100 of 200 sessions
+C-005	Resume picker row	sessions	V	-	Title, "open" chip, age, last prompt
+C-006	Resume picker search	sessions	V	-	Titles and last prompt only; phones get full text
+C-007	Resume picker states	sessions	V	-	Loading, error, no match, no sessions yet
+C-008	Resume picker keys	sessions	K	-	⌘↵ opens in terminal; give it a visible button
+C-009	Resuming an open session focuses it	sessions	B	-	No second copy
+C-010	Reading a past conversation	chat	V	-	D-02: older turns via ui_page, not a 6 MB cut
+C-011	Empty chat	chat	V	-	Only place the folder is shown
+C-012	Ended session placeholder	chat	V	-	"This session has ended."
+C-013	Fork session from a message	chat	V	-	D-07; hidden behind right-click; pictures not carried over
+C-014	Fork refusal toasts	chat	V	-	Two texts
+C-015	Exit Claude Code	chat	B	-	Tab becomes a plain shell; toast tells how to resume
+C-016	Close or kill a chat	sessions	V	-	No confirmation, even while working
+C-017	Chats are not reopened after a restart	sessions	B	-	Spec 7: session list belongs to the engine
+C-018	Chat tab badge	chat	V	-	"UI" badge marks a chat tab
+C-019	Chat tab status	chat	V	-	Idle, working, blocked, done
+C-020	Chat tab title	chat	B	-	First prompt, then Claude's title; engine owns tab names
+C-021	Rename a chat	chat	V	-	Dialog says "Rename terminal"; empty restores automatic name
+C-022	Chat tab context menu	chat	K	-	Rename, Hide from split, Show as terminal, Copy session id, Kill
+C-023	Chat in a split	chat	V	-	D-05: a chat can be any pane
+C-024	System notifications for chats	system	V	-	D-23; body is the tab title
+C-025	Show chat as terminal	chat	V	-	D-08; refused while working or before first message
+C-026	Show terminal as chat	chat	V	-	D-08; "Switching to chat UI…" up to 15 s
+C-027	Switch failure toasts	chat	V	-	Three texts
+C-028	Where switching is available	chat	B	-	Local terminals only; button hidden otherwise
+C-029	Your message bubble	chat	V	-	Right-aligned, max 85%, plain text; column max 860 px
+C-030	Copy your message	chat	V	-	Replies and code blocks cannot be copied with a click
+C-031	Message time	chat	V	-	Hover gives full date and time
+C-032	Day dividers	chat	V	-	Today, Yesterday, or a date
+C-033	Pictures on a message	chat	V	-	72 px thumbnails, max 8; rest as a count chip
+C-034	Full-size picture overlay	chat	V	-	No zoom, save or next and previous
+C-035	File chips on a message	chat	V	-	Click shows the file in its folder
+C-036	Slash command line	chat	V	-	Quiet line, no bubble, time, copy or fork
+C-037	Command answered by Claude Code itself	chat	V	-	Dividers "Switched to", "Effort", "Ultracode on"
+C-038	Reply text as markdown	chat	V	-	Spec 6: never HTML; Mermaid shows as raw text
+C-039	Reply streaming	chat	V	-	Spec 6: redraw only the last part, 10–15 times a second
+C-040	Thinking row	chat	V	-	"Thinking…", then "Thought for 12s"; unfolds
+C-041	Compacted conversation row	chat	V	-	No "compacting" progress state
+C-042	Notices	chat	V	-	Levels info, warn, error
+C-043	Stopped turn notice	chat	V	-	"Stopped."
+C-044	Failed turn notice	chat	V	-	Error lines stay until the process restarts
+C-045	Background task ended line	chat	V	-	Green or red dot; once per task
+C-046	Turn footer	chat	V	-	Cost is the session total next to turn duration
+C-047	Working indicator	chat	V	-	No elapsed time or token count
+C-048	Claude continues by itself	chat	B	-	A turn starts with no message above it; say why
+C-049	Rewound branches	chat	B	-	Only the current branch; no switcher
+C-050	Follow new output	chat	B	-	Scrolling up releases; within 40 px follows again
+C-051	Latest button	chat	V	-	No count of new messages
+C-052	Pinned message	chat	V	-	Latest own message pinned, 2 lines; click scrolls to it
+C-053	Tool card anatomy	chat	V	-	D-04; stopped tools must not look successful
+C-054	Which tool cards open by default	chat	B	-	Edit, Write, todos, plan, question at top level
+C-055	Tool verbs	chat	V	-	17 verbs; other tools by own name
+C-056	Tool input while streaming	chat	V	-	Raw partial JSON
+C-057	Long tool output	chat	V	-	Spec 6: "Show more" always; cannot fold back today
+C-058	Bash tool card	chat	V	-	No separate exit code
+C-059	Edit and MultiEdit tool card	chat	V	-	Diff without line numbers, word diff or syntax colours
+C-060	Write tool card	chat	V	-	Content as added lines
+C-061	Read tool card	chat	V	-	Shows path and line count, not content
+C-062	Update todos tool card	chat	V	-	Done struck through, in progress bold, pending ring
+C-063	Search, Find files, Web search, Fetch cards	chat	V	-	Output only; no result counts
+C-064	Plan tool card	chat	V	-	Plan markdown and first line of outcome
+C-065	Question tool card	chat	V	-	Raw answer text; options not listed
+C-066	MCP tool card	chat	V	-	Tool name as verb, server as detail, JSON input
+C-067	Any other tool card	chat	V	-	Input as JSON plus output
+C-068	Pictures in tool results	chat	V	-	Shown as the text "[image]"
+C-069	ToolSearch calls are hidden	chat	B	-	-
+C-070	Background status chip on a tool card	chat	V	-	Raw status word from Claude Code
+C-071	Agent card	workflow	V	-	Current step line and running clock when folded
+C-072	Agent card open	workflow	V	-	Prompt, nested rows, report
+C-073	Background agent states	workflow	V	-	Number formats differ from workflow cards; no stop
+C-074	Agent work loaded from history	workflow	V	-	"Loading the agent's work…"; nothing if not found
+C-075	Workflow card	workflow	V	-	D-04; open by default
+C-076	Workflow current step line	workflow	V	-	Refreshed every 3 s
+C-077	Workflow phases	workflow	V	-	Chips: done, now, failed, stopped, to-do, skipped
+C-078	Workflow agent rows	workflow	V	-	Over 4 agents only last 3 show
+C-079	Workflow agent row unfolded	workflow	V	-	Opens itself when at most 2 run
+C-080	All steps of a workflow agent	workflow	V	-	Limit 1000; four state texts
+C-081	Workflow footer	workflow	V	-	State word, running, done, failed counts
+C-082	Workflow starting state	workflow	V	-	"Starting agents…"
+C-083	Workflow in a resumed chat	workflow	B	-	Rebuilt from the run's files
+C-084	Background running bar	workflow	V	-	Only when something runs; accent for agents, quiet for commands
+C-085	Background running list	workflow	V	-	No stop action; Esc and outside click do not close
+C-086	Request card general rules	requests	V	-	One at a time, no count of others waiting
+C-087	Permission request for a command	requests	V	-	"Allow Bash?", full command, description
+C-088	Permission request for a file change	requests	V	-	Diff stops at 40 lines, not expandable
+C-089	Permission request for MCP or other tool	requests	V	-	Input as JSON
+C-090	Permission answers	requests	V	-	Keys 1 and 3 work, 2 does nothing; choices from engine
+C-091	Remembered rule wording	requests	V	-	Text comes from Claude Code; only if suggested
+C-092	Say no with a reason	requests	V	-	No visible send button
+C-093	Question request	requests	V	-	Single and multiple choice look alike; no keys
+C-094	Plan approval request	requests	V	-	Answers 1 and 2 also change the mode
+C-095	Request withdrawn	requests	B	-	Card goes silently, also when a phone answers
+C-096	Unsupported requests	requests	B	-	Refused silently, nothing shown
+C-097	Message text field	composer	V	-	D-03; grows to 240 px; three placeholders
+C-098	Send button	composer	V	-	Disabled when empty
+C-099	Stop button	composer	V	-	Replaces Send; Esc or Ctrl+C; refuses waiting requests
+C-100	Writing while Claude works	composer	B	-	Enter ignored without a word; see C-143
+C-101	Ctrl+C ladder as in a terminal	composer	K	-	Stop, clear, arm exit for 2 s, exit
+C-102	Earlier messages with arrow keys	composer	K	-	D-03 message history; skips /model and /effort
+C-103	Slash menu	composer	V	-	D-03; inserts, does not run; 50 max
+C-104	Slash menu states	composer	V	-	No match shows no menu at all
+C-105	File menu on @	composer	V	-	Lists the window's folder, not the chat's
+C-106	Paste pictures	composer	V	-	Chip without thumbnail; no size or type check
+C-107	Attach or drop files is missing	composer	B	-	Drop opens a tab or replaces the folder; see C-146
+C-108	Text sent from elsewhere	composer	B	-	Inserted at cursor, never sent
+C-109	Draft kept	composer	B	-	D-03; lost when tab closes or moves to terminal
+C-110	Message box focus rules	composer	B	-	-
+C-111	Warm-up	composer	B	-	Looks like working; Stop does nothing then
+C-112	Mode pill	composer	V	-	Red in Bypass with red box border
+C-113	Mode menu	composer	V	-	Spec 6: modes come from the engine; mark dangerous
+C-114	Shift+Tab cycles the mode	composer	K	-	Bypass is never in the cycle
+C-115	Bypass confirmation	composer	V	-	Cancel focused
+C-116	Mode refused line	composer	V	-	Red line stays until process restarts
+C-117	Mode changed by Claude	composer	B	-	Pill follows; resumed chat starts in Manual
+C-118	Model pill	composer	V	-	"Opus 5.5 · high · ultracode" or "Default model"
+C-119	Model list	composer	V	-	Spec 6: list only from the engine, no fixed fallback
+C-120	Changing the model	composer	B	-	Allowed mid-turn; divider "Switched to …"
+C-121	Effort slider	composer	V	-	5 stops plus Auto; disabled while working; from engine
+C-122	Ultracode switch	composer	V	-	Only if Claude Code offers it
+C-123	Typed /model and /effort keep pill in step	composer	B	-	-
+C-124	Tokens in context	composer	V	-	No scale; see C-145
+C-125	Cost of this run	composer	V	-	-
+C-126	Rate and plan limits have no chat UI	chat	B	-	Limit shows only as raw text; link to Meters
+C-127	Not logged in has no chat UI	chat	B	-	No login button or detection in the chat
+C-128	Claude Code not found notice	chat	V	-	-
+C-129	Process ended notice	chat	V	-	Exit code and last 6 error lines; next message resumes
+C-130	Could not start or send notices	chat	V	-	Five texts
+C-131	Web links	chat	B	-	Open the browser; never navigate the window
+C-132	Paths look like links	chat	V	-	Accent colour, tooltip; first 60 per block
+C-133	Click a path	chat	B	-	Opens in editor at the line and reveals in explorer
+C-134	Modifier click on any word or link	chat	B	-	Browser for addresses, file manager for paths
+C-135	Path problem toasts	chat	V	-	Four texts
+C-136	Right-click a web link	chat	K	-	Copy, Open in Browser, Copy Link
+C-137	Right-click a path	chat	K	-	Copy, Open in Playdown, Reveal, Copy Path
+C-138	Right-click your message	chat	K	-	Only way to Fork and one way to Copy
+C-139	Skills, agents and commands picker	composer	V	-	D-25; kind, name, description, scope; needs setup cap
+C-140	Skills picker actions	composer	K	-	Enter opens file; ⌘↵ types /name, not for agents
+C-141	Skills picker states	composer	V	-	Looking, none found, nothing matches
+C-142	Phone drives the same chat	remote	B	-	Nothing marks what came from a phone
+C-143	Queue one message while Claude works	composer	V	-	Unmerged; "Sends when Claude is done" strip with Cancel
+C-144	Copy a reply	chat	V	-	Unmerged; icon in turn footer; not while writing
+C-145	Context percentage	composer	V	-	Unmerged; "45.2k tokens · 23%", red from 80%
+C-146	Attach files	composer	V	-	Unmerged; pictures up to 5 MB, others by path
+C-147	Drop files on a chat	composer	V	-	Unmerged; dashed outline; attaches instead of opening
+C-148	Long chats drawn in part	chat	B	-	Unmerged; D-02; "Scroll up for the earlier steps."
+C-149	Hidden chats keep place and open cards	chat	B	-	Unmerged; spec 6: hidden chats detach
+C-150	Calmer streaming	chat	B	-	Unmerged; spec 6: 10–15 redraws a second
+C-151	Unused chats free their process	chat	B	-	Unmerged; engine does it; no visible state
+C-152	Effort kept on restart	chat	B	-	Unmerged
+E-001	Editor group	editor	V	-	D-10; own tab strip, actions, one view mode per group
+E-002	Empty editor group	editor	V	-	Key hint is hard-coded; follow the keymap
+E-003	Start page instead of the editor	shell	V	-	Same as S-018 to S-020
+E-004	Terminal takes the whole main area	shell	B	-	Editor area removed until a file opens
+E-005	Split right button	editor	V	-	Disabled without a tab
+E-006	Split right shortcut	editor	K	-	⌘\; splits the terminal when it was used last
+E-007	Split by dragging a tab	editor	V	-	D-05; outer 22% splits, middle moves; overlay preview
+E-008	Tab drag ghost	editor	V	-	Starts after 5 px; close button never drags
+E-009	Move a tab to another group	editor	B	-	Lands at the end; no drop position
+E-010	Resize editor splits	editor	B	-	No double-click reset and no keyboard way
+E-011	Focus next or previous group	editor	K	-	⌘⌥→ ⌘⌥←; keyboard focus does not move in
+E-012	Group closes by itself when empty	editor	B	-	No "close group" or unsplit command
+E-013	Focus the editor from the terminal	editor	K	-	⌘J; nothing happens on preview, image or diff
+E-014	Layout is not restored at start	editor	B	-	Spec 7: desktop stores tab layout
+E-015	Tab strip	editor	V	-	Scrolls sideways; tab max 200 px; tooltip full path
+E-016	Tab visual states	editor	V	-	Normal, active in group, current in focused group
+E-017	Duplicate-name hint on tabs	editor	V	-	Parent folder after the name
+E-018	Unsaved dot	editor	V	-	On the tab and in the status bar
+E-019	Close one tab	editor	B	-	Never asks; D-14: unsaved buffers must be kept safe
+E-020	Close other tabs	editor	B	-	Keeps unsaved tabs without a message
+E-021	Close all tabs in the group	editor	B	-	Keeps unsaved tabs without a message
+E-022	Tab context menu	editor	K	-	Close, Close Others, Close All only
+E-023	Next and previous tab	editor	K	-	⌃Tab ⌃⇧Tab; wraps, in tab order
+E-024	Select tab by number	editor	K	-	⌘1–⌘9; not rebindable, not in palette
+E-025	Reorder tabs only moves to the end	editor	B	-	D-05 drag: needs a real drop position
+E-026	Opening an open file reuses its tab	editor	B	-	Same file in two groups can lose edits
+E-027	File entry points	editor	B	-	Several open failures are silent
+E-028	Custom tab label for a skill file	editor	B	-	"{skill}/SKILL.md"
+E-029	Tabs follow rename, delete and folder close	editor	B	-	Rename keeps unsaved text; delete closes tabs
+E-030	Agent setup tab	agents	V	-	One virtual tab at most; D-25
+E-031	Title bar shows the active file name	shell	V	-	"Playdown — {tab name}"
+E-032	Markdown file kind	editor	B	-	Opens in preview
+E-033	HTML file kind	editor	B	-	Preview only on macOS for local files; say why otherwise
+E-034	JSON file kind	data	B	-	.json only; .jsonc and .json5 are plain text
+E-035	Image file kinds	data	B	-	SVG cannot be viewed or edited as source
+E-036	Code file kinds	editor	B	-	Highlighting only
+E-037	Other files open as plain text	editor	B	-	-
+E-038	Binary or non-UTF-8 file	editor	V	-	Raw system error; offer a way on
+E-039	Size limits when opening text	editor	V	-	Server 10 MB; chat-path auto-open up to 2 MB
+E-040	No opening state for slow files	editor	V	-	Tab appears only when loaded; show loading
+E-041	Save	editor	V	-	Manual only, no autosave; no success sign but the dot
+E-042	Save failed	editor	V	-	4 s one-line toast; keep the error visible
+E-043	Save conflict dialog for server files	editor	V	-	Local saves never check; do both
+E-044	Compare first from a save conflict	diff	V	-	Opens "{name} (your changes)"; edits stay unsaved
+E-045	Local file changed on disk, no edits	editor	B	-	Reloads silently; leave a trace
+E-046	Local file changed on disk, with edits	editor	B	-	No notice; next save overwrites the agent's version
+E-047	File deleted on disk	editor	B	-	Tab keeps old text with no marker
+E-048	Unsaved work at quit	system	V	-	Spec 4.3: asked before engine_quit; today no prompt
+E-049	Status bar for the open file	shell	V	-	No cursor position, language, encoding or line ending
+E-050	Editor basics	editor	V	-	Line numbers, active line, fold gutter, wrap always on, 14 px mono
+E-051	Selection	editor	B	-	Multiple selections not enabled
+E-052	Markdown editing	editor	B	-	Fenced code coloured; list continues on Enter
+E-053	Frontmatter in the editor	editor	V	-	Tinted block with left border; folds as one
+E-054	Folding	editor	V	-	Fold gutter and library keys
+E-055	Editor themes follow the app theme	editor	B	-	Dark, Dimmed, Light; switched live
+E-056	Find and replace panel	editor	V	-	D-10; no match counter; no palette command
+E-057	Find keys	editor	K	-	F3, ⇧F3, Enter, ⇧Enter, Esc, ⌘⇧L, ⌘D
+E-058	Go to line	editor	V	-	⌘G; does nothing in preview mode
+E-059	Editing keys	editor	K	-	Comment, move, copy, delete line, indent, bracket
+E-060	Format JSON	data	K	-	⌥⇧F; no visible button near the document
+E-061	Minify JSON	data	K	-	⌘⇧M; toast wrongly says "JSON formatted ✓"
+E-062	Invalid JSON	data	V	-	Line often unknown on macOS; always mark the line
+E-063	Sort keys option	data	V	-	Desktop-owned setting (spec 7); off by default
+E-064	Git change marks in the gutter	diff	V	-	D-13; green added, blue modified, red deleted
+E-065	Click a git mark	diff	V	-	Any gutter click opens diff; no peek or revert
+E-066	Gutter baseline after a commit	diff	B	-	In a worktree only refreshed on reopen
+E-067	Zoom applies to the whole app	shell	B	-	Not the document alone
+E-068	Read-only editor	editor	V	-	Only for a view-only remote device
+E-069	Edit or preview toggle	preview	V	-	⌘E; shown only for files with a preview
+E-070	View mode belongs to the group	preview	B	-	Opening one markdown flips the others; make per file
+E-071	Side-by-side edit and preview	preview	B	-	Takes a split then a toggle; no scroll sync
+E-072	Rendered markdown	preview	V	-	Max width 820 px; raw HTML shown as text
+E-073	Code highlighting in preview	preview	V	-	No copy button or language label
+E-074	Task lists in preview	preview	V	-	Boxes look usable but never write to the file
+E-075	Links in preview	preview	B	-	Relative files and mailto are not handled
+E-076	Images in markdown	preview	B	-	Relative local images very likely fail
+E-077	Frontmatter card	preview	V	-	Invalid YAML hides it with no error
+E-078	Mermaid diagrams	preview	V	-	D-11: system webview made on demand; no loading state
+E-079	Mermaid errors	preview	V	-	No error design; load failure only logged
+E-080	Mermaid fence variants	preview	B	-	Only exact ```mermaid is recognised
+E-081	Find in preview	preview	V	-	Counter, previous, next, close; about 500 hits
+E-082	Find in preview limits	preview	B	-	No match across formatting; no options
+E-083	JSON preview is unreachable	data	B	-	Dead code; v1 proposed dropping it
+E-084	Empty document preview	preview	V	-	Blank pane, no message
+E-085	Live HTML page	preview	V	-	Spec 6: stays sandboxed; no reload, address or width
+E-086	HTML live reload	preview	B	-	Only the HTML file triggers it, not CSS or JS
+E-087	HTML preview loading state	preview	V	-	Blank until loaded
+E-088	HTML preview error state	preview	V	-	Message plus "Open in Browser"; five texts
+E-089	What the page may load	preview	B	-	Refusals are silent
+E-090	HTML preview limit of 8	preview	B	-	Oldest is dropped and later shows "closed"
+E-091	Links in the HTML page	preview	B	-	Web to browser; local files open as tabs
+E-092	App shortcuts inside the HTML page	preview	K	-	⌘W, ⌘S, split, ⌘1–9, ⌘F are not passed on
+E-093	No find in HTML preview	preview	B	-	No message; say it is unavailable
+E-094	Open in real browser	preview	K	-	Tree menu, double-click, error state; no preview button
+E-095	Image view	data	V	-	Centred on a checkerboard, scaled to fit
+E-096	Image viewer has no controls	data	V	-	Add zoom, actual size, background, dimensions, copy
+E-097	Image states	data	V	-	Loading, error; 25 MB local, 10 MB server
+E-098	Image changed on disk	data	B	-	Not refreshed until reopened
+E-099	Diff against HEAD	diff	V	-	D-13; only from tree menu or gutter
+E-100	Compare two files	diff	V	-	Marked file has no visible sign
+E-101	Compare your edits	diff	V	-	"as saved now" against "Your edits"
+E-102	Compare from Agent setup	diff	B	-	Same diff tab for skill files
+E-103	Diff layout	diff	V	-	Always side by side, one scroll, no syntax colours
+E-104	Diff colours and legend	diff	V	-	Removed red, added green, edited amber; changed characters marked
+E-105	Collapsed unchanged parts	diff	V	-	3 lines of context, "{n} unchanged lines"
+E-106	Diff loading and error	diff	V	-	File not in HEAD shows git's error text
+E-107	No differences	diff	V	-	No message at all
+E-108	Missing diff tools	diff	B	-	Next and previous change, count, inline view, changed-files list
+E-109	Diff does not update	diff	B	-	Read once on open; should follow agent edits
+E-110	Annotate mode switch	annotate	V	-	D-12; one global state, switch per group
+E-111	Annotations panel	annotate	V	-	Opposite the sidebar; cannot be open without the mode
+E-112	Resize the annotations panel	annotate	B	-	200 px to 60%, default 280, remembered
+E-113	Pick a markdown block	annotate	V	-	Hover highlight; links do not open meanwhile
+E-114	Quote exact text	annotate	B	-	Selection up to 300 characters, else block text
+E-115	Pick an HTML element	annotate	V	-	Blue outline; stores tag, selector, source line
+E-116	Note prompt	annotate	V	-	Esc or outside click discards a long comment
+E-117	Marks on annotated places	annotate	V	-	No number at the spot; may vanish on render
+E-118	Note list	annotate	V	-	Line, tag, quote, comment, delete
+E-119	Jump to a note	annotate	B	-	Smooth scroll and 1.2 s flash
+E-120	Delete a note	annotate	V	-	Immediate, no undo
+E-121	A note cannot be edited	annotate	B	-	Add editing
+E-122	Clear a file's notes	annotate	V	-	Confirm dialog
+E-123	Notes in other files	annotate	V	-	Count only; list the files
+E-124	Annotation empty states	annotate	V	-	Same text shown for images, code and diffs
+E-125	Copy as prompt	annotate	V	-	Disabled with no tab even if other files have notes
+E-126	Send to terminal	annotate	V	-	D-12; deletes all notes at once; no target choice
+E-127	Prompt format	annotate	B	-	Fixed opening sentence, path headings, numbered lines
+E-128	Where notes are kept	annotate	B	-	Spec 7: desktop-owned, copied once from the Tauri app
+E-129	Notes after edits, rename, delete	annotate	B	-	Line anchors drift; rename orphans notes
+E-130	Outline section	sidebar	V	-	D-10; follows the active tab and live edits
+E-131	Outline heading list	sidebar	V	-	Levels 1–6, indented; only # headings
+E-132	Jump to a heading	sidebar	B	-	Editor moves cursor; preview scrolls
+E-133	Outline states	sidebar	V	-	No current-heading highlight, filter or collapsing
+E-134	Outline on other file kinds	sidebar	B	-	Lists # comments of scripts as headings
+E-135	Hold to talk	voice	K	-	Hold right Option; opens after 150 ms
+E-136	Tap to start and stop	voice	K	-	Tap right Option; also a palette command
+E-137	Custom voice shortcut	voice	K	-	Empty by default; right Option stays active
+E-138	Cancel voice input	voice	K	-	Esc, another key or lost focus; silent
+E-139	Voice status pill	voice	V	-	Not clickable; no indicator near the cursor
+E-140	Voice limits	voice	B	-	Under 0.4 s dropped; ends at 120 s without countdown
+E-141	Transcribing	voice	V	-	Cannot be cancelled; D-24: transcription in the engine
+E-142	Where the dictated text goes	voice	B	-	Editor is not a field, so text lands in terminal
+E-143	Nothing heard toasts	voice	V	-	"No speech heard", "No speech recognized"
+E-144	Voice error toasts	voice	V	-	Microphone blocked, none found, failed; give a fix button
+E-145	Voice is off message	voice	V	-	Names a Settings tab that does not exist
+E-146	Voice on or off setting	voice	V	-	Off by default; disabled until engine and model exist
+E-147	Install the speech engine	voice	V	-	Needs Homebrew; Installing with Stop; up to 20 min
+E-148	Download the voice model	voice	V	-	574 MB, progress bar, Stop; restarts from zero
+E-149	Choose the voice model	voice	V	-	Select of .bin files over 10 MB
+E-150	Voice language	voice	V	-	Auto, Indonesian, English
+E-151	Voice setup finished and refresh	voice	V	-	Turns itself on when both parts exist
+E-152	New worktree and agent	worktrees	V	-	Same as S-174
+E-153	Switch or remove a worktree	worktrees	K	-	Palette only; removal asks, branch kept
+E-154	Pull request picker	prs	V	-	Same as S-177, S-178, S-181
+E-155	Check out a pull request	prs	V	-	Enter checks out; ⌘Enter opens GitHub
+E-156	Git status list missing on desktop	git	B	-	D-15 needs git cap; no changed-files, stage or commit UI
+P-001	Settings modal	settings	V	-	D-21; 560 px modal; Esc does not close
+P-002	Four settings tabs	settings	V	-	Last tab not remembered; no search
+P-003	Toast messages	system	V	-	One at a time, 4 s default
+P-004	Prompt dialog with one text input	system	V	-	Empty value does nothing
+P-005	Theme setting	settings	V	-	Auto, Dark, Dimmed, Light; emoji labels
+P-006	Auto theme schedule	settings	V	-	Follows the clock, not macOS appearance
+P-007	Title bar colour swatches	settings	V	-	Per window; tooltips show raw key names
+P-008	Sidebar position setting	settings	V	-	Left or Right
+P-009	Zoom setting	settings	V	-	Minus, percent (click resets), plus
+P-010	JSON sort keys setting	settings	V	-	Off by default
+P-011	Install the playdown command	updates	V	-	D-26; tries three PATH folders
+P-012	Command installed state and uninstall	updates	V	-	Uninstall has no confirm
+P-013	Command install errors	updates	V	-	Inline under the row
+P-014	Shell command playdown path	system	B	-	Help says "(or file)"; only folders open
+P-015	Shell command playdown update	system	B	-	Terminal output only
+P-016	Shell flags version and help	system	B	-	-
+P-017	App version and update check	updates	V	-	Only on click; no hint a version exists; no notes
+P-018	Up to date toast	updates	V	-	-
+P-019	Update in place	updates	V	-	No progress bar, no cancel
+P-020	Restart to finish	updates	V	-	Terminals and agents keep running until restart
+P-021	Restart confirm	updates	V	-	Says every window closes but counts one window
+P-022	Update by command on Linux	updates	V	-	"Copy command"
+P-023	Update by download page	updates	V	-	-
+P-024	Update errors	updates	V	-	Four texts in the row
+P-025	Notifications switch	settings	V	-	One switch covers four kinds; refused permission not shown
+P-026	Failed command marks switch	settings	V	-	zsh, new terminals only
+P-027	Agent command setting	settings	V	-	Engine-owned; the chat ignores it
+P-028	Meters in status bar switch	settings	V	-	Off by default
+P-029	quota-axi install row	settings	V	-	Long muted paragraphs; state plus one action
+P-030	quota-axi installed, update, uninstall	settings	V	-	Uninstall has no confirm and deletes Keychain grants
+P-031	Node.js missing row	settings	V	-	Install via Homebrew or a hint
+P-032	Stop an install	settings	V	-	Toast "Install stopped."
+P-033	Provider list	settings	V	-	19 providers, sorted by state
+P-034	Provider login state	settings	V	-	Four state texts
+P-035	Connect or disconnect a provider	settings	V	-	No confirm
+P-036	Allow Keychain access	settings	V	-	Waiting state up to 120 s; long explanation
+P-037	Show all or hide providers	settings	V	-	-
+P-038	Check providers again	settings	V	-	-
+P-039	Privacy paragraph	settings	V	-	Put long text behind a disclosure
+P-040	Add another account	settings	V	-	Claude Code and Codex only
+P-041	Accounts found on this computer	settings	V	-	Each with "Add"
+P-042	Extra account row	settings	V	-	Path plus login state
+P-043	Log in to an extra account	settings	V	-	Closes Settings; user must return and recheck
+P-044	Remove an extra account	settings	V	-	No confirm
+P-045	Account folder errors	settings	V	-	Over 8 folders dropped without a message
+P-046	Claude Code login state	settings	V	-	Two mechanisms for Claude limits; merge them
+P-047	Connect or disconnect the status line	settings	V	-	Edits settings.json with a backup
+P-048	Log in to Claude Code	settings	V	-	Opens a terminal
+P-049	Check Claude Code again	settings	V	-	-
+P-050	Status line errors	settings	V	-	Three toasts
+P-051	Voice on or off	voice	V	-	D-24; disabled until engine and model exist
+P-052	whisper.cpp install	voice	V	-	No uninstall
+P-053	Voice model choice	voice	V	-	-
+P-054	Voice model download	voice	V	-	No delete for the 574 MB model
+P-055	Voice language	voice	V	-	Auto, Indonesian, English
+P-056	Voice refresh	voice	V	-	-
+P-057	Push to talk and tap mode	voice	K	-	Right Option; 150 ms hold, 250 ms tap, 120 s max
+P-058	Voice pill in the status bar	voice	V	-	-
+P-059	Where dictated text goes	voice	B	-	Focused field, else active terminal; never Enter
+P-060	Voice messages	voice	V	-	Eight toast texts
+P-061	Remote access switch	remote	V	-	D-22; engine-owned; port 7423; needs remote cap
+P-062	Companion not installed	remote	V	removed E3.4	Remote is part of the engine; nothing to install
+P-063	Remote start error	remote	V	-	Name the engine, not playdown-remote
+P-064	Companion stopped	remote	V	removed E3.4	No child process that can stop alone
+P-065	Companion version and update	remote	V	removed E3.4	Remote updates with the app
+P-066	HTTPS via Tailscale switch	remote	V	-	First-time confirm about the public certificate log
+P-067	HTTPS states	remote	V	-	Setting up, ready with Copy, error, still set up
+P-068	One-time link and QR	remote	V	-	Drop the Wi-Fi tab: Tailscale only (spec 1)
+P-069	Companion arguments	remote	V	removed E3.4	Telegram token gets its own field (N-036)
+P-070	Connected companions list	remote	V	removed E-R3	bridge.sock goes away
+P-071	Bridge socket line	remote	V	removed E-R3	bridge.sock goes away
+P-072	Telegram has no UI of its own	remote	B	-	Becomes a real setting (N-036)
+P-073	Pair a device button	remote	V	-	D-22
+P-074	Pairing dialog	remote	V	-	Closing it ends pairing by surprise
+P-075	Pairing way one in a browser	remote	V	-	QR, 6-digit code, URL with Copy
+P-076	Pairing way two in the Playdown app	remote	V	-	No "Wi-Fi, not encrypted" addresses (spec 1)
+P-077	Pairing timer	remote	V	-	"Open for m:ss"; several devices can pair
+P-078	Approve a device	remote	V	-	Large confirmation number; no Wi-Fi warning (spec 1)
+P-079	Access on approval	remote	V	-	"Do everything" or "Look only"
+P-080	Pairing request outcomes	remote	V	-	Five texts; 12 device limit
+P-081	Pairing closed	remote	V	-	Four reasons; "Open again", "Done"
+P-082	Paired devices list	remote	V	-	No "Wi-Fi, not encrypted" label (spec 1)
+P-083	Change device access	remote	V	-	"Everything" or "Look only"; applies at once
+P-084	Rename a device	remote	V	-	Max 48 characters
+P-085	Remove a device	remote	V	-	Confirm; cut off now
+P-086	Device list not saved warning	remote	V	-	-
+P-087	Terminal in use elsewhere	terminal	V	-	D-06; same as S-276
+P-088	Changes made from a device	remote	B	-	Open, close, rename, interrupt tabs; open folder; start login
+P-089	Uploads from a device	remote	B	-	No desktop UI; 8 MB each, kept 3 days
+P-090	Plan limits on a device	remote	B	-	No desktop UI
+P-091	Keep awake control	awake	V	-	Only in the status bar; Settings never mentions it
+P-092	Keep awake menu	awake	V	-	Not saved between runs (see N-037)
+P-093	Keep awake while agents are working	awake	B	-	Holds 5 more minutes after the last agent
+P-094	Keep the screen on too	awake	V	-	Separate toggle in the menu
+P-095	Keep awake quick toggle	awake	K	-	Off or "Until I turn it off"
+P-096	Keep awake errors	awake	V	-	Two toasts
+P-097	Notification Agent needs input	system	V	-	D-23
+P-098	Notification Agent finished	system	V	-	D-23
+P-099	Notification Command failed	system	V	-	10 s or longer; exit 130 skipped
+P-100	Notification Command finished	system	V	-	10 s or longer
+P-101	CPU and RAM status chip	meters	V	-	"Busy" or "Critical"; click opens Meters
+P-102	Agent counts status chip	sessions	V	-	Jumps to blocked first, then done
+P-103	Theme status button	shell	V	-	Leaves Auto without saying so
+P-104	Zoom status value	shell	V	-	-
+P-105	Meters view	meters	V	-	D-22; reads only while visible
+P-106	CPU gauge	meters	V	-	Normal, Busy 70%, Critical 90%, n/a
+P-107	Memory gauge	meters	V	-	State from macOS memory pressure
+P-108	CPU sparkline	meters	V	-	Last 2 min; hover shows value
+P-109	Top processes	meters	V	-	Folded by default; sort CPU or RAM; 10 rows
+P-110	End a process	meters	V	-	"✕" means close elsewhere; use words
+P-111	Force quit a process	meters	V	-	"Force" then "Force?"
+P-112	Process errors	meters	V	-	Two toasts
+P-113	Accounts header	meters	V	-	Refresh; Manage opens Settings
+P-114	Accounts empty and loading	meters	V	-	"Connect in Settings"
+P-115	Account card	meters	V	-	Nine badge states
+P-116	Limit bars	meters	V	-	Percent used or left, reset time, spend, outlook
+P-117	Account card actions	meters	V	-	Log in opens a terminal; user must press Refresh
+P-118	Account card footer	meters	V	-	Updated time, credits, source
+P-119	Terminals on the account	meters	V	-	Name, model, context bar, cost "Estimate"
+P-120	Sessions list in Meters	meters	V	-	Claude Code, last 6 h, grouped by folder
+P-121	Limit reached in a session	meters	V	-	"Weekly limit reached · resets in …"
+P-122	Agent setup tab	agents	V	-	D-25; beta mark; needs setup cap
+P-123	Agent setup scope	agents	V	-	Global or Project
+P-124	Agent setup refresh	agents	V	-	-
+P-125	Agent setup read error	agents	V	-	-
+P-126	Agent setup kinds	agents	V	-	Skills, Rules, Subagents with counts; subagents read-only
+P-127	Agent setup empty lists	agents	V	-	Three texts
+P-128	Show all agents checkbox	agents	V	-	Only when some agents are absent
+P-129	Notes and one-click fix	agents	V	-	One note has an "Add the line @AGENTS.md" button
+P-130	Also read by the agents list	agents	V	-	"Open", "Reveal in Finder"
+P-131	Matrix legend	agents	V	-	Legend at the bottom; tiny signs need words
+P-132	Agent matrix	agents	V	-	Five agent columns; lock icon when rules are locked
+P-133	Matrix cell click	agents	V	-	Adds or removes through the change flow
+P-134	Matrix row details	agents	V	-	Places, tags, Open, Reveal, preview, source
+P-135	Compare copies	agents	V	-	Opens a diff
+P-136	Keep one copy	agents	V	-	-
+P-137	Edit a rule from its row	agents	V	-	-
+P-138	Give a rule to all agents	agents	V	-	-
+P-139	Delete a rule or skill	agents	V	-	Skills go to the Trash
+P-140	Update a skill from its repository	agents	V	-	Shows what changed
+P-141	Adopt a managed skill	agents	V	-	"Copy to the shared folder…"
+P-142	Managed skills group	agents	V	-	Folded; plugin, claude.ai, shown-only tags
+P-143	Change plan and confirm	agents	V	-	Steps, read by afterwards, warnings
+P-144	Blocked change	agents	V	-	Message dialog with the reason
+P-145	Unsaved file guard	agents	V	-	"Save or close X first"
+P-146	Files changed meanwhile	agents	V	-	Nothing done; table refreshed
+P-147	Change result toast	agents	V	-	Failure says how many steps were done
+P-148	Backups have no UI	agents	B	-	Last 50 kept; no restore screen
+P-149	Rule size limits	agents	V	-	Codex 32 KiB, Antigravity 24,000 bytes
+P-150	Add a rule	agents	V	-	Title, text, per-agent checkboxes
+P-151	Edit a rule	agents	V	-	Title cannot be changed
+P-152	Discard guard	agents	V	-	"Discard what you typed?"
+P-153	Fetch a skills repository	agents	V	-	Address field, Fetch, Cancel
+P-154	Trust warning	agents	V	-	Playdown does not scan skills
+P-155	Choose skills to install	agents	V	-	Tags: cannot install, same content, files differ
+P-156	Read a skill before install	agents	V	-	SKILL.md text, files with tags
+P-157	Replace installed copies	agents	V	-	Required checkbox; old folder to Trash
+P-158	Install skills	agents	V	-	Close disabled while installing
+P-159	Fetch errors	agents	V	-	Six texts inline
+P-160	Rebind a shortcut	shortcuts	V	-	41 actions in one flat list; no conflict check or clear
+P-161	Reset all shortcuts	shortcuts	V	-	No confirm; no per-action reset
+P-162	Default keys for files and search	shortcuts	K	-	⌘O ⌘P ⌘⇧F ⌘⇧P ⌘S ⌘G ⌘,
+P-163	Default keys for view and tabs	shortcuts	K	-	⌘E ⌘B ⌘⇧O ⌘W ⌘⌥W ⌘⇧W ⌘\ ⌃Tab ⌘⌥→
+P-164	Default keys for zoom, JSON, annotate	shortcuts	K	-	⌘= ⌘- ⌘0 ⌥⇧F ⌘⇧M ⌘⇧A
+P-165	Default keys for the terminal	shortcuts	K	-	⌃` ⌘T ⌘⌥↓ ⌘⌥↑ ⌘X ⌘J ⌘⌥J ⌘⇧\
+P-166	Actions without a default key	shortcuts	K	-	Nine actions shown "not set"
+P-167	Remembered layout without a setting	settings	B	-	Spec 7: desktop-owned window, panel, tab layout
+P-168	Close a window	system	B	-	Spec 4.3: sessions keep running
+P-169	Quit	system	V	-	Spec 4.3: three choices when the engine is busy
+N-001	Engine starts by itself	system	V	-	D-27, 4.2: on failure the reason and a retry
+N-002	Engine status	settings	V	-	D-28: running, version, memory, session count, Stop
+N-003	Engine mode switch	settings	V	-	D-28; off by default; engine outlives the desktop
+N-004	Start at login switch	settings	V	-	Off by default; with Engine mode
+N-005	Turning Engine mode off	system	V	-	Asks first when something is working
+N-006	Menu bar icon	system	V	-	Engine mode only; separate program; "Stop engine"
+N-007	Engine is busy when stopping	system	V	-	Confirm before a forced stop
+N-008	Quit confirmation	system	V	-	4.3: Stop, Cancel, keep running in background; list busy sessions
+N-009	Unsaved files at quit	system	V	-	4.3, D-14: asked before the quit question
+N-010	Closing one window keeps sessions	system	B	-	4.3; today they end
+N-011	Quit in Engine mode	system	B	-	4.3: desktop closes, no question
+N-012	Disconnected state	system	V	-	4.2: last content stays, marked not connected; auto reconnect
+N-013	Engine crashed	system	V	-	4.2: restarted; offer chat resume; name lost terminals
+N-014	Engine needs a restart	system	V	-	4.2: show how many sessions stop; never forced
+N-015	Older engine	system	B	-	4.2: missing features are hidden, not disabled
+N-016	Folder access refused	system	V	-	4.2: name the folder; button to System Settings
+N-017	Disk full notice	system	V	-	Recording stops, sessions go on
+N-018	History not available mark	sessions	V	-	Claude Code deleted the conversation file
+N-019	Engine data damaged or too new	system	V	-	Damaged: starts empty, pair again; newer: refused
+N-020	Browser and phone access unavailable	remote	V	-	No Tailscale: a reason instead of a QR
+N-021	Session Detail screen	sessions	V	-	D-29; parts without data are hidden
+N-022	Current CPU and RAM split	sessions	V	-	Separately for claude and its tools
+N-023	Top 5 processes of the session	sessions	V	-	Read only while the screen is open
+N-024	CPU and RAM graphs	sessions	V	-	D-29: 1 hour, 24 hours, 7 days; average and peak
+N-025	Gaps in graphs	sessions	V	-	A gap, never zero or a joining line
+N-026	Whole-computer graphs	meters	V	-	Series: system, engine, desktop, all agents; place undecided
+N-027	SSH session message	sessions	V	-	CPU and RAM not yet available for server sessions
+N-028	Clear CPU and RAM history	settings	V	-	-
+N-029	Sessions survive an engine restart	sessions	B	-	Chats can resume; terminal content cannot
+N-030	Workspaces separate from windows	shell	V	-	Today one window equals one folder
+N-031	Idle Claude stopped	chat	B	-	Spec asks for no visible state
+N-032	Show more on cut content	chat	V	-	D-04, spec 6: cut content always says so
+N-033	Older turns loaded on demand	chat	B	-	D-02: only turns near the screen are kept
+N-034	Dangerous modes always marked	composer	V	-	Spec 6: options come from the engine
+N-035	Two owners of settings	settings	B	-	Spec 7; engine settings can change while open
+N-036	Telegram as a real setting	remote	V	-	Today only a companion argument
+N-037	Keep awake is remembered	awake	B	-	Saved as an engine setting
+N-038	First start copies the old app	system	B	-	Spec 7: theme, layout, shortcuts, annotations, once
+N-039	Engine update waits	updates	V	-	Until no sessions are open or the user agrees
+N-040	Claude Code check	settings	V	-	Installed, version, login; untested version gets a note
+N-041	Everything by keyboard	shortcuts	B	-	N-22: Tauri shortcuts kept unless replaced on purpose
+N-042	Engine shell commands	system	B	-	start, stop, status, logs, pair, devices, update
+N-043	Computers page	servers	V	-	Later (Desktop 5); Standalone, Master, Member
+N-044	Add a computer via SSH	servers	V	-	Later (Desktop 5)
+N-045	Invite and join a group	servers	V	-	Later; warns that paired devices lose access
+N-046	Computer states	servers	V	-	Later; offline with last seen, needs update
+N-047	Rights per computer	servers	V	-	Later; Look only; remove or leave
+N-048	Sessions grouped by computer	sessions	V	-	Later (Desktop 5)
+N-049	Wi-Fi and LAN access removed	remote	B	removed D1	No Wi-Fi tab, address, badge, warning or setting
+N-050	Browser access without Tailscale removed	remote	B	removed E4.3	Tailscale is always required
+N-051	Separate playdown-remote program removed	remote	B	removed E3.4	No install, restart, version, update or arguments
+N-052	Third-party companions removed	remote	B	removed E-R3	No "Connected" list, no bridge socket line
+N-053	SSH servers panel removed later	servers	B	-	Still drawn now; replaced by Computers at Engine 8
+N-054	No chat cache on disk	chat	B	removed D7	Nothing visible
+N-055	Notifications only while the desktop is open	system	B	-	D-23; otherwise phone or Telegram
+N-056	Linux and Windows stay on Tauri	system	B	-	Until Desktop 6 and 7
+N-057	Which Tauri features are dropped is open	system	B	-	R7: decided after Desktop 0

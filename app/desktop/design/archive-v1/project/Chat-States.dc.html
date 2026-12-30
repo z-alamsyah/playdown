@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat: history, errors, links</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.th .v{color:var(--text)}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.bn{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45}
+.bn.d{background:var(--danger-c)}.bn.w{background:var(--warn-c)}.bn.q{background:var(--elev);border:1px solid var(--border)}
+</style>
+</helmet>
+<div class="pd dark doc fc g16" style="width: 1440px; height: 1230px; padding: 28px 32px">
+<div class="fx"><h1 class="t-xl">Chat: long history, errors, fork, links</h1><span class="mu">Each state says the real reason and offers the next step.</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<div class="col">
+<div class="spec"><span class="cap">Long history: top of the list</span>
+<div class="fx g8" style="justify-content: center"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Load earlier messages</button><span class="note">1,240 earlier rows are not loaded</span></div>
+<div class="fx g8 mu t-s" style="justify-content: center"><i class="st work sm"></i>Loading earlier messages…</div>
+<span class="cap">A long turn, folded</span>
+<div class="fx g8 t-s" style="padding: 6px 10px; border: 1px dashed var(--border); border-radius: 8px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span class="mu grow">46 earlier steps of this turn are folded</span><button class="lnk">Show</button></div>
+<span class="cap">A cut row</span>
+<div class="fx g8 t-s"><span class="mu grow">This reply is cut at 200,000 characters</span><button class="lnk">Show more</button></div></div>
+
+<div class="spec"><span class="cap">Loading a conversation</span>
+<div class="fx g8 mu" style="justify-content: center; height: 44px"><i class="st work"></i>Loading conversation…</div>
+<span class="cap">Transcript not found</span>
+<div class="bn d"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="b">Session transcript not found.</span></span><span class="fx g8"><button class="btn sm">Open History</button><button class="btn sm">New session</button></span></div>
+<span class="cap">History not available</span>
+<div class="bn q"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="b">History not available</span></span><span class="mu">Claude Code removed this conversation's file. You can keep chatting; earlier messages cannot be shown.</span></div></div>
+
+<div class="spec"><span class="cap">Empty new chat</span>
+<div class="fc g4" style="align-items: center; text-align: center; padding: 10px 0"><span class="t-l">New Claude session</span><span class="fx g6 mono mu t-s"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>~/code/harbor-shop<svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>feat/discount-codes</span><span class="mu" style="max-width: 320px">Type a message below. Claude Code runs on this Mac with your usual settings.</span><span class="fx g6" style="margin-top: 6px"><span class="chip"><kbd class="q">/</kbd>commands</span><span class="chip"><kbd class="q">@</kbd>files</span><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/></svg>drop files to attach</span></span></div></div>
+
+<div class="spec"><span class="cap">Ended session</span>
+<div class="fx g8"><i class="st idle"></i><span class="grow">This session has ended.</span><button class="btn sm">Resume</button><button class="btn sm">Close tab</button></div>
+<span class="cap">Paused while idle</span>
+<span class="note">Nothing is shown. After 30 min unused the process is freed; your next message resumes it with the same model, effort and mode.</span>
+<span class="cap">After /clear</span>
+<div class="divd">Conversation cleared · earlier messages are in History</div>
+<span class="cap">Rewound conversation</span>
+<div class="sysline"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6L4 10l4 4M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span class="grow">Rewound here. 1 earlier branch is not shown.</span></div></div>
+</div>
+
+<div class="col">
+<div class="spec"><span class="cap">Claude Code not found</span>
+<div class="bn d"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="b">Claude Code was not found.</span></span><span>Check that <span class="ic">claude</span> starts in a terminal. Your message is back in the box.</span><span class="fx g8"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Check again</button><button class="btn sm">Open Settings</button></span></div></div>
+
+<div class="spec"><span class="cap">Process ended</span>
+<div class="bn d"><span class="fx g8"><i class="st fail"></i><span class="b grow">Claude Code stopped</span><span class="chip fail">exit 1</span></span>
+<div class="code" style="font-size: 11.5px">Error: stream closed before the turn ended
+  at Session.read (session.js:118)</div>
+<span class="fx g8"><button class="btn sm prim">Restart and resume</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy error</button></span></div></div>
+
+<div class="spec"><span class="cap">Could not send</span>
+<div class="bn d"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="b">Could not send: the engine did not answer.</span></span><span>Your message is back in the box.</span><span class="fx g8"><button class="btn sm prim">Retry</button><button class="btn sm">Dismiss</button></span></div>
+<span class="cap">Folder not found</span>
+<div class="bn d"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="b grow">Folder not found: ~/code/harbor-old</span></span><span class="fx g8"><button class="btn sm">Choose a folder…</button></span></div></div>
+
+<div class="spec"><span class="cap">Not logged in</span>
+<div class="bn w"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="b">Claude Code is not logged in.</span></span><span>Log in opens a terminal next to this chat. Come back here when it is done.</span><span class="fx g8"><button class="btn sm prim">Log in</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Check again</button></span></div></div>
+
+<div class="spec"><span class="cap">Plan limit reached</span>
+<div class="bn w"><span class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="b grow">5-hour limit reached</span><span>resets in 2h 10m</span></span><span>Claude stopped this turn. Send again after the reset, or switch account.</span><span class="fx g8"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Open Meters</button></span></div>
+<span class="cap">Mode switch refused</span>
+<div class="bn q"><span class="fx g8"><span style="color: var(--danger)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow">Could not switch mode: Auto is not offered here. Still in Manual.</span><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div></div>
+</div>
+
+<div class="col">
+<div class="spec"><span class="cap">Fork from a message</span>
+<div class="tabs" style="border: 1px solid var(--border); border-radius: 8px 8px 0 0"><span class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at…</span></span><span class="tab cur"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V7M12 13v4"/></svg><span class="ell">Fork: Discount codes at checkout</span></span></div>
+<div class="composer"><div>Add percent discount codes to checkout. Sale items are excluded.▍</div><div class="fx g6"><span class="pill"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/></svg>Attach</span><span class="pill">Manual<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="sp"></span><span class="send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div>
+<span class="note">The conversation up to that message is copied. Its text is back in the box to edit. Pictures are not carried over.</span>
+<span class="cap">Fork refused</span>
+<div class="toast"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span>Earlier messages are not loaded, so a fork would lose them.</span><button class="btn sm">Load them</button></div>
+<div class="toast"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span>Send a message first: there is nothing to fork yet.</span></div></div>
+
+<div class="spec"><span class="cap">Path in a reply: hover</span>
+<p>The rule is in <a class="ic" href="#">src/checkout/discount.ts:12</a> now.</p>
+<div class="tip" style="align-self: flex-start">Click to open here<kbd>⌘</kbd>click to reveal in Finder</div></div>
+
+<div class="spec"><span class="cap">Right-click menus</span>
+<div class="fs g12">
+<div class="fc g4 grow"><span class="note">A web link</span><div class="menu" style="min-width: 0"><button class="mi">Copy</button><button class="mi on">Open in Browser</button><button class="mi">Copy Link</button></div>
+<span class="note" style="margin-top: 6px">Your message</span><div class="menu" style="min-width: 0"><button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V7M12 13v4"/></svg>Fork session from here</button><button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy message</button></div></div>
+<div class="fc g4 grow"><span class="note">A path</span><div class="menu" style="min-width: 0"><button class="mi">Copy</button><button class="mi on">Open in Playdown</button><button class="mi">Show in Files</button><button class="mi">Reveal in Finder</button><button class="mi">Copy Path</button></div>
+<span class="note" style="margin-top: 6px">A path that does not exist</span><div class="menu" style="min-width: 0"><button class="mi">Copy</button><span class="mi mu">Not found on this Mac</span></div></div>
+</div></div>
+
+<div class="spec"><span class="cap">Link and path problems</span>
+<div class="toast"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Not found on this Mac: src/old/coupon.ts</span></div>
+<div class="toast"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Outside the open folder: ~/notes/tax.md</span><button class="btn sm">Reveal in Finder</button></div>
+<div class="toast"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Couldn't open the link: no browser answered</span><button class="btn sm">Copy link</button></div></div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1230}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

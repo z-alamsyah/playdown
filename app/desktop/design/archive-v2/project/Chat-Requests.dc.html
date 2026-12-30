@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Requests</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.colx{display:flex;flex-direction:column;gap:40px}
+</style>
+</helmet>
+<div class="pd dark board" style="width: 2540px; height: 1957px">
+
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Request in the chat</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-bubble">Add percent discount codes to checkout. Sale items are excluded.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button><span>14:01</span></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-md"><p>The rule is in. I want to run the discount tests before I touch the cart totals.</p></div>
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and don't ask again for Bash(pnpm test:*)</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+<div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Send"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">File change</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card perm">
+<div class="c-card-t">Allow Edit? <small>src/checkout/discount.ts</small></div>
+<div class="c-diff"><div><span class="h">@@ -9,4 +9,6 @@</span><span>  const rule = rules.find((r) =&gt; r.code === code);</span><span>  if (!rule) return cart.total;</span><span class="a">+ const items = cart.items.filter((i) =&gt; !i.onSale);</span><span class="a">+ if (rule.kind === "percent") return percentOff(items, rule.value);</span><span>  return cart.total - rule.amount;</span></div></div>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, allow all edits this session</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">No, with a reason</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ git push origin feat/discount-codes</pre>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and don't ask again for Bash(git push:*)</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" value="Not yet: open a draft pull request first" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Other tool</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card perm">
+<div class="c-card-t">Allow create_issue? <small>tracker · Percent codes ignore sale items</small></div>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and don't ask again</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Folder access</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card perm">
+<div class="c-card-t">Allow Read? <small>~/code/tide-api/src/limits.ts</small></div>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and allow access to tide-api</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">No rule offered</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card perm">
+<div class="c-card-t">Allow Fetch? <small>https://harbor-shop.example/docs/pricing</small></div>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">One question</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card ask">
+<div class="c-card-t">Claude has a question</div>
+<div class="c-q"><div class="c-q-h">Rounding</div><div class="c-q-q">How should a discounted total be rounded?</div>
+<button class="c-opt"><b>To the nearest cent</b><span>What the tax code does today</span></button>
+<button class="c-opt"><b>Always down</b><span>The customer never pays a fraction more</span></button>
+</div>
+<div class="c-acts"><button class="c-btn fill" disabled>Submit answers</button><button class="c-btn danger">Skip</button></div>
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Option picked</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card ask">
+<div class="c-card-t">Claude has a question</div>
+<div class="c-q"><div class="c-q-h">Rounding</div><div class="c-q-q">How should a discounted total be rounded?</div>
+<button class="c-opt on" aria-pressed="true"><b>To the nearest cent</b><span>What the tax code does today</span></button>
+<button class="c-opt" aria-pressed="false"><b>Always down</b><span>The customer never pays a fraction more</span></button>
+</div>
+<div class="c-acts"><button class="c-btn fill">Submit answers</button><button class="c-btn danger">Skip</button></div>
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Several questions</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card ask">
+<div class="c-card-t">Claude has a question</div>
+<div class="c-q"><div class="c-q-h">Scope</div><div class="c-q-q">Which codes should the change cover?</div>
+<button class="c-opt on" aria-pressed="true"><b>Percent codes</b><span>SAVE10, WELCOME15</span></button>
+<button class="c-opt on" aria-pressed="true"><b>Fixed amount codes</b><span>FIVEOFF</span></button>
+<button class="c-opt" aria-pressed="false"><b>Free shipping</b><span>SHIPFREE, applied to the delivery line</span></button>
+</div>
+<div class="c-q"><div class="c-q-h">Sale items</div><div class="c-q-q">What happens when every item is on sale?</div>
+<button class="c-opt"><b>Refuse the code</b><span>Checkout says why</span></button>
+<button class="c-opt"><b>Accept it, take nothing off</b><span>The order goes through unchanged</span></button>
+</div>
+<div class="c-acts"><button class="c-btn fill" disabled>Submit answers</button><button class="c-btn danger">Skip</button></div>
+</div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Plan</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card plan">
+<div class="c-card-t">Ready to code? Claude's plan:</div>
+<div class="c-planbox"><div class="c-md"><h3>Percent discount codes</h3><ol><li>Add a <code>percent</code> kind to the rules in <code>src/checkout/discount.ts</code></li><li>Leave sale items out before the percent is taken</li><li>Add tests for percent codes with and without sale items</li></ol><p>Nothing outside <code>src/checkout</code> changes.</p></div></div>
+<div class="c-acts"><button class="c-btn fill">Yes, auto-accept edits</button><button class="c-btn">Yes, ask before each edit</button><button class="c-btn danger">No, keep planning</button></div>
+</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">After Yes</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-md"><p>The rule is in. I want to run the discount tests before I touch the cart totals.</p></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Bash</b><span class="d">Run the discount tests</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Stop"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6H16C17.1 6 18 6.9 18 8V16C18 17.1 17.1 18 16 18H8C6.9 18 6 17.1 6 16V8C6 6.9 6.9 6 8 6Z"/></svg></button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">After an answer</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Question</b><span class="d">Rounding</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg></button>
+<div class="c-tool-b"><pre class="c-code">How should a discounted total be rounded? To the nearest cent</pre></div></div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Stop"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6H16C17.1 6 18 6.9 18 8V16C18 17.1 17.1 18 16 18H8C6.9 18 6 17.1 6 16V8C6 6.9 6.9 6 8 6Z"/></svg></button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">After the plan: Accept edits</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Plan</b><span class="d"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg></button></div>
+<div class="c-note">Thinking…</div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button><button class="c-cb" aria-label="Mode: Accept edits"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 9 15 9.9 5.9 19H5V18.1L14.1 9ZM17.7 3C17.4 3 17.2 3.1 17 3.3L15.1 5.1L18.9 8.9L20.7 7C21.1 6.7 21.1 6 20.7 5.6L18.4 3.3C18.2 3.1 17.9 3 17.7 3ZM14.1 6.2 3 17.2V21H6.8L17.8 9.9L14.1 6.2Z"/></svg></button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button><button class="c-cb send" aria-label="Stop"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6H16C17.1 6 18 6.9 18 8V16C18 17.1 17.1 18 16 18H8C6.9 18 6 17.1 6 16V8C6 6.9 6.9 6 8 6Z"/></svg></button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">In use on another device</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-card-note">In use on another device.</div>
+</div>
+</div></div>
+<div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div>
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message" disabled></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright dim" aria-label="Add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+    <button class="c-cb dim" aria-label="Mode: Manual"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg></button>
+    <button class="c-model dim">Opus 5.5 · High</button>
+    <button class="c-cb dim" aria-label="Voice"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg></button>
+    <button class="c-cb" aria-label="Send" disabled><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button>
+  </div>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2540,"height":1957}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

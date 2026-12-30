@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: voice</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);min-height:46px}
+.sr:last-child{border-bottom:0}
+.sr .t{font-weight:600}
+.sr .d,.d{font-size:12px;color:var(--muted)}
+.sec{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.spec .sheet{width:100%;padding:14px;gap:8px}
+.qr{width:112px;height:112px;border-radius:6px;border:8px solid #fff;flex-shrink:0;background-color:#fff;background-image:repeating-linear-gradient(0deg,#111 0 8px,transparent 8px 16px),repeating-linear-gradient(90deg,#111 0 8px,transparent 8px 24px)}
+</style>
+</helmet>
+<div class="pd dark doc" style="width: 1440px; height: 1640px">
+<div style="width: 1440px; height: 900px"><div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="settings" h="835" hint-size="58px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+</div>
+<div class="fx grow mh0" style="align-items: stretch; gap: 0">
+<div class="fc low br ns" style="width: 216px; padding: 10px 2px; gap: 1px">
+<div style="padding: 0 6px 8px"><div class="inp" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph">Search settings</span></div></div>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span class="ell">Appearance</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg><span class="ell">Editor</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell">Terminal</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span class="ell">Notifications</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span class="ell">Shortcuts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="ell">Agents and accounts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span class="ell">Agent setup</span></button>
+<button class="row sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span class="ell">Voice</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="ell">Remote and devices</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.300 7a8 8 0 1 0 11.400 0"/></svg><span class="ell">Engine</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="ell">Updates</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg><span class="ell">Command line</span></button>
+</div>
+<div class="fc grow mh0" style="padding: 18px 24px">
+<div class="fx g8"><h1 class="t-xl">Voice</h1><span class="chip">beta</span><span class="sp"></span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button></div>
+<p class="note" style="margin-top: 2px">Talk instead of typing. Speech is turned into text on this Mac; no audio leaves it.</p>
+<div class="fs" style="gap: 24px">
+<div class="fc" style="width: 620px">
+<div class="sec">Voice input</div>
+<div class="card">
+<div class="sr"><span class="fc grow"><span class="t">Voice input</span><span class="d fx g6"><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>On</span>Hold right Option to talk</span></span><i class="swt on" role="img" aria-label="On"></i></div>
+<div class="sr"><span class="fc grow"><span class="t">Shortcut</span><span class="d">Right Option always works. You can add one more key.</span></span><kbd class="chip mono">Right ⌥</kbd><span class="chip mono">F5</span><button class="btn sm">Set key…</button></div>
+<div class="sr"><span class="fc grow"><span class="t">Language</span><span class="d">Naming the language is about twice as fast as Auto.</span></span><div class="seg sm"><button class="cur">Auto</button><button>Indonesian</button><button>English</button></div></div>
+</div>
+<div class="sec">What it needs</div>
+<div class="card">
+<div class="sr"><span class="fc grow"><span class="t">Speech engine (whisper.cpp)</span><span class="d fx g6"><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Installed</span><span class="mono ell">/opt/homebrew/bin/whisper-cli</span></span></span><button class="btn sm">Remove…</button></div>
+<div class="sr"><span class="fc grow"><span class="t">Model</span><span class="d fx g6"><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Ready</span>Checked after download · kept in ~/.playdown/models</span></span><button class="inp" style="width: 220px"><span class="grow ell" style="text-align: left">large-v3-turbo (574 MB)</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="btn sm">Remove…</button></div>
+<div class="sr" style="min-height: 38px"><span class="d grow">Checked just now. Both parts are ready.</span><button class="lnk">Learn more<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+</div>
+<div class="sec">Try it</div>
+<div class="card"><div class="sr"><span class="mu"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><span class="fc grow"><span class="t">Hold right Option and say a sentence</span><span class="d">The text lands in this box, not in a session.</span></span><span class="inp" style="width: 260px"><span class="ph">Your words appear here</span></span></div></div>
+</div>
+<div class="fc grow">
+<div class="sec">How it works</div>
+<div class="card fc g8" style="padding: 12px 14px">
+<div class="fs g8"><span class="mu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><span><span class="b">Hold</span> right Option for a moment, talk, let go.</span></div>
+<div class="fs g8"><span class="mu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></span><span><span class="b">Tap</span> it once to start and once more to stop.</span></div>
+<div class="fs g8"><span class="mu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span><span class="b">Esc</span>, another key during a hold, or leaving the window cancels. Nothing is typed.</span></div>
+<div class="fs g8"><span class="mu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span>Stops by itself after 2 minutes. Clips shorter than 0.4 s are ignored.</span></div>
+<div class="fs g8"><span class="mu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg></span><span>The text goes into the field you are in, or else the active terminal.</span></div>
+<div class="fs g8"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><span class="b">Enter is never sent.</span> You read the text and send it yourself.</span></div>
+<div class="hr"></div>
+<span class="note">While you talk, the status bar shows the time and the sound level. Also in Go to: "Voice input".</span>
+</div>
+<div class="sec">Microphone</div>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Microphone access</span><span class="d fx g6"><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Allowed</span>Built-in microphone</span></span><button class="btn sm">Open System Settings</button></div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div></div>
+<div class="fx wrap" style="padding: 24px 32px; gap: 16px; align-items: stretch">
+<div class="spec" style="width: 332px"><span class="cap">Voice input: off, with the reason</span>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Voice input</span><span class="d">Off. Needs the speech engine and a model first.</span></span><i class="swt" style="opacity: .5" role="img" aria-label="Off, not available"></i></div></div>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Voice input</span><span class="d">Off. Everything is ready.</span></span><i class="swt" role="img" aria-label="Off"></i></div></div>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Voice input</span><span class="d">Checking…</span></span><i class="st work sm"></i></div></div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Voice input is on: hold right Option to talk.</div></div>
+<div class="spec" style="width: 332px"><span class="cap">Speech engine: not installed, installing</span>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Speech engine (whisper.cpp)</span><span class="d">Not installed · about 20 MB</span></span><button class="btn sm prim">Install with Homebrew</button></div></div>
+<div class="card"><div class="sr"><span class="fc grow g4"><span class="t">Speech engine (whisper.cpp)</span><span class="d fx g6"><i class="st work sm"></i>Installing…</span></span><button class="btn sm">Stop</button></div></div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Speech engine installed. Now download a model.</div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>Install stopped. Nothing was changed.</div></div>
+<div class="spec" style="width: 332px"><span class="cap">Speech engine: no Homebrew, failed</span>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Speech engine (whisper.cpp)</span><span class="d">Needs Homebrew. Install it from brew.sh, then press Refresh.</span></span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button></div></div>
+<div class="card fc"><div class="sr"><span class="fc grow"><span class="t">Speech engine (whisper.cpp)</span><span class="d dangerc">Install failed: no network.</span></span><button class="btn sm">Try again</button></div><div class="sr" style="min-height: 34px"><button class="lnk">Show what Homebrew said<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Model: none yet, downloading</span>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Model</span><span class="d">None yet. The recommended model is 574 MB and more accurate.</span></span><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download (574 MB)</button></div></div>
+<div class="card"><div class="sr"><span class="fc grow g6"><span class="t">Model</span><span class="bar"><i style="width: 37%"></i></span><span class="d">212 of 574 MB · about 2 min left</span></span><button class="btn sm">Stop</button></div></div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Model downloaded and checked. Now install the speech engine.</div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg>Download stopped.</div></div>
+<div class="spec" style="width: 332px"><span class="cap">Model: choose, other files, errors</span>
+<div class="card"><div class="sr"><span class="t grow">Model</span><button class="inp" style="width: 170px"><span class="grow ph" style="text-align: left">Choose…</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
+<div class="menu" style="position: static; width: 100%"><button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span class="grow">large-v3-turbo</span><span class="mu t-s">574 MB</span></button><button class="mi"><span style="width: 14px"></span><span class="grow">small</span><span class="mu t-s">466 MB</span></button><div class="hr"></div><button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Get the recommended model (574 MB)</button></div>
+<span class="note">Lists model files of 10 MB or more in ~/.playdown/models.</span>
+<div class="fs g6"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>The download did not pass its check and was removed. <button class="lnk">Download again</button></span></div>
+<div class="fs g6"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Not enough disk space: 574 MB needed, 310 MB free.</span></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Remove asks first</span>
+<div class="sheet"><span class="t-h">Remove the model "large-v3-turbo"?</span><span class="note">Frees 574 MB. Voice input turns off until you download a model again.</span><div class="acts"><button class="btn">Cancel</button><button class="btn dng">Remove</button></div></div>
+<div class="sheet"><span class="t-h">Remove the speech engine?</span><span class="note">Homebrew uninstalls whisper.cpp. Models stay. Voice input turns off.</span><div class="acts"><button class="btn">Cancel</button><button class="btn dng">Remove</button></div></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Setup finished, shortcut key</span>
+<div class="toast"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span class="grow">Voice is ready.</span><button class="btn sm">Turn on</button></div>
+<span class="note">Shown once, when the second of the two parts is in place while voice input is off.</span>
+<div class="hr"></div>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Shortcut</span><span class="d">Press the key to use, or Esc to cancel.</span></span><kbd class="chip mono pri">Press a key…</kbd></div></div>
+<div class="fs g6"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>F5 is used by "Refresh". <button class="lnk">Use it for voice instead</button></span></div></div>
+<div class="spec" style="width: 332px"><span class="cap">Other systems, microphone blocked</span>
+<div class="card"><div class="sr"><span class="mu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></span><span class="fc grow"><span class="t">Voice input is for macOS only for now</span><span class="d">On Windows and Linux this page shows only this line.</span></span></div></div>
+<div class="card"><div class="sr"><span class="fc grow"><span class="t">Microphone access</span><span class="d dangerc">Blocked for Playdown</span></span><button class="btn sm">Open System Settings</button></div></div>
+<span class="note">Messages while you talk (no microphone, no speech heard, failed) are on the voice board of the editor page.</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

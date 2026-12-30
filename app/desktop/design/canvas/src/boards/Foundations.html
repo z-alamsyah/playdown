@@ -1,0 +1,76 @@
+<!-- board w=1920 h=1160 title="Foundations" -->
+<style>
+.fd{display:grid;grid-template-columns:repeat(4,1fr);gap:44px 48px;margin-top:28px}
+.fd section{min-width:0}
+.fd .w2{grid-column:span 2}
+.fd .w4{grid-column:span 4}
+.sw3{display:flex;gap:14px}
+.sw3>div{flex:1;border-radius:10px;border:1px solid var(--border);padding:12px;background:var(--bg);color:var(--text);font-size:12px}
+.sw3 .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.sw3 .chips i{height:26px;border-radius:6px;border:1px solid var(--border)}
+.ty{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;align-items:baseline}
+.ty span{color:var(--muted);font-size:12px;white-space:nowrap}
+.mk{display:grid;grid-template-columns:20px 1fr;gap:10px 10px;align-items:center;font-size:13px}
+.ic{display:flex;flex-wrap:wrap;gap:6px;color:var(--text)}
+.ic>span{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:var(--low)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rule{margin:0;padding-left:18px;font-size:13px;line-height:1.7}
+.mini{height:150px;display:flex;border-radius:8px;overflow:hidden;border:1px solid var(--border);margin-top:10px}
+.mini .sb{width:120px}
+.mini .row{font-size:12px;height:24px;margin:0 6px}
+</style>
+<div class="pd dark ref" style="width: 1920px; height: 1160px">
+<h2>Foundations</h2>
+<div class="sub">The mobile app’s colours, type and icons at desktop density. Chat uses the mobile values unchanged.</div>
+<div class="fd">
+
+<section class="w2"><h4>Three themes, one accent</h4>
+<div class="sw3">
+<div class="pd dark"><b>Dark</b><div class="chips"><i style="background: var(--bg)"></i><i style="background: var(--low)"></i><i style="background: var(--elev)"></i><i style="background: var(--highest)"></i><i style="background: var(--muted)"></i><i style="background: var(--primary)"></i></div>
+<div class="mini"><div class="sb" style="background: var(--low)"><div class="grp">harbor-shop</div><div class="row on">[[chat:14]]<span class="ell grow">Discount codes</span><<m-need>></div><div class="row">[[term:14]]<span class="ell grow">pnpm dev</span><<m-work>></div></div><div style="flex: 1; padding: 12px; background: var(--bg)"><div class="tab on" style="padding: 0">Discount codes</div></div></div></div>
+<div class="pd dim"><b>Dimmed</b><div class="chips"><i style="background: var(--bg)"></i><i style="background: var(--low)"></i><i style="background: var(--elev)"></i><i style="background: var(--highest)"></i><i style="background: var(--muted)"></i><i style="background: var(--primary)"></i></div>
+<div class="mini"><div class="sb" style="background: var(--low)"><div class="grp">harbor-shop</div><div class="row on">[[chat:14]]<span class="ell grow">Discount codes</span><<m-need>></div><div class="row">[[term:14]]<span class="ell grow">pnpm dev</span><<m-work>></div></div><div style="flex: 1; padding: 12px; background: var(--bg)"><div class="tab on" style="padding: 0">Discount codes</div></div></div></div>
+<div class="pd light"><b>Light</b><div class="chips"><i style="background: var(--bg)"></i><i style="background: var(--low)"></i><i style="background: var(--elev)"></i><i style="background: var(--highest)"></i><i style="background: var(--muted)"></i><i style="background: var(--primary)"></i></div>
+<div class="mini"><div class="sb" style="background: var(--low)"><div class="grp">harbor-shop</div><div class="row on">[[chat:14]]<span class="ell grow">Discount codes</span><<m-need>></div><div class="row">[[term:14]]<span class="ell grow">pnpm dev</span><<m-work>></div></div><div style="flex: 1; padding: 12px; background: var(--bg)"><div class="tab on" style="padding: 0">Discount codes</div></div></div></div>
+</div></section>
+
+<section><h4>Status marks</h4>
+<div class="mk"><<m-work>><span>Working</span><<m-need>><span>Needs you</span><<m-done>><span>Finished</span><<m-fail>><span>Failed</span><<m-off>><span>Disconnected</span><span></span><span style="color: var(--muted)">Idle has no mark</span></div>
+<div class="sub" style="margin-top: 12px">Shape and colour together. The name is only in the tooltip and for screen readers.</div></section>
+
+<section><h4>Type</h4>
+<div class="ty"><span>Chat, preview 15</span><div style="font-size: 15px">Percent codes need one new rule</div><span>Chrome 13</span><div>Discount codes at checkout</div><span>Active tab 13 / 600</span><div style="font-weight: 600">discount.ts</div><span>Group 11.5 / 600</span><div style="font-size: 11.5px; font-weight: 600; color: var(--muted)">harbor-shop</div><span>Code 13 mono</span><div style="font: 13px var(--mono)">return cart.total;</div><span>Small 12</span><div style="font-size: 12px; color: var(--muted)">src/checkout</div></div></section>
+
+<section class="w2"><h4>Icons (the mobile app’s Material set), 18 in chrome, 16 in rows</h4>
+<div class="ic"><span>[[chat:18]]</span><span>[[term:18]]</span><span>[[file:18]]</span><span>[[folder:18]]</span><span>[[search:18]]</span><span>[[plus:18]]</span><span>[[close:18]]</span><span>[[sidebar:18]]</span><span>[[dockb:18]]</span><span>[[columns:18]]</span><span>[[splitrows:18]]</span><span>[[newfolder:18]]</span><span>[[speed:18]]</span><span>[[coffee:18]]</span><span>[[gear:18]]</span><span>[[devices:18]]</span><span>[[cloudoff:18]]</span><span>[[download:18]]</span><span>[[eye:18]]</span><span>[[edit:18]]</span><span>[[addcomment:18]]</span><span>[[history:18]]</span><span>[[branch:18]]</span><span>[[pr:18]]</span><span>[[server:18]]</span><span>[[forkr:18]]</span><span>[[copy:18]]</span><span>[[more:18]]</span><span>[[reload:18]]</span><span>[[external:18]]</span><span>[[shield:18]]</span><span>[[spark:18]]</span><span>[[list:18]]</span><span>[[mic:18]]</span><span>[[up:18]]</span><span>[[stop:18]]</span><span>[[trash:18]]</span><span>[[lock:18]]</span><span>[[info:18]]</span><span>[[error:18]]</span></div></section>
+
+<section><h4>Icon button and its tooltip</h4>
+<div class="ctl" style="position: relative; height: 74px; align-items: flex-start"><button class="ib" aria-label="Rest">[[dockb:18]]</button><button class="ib hov" aria-label="Hover">[[dockb:18]]</button><button class="ib on" aria-label="On">[[dockb:18]]</button><button class="ib acc" aria-label="Active state">[[coffee:18]]</button><button class="ib dng" aria-label="Danger">[[shield:18]]</button>
+<span class="tip abs" style="left: 22px; top: 36px">Show dock <span class="k">⌃`</span></span></div>
+<div class="sub">Rest, hover, on, active, danger. Name and shortcut appear after 600 ms of hover or on keyboard focus.</div></section>
+
+<section><h4>Tabs</h4>
+<div class="strip sm focus" style="padding: 0; margin-left: -10px"><div class="tab on">discount.ts<span class="unsaved" role="img" aria-label="Unsaved"></span></div><div class="tab">Rollout notes</div><div class="tab hov">totals.ts<button class="x" aria-label="Close">[[close:14]]</button></div><button class="ib" aria-label="New chat">[[plus:18]]</button></div>
+<div class="sub" style="margin-top: 8px">Plain text. Weight marks the active tab, the accent line marks the focused pane.</div></section>
+
+<section><h4>Buttons</h4>
+<div class="ctl"><button class="btn pri">Save</button><button class="btn">Don’t Save</button><button class="btn quiet">Cancel</button><button class="btn dng">End Session</button></div>
+<div class="sub" style="margin-top: 10px">Text buttons only in dialogs: one primary or one dangerous.</div></section>
+
+<section><h4>Fields and choices</h4>
+<div class="ctl"><label class="inp focus" style="width: 150px"><input aria-label="Sample field" value="harbor"><span class="caret"></span></label><span class="sw on" role="img" aria-label="On"></span><span class="sw" role="img" aria-label="Off"></span><span class="seg"><span class="on">[[dark:16]]</span><span>[[light:16]]</span><span>[[desk:16]]</span></span><button class="sel">Opus 5.5[[dropdown:16]]</button></div></section>
+
+<section><h4>Menu</h4>
+<div class="menu"><div class="mi on">Rename<span class="k">↩</span></div><div class="mi">Duplicate</div><div class="mi chk y">Keep Awake</div><div class="mi dis">Reveal in Finder</div><div class="msep"></div><div class="mi dng">End Session<span class="k">⌘X</span></div></div></section>
+
+<section><h4>Rows</h4>
+<div style="width: 248px; background: var(--low); border-radius: 8px; padding: 6px 0"><div class="grp">harbor-shop</div><div class="row on">[[chat:16]]<span class="ell grow">Discount codes at checkout</span><<m-need>></div><div class="row hov">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><button class="ib sm" aria-label="End session">[[close:14]]</button></div><div class="row">[[term:16]]<span class="ell grow">zsh</span></div></div></section>
+
+<section class="w2"><h4>Rules every screen follows</h4>
+<ol class="rule"><li>One fact, one place.</li><li>Twelve words of chrome at most. No shortcut visible at rest.</li><li>Icons with tooltips. Words only in menus, dialogs, the palette.</li><li>Status is a mark, never a word.</li><li>Every hover action is also in the right-click menu and the menu bar.</li><li>Space and alignment make groups: no boxes, lines, pills or coloured headings.</li><li>A dialog is a title, at most one line, and buttons.</li><li>Chat is the mobile app, unchanged.</li></ol></section>
+
+<section class="w2"><h4>Measures</h4>
+<table><thead><tr><th>Part</th><th>Size</th></tr></thead><tbody>
+<tr><td>Top row</td><td>44</td></tr><tr><td>Sidebar</td><td>248, 180 to 420 by drag</td></tr><tr><td>Session row, file row</td><td>28, 26</td></tr><tr><td>Pane tab strip, jump bar</td><td>36, 26</td></tr><tr><td>Chat column</td><td>740, centred (mobile tablet)</td></tr><tr><td>Preview column</td><td>740</td></tr><tr><td>Corner radius</td><td>6 rows, 8 fields, 10 menus, 16 dialogs</td></tr><tr><td>Window tint</td><td>Plain, orange, sky, red, green: colours the active-tab line only</td></tr></tbody></table></section>
+
+</div></div>

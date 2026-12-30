@@ -1,0 +1,82 @@
+P-001	changed	Settings-General.dc.html	Settings is a tab page in the main area, not a modal: search field, left nav, content. Opens from the rail, Cmd+, and the palette; closes like any tab. App shortcuts keep working
+P-002	changed	Settings-General.dc.html	Four tabs become 12 nav sections in one fixed order (Appearance active here). The last section is remembered; a deep link opens its section
+P-003	drawn	State-Notify.dc.html, Settings-Meters.dc.html	Toast anatomy on State-Notify; real toasts in "Ending a process" and the Keep awake error on Settings-Meters
+P-004	drawn	State-Notify.dc.html	Prompt dialog with one text field (Rename device and others)
+P-005	drawn	Settings-General.dc.html	"Theme" tiles Auto / Dark / Dimmed / Light with a radio mark and words; no emoji. Auto is the selected sample
+P-006	drawn	Settings-General.dc.html	Schedule text under the tiles, ends "Right now: Dark." Checked every 60 s and on window focus; follows the clock, not macOS
+P-007	drawn	Settings-General.dc.html	"Window colour": Orange / Plain / Sky blue / Dark red / Green as words, help "This window only. Colours the top stripe."
+P-008	drawn	Settings-General.dc.html	"Sidebar side": Left / Right
+P-009	drawn	Settings-General.dc.html, Main-Collapsed.dc.html	"Zoom" row: minus, 100%, plus, Reset, key hints. Range 50 to 300 %, step 10 %, pinch 5 %. Popover from the status bar on Main-Collapsed
+P-010	drawn	Settings-General.dc.html	Editor section: switch "Sort keys on Format and Minify JSON", off
+P-011	drawn	Settings-Engine.dc.html	"Command line: not installed · installing · installed": Install, Installing…; tries the same three folders
+P-012	changed	Settings-Engine.dc.html	Installed chip and path as before. "Uninstall…" now asks first: sheet "Remove the playdown command?"
+P-013	drawn	Settings-Engine.dc.html	Danger banner "No folder on PATH can be written to. Tried …". On other systems the row is not shown
+P-014	changed	Settings-Engine.dc.html	"Commands" table: playdown . and playdown <path>. Proposed: a file path opens the file, as the help text already says (today folders only)
+P-015	drawn	Settings-Engine.dc.html	"Commands" row playdown --update, and "Other installs" with Copy command. Terminal output texts stay as today
+P-016	drawn	Settings-Engine.dc.html	"Commands" row playdown --version · --help (short forms -v, -h kept)
+P-017	changed	Settings-Engine.dc.html	"Updates: up to date": versions, "Check now". New optional switch "Check by itself once a day", off by default. Release notes now shown
+P-018	changed	Settings-Engine.dc.html	Up to date is a line in the row ("Up to date. Checked today at 14:02."), not only a toast
+P-019	changed	Settings-Engine.dc.html	"Update found" with "Update to 1.3.0" and a "New in 1.3.0" list; "Downloading 1.3.0 · 42 of 58 MB" with a bar and Cancel
+P-020	drawn	Settings-Engine.dc.html	"1.3.0 is installed", note that sessions keep running, button "Restart to finish…"
+P-021	changed	Settings-Engine.dc.html	Sheet "Restart into 1.3.0?" counts every window: terminals stop, chats pause and resume, unsaved files. Adds "Review unsaved…" and "Not now"
+P-022	drawn	Settings-Engine.dc.html	"Other installs": playdown --update with "Copy command" (turns to "Copied")
+P-023	drawn	Settings-Engine.dc.html	"Other installs": "Open the download page"
+P-024	drawn	Settings-Engine.dc.html	"Update errors": four danger banners with the same four texts, plus "Try again" / "Download page"
+P-025	changed	Settings-General.dc.html, State-Notify.dc.html	One switch becomes four in Notifications: Needs you, Finished, Command failed, Command finished. Adds the macOS permission state with "Open System Settings"
+P-026	drawn	Settings-General.dc.html	Terminal section: switch "Show failed commands", on; new terminals only
+P-027	drawn	Settings-General.dc.html	Terminal section: "Agent command" field with claude; empty goes back to claude
+P-028	drawn	Settings-General.dc.html, Settings-Meters.dc.html	Appearance: switch "CPU and memory in the status bar". Same row repeated beside the chip states on Settings-Meters. Off by default
+P-091	drawn	Settings-Meters.dc.html, Main.dc.html	"Keep awake" spec: five status-bar label states (Keep awake, Awake, Awake · agents, Agents, Awake 1h 20m). Lid note sits in the menu. macOS only
+P-092	changed	Settings-Meters.dc.html, Settings-Engine.dc.html	Menu "Keep this Mac awake" with a tick on the current choice. Now remembered after restart and also a row in Settings › Engine
+P-093	drawn	Settings-Meters.dc.html	Menu item "While agents are working"; note "Agents mode lets go 5 minutes after the last one stops"
+P-094	drawn	Settings-Meters.dc.html, Settings-Engine.dc.html	Menu checkbox "Keep the screen on too"; same switch in Settings › Engine
+P-095	drawn	Settings-Meters.dc.html, Settings-General.dc.html	Command palette row "Keep awake on / off" (Off ⇄ Until I turn it off). Its shortcut row "No key set" in the search inset on Settings-General
+P-096	drawn	Settings-Meters.dc.html	Toast "Keep awake failed: macOS refused the request."
+P-097	drawn	State-Notify.dc.html, Settings-General.dc.html	macOS notification "Needs you" on State-Notify; its switch in Notifications. Sent when the window is not in front or the tab is hidden
+P-098	drawn	State-Notify.dc.html, Settings-General.dc.html	macOS notification "Finished"; its switch in Notifications. Same condition
+P-099	drawn	State-Notify.dc.html, Settings-General.dc.html	macOS notification "Command failed (exit N)"; its switch. Commands of 10 s or more; exit 130 is skipped
+P-100	drawn	State-Notify.dc.html, Settings-General.dc.html	macOS notification "Command finished"; its switch, off in the sample. Commands of 10 s or more
+P-101	drawn	Settings-Meters.dc.html, Main.dc.html	"Status bar chip": Normal "CPU 31% · RAM 10.7 of 16 GB", Busy and Critical with a warning mark and the word. Click opens Meters
+P-102	changed	Main.dc.html, Settings-General.dc.html	Counts move from the status bar to title-bar chips "1 needs you" / "2 working" (seen in the title bar of Settings-General). Click goes to a Needs you session first
+P-103	changed	Main-Collapsed.dc.html, Settings-General.dc.html	Status bar shows "Theme: Auto (Dark)" and opens a theme menu; it no longer cycles and never leaves Auto silently
+P-104	drawn	Settings-General.dc.html, Main-Collapsed.dc.html	Status bar "100%" (bottom of Settings-General); click opens the zoom popover on Main-Collapsed
+P-105	drawn	Settings-Meters.dc.html	"Meters view in the sidebar", opened from the rail, the palette or the chip. Reads only while visible: system 2 s, agents 5 s, processes 3 s, limits 3 min
+P-106	drawn	Settings-Meters.dc.html	CPU ring "31%", "8 cores", "CPU · Normal". "Gauge states": Normal / Busy from 70% / Critical from 90% / Not known n/a, smoothed over 10 s
+P-107	drawn	Settings-Meters.dc.html	Memory ring "10.7 of 16 GB", "Memory · Normal", note about the macOS pressure reading
+P-108	drawn	Settings-Meters.dc.html	"CPU, last 2 min" sparkline with a hover mark and "42% · 30s ago". No longer the only history (see N-026)
+P-109	drawn	Settings-Meters.dc.html	"Top processes" open with CPU / RAM sort and rows name, app, CPU, memory; folded, "Reading…" and "macOS only for now" beside it. Fold and sort remembered; pid in the tooltip
+P-110	changed	Settings-Meters.dc.html	"×" and "Kill?" become the words "End" and "End process?" (back to End after 3 s); toast "Asked node to quit." Playdown has no button
+P-111	changed	Settings-Meters.dc.html	"Force" / "Force?" become "Force quit" / "Force quit?"; toast "Force quit node."
+P-112	drawn	Settings-Meters.dc.html	Two error toasts: "That process has already ended, or is not yours." and "That process cannot be ended from here."
+P-113	drawn	Settings-Meters.dc.html	"Accounts" header with Refresh and Manage. Manage opens Settings › Agents and accounts. Refresh reads "Reading…" while busy
+P-114	drawn	Settings-Meters.dc.html	"Accounts: checking · none connected": "Checking your agents…" and the empty card with "Connect in Settings"
+P-115	drawn	Settings-Meters.dc.html	Card "Claude Code", "sam@example.com · Max", badge Live; all nine badges in "Account badges"; folder tag "work" on the second card
+P-116	drawn	Settings-Meters.dc.html	Bars "5-hour 72% used" and "Weekly 41% used" with a time mark, "resets in 2h 10m · may run out", "on track"; "4% left", "reset time n/a", "spend $12.40 of $50"
+P-117	changed	Settings-Meters.dc.html	"Log in to Claude Code" and "Open Settings" on the card. Toast now says Meters refreshes by itself, no need to press Refresh
+P-118	drawn	Settings-Meters.dc.html	"Updated 12s ago" in the card; "credits $37.60 left", "unlimited", "from the status line, 2m ago" in "Limit details"
+P-119	changed	Settings-Meters.dc.html	Card part is named "Sessions on this account" (a terminal is a session): name, model, context bar, "context 45.2k of 200k", "$0.31 estimate"
+P-120	drawn	Settings-Meters.dc.html	"Sessions · Claude Code, last 6 h": folder harbor-shop, model, last activity, context, in / out, cache read, cost estimate; idle row dimmed; empty text in "Limit details". Max 4 per folder, 16 folders
+P-121	drawn	Settings-Meters.dc.html	"Weekly limit reached · resets in 3d 4h" with a fail mark
+P-160	changed	Settings-Shortcuts.dc.html	Flat list becomes groups with a search field. Key button shows the keys, "not set" or "Press keys…"; "Esc cancels". New: conflict warning (Replace / Keep both), "Clear" and "Set key" per row
+P-161	changed	Settings-Shortcuts.dc.html	"Reset all…" asks first and names what changes. Per-row "Reset to ⌘G" is now in the list for custom keys
+P-162	drawn	Settings-Shortcuts.dc.html	Group "Files and search": all seven defaults. Go to line is shown as a custom sample (⌃G, "Reset to ⌘G")
+P-163	drawn	Settings-Shortcuts.dc.html	Group "View and tabs": all eleven defaults. Toggle edit / preview is shown being rebound; Close all tabs as a cleared sample
+P-164	drawn	Main-Shortcuts.dc.html	Zoom, Format JSON, Minify JSON, Annotate in the full keymap table. In Settings the same rows follow below the three groups shown
+P-165	drawn	Main-Shortcuts.dc.html, Settings-Shortcuts.dc.html	Full terminal keys on Main-Shortcuts. On Settings-Shortcuts: "Show or hide the dock ⌃`" and "New terminal ⌘T"
+P-166	changed	Settings-Shortcuts.dc.html, Main-Shortcuts.dc.html	"not set" rows with "Set key": Pull requests here, Keep awake in the Settings-General search inset, the rest on Main-Shortcuts. New session now has the default ⌘N
+P-167	behaviour	Settings-Meters.dc.html	Remembered as you use the app: sidebar and dock sizes and side, open views and folds ("folded, remembered" under Top processes), sort, last folders, plus the last Settings section
+P-168	changed	State-Quit.dc.html	Closing a window now asks when it would stop terminals or lose unsaved work
+P-169	changed	State-Quit.dc.html	Quit now asks with three choices when sessions are working; unsaved files get a review step
+N-002	drawn	Settings-Engine.dc.html	"Engine: running" card: Running, Engine 0.3.0, 84 MB memory, up 3h 12m, 6 sessions, 2 working, "Stop…"; "Engine: stopped" with "Start engine"
+N-003	drawn	Settings-Engine.dc.html	Switch "Keep Playdown running in the background" (the spec name is Engine mode), help says what goes on after quit. Off by default; on in the sample
+N-004	drawn	Settings-Engine.dc.html	Switch "Start at login", "Starts the engine, not the window."
+N-005	drawn	Settings-Engine.dc.html	Sheet "Turn off background running?": Keep it on / Turn off and stop 2 sessions
+N-006	drawn	Settings-Engine.dc.html	"Menu bar icon" menu: Playdown engine · running, 1 needs you, 2 working, Open Playdown, Stop engine…
+N-007	drawn	Settings-Engine.dc.html	Sheet "Stop the engine?" names the working sessions; Cancel / Stop engine
+N-026	drawn	Settings-Meters.dc.html	"Meters page (a tab)": CPU and Memory line charts for System, All agents, Desktop, Engine; 1 hour / 24 hours / 7 days; a gap for "Mac asleep"; "Show as table"
+N-028	drawn	Settings-Engine.dc.html	Row "CPU and memory history · 7 days kept" with "Clear history…" and its confirm sheet
+N-035	behaviour	Settings-General.dc.html, Settings-Engine.dc.html	Engine-owned rows carry "Saved in the engine: also applies to your phone" (Agent command on Settings-General) and update live while the page is open. Desktop-owned rows have no caption
+N-037	drawn	Settings-Engine.dc.html, Settings-Meters.dc.html	Row "Keep awake": "Remembered after restart. Same for every window."; same note at the foot of the menu
+N-039	drawn	Settings-Engine.dc.html	"The engine updates when no session is open, or when you agree."; the restart sheet says terminals stop and chats resume
+N-040	drawn	Settings-Engine.dc.html	"Claude Code check": four cards (logged in, newer than tested but should work, not logged in with Log in, not found)
+N-042	drawn	Settings-Engine.dc.html	"Commands" table: playdown-engine start · stop, status · logs, pair · devices, update; note that stop and permission answers from inside a session are refused

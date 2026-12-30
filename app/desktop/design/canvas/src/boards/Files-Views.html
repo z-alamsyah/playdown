@@ -1,0 +1,213 @@
+<!-- board w=1920 h=2520 title="File views and states" -->
+<div class="pd dark board" style="width: 1920px; height: 2520px">
+
+<div class="piece"><div class="cap">Diff against HEAD</div>
+<div class="frame win" style="width: 1000px; height: 400px"><main class="main">
+<div class="strip sm focus"><div class="tab"><span class="ell">discount.ts</span></div><div class="tab on"><i class="it ell">discount.ts ↔ HEAD</i></div><div class="tab"><i class="it ell">discount.ts ↔ on disk</i></div><div class="tab"><i class="it ell">totals.ts ↔ rules.ts</i></div>
+<span class="grow"></span><span class="sub" style="margin-right: 4px">2 / 3</span><button class="ib" aria-label="Previous change">[[chevup:18]]</button><button class="ib" aria-label="Next change">[[down:18]]</button><button class="ib" aria-label="One column">[[lines:18]]</button></div>
+<div class="body"><div class="dcols">
+<div class="code" data-cut="1"><div class="fold">[[unfold:14]]<span>8 unchanged lines</span></div><<code lang="ts" start="9" row="12:del">>
+  const rule = rules.find((r) => r.code === code);
+  if (!rule) return cart.total;
+
+  return cart.total - rule.amount;
+}
+<</code>><div class="fold">[[unfold:14]]<span>6 unchanged lines</span></div><<code lang="ts" start="20" row="21:del">>
+export function describe(code: Code): string {
+  return `${code.value} off`;
+}
+<</code>></div>
+<div class="code" data-cut="1"><div class="fold">[[unfold:14]]<span>8 unchanged lines</span></div><<code lang="ts" start="9" row="11:add,12:add">>
+  const rule = rules.find((r) => r.code === code);
+  if (!rule) return cart.total;
+  const items = cart.items.filter((i) => !i.onSale);
+  if (rule.kind === "percent") return percentOff(items, rule.value);
+<</code>><div class="ln add"><u>13</u><span>  <span class="kw">return</span> <span class="chg">Math.max(0, </span>cart.total - rule.amount<span class="chg">)</span>;</span></div><div class="ln"><u>14</u><span>}</span></div><div class="fold">[[unfold:14]]<span>6 unchanged lines</span></div><<code lang="ts" start="22" row="23:add,24:add">>
+export function describe(code: Code): string {
+  if (code.kind === "percent") return `${code.value}% off`;
+  return `${code.value} off`;
+}
+<</code>></div>
+</div></div></main></div></div>
+
+<div class="piece"><div class="cap">Find and replace</div>
+<div class="frame win" style="width: 800px; height: 400px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">discount.ts</span><span class="unsaved" role="img" aria-label="Unsaved"></span></div></div>
+<div class="fbar">
+<div><button class="ib sm" aria-label="Hide replace">[[down:16]]</button><label class="inp focus"><input aria-label="Find" value="rule"><span class="cnt">2 / 5</span><button class="ib sm" aria-label="Match case">[[case:16]]</button><button class="ib sm on" aria-label="Whole word">[[word:16]]</button><button class="ib sm" aria-label="Regular expression">[[regex:16]]</button></label>
+<button class="ib" aria-label="Previous">[[chevup:18]]</button><button class="ib" aria-label="Next">[[down:18]]</button><span class="grow"></span><button class="ib" aria-label="Close">[[close:18]]</button></div>
+<div><span style="width: 22px"></span><label class="inp"><input aria-label="Replace" value="entry"></label>
+<button class="ib" aria-label="Replace">[[replace:18]]</button><button class="ib" aria-label="Replace all">[[done:18]]</button></div>
+</div>
+<div class="body"><div class="code" data-cut="1"><<code lang="ts" start="7" cur="9" find="rule">>
+/** Applies a discount code to the cart. Sale items are excluded. */
+export function applyCode(cart: Cart, code: string): number {
+  const rule = rules.find((r) => r.code === code);
+  if (!rule) return cart.total;
+  const items = cart.items.filter((i) => !i.onSale);
+  if (rule.kind === "percent") return percentOff(items, rule.value);
+  return cart.total - rule.amount;
+}
+<</code>></div>
+<span class="tip abs" style="left: 388px; top: 2px">Whole word</span>
+</div></main></div></div>
+
+<div class="piece"><div class="cap">Outline</div>
+<div class="frame win" style="width: 440px; height: 250px"><main class="main">
+<div class="jump" style="margin-top: 8px"><span>src</span>[[right:14]]<span>checkout</span>[[right:14]]<span>discount.ts</span>[[right:14]]<b>applyCode</b><span class="grow"></span><span>12:5</span></div>
+<div class="body"><div class="code" data-cut="1" style="opacity: .5" data-nolint="1"><<code lang="ts" start="7" cur="12">>
+/** Applies a discount code to the cart. */
+export function applyCode(cart: Cart, code: string): number {
+  const rule = rules.find((r) => r.code === code);
+  if (!rule) return cart.total;
+  const items = cart.items.filter((i) => !i.onSale);
+  if (rule.kind === "percent") return percentOff(items);
+  return cart.total - rule.amount;
+}
+<</code>></div>
+<div class="menu abs" style="left: 196px; top: 2px; width: 200px"><div class="mi">[[code:16]]<span>Code</span></div><div class="mi on">[[code:16]]<span>applyCode</span></div><div class="mi">[[code:16]]<span>percentOff</span></div><div class="mi">[[code:16]]<span>describe</span></div></div>
+<span class="tip abs" style="right: 8px; top: 2px">24 lines · 96 words · 702 characters</span>
+</div></main></div></div>
+
+<div class="piece"><div class="cap">Go to line</div>
+<div class="frame win" style="width: 300px; height: 250px"><main class="main">
+<div class="jump" style="margin-top: 8px"><span>discount.ts</span><span class="grow"></span><b>12:5</b></div>
+<div class="body"><div class="code" data-cut="1" style="opacity: .5" data-nolint="1"><<code lang="ts" start="10" cur="12">>
+  if (!rule) return cart.total;
+  const items = cart.items
+  if (rule.kind === "percent")
+  return cart.total
+}
+<</code>></div>
+<div class="pop abs" style="right: 10px; top: 2px; padding: 6px"><label class="inp focus" style="width: 120px; height: 28px"><input aria-label="Line" value="18"><span class="ph">/ 24</span></label></div>
+</div></main></div></div>
+
+<div class="piece"><div class="cap">JSON</div>
+<div class="frame win" style="width: 520px; height: 250px"><main class="main">
+<div class="jump" style="margin-top: 8px"><span>package.json</span><span class="grow"></span><span>6:3</span><button class="ib sm on" aria-label="More">[[more:16]]</button></div>
+<div class="body"><div class="code" data-cut="1"><<code lang="json" start="1" cur="6" row="6:err">>
+{
+  "name": "harbor-shop",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+  },
+  "type": "module"
+}
+<</code>></div>
+<div class="menu abs" style="right: 10px; top: 0; width: 210px"><div class="mi">Format<span class="k">⌥⇧F</span></div><div class="mi">Minify<span class="k">⇧⌘M</span></div><div class="msep"></div><div class="mi chk y">Sort Keys</div></div>
+<span class="tip abs" style="left: 70px; top: 128px">[[error:14]]Trailing comma</span>
+</div></main></div></div>
+
+<div class="piece"><div class="cap">Image</div>
+<div class="frame win" style="width: 520px; height: 250px"><main class="main">
+<div class="jump" style="margin-top: 8px"><span>docs</span>[[right:14]]<span>checkout-flow.png</span><span class="grow"></span><span>1200 × 800</span></div>
+<div class="body"><div class="checker">
+<svg width="270" height="150" viewBox="0 0 270 150" role="img" aria-label="Checkout flow drawing"><rect width="270" height="150" rx="6" fill="#f4f1ea"/><g fill="none" stroke="#33415c" stroke-width="2"><rect x="18" y="55" width="62" height="40" rx="6"/><rect x="104" y="55" width="62" height="40" rx="6"/><rect x="190" y="55" width="62" height="40" rx="6"/><path d="M80 75h24M166 75h24"/></g><g fill="#33415c" font-size="11" font-family="sans-serif" text-anchor="middle"><text x="49" y="79">Cart</text><text x="135" y="79">Code</text><text x="221" y="79">Pay</text></g></svg>
+<div class="float" style="right: 10px; bottom: 10px"><button class="ib sm" aria-label="Zoom out">[[zoomout:16]]</button><span class="v">50%</span><button class="ib sm" aria-label="Zoom in">[[zoomin:16]]</button><button class="ib sm" aria-label="Fit">[[max:16]]</button></div>
+</div></div></main></div></div>
+
+<div class="piece"><div class="cap">Tab states</div>
+<div class="frame" style="width: 400px; height: 250px; padding: 6px 0">
+<div class="strip sm focus"><div class="tab on"><span class="ell">discount.ts</span><span class="unsaved" role="img" aria-label="Unsaved"></span></div><div class="tab"><i class="it ell">totals.ts</i></div></div>
+<div class="strip sm"><div class="tab hov"><span class="ell">discount.ts</span><button class="x" aria-label="Close">[[close:14]]</button></div><div class="tab"><span class="ell">cart / types.ts</span></div><div class="tab"><span class="ell">checkout / types.ts</span></div></div>
+<div class="strip sm" style="margin-top: 34px"><div class="tab on"><span class="ell" style="text-decoration: line-through">rules.ts</span></div><div class="tab"><span class="ell">discount.ts</span><span role="img" aria-label="Changed on disk" style="color: var(--warn); display: flex">[[sync:14]]</span></div></div>
+<div class="strip sm"><div class="tab on"><span class="ell">README.md</span></div><span class="grow"></span><button class="ib hov" aria-label="Split right">[[columns:18]]</button><button class="ib" aria-label="Notes">[[addcomment:18]]</button><button class="ib" aria-label="Preview">[[eye:18]]</button></div>
+<span class="tip abs" style="left: 14px; top: 84px">~/code/harbor-shop/src/checkout/discount.ts</span>
+<span class="tip abs" style="right: 54px; top: 218px">Split right <span class="k">⌘\</span></span>
+</div></div>
+
+<div class="piece"><div class="cap">Web page preview</div>
+<div class="frame win" style="width: 560px; height: 320px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">landing.html</span></div><span class="grow"></span><button class="ib" aria-label="Reload">[[reload:18]]</button><button class="ib" aria-label="Open in browser">[[external:18]]</button><button class="ib on" aria-label="Notes">[[addcomment:18]]</button><button class="ib" aria-label="Edit">[[edit:18]]</button></div>
+<div class="body"><div class="webpage"><h1>Spring sale</h1><p>Ten percent off everything that is not already reduced.</p><span class="cta pick">Shop the sale</span>
+<span class="nn abs" style="left: 20px; top: 138px">1</span></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Preview failed</div>
+<div class="frame win" style="width: 380px; height: 320px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">report.html</span></div></div>
+<div class="body"><div class="empty">[[error:28]]<span class="l">This page could not be shown</span><button class="btn">Open in Browser</button></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Find in preview</div>
+<div class="frame win" style="width: 520px; height: 320px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">prd-checkout.md</span></div></div>
+<div class="fbar"><div><label class="inp focus"><input aria-label="Find" value="code"><span class="cnt">3 / 9</span></label><button class="ib" aria-label="Previous">[[chevup:18]]</button><button class="ib" aria-label="Next">[[down:18]]</button><span class="grow"></span><button class="ib" aria-label="Close">[[close:18]]</button></div></div>
+<div class="body"><div class="prev" data-cut="1"><div><h2 style="margin-top: 0">Rules</h2><ul><li>A <mark style="background: var(--find-bg); color: var(--text)">code</mark> is either a fixed amount or a percent.</li><li>One <mark style="background: var(--primary); color: var(--on-primary)">code</mark> per order. A second <mark style="background: var(--find-bg); color: var(--text)">code</mark> replaces the first.</li></ul></div></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Diagram</div>
+<div class="frame win" style="width: 340px; height: 320px"><main class="main">
+<div class="body"><div class="prev" data-cut="1"><div>
+<svg width="270" height="84" viewBox="0 0 270 84" role="img" aria-label="Flow diagram" style="display: block; margin-bottom: 14px"><g fill="none" stroke="var(--outline)" stroke-width="1.5"><rect x="1" y="22" width="70" height="40" rx="6"/><rect x="100" y="22" width="70" height="40" rx="6"/><rect x="199" y="22" width="70" height="40" rx="6"/><path d="M71 42h29M170 42h29"/></g><g fill="var(--text)" font-size="12" text-anchor="middle"><text x="36" y="46">Cart</text><text x="135" y="46">Code</text><text x="234" y="46">Pay</text></g></svg>
+<pre style="border-color: var(--danger); margin-bottom: 6px">graph LR
+  Cart --&gt; Code --&gt;</pre>
+<div class="risk">[[error:14]]<span>Line 2: unexpected end</span></div>
+</div></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Not text</div>
+<div class="frame win" style="width: 300px; height: 320px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">fonts.bin</span></div></div>
+<div class="body"><div class="empty">[[file:28]]<span class="l">Not a text file</span><button class="btn">Show in Finder</button></div></div></main></div></div>
+
+<div class="piece"><div class="cap">New note</div>
+<div class="pop nfield"><q>Tax is worked out after the discount. See totals.ts for the order of steps.</q><div class="ta">Link the section, not the file<span class="caret"></span></div><div class="acts"><button class="btn sm quiet">Cancel</button><button class="btn sm pri">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Send to</div>
+<div class="menu" style="width: 260px"><div class="mi chk y">[[chat:16]]<span class="ell">Discount codes at checkout</span></div><div class="mi chk">[[chat:16]]<span class="ell">Fix flaky cart test</span></div><div class="mi chk">[[term:16]]<span class="ell">zsh</span></div><div class="msep"></div><div class="mi chk">[[plus:16]]<span>New Chat</span></div></div></div>
+
+<div class="piece"><div class="cap">Notes sent</div>
+<div class="frame" style="width: 288px; height: 250px; display: flex"><aside class="np" style="border: 0">
+<div class="ls"><div class="nt sent"><i class="nn">[[check:12]]</i><div><q>Percent codes apply to every item in the cart.</q><p>Sale items are excluded. Say so here and in the table.</p></div></div>
+<div class="nt sent"><i class="nn">[[check:12]]</i><div><q>The discount is rounded per line, then summed.</q><p>Round once, on the order total.</p></div></div></div>
+<div class="foot"><button class="btn sm">Undo</button><span class="grow"></span><button class="ib" aria-label="Clear sent notes">[[trash:18]]</button></div>
+</aside></div></div>
+
+<div class="piece"><div class="cap">No notes yet</div>
+<div class="frame" style="width: 288px; height: 250px; display: flex"><aside class="np" style="border: 0"><div class="empty">[[addcomment:28]]<span>Click any part of the page</span></div></aside></div></div>
+
+<div class="piece"><div class="cap">Save failed</div>
+<div class="toast">[[error:18]]<span>discount.ts was not saved: the disk is read-only</span><button class="btn sm">Save As…</button></div></div>
+
+<div class="piece"><div class="cap">Large file</div>
+<div class="frame win" style="width: 300px; height: 250px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">orders.csv</span></div></div>
+<div class="body"><div class="empty">[[file:28]]<span class="l">84 MB</span><button class="btn">Open Anyway</button></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Empty pane</div>
+<div class="frame win" style="width: 300px; height: 250px"><main class="main">
+<div class="strip sm"><button class="ib" aria-label="New chat">[[plus:18]]</button></div>
+<div class="body"><div class="empty"></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Markdown source, folding</div>
+<div class="frame win" style="width: 380px; height: 250px"><main class="main"><div class="body"><div class="code" data-cut="1" style="padding-top: 10px"><<code lang="md" start="1" row="1:fmb,2:fmb,3:fmb,4:fmb">>
+---
+title: Discount codes at checkout
+status: draft
+---
+<</code>><div class="ln"><u>5</u><b class="fc">[[down:12]]</b><span class="kw"># Discount codes at checkout</span></div><div class="ln"><u>6</u><span> </span></div><div class="ln cur"><u>7</u><b class="fc">[[right:12]]</b><span><span class="kw">## Rules</span><span class="fe">5 lines</span></span></div><div class="ln"><u>13</u><b class="fc">[[down:12]]</b><span class="kw">## Totals</span></div><div class="ln"><u>14</u><span>The discount is rounded per line.</span></div></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Opening</div>
+<div class="frame win" style="width: 220px; height: 250px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><span class="ell">orders.csv</span></div></div>
+<div class="body"><div class="empty"><span class="c-spin"></span></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Nothing differs</div>
+<div class="frame win" style="width: 300px; height: 250px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><i class="it ell">totals.ts ↔ HEAD</i></div></div>
+<div class="body"><div class="empty">[[check:28]]<span class="l">No differences</span></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Diff failed</div>
+<div class="frame win" style="width: 300px; height: 250px"><main class="main">
+<div class="strip sm focus"><div class="tab on"><i class="it ell">rules.ts ↔ HEAD</i></div></div>
+<div class="body"><div class="empty">[[error:28]]<span class="l">rules.ts is not in HEAD yet</span></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Read only</div>
+<div class="frame win" style="width: 380px; height: 250px"><main class="main">
+<div class="jump" style="margin-top: 8px"><span>src</span>[[right:14]]<span>discount.ts</span><span class="grow"></span><span role="img" aria-label="Read only" style="display: flex; color: var(--text)">[[lock:14]]</span><span>12:5</span></div>
+<div class="body"><div class="code" data-cut="1"><<code lang="ts" start="10">>
+  if (!rule) return cart.total;
+  const items = cart.items.filter((i) => !i.onSale);
+  return cart.total - rule.amount;
+<</code>></div>
+<span class="tip abs" style="right: 44px; top: 4px">Read only: in use on Pixel phone</span></div></main></div></div>
+
+</div>

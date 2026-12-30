@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat: subagents, workflows and background work</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark doc" style="width: 1440px; height: 1430px; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div class="fx"><h1 class="t-xl grow">Subagents, workflows, background work</h1><span class="note">Everything that runs can be stopped where you see it.</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start">
+<div class="fc g16">
+<div class="spec"><span class="cap">Agent card, folded while it runs</span>
+<div class="tool">
+<div class="th"><i class="st work"></i><span class="v">Agent</span><span class="d ell grow">Explore · Find where totals are rounded</span><span class="mu mono">1m 12s</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop</button><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>
+<div class="th bt" style="height: 26px"><span class="mu">Now</span><span class="mono t-s ell">Read: src/cart/totals.ts</span></div>
+</div></div>
+<div class="spec"><span class="cap">Agent card, open</span>
+<div class="tool">
+<div class="th"><i class="st done"></i><span class="v">Agent</span><span class="d ell grow">Explore · Find where totals are rounded</span><span class="mu">12.3k tokens · 8 tool calls · 1m 5s</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="tbody fc g8">
+<button class="fx g6 mu"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b">Prompt</span><span class="ell">Search the cart and checkout code for every place a total…</span></button>
+<div class="fc g6" style="padding-left: 12px; border-left: 1px solid var(--border)">
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Search</span><span class="d ell grow">"round(" in src</span><span class="mu">6 matches</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Read</span><span class="d ell grow">src/cart/totals.ts</span><span class="mu">120 lines</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Agent</span><span class="d ell grow">general · Check the tax helper</span><span class="mu">3.1k tokens · 2 tool calls · 14s</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div></div>
+<div>Totals round in two places, and they disagree for half cents.</div>
+</div>
+<div class="fc g4"><span class="up">Report</span><div>Rounding lives in <span class="ic pri">src/cart/totals.ts:41</span> (half up) and <span class="ic pri">src/checkout/discount.ts:20</span> (down). Use one helper.</div></div>
+<div class="fx g8"><button class="fx g4 mu t-s"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy report</button></div>
+</div></div></div>
+<div class="spec"><span class="cap">Background agent: one mark and one word per state</span>
+<div class="fc g6">
+<div class="tool"><div class="th"><i class="st work"></i><span class="v">Agent</span><span class="d ell grow">test-runner · Run the cart tests</span><span class="chip pri">Working</span><span class="mu mono">2m 40s</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop</button></div><div class="th bt mu" style="height: 26px">Working in the background. Its report appears here when it finishes.</div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Agent</span><span class="d ell grow">reviewer · Review the diff</span><span class="chip done">Finished</span><span class="mu">12.3k tokens · 8 tool calls · 1m 5s</span></div></div>
+<div class="tool err"><div class="th"><i class="st fail"></i><span class="v">Agent</span><span class="d ell grow">docs · Update the PRD</span><span class="chip fail">Failed</span><span class="mu">2.0k tokens · 1 tool call · 9s</span></div></div>
+<div class="tool"><div class="th"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg><span class="v">Agent</span><span class="d ell grow">lint · Fix lint errors</span><span class="chip">Stopped</span><span class="mu">4.4k tokens · 3 tool calls · 31s</span></div></div>
+<div class="tool"><div class="th"><i class="st idle"></i><span class="v">Agent</span><span class="d ell grow">general · Summarise the logs</span><span class="chip">No result</span></div><div class="th bt mu" style="height: 26px">This transcript has no report from the agent.</div></div>
+</div></div>
+<div class="spec"><span class="cap">Running bar above the message box, with its list open</span>
+<div class="fc g8">
+<div class="pop fc g8" style="padding: 8px">
+<div class="fx g8" style="padding: 0 4px"><span class="t-h grow">Running in the background</span><span class="note">Esc or a click outside closes</span><button class="ib" aria-label="Close list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mh">WORKFLOW</div>
+<div class="row" style="margin: 0"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="9" y="15" width="6" height="5" rx="1"/><path d="M6 9v3h12V9M12 12v3"/></svg><span class="b">release-check</span><span class="mu ell grow">3 active</span><span class="meta mono" style="margin-left: 0">12m</span><button class="btn sm">Go to card</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop</button></div>
+<div class="row d1" style="margin: 0"><i class="st work sm"></i><span>tests</span><span class="mu ell grow mono t-s">Bash: pnpm test cart</span><span class="meta mono" style="margin-left: 0">4m</span></div>
+<div class="row d1 mu" style="margin: 0">Between agents…</div>
+<div class="mh">AGENTS</div>
+<div class="row" style="margin: 0"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span class="b">Explore</span><span class="mu ell grow mono t-s">Read: src/cart/totals.ts</span><span class="meta mono" style="margin-left: 0">1m 12s</span><button class="btn sm">Go to card</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop</button></div>
+<div class="row" style="margin: 0"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span class="b">test-runner</span><span class="mu ell grow mono t-s">Bash: pnpm test cart</span><span class="meta mono" style="margin-left: 0">2m 40s</span><button class="btn sm">Go to card</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop</button></div>
+<div class="mh">COMMANDS</div>
+<div class="row" style="margin: 0"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="mono ell grow">pnpm dev</span><span class="meta mono" style="margin-left: 0">41m</span><button class="btn sm">Go to card</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop</button></div>
+</div>
+<button class="fx g8" style="height: 30px; padding: 0 12px; border-radius: 8px; background: var(--sc); width: 100%"><i class="st work"></i><span class="b ell">1 workflow running (3 agents) · 2 agents · 1 command</span><span class="mu ell grow">release-check, Explore, test-runner</span><span class="mono mu">12m</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+<div class="composer"><div class="fx" style="min-height: 22px"><span class="ph grow ell">Claude is working…</span><span class="t-xs mu nw">Enter queues your next message · Esc stops</span></div></div>
+<button class="fx g8" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); width: 100%"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">1 command in background · pnpm dev</span><span class="mono mu">41m</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+</div></div>
+</div>
+<div class="fc g16">
+<div class="spec"><span class="cap">Workflow card, running</span>
+<div class="tool">
+<div class="th"><i class="st work"></i><span class="v">Workflow</span><span class="d ell grow">release-check · wf_8c21</span><span class="mu">3 agents · 12m · 212k tokens</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop workflow</button><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<div class="th bt" style="height: 26px"><span class="mu">Now</span><span class="ell"><span class="b">Tests:</span> <span class="mono t-s">Bash: pnpm test cart</span></span></div>
+<button class="th bt" style="height: 28px; width: 100%"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Phase 2 of 5</span><span class="b">Tests</span><span class="mu ell grow">next: Security review</span></button>
+<div class="bt fc" style="padding: 4px 0">
+<button class="row lnk" style="font-size: 12px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Show 4 earlier agents</button>
+<div class="row"><i class="st done"></i><span class="b">plan</span><span class="chip">Plan</span><span class="mu ell grow">Finished: 5 phases planned</span><span class="meta" style="margin-left: 0">6 tools · 9.2k tokens · 48s</span></div>
+<div class="row sel"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><i class="st work"></i><span class="b">tests</span><span class="chip">test-runner</span><span class="mu ell grow mono t-s">Bash: pnpm test cart</span><span class="meta" style="margin-left: 0">48 tools · 212k tokens · 13m</span></div>
+<div class="fc g2 mono t-s" style="padding: 4px 12px 6px 56px">
+<span class="mu">46  Read: src/cart/cart.test.ts</span>
+<span class="mu">47  Edit: src/cart/cart.test.ts</span>
+<span class="pri">48  Bash: pnpm test cart  ·  now</span>
+<button class="lnk" style="font-family: var(--sans); margin-top: 2px">Show all 48 steps</button>
+</div>
+<div class="row"><i class="st fail"></i><span class="b">security</span><span class="chip">reviewer</span><span class="dangerc ell grow">Failed: could not read .env.example</span><span class="meta" style="margin-left: 0">3 tools · 2.0k tokens · 9s</span></div>
+</div>
+<div class="th bt mu" style="height: 28px; font-size: 12px"><span class="ell grow">Started in the background · wf_8c21 · 2 working · 3 finished · 1 failed</span><span>96 tool uses</span></div>
+</div></div>
+<div class="spec"><span class="cap">Phases unfolded: each mark has its own shape</span>
+<div class="fx g6 wrap t-s">
+<span class="chip done"><i class="st done sm"></i>Plan</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<span class="chip pri"><i class="st work sm"></i>Tests · now</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<span class="chip fail"><i class="st fail sm"></i>Security review · failed</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Docs · stopped</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<span class="chip"><i class="st idle sm"></i>Release notes · to do</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<span class="chip q mu" style="text-decoration: line-through">Changelog</span><span class="mu">skipped</span>
+</div>
+<div class="note">Folded, a finished run reads "5 phases".</div>
+</div>
+<div class="spec"><span class="cap">All steps of one agent</span>
+<div class="card mono t-s hid" data-cut="1" style="padding: 6px 10px; height: 92px; background: var(--bg); line-height: 1.6"><div class="mu" style="font-family: var(--sans)">The oldest steps are left out. Showing 1,000 of 1,214.</div><div class="mu">1211  Read: src/cart/cart.test.ts</div><div class="mu">1212  Edit: src/cart/cart.test.ts</div><div class="mu">1213  Bash: pnpm test cart</div><div>1214  Bash: pnpm test cart --reporter=dot</div></div>
+<div class="fx g12 wrap"><button class="lnk t-s">Hide steps</button><span class="fx g6 mu t-s"><i class="st work sm"></i>Loading…</span><span class="mu t-s">No steps recorded.</span><span class="dangerc t-s">Could not read the steps.</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Try again</button></div>
+</div>
+<div class="spec"><span class="cap">Workflow: starting, ended, read from history</span>
+<div class="fc g6">
+<div class="tool"><div class="th"><i class="st work"></i><span class="v">Workflow</span><span class="d ell grow">release-check · starting…</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>Stop workflow</button></div><div class="th bt mu" style="height: 26px">Starting agents…</div></div>
+<div class="tool"><div class="th"><i class="st done"></i><span class="v">Workflow</span><span class="d ell grow">release-check · wf_8c21</span><span class="mu">6 agents · 21m · 388k tokens</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div><div class="th bt mu" style="height: 26px; font-size: 12px"><span class="okc b">Completed</span><span class="ell grow">6 finished · 141 tool uses</span></div></div>
+<div class="tool err"><div class="th"><i class="st fail"></i><span class="v">Workflow</span><span class="d ell grow">nightly-audit · wf_77aa</span><span class="mu">2 agents · 3m · 40.1k tokens</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div><div class="th bt mu" style="height: 26px; font-size: 12px"><span class="dangerc b">Failed</span><span class="ell grow">1 finished · 1 failed · 12 tool uses</span></div></div>
+<div class="tool"><div class="th"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg><span class="v">Workflow</span><span class="d ell grow">docs-sweep · wf_1f03</span><span class="mu">1 agent · 2m · 8.8k tokens</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div><div class="th bt mu" style="height: 26px; font-size: 12px"><span class="b" style="color: var(--text)">Stopped</span><span class="ell grow">by you at 14:12 · 1 stopped</span></div></div>
+<div class="tool"><div class="th"><i class="st idle"></i><span class="v">Workflow</span><span class="d ell grow">release-check · wf_5d10</span><span class="mu">4 agents · 9m · 120k tokens</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div><div class="th bt mu" style="height: 26px; font-size: 12px"><span class="b" style="color: var(--text)">Not finished in this session</span><span class="ell grow">Rebuilt from the run's files after resume</span></div></div>
+</div></div>
+<div class="spec"><span class="cap">Agent's work read from history</span>
+<div class="fx g8"><i class="st work"></i><span>Loading the agent's work…</span></div>
+<div class="sysline"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span>The agent's transcript was not found, so only its report is shown.</span></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1430}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

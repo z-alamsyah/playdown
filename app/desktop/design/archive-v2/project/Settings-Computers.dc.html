@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Other computers: pair and list (later)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.x-st{display:flex}
+.x-st-side{width:190px;flex:none;background:var(--low);display:flex;flex-direction:column}
+.x-st-top{height:44px;flex:none;display:flex;align-items:center;padding:0 14px}
+.x-st-main{flex:1;min-width:0;padding:0 28px;overflow:hidden}
+.x-st-head{height:44px;display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.x-st-head .h{flex:1}
+.srow>.v{font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .i{color:var(--muted)}
+.srow.hov{background:var(--hover);margin:0 -10px;padding:5px 10px;border-radius:8px}
+.srow input{flex:1;min-width:0;height:24px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:0 6px;margin:0 -7px;outline:0}
+.x-code{font:600 30px var(--mono);letter-spacing:2px;margin:16px 0 4px;text-align:center;font-variant-numeric:tabular-nums}
+.x-inv{font:600 20px var(--mono);letter-spacing:1px;margin-top:12px;display:flex;align-items:center;gap:10px}
+.x-col{display:flex;flex-direction:column;gap:24px}
+.x-sec{flex:0 0 100%;font-size:14px;font-weight:600;margin:8px 0 -16px}
+.x-box{width:440px;padding:4px 28px 12px}
+.x-tips{display:flex;flex-direction:column}
+.x-tips>div{height:40px;display:flex;align-items:center}
+.x-cd{width:340px;padding:18px 18px 16px}
+.x-cd .nm{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.x-cd .ad{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-top:4px}
+.x-cd dl{display:grid;grid-template-columns:86px 1fr;gap:6px 10px;margin:14px 0 0}
+.x-cd dt{color:var(--muted)}
+.x-cd dd{margin:0;display:flex;align-items:center;gap:8px}
+</style>
+</helmet>
+<div class="pd dark board" style="width: 1920px; height: 2260px">
+
+<div class="piece"><div class="cap">Computers</div>
+<div class="frame x-st" style="width: 780px; height: 420px">
+<nav class="x-st-side" aria-label="Settings sections"><div class="x-st-top"><span class="lights"><i></i><i></i><i></i></span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg><span class="ell grow">General</span></div><div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Sessions</span></div><div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14C13.6 14 15 12.7 15 11V5C15 3.3 13.6 2 12 2C10.4 2 9 3.3 9 5V11C9 12.7 10.4 14 12 14ZM17.3 11C17.3 14 14.8 16.1 12 16.1C9.2 16.1 6.7 14 6.7 11H5C5 14.4 7.7 17.2 11 17.7V21H13V17.7C16.3 17.2 19 14.4 19 11H17.3Z"/></svg><span class="ell grow">Voice</span></div><div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C17.5 22 22 17.5 22 12C22 6.5 17.5 2 12 2ZM7.4 18.5C8.7 17.6 10.3 17 12 17C13.7 17 15.3 17.6 16.6 18.5C15.3 19.5 13.7 20 12 20C10.3 20 8.7 19.5 7.4 18.5ZM18.1 17.1C16.5 15.8 14.3 15 12 15C9.7 15 7.5 15.8 5.9 17.1C4.7 15.8 4 14 4 12C4 7.6 7.6 4 12 4C16.4 4 20 7.6 20 12C20 14 19.3 15.8 18.1 17.1ZM12 6C10.1 6 8.5 7.5 8.5 9.5C8.5 11.4 10.1 13 12 13C13.9 13 15.5 11.4 15.5 9.5C15.5 7.5 13.9 6 12 6ZM12 11C11.2 11 10.5 10.3 10.5 9.5C10.5 8.7 11.2 8 12 8C12.8 8 13.5 8.7 13.5 9.5C13.5 10.3 12.8 11 12 11Z"/></svg><span class="ell grow">Accounts</span></div><div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H22V4H4C2.9 4 2 4.9 2 6V17H0V20H14V17H4V6ZM23 8H17C16.5 8 16 8.4 16 9V19C16 19.5 16.5 20 17 20H23C23.5 20 24 19.5 24 19V9C24 8.4 23.5 8 23 8ZM22 17H18V10H22V17Z"/></svg><span class="ell grow">Remote</span></div><div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 9H9V15H15V9ZM13 13H11V11H13V13ZM21 11V9H19V7C19 5.9 18.1 5 17 5H15V3H13V5H11V3H9V5H7C5.9 5 5 5.9 5 7V9H3V11H5V13H3V15H5V17C5 18.1 5.9 19 7 19H9V21H11V19H13V21H15V19H17C18.1 19 19 18.1 19 17V15H21V13H19V11H21ZM17 17H7V7H17V17Z"/></svg><span class="ell grow">Engine</span></div><div class="row on"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z"/></svg><span class="ell grow">Computers</span></div><div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7V17H4V7H20ZM20 5H4C2.9 5 2 5.9 2 7V17C2 18.1 2.9 19 4 19H20C21.1 19 22 18.1 22 17V7C22 5.9 21.1 5 20 5ZM11 8H13V10H11V8ZM11 11H13V13H11V11ZM8 8H10V10H8V8ZM8 11H10V13H8V11ZM5 11H7V13H5V11ZM5 8H7V10H5V8ZM8 14H16V16H8V14ZM14 11H16V13H14V11ZM14 8H16V10H14V8ZM17 11H19V13H17V11ZM17 8H19V10H17V8Z"/></svg><span class="ell grow">Shortcuts</span></div></nav>
+<section class="x-st-main">
+<div class="x-st-head"><h2 class="h">Computers</h2><button class="ib" aria-label="Add a computer"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z"/></svg><span class="n">studio-mini</span><span class="v">This Mac</span><span class="v">2.1.0</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow hov"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">buildbox</span><button class="ib sm" aria-label="Rename"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 9 15 9.9 5.9 19H5V18.1L14.1 9ZM17.7 3C17.4 3 17.2 3.1 17 3.3L15.1 5.1L18.9 8.9L20.7 7C21.1 6.7 21.1 6 20.7 5.6L18.4 3.3C18.2 3.1 17.9 3 17.7 3ZM14.1 6.2 3 17.2V21H6.8L17.8 9.9L14.1 6.2Z"/></svg></button><button class="ib sm" aria-label="Remove"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM8 9H16V19H8V9ZM15.5 4 14.5 3H9.5L8.5 4H5V6H19V4H15.5Z"/></svg></button><span class="v">2.1.0</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">lab-linux</span><span class="i" role="img" aria-label="Look only" style="display:flex"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C15.8 6 19.2 8.1 20.8 11.5C19.2 14.9 15.8 17 12 17C8.2 17 4.8 14.9 3.2 11.5C4.8 8.1 8.2 6 12 6ZM12 4C7 4 2.7 7.1 1 11.5C2.7 15.9 7 19 12 19C17 19 21.3 15.9 23 11.5C21.3 7.1 17 4 12 4ZM12 9C13.4 9 14.5 10.1 14.5 11.5C14.5 12.9 13.4 14 12 14C10.6 14 9.5 12.9 9.5 11.5C9.5 10.1 10.6 9 12 9ZM12 7C9.5 7 7.5 9 7.5 11.5C7.5 14 9.5 16 12 16C14.5 16 16.5 14 16.5 11.5C16.5 9 14.5 7 12 7Z"/></svg></span><span class="v">2.1.0</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n" style="color: var(--muted)">old-nuc</span><span class="v">2.0.3</span><span class="mark off" role="img" aria-label="Disconnected"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.3"/></svg></span>
+</div>
+</section></div></div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Only this Mac: nothing else changes anywhere</div>
+<div class="frame x-box">
+<div class="x-st-head"><h2 class="h">Computers</h2><button class="ib" aria-label="Add a computer"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z"/></svg><span class="n">studio-mini</span><span class="v">This Mac</span><span class="v">2.1.0</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+</div></div>
+
+<div class="piece"><div class="cap">Row states, with their tooltips</div>
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<div class="frame x-box" style="padding-top: 8px; padding-bottom: 8px">
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n" style="color: var(--muted)">old-nuc</span><span class="v">2.0.3</span><span class="mark off" role="img" aria-label="Disconnected"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.3"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">render-box</span><button class="btn sm">Pair Again</button><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">lab-linux</span><span class="v">1.9.2</span><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">attic-pc</span><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">buildbox</span><span class="v">2.1.0</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+</div>
+<div class="x-tips" style="padding-top: 13px"><div><span class="tip">Not reachable · seen 2 h ago</span></div><div><span class="tip">Access was removed there</span></div><div><span class="tip">Its engine needs an update</span></div><div><span class="tip">Old Playdown · needs playdown-engine</span></div><div><span class="tip">Connecting</span></div></div>
+</div></div>
+</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Row menu</div>
+<div class="menu" style="width: 200px"><div class="mi">Rename<span class="k">↩</span></div><div class="mi">Copy Address</div><div class="mi">Pair Again…</div><div class="msep"></div><div class="mi dng">Remove…</div></div></div>
+<div class="piece"><div class="cap">Renaming</div>
+<div class="frame x-box" style="width: 320px; padding-top: 8px; padding-bottom: 8px">
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><input aria-label="Name" value="build server"><span class="v">2.1.0</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+</div></div>
+<div class="piece"><div class="cap">A computer, opened: no Stop, mode, update or devices</div>
+<div class="pop x-cd"><div class="nm"><span class="ell grow">buildbox</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="ad"><span class="mono ell">buildbox.tail1a2b.ts.net</span><button class="ib sm" aria-label="Copy address"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button></div>
+<dl><dt>Engine</dt><dd>2.1.0</dd><dt>Memory</dt><dd>312 MB</dd><dt>Sessions</dt><dd>4<span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</dd><dt>Access</dt><dd>Everything</dd></dl></div></div>
+</div>
+
+<div class="x-sec">Add a computer</div>
+
+<div class="piece"><div class="cap">Add: empty</div>
+<div class="dlg"><h3>Add a computer</h3>
+<label class="inp focus"><span class="ph">Link or address</span></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri" disabled style="opacity:.45">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Add: link pasted</div>
+<div class="dlg"><h3>Add a computer</h3>
+<label class="inp focus"><input class="mono" aria-label="Link or address" value="playdown://pair?a=buildbox.tail1a2b.ts.net&amp;c=129724"></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Add: address and code</div>
+<div class="dlg"><h3>Add a computer</h3>
+<label class="inp"><input class="mono" aria-label="Link or address" value="buildbox.tail1a2b.ts.net"></label>
+<label class="inp focus"><input class="mono" aria-label="Code" value="129 724"></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Compare the digits</div>
+<div class="dlg"><h3>Approve on buildbox</h3>
+<div class="x-code">58 31</div>
+<p style="text-align: center">It must show the same digits.</p>
+<div class="acts"><span class="left" style="display: flex; align-items: center"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</span><button class="btn">Cancel</button></div></div></div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Could not add (also: refused there, not reachable, already added)</div>
+<div class="dlg"><h3>Could not add buildbox</h3>
+<p class="risk"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 15H13V17H11V15ZM11 7H13V13H11V7ZM12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C17.5 22 22 17.5 22 12C22 6.5 17.5 2 12 2ZM12 20C7.6 20 4 16.4 4 12C4 7.6 7.6 4 12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20Z"/></svg>The code has expired.</p>
+<div class="acts"><button class="btn quiet">Close</button><button class="btn">Try Again</button></div></div></div>
+<div class="piece"><div class="cap">Added</div>
+<div class="toast" style="padding-right: 16px"><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+<span>buildbox added</span></div></div>
+</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Remove a computer</div>
+<div class="dlg"><h3>Remove buildbox?</h3><p>Its sessions keep running there.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Remove</button></div></div></div>
+<div class="piece"><div class="cap">Pair again</div>
+<div class="dlg"><h3>Pair with render-box again</h3>
+<label class="inp focus"><span class="ph">Link or code</span></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri" disabled style="opacity:.45">Pair</button></div></div></div>
+</div>
+
+<div class="x-sec">Group with a Master: optional, later. Pairing above works without it.</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Group menu, from the row menu of This Mac</div>
+<div class="menu" style="width: 200px"><div class="mi on">Invite to a Group…</div><div class="mi">Join a Group…</div></div></div>
+<div class="piece"><div class="cap">On the Master</div>
+<div class="frame x-box" style="padding-top: 8px; padding-bottom: 8px">
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z"/></svg><span class="n">studio-mini</span><span class="v">This Mac · Master</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">buildbox</span><span class="v">Member</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="n">lab-linux</span><span class="v">Member · look only</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="gap"></div>
+<div class="srow"><span class="n">Members see each other</span><button class="sw" role="switch" aria-checked="false" aria-label="Members see each other"></button></div>
+</div></div>
+</div>
+
+<div class="piece"><div class="cap">On a Member</div>
+<div class="frame x-box" style="padding-top: 8px">
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z"/></svg><span class="n">lab-linux</span><span class="v">This computer · Member</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="srow"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z"/></svg><span class="n">studio-mini</span><span class="v">Master</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="gap"></div>
+<div class="srow"><span class="n">Look only</span><button class="sw on" role="switch" aria-checked="true" aria-label="Look only"></button></div>
+<div class="srow"><span class="n">Group</span><button class="btn sm">Leave…</button></div>
+</div></div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Invite</div>
+<div class="dlg"><h3>Invite a computer</h3><div class="x-inv">harbor-lime-42<button class="ib" aria-label="Copy code"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button></div><p>Good for 10 minutes.</p>
+<div class="acts"><button class="btn pri">Done</button></div></div></div>
+<div class="piece"><div class="cap">Master approves</div>
+<div class="dlg"><h3>Let lab-linux join?</h3>
+<div class="acts"><button class="btn quiet">Refuse</button><button class="btn pri">Allow</button></div></div></div>
+</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Join a group</div>
+<div class="dlg"><h3>Join a group</h3><label class="inp focus"><input aria-label="Invite code" value="harbor-lime-42"></label>
+<p class="risk"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5V11.1C4 16.1 7.4 20.9 12 22C16.6 20.9 20 16.1 20 11.1V5L12 2ZM18 11.1C18 15.1 15.5 18.8 12 19.9C8.5 18.8 6 15.1 6 11.1V6.4L12 4.1L18 6.4V11.1Z"/></svg>Devices paired with this Mac lose access.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Join</button></div></div></div>
+<div class="piece"><div class="cap">Leave</div>
+<div class="dlg"><h3>Leave the group?</h3><p>This computer becomes standalone.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Leave</button></div></div></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":2260}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

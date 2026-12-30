@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Worktrees</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pn{width:268px;border:1px solid var(--border);border-radius:8px;overflow:hidden;height:auto}
+.wt{display:flex;gap:8px;padding:6px 10px 7px 12px;margin:0 4px;border-radius:6px;align-items:flex-start}
+</style>
+</helmet>
+<div class="pd dark doc fx" style="width: 1440px; height: 740px; padding: 28px; gap: 16px; align-items: flex-start">
+<div class="spec ns" style="width: 298px"><span class="cap">Git view in the sidebar: Worktrees</span>
+<div class="side pn">
+<div class="sh"><span class="t-h grow">Git</span><span class="fx g4 mono t-s mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>feat/discount-codes</span><button class="ib" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b grow">Changes</span><span class="badge q">3</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="b grow">Worktrees</span><span class="badge q">4</span></button>
+<div class="wt"><span style="padding-top: 2px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg></span><div class="fc grow g2"><div class="fx g6"><span class="b ell">feat/discount-codes</span><span class="chip pri" style="height: 18px">Open here</span></div><span class="mono t-xs mu ell">~/code/harbor-shop · main worktree</span><span class="t-xs mu">5 sessions</span></div></div>
+<div class="wt" style="background: var(--sc)"><span style="padding-top: 2px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg></span><div class="fc grow g2"><span class="b ell">fix/cart-test</span><span class="mono t-xs mu ell">…/harbor-shop.worktrees/fix/cart-test</span><span class="fx g4 t-xs"><i class="st work sm"></i>1 session working</span><div class="fx g4" style="padding-top: 4px"><button class="btn sm">Switch</button><button class="btn sm">Terminal</button><button class="btn sm dng">Remove…</button></div></div></div>
+<div class="wt"><span style="padding-top: 2px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg></span><div class="fc grow g2"><span class="b ell">pr-214</span><span class="mono t-xs mu ell">…/harbor-shop.worktrees/pr-214</span><span class="fx g4 t-xs"><i class="st fail sm"></i>PR #214 review · Failed</span></div></div>
+<div class="wt"><span style="padding-top: 2px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg></span><div class="fc grow g2"><span class="fx g6"><span class="b mono">a1b2c3d</span><span class="chip q" style="height: 18px">detached</span></span><span class="mono t-xs mu ell">…/harbor-shop.worktrees/bisect</span><span class="t-xs mu">No sessions</span></div></div>
+<div style="padding: 6px 12px 10px"><button class="btn" style="width: 100%"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New worktree + agent…</button></div>
+<div class="hr"></div>
+<button class="row" style="margin-top: 4px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b grow">Pull requests</span><span class="lnk t-xs">Open list</span></button>
+<div style="height: 6px"></div>
+</div>
+<span class="note">Switch = open it as the workspace. Terminal = agent terminal in it. The same actions are in Go to (⌘P) and the Session menu.</span>
+</div>
+<div class="fc g16 ns" style="width: 312px">
+<div class="spec"><span class="cap">New worktree + agent</span>
+<div class="fc g8">
+<label class="t-h" for="wt-b">Branch</label>
+<div class="inp foc" id="wt-b"><span class="grow">fix/login<span class="pri">▍</span></span></div>
+<span class="note">A new branch starts from HEAD. An existing branch is reused.</span>
+<div class="code">…/harbor-shop.worktrees/fix/login</div>
+<label class="fx g8"><i class="chk on"></i><span>Start an agent terminal there (<span class="mono">claude</span>)</span></label>
+<span class="note">The open folder does not change.</span>
+<div class="fx g8"><button class="btn prim">Create<kbd>↵</kbd></button><button class="btn">Cancel<kbd>Esc</kbd></button></div>
+</div></div>
+<div class="spec"><span class="cap">While git runs</span>
+<div class="fx g8"><i class="st work"></i><span class="grow">Creating the worktree for fix/login…</span><button class="btn sm">Cancel</button></div></div>
+<div class="spec"><span class="cap">Ready</span>
+<div class="toast" style="max-width: none"><i class="st done"></i><span class="grow">Worktree ready: fix/login. The agent terminal is open.</span></div>
+<div class="fx g6"><button class="btn sm">Switch to it</button><button class="btn sm">Copy path</button></div></div>
+<div class="spec"><span class="cap">Folder without git</span>
+<div class="fx g8"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="t-s grow">notes-site is not a git repository. Worktrees and pull requests need git.</span></div></div>
+</div>
+<div class="fc g16 ns" style="width: 312px">
+<div class="spec"><span class="cap">Create fails: said under the field, field keeps its text</span>
+<div class="fc g6"><div class="inp err">fix login</div><span class="t-s dangerc">Invalid branch name. Use letters, digits and / - _ . without spaces.</span></div>
+<div class="hr"></div>
+<div class="fc g6"><span class="t-s dangerc">harbor-shop.worktrees/fix/login already exists and is not a worktree.</span><div class="fx g6"><button class="btn sm">Reveal in Finder</button><button class="btn sm">Use another name</button></div></div>
+<div class="hr"></div>
+<div class="fc g6"><span class="t-s dangerc">harbor-shop.worktrees/login is already a worktree for fix/login.</span><div class="fx g6"><button class="btn sm">Switch to it</button></div></div>
+<div class="hr"></div>
+<span class="t-s dangerc">This repository has no main worktree.</span>
+<div class="hr"></div>
+<div class="fc g6"><span class="t-s dangerc">git could not create the worktree:</span><div class="code" style="white-space: normal">fatal: 'fix/login' is already checked out at '/Users/sam/code/harbor-shop'</div></div>
+</div>
+</div>
+<div class="fc g16 grow">
+<div class="spec"><span class="cap">Remove: asks first</span>
+<div class="sheet" style="width: 100%">
+<h2 class="t-l">Remove the worktree for “bisect”?</h2>
+<div class="code" style="white-space: normal">~/code/harbor-shop.worktrees/bisect</div>
+<p class="t-s">The folder is deleted. The branch is kept. Git refuses if the worktree has uncommitted changes.</p>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn dng">Remove worktree</button></div>
+</div></div>
+<div class="spec"><span class="cap">Remove refused: the reason and the next step</span>
+<div class="banner warn" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">This worktree is the open folder. Switch to another one first.</span><button class="btn sm">Switch to harbor-shop</button></div>
+<div class="banner warn" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">1 session runs in this worktree: “Fix flaky cart test” (Working). End it first.</span><button class="btn sm">Show session</button></div>
+<div class="banner dng" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">git refused: fix/cart-test has uncommitted changes. Nothing was removed.</span><button class="btn sm">Open terminal there</button></div>
+</div>
+<div class="spec"><span class="cap">Removed</span>
+<div class="toast"><i class="st done"></i><span>Removed worktree bisect. The branch is kept.</span></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":740}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

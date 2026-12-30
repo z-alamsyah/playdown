@@ -1,0 +1,90 @@
+S-039	changed	Files-Tree.dc.html, Files-Search.dc.html	More menu "Open folder… ⌘O", state card "No folder open" with the button, command "Open folder… ⌘O". Change: the folder opens as a new workspace tab and never replaces the open one (BRIEF IA)
+S-040	changed	Files-Tree.dc.html	"Tree" box: New file, New folder, Refresh and More sit in the header at all times, no hover needed; each root has its own header (box "This Mac + a server")
+S-041	changed	Files-Tree.dc.html	"New file, new folder, rename": inline field in the tree at the target folder instead of a prompt dialog; tooltip names the target "New file in src/checkout"; Enter creates, Esc cancels; the file opens in edit mode
+S-042	changed	Files-Tree.dc.html	"New file, new folder, rename": inline field with placeholder "folder-name", same target rule, instead of a prompt dialog
+S-043	drawn	Files-Tree.dc.html	Refresh button in the tree header; "Refresh" in the background menu. Rule: keeps expansion and selection; a failure shows the "Can't show this folder" card with Try again
+S-044	changed	Files-Tree.dc.html, Files-Search.dc.html, State-Notify.dc.html	Moved from a header icon to the More menu and the background menu ("Close folder"); command "Close folder: harbor-shop". The unsaved-changes confirmation is on State-Notify
+S-045	drawn	Files-Tree.dc.html	"This Mac + a server, upload": two stacked roots with chips "This Mac" and "buildbox", folder name, fold chevron, own actions (badge wording "This Mac" replaces "Local")
+S-046	drawn	Files-Tree.dc.html, Files-Search.dc.html, Sessions-Servers.dc.html	Folder button in the buildbox root header, state card "No folder open on buildbox" with its button, command "Open a folder on buildbox…". The folder prompt is on Sessions-Servers
+S-047	drawn	Files-Tree.dc.html	States: "Loading…"
+S-048	drawn	Files-Tree.dc.html	States: "No folder open / Open a folder, or drop one here." with button Open folder ⌘O
+S-049	drawn	Files-Tree.dc.html	States: "No folder open on buildbox" with the Open a folder button
+S-050	drawn	Files-Tree.dc.html	States: "Can't show this folder / Permission denied: ~/code/vault" plus Try again (new button). A server failure stays a toast (State-Notify.dc.html)
+S-051	changed	Files-Tree.dc.html	States: text is now "This folder is empty" (old text said "No markdown files found." although every type is listed)
+S-052	drawn	Files-Tree.dc.html	States: "Very large folder: only part of it is shown (60,000 entries). Open a subfolder to see the rest."
+S-053	changed	Files-Tree.dc.html	Tree footer "8 folders hidden: node_modules, dist… Show", More menu "Show hidden folders", state card with the full list. Change: the hidden folders are named and can be shown, greyed
+S-054	drawn	Files-Tree.dc.html	Tree footer "Follows changes on disk · 14:04"; state card "Changed on disk". Rule: 150 ms after a burst; unmodified open files reload; files with unsaved edits get a notice
+S-055	changed	Files-Tree.dc.html, Files-Search.dc.html	More menu "Reveal active file in tree" (highlighted) and the same command in the File group: new entry for the active tab. Clicking a path in a chat still reveals as before
+S-056	drawn	Files-Tree.dc.html	"Tree" box: folder rows with caret, folder icon, name; open and closed folders. Rule: click selects and toggles; a parent now remembers which subfolders were open
+S-057	changed	Files-Tree.dc.html, State-Notify.dc.html	"Tree" box: file rows, the open tab's row selected. Added: git letters M / A and a dot for unsaved, with a legend line. Failure toast "Couldn't open" is on State-Notify
+S-058	changed	Files-Tree.dc.html	Row menu "Open in browser" for .html replaces the hidden double-click; double-click no longer opens the browser (see decisions)
+S-059	drawn	Files-Tree.dc.html	"Several rows selected": three rows selected; note and keyboard list "⌘-click: add to selection"
+S-060	drawn	Files-Tree.dc.html	"Several rows selected" note and keyboard list "⇧-click: select a range" (visible rows from the anchor, one tree)
+S-061	drawn	Files-Tree.dc.html	Keyboard list "Esc: clear" and the note under the selection: Esc goes back to the anchor row
+S-062	changed	Files-Tree.dc.html	Shortcut change: Enter opens the file, F2 renames (old: Enter renamed). Keyboard list and "Rename… F2" in the row menu. Off while several rows are selected
+S-063	drawn	Files-Tree.dc.html	Keyboard list "⌘⌫ Delete…"; row menu "Delete… ⌘⌫"; selection menu "Delete 3 items… ⌘⌫". One confirmation (State-Notify.dc.html)
+S-064	drawn	Files-Tree.dc.html, State-Notify.dc.html	Keyboard list "⌘C Copy path"; selection bar "Copy paths"; selection menu "Copy 3 paths ⌘C". Rule: one path per line, server path for server files, not while a terminal has focus. Toast on State-Notify
+S-065	changed	Files-Tree.dc.html	"Keyboard in the tree": ↑ ↓ move, → ← open / close a folder, a–z type to find a row. All new
+S-066	drawn	Files-Tree.dc.html	"Row menu: a changed .html file": item "Open in browser" (local .html only; now third, after Open and Open in split)
+S-067	drawn	Files-Tree.dc.html	Row and folder menus: "Reveal in Finder". Rule: "Reveal in File Explorer" on Windows, "Open containing folder" on Linux; local only
+S-068	drawn	Files-Tree.dc.html, State-Notify.dc.html	Row and folder menus: "Copy path ⌘C". Toast "Path copied" on State-Notify
+S-069	drawn	Files-Tree.dc.html, State-Notify.dc.html	Row and folder menus: "Copy relative path". Toast on State-Notify
+S-070	changed	Files-Tree.dc.html	Row menu "Rename… F2" opens an inline field on the row, not a prompt; a taken name shows "totals.ts already exists here" under the field; note "Open tabs follow a rename."
+S-071	drawn	Files-Tree.dc.html	Row, folder and background menus: "New file…" (in that folder, or the file's folder); opens the inline field
+S-072	drawn	Files-Tree.dc.html	Row, folder and background menus: "New folder…"; opens the inline field
+S-073	changed	Files-Tree.dc.html	Row menu "Compare with totals.ts": the item names the marked file (old label "Compare with Selected"); shown only while a file is marked. Result tab: Files-Git.dc.html inset
+S-074	changed	Files-Tree.dc.html	Row menu "Select for compare" now shows a bar under the tree, "Selected for compare: totals.ts" with × to cancel (old: no sign, no cancel)
+S-075	changed	Files-Tree.dc.html, Files-Git.dc.html, Files-Search.dc.html	Row menu "Diff vs HEAD" only on a changed, local, tracked file (old: also unchanged and untracked). Also opened from the Git view's Changes list and the command "Diff vs HEAD: active file"
+S-076	drawn	Files-Tree.dc.html, State-Notify.dc.html	Row and folder menus: "Delete… ⌘⌫", red, last. Confirmation, then Trash: State-Notify
+S-077	changed	Files-Tree.dc.html	New order: Open · Open in split · [Open in browser] · Reveal — Copy path · Copy relative path — Rename… · New file… · New folder… — Select for compare · [Compare with x] · [Diff vs HEAD] — Delete…. Open and Open in split are new
+S-078	drawn	Files-Tree.dc.html	"Several rows selected": menu "Copy 3 paths ⌘C" / "Delete 3 items… ⌘⌫" plus a new bar "3 selected · Copy paths · Delete…". Rule: items inside a selected folder are not counted
+S-079	changed	Files-Tree.dc.html	"Empty space or root header": new menu with New file…, New folder…, Refresh, Collapse all folders, Open folder… ⌘O, Close folder
+S-080	changed	Files-Tree.dc.html	All menus now show shortcuts and disabled items (greyed "Close folder"), close on Esc and move with the arrow keys (note in "Keyboard in the tree"); still kept inside the window
+S-081	changed	Files-Tree.dc.html	"Drag in the tree": ghost label follows the pointer; new "Esc cancels the drag". Rule: starts after 5 px; the click after a drag is swallowed
+S-082	drawn	Files-Tree.dc.html	"Drag in the tree": target folder cart outlined with "Move here", ghost "Move 2 items to src/cart". Rule: a file target means its folder, empty space means the root; a selected row drags the whole selection
+S-083	drawn	Files-Tree.dc.html, State-Notify.dc.html	"Drag in the tree" note: "No highlight means refused: into itself, already there, or from a server." A taken name fails with the toast "Couldn't move …" (State-Notify)
+S-084	drawn	Files-Tree.dc.html	"Drag in the tree": server root buildbox with "Copy here" and ghost "Copy 2 items to buildbox:src" (the word Copy tells that originals stay)
+S-085	changed	Files-Tree.dc.html	"Drop from Finder": target row with "Copy 3 files into src/checkout"; toast "Copied 3 files. report.pdf was there: saved as report (1).pdf". Change: failures are told, "1 of 3 files was not copied" with Details
+S-086	drawn	Files-Tree.dc.html	"Drop from Finder" card "Dropped on the main area: each file opens as a tab. On a chat it is attached instead."
+S-087	changed	Files-Tree.dc.html	"Drop from Finder": popover "You dropped the folder fixtures" with Copy into src / Open as workspace / Cancel when dropped on a folder row. Dropped elsewhere it opens as a new workspace tab; the open workspace is never replaced
+S-088	behaviour	Files-Tree.dc.html	Same highlight and label as the local drop, on a server folder; everything uploads, folders included. Its result is drawn: the block "Uploading fixtures to buildbox:src"
+S-089	drawn	Files-Tree.dc.html	"This Mac + a server, upload": "Uploading fixtures to buildbox:src", bar, "5.1 MB of 12 MB", Cancel (a word instead of ×). Gone when finished
+S-101	changed	Files-Search.dc.html	One "Go to" overlay, 640 px, with a mode switch Files ⌘P / Commands ⌘⇧P / Search in files ⌘⇧F instead of three separate pickers; footer "↑↓ move · ↵ open · Esc close". Click outside closes; other shortcuts are off while open
+S-102	changed	Files-Search.dc.html	"Go to · Files": query "disc", rows with name, path and buildbox chip, "best 100 shown". Changes: Recent files first; "No folder open" with Open folder ⌘O is told apart from "No files match"
+S-103	drawn	Files-Search.dc.html	"Go to · Search in files": query percentOff over all open folders (This Mac and buildbox). Rule: starts 200 ms after typing
+S-104	drawn	Files-Search.dc.html	"Go to · Search in files": groups by file with name, server chip, path and count; line number and excerpt with the hit marked; "↵ open at the line"
+S-105	changed	Files-Search.dc.html	"Search states": Searching…, No results for “percentOf”, No folder open (now its own state), Showing the first 500 matches, Couldn't search tide-api with Try again. New: "3 large files skipped (over 1.5 MB) · Show list"
+S-106	changed	Files-Search.dc.html	New options Match case, Whole word, Regex, Include, Exclude; results stay in the Search sidebar view ("Keep results in the Search sidebar"). Replace is not added (see decisions)
+S-107	changed	Files-Search.dc.html	"Go to · Commands": placeholder "Run a command…", label left, shortcut right. Changes: groups, "Recently used" on top, matches label and group; "No matching command" kept
+S-108	drawn	Files-Search.dc.html	"Commands: every entry, by group": all 41 standard actions listed with their shortcuts in groups Session, File, View, Terminal, Git, Servers, Settings; card "Not available here": an action whose capability is missing is left out
+S-109	drawn	Files-Search.dc.html	Commands ▸ Session: "New agent terminal (claude)"
+S-110	drawn	Files-Search.dc.html	Commands ▸ Terminal: "Split terminal: add a pane ⌘\" (reads "Split terminal" while there is one pane)
+S-111	changed	Files-Search.dc.html	Commands ▸ Terminal: one entry "Arrange panes: grid (now one line)": names the next layout and the current one; the four old labels are folded into it
+S-112	drawn	Files-Search.dc.html, Sessions-Servers.dc.html	Commands ▸ Servers: "Connect to server…" ("Connect to another server…" when connected). Opens the Servers view: Sessions-Servers
+S-113	drawn	Files-Search.dc.html, Sessions-Servers.dc.html	Commands ▸ Servers: "Disconnect from buildbox…" (the old label's "closes its terminals here" moves out of the label); confirmation on Sessions-Servers
+S-114	drawn	Files-Search.dc.html	Commands ▸ Servers: "Show buildbox's folder in Files"
+S-115	drawn	Files-Search.dc.html, Sessions-Servers.dc.html	Commands ▸ Servers: "Open a folder on buildbox…"; prompt on Sessions-Servers
+S-116	drawn	Files-Search.dc.html, Sessions-New.dc.html	Commands ▸ Session: "New local terminal (on this Mac)"; also a New session entry (Sessions-New)
+S-117	drawn	Files-Search.dc.html, Sessions-Worktrees.dc.html	Commands ▸ Git and Recently used: "New worktree + agent…"; also the "New worktree" button in the Git view (Files-Git.dc.html). Form on Sessions-Worktrees
+S-118	drawn	Files-Search.dc.html, Sessions-Worktrees.dc.html	Commands ▸ Git: "Switch to worktree: fix/cart-test", one per other worktree
+S-119	drawn	Files-Search.dc.html, Sessions-Worktrees.dc.html	Commands ▸ Git: "Remove worktree: fix/cart-test…"; confirmation on Sessions-Worktrees
+S-120	drawn	Files-Search.dc.html	Commands ▸ File: "Close folder: harbor-shop"
+S-121	drawn	Files-Search.dc.html	Commands ▸ Servers: "Close buildbox's folder in Files" (stays connected)
+S-122	drawn	Files-Search.dc.html	Commands ▸ File: "Open recent: tide-api", "Open recent: notes-site" (up to 8, without the open one); also "Open recent" in the tree's More menu (Files-Tree.dc.html)
+S-123	changed	Files-Search.dc.html	Now in the list: New window ⌘⇧N, Theme: Auto, Dark, Dimmed, Light, Dock on the right / bottom, Rename session…, Check for update, Sidebar on the left / right, Show Files · Show Servers
+E-099	changed	Files-Git.dc.html, Files-Tree.dc.html	Diff tab "discount.ts (HEAD ↔ working copy)", headers "− discount.ts @ HEAD" and "+ Working copy, with unsaved edits". New ways in: the Git view's Changes list and a command; the tree menu stays
+E-100	changed	Files-Git.dc.html, Files-Tree.dc.html	Inset "totals.ts ↔ totals.old.ts"; the marked file now has a visible bar with cancel on Files-Tree; context bar button "Compare with another file…" is a second way in
+E-101	behaviour	State-Files.dc.html	Same diff tab with headers "− {name} as saved now" and "+ Your edits"; opened by "Compare first" in the save conflict, drawn by its owner
+E-102	behaviour	Settings-AgentSetup.dc.html	Same diff tab for skill files, opened from Agent setup; drawn by its owner
+E-103	changed	Files-Git.dc.html	Side by side with one scroll, line numbers on both sides, read-only. Changes: syntax colours, and a "Side by side / Inline" switch
+E-104	drawn	Files-Git.dc.html	Toolbar legend "− removed / + added / ~ edited" with red, green, amber; lines carry a coloured edge, changed characters inside an edited line are marked (MAX_CODES 1 → 2)
+E-105	drawn	Files-Git.dc.html	Fold rows "8 unchanged lines · Show", "12 unchanged lines · Show", "44 unchanged lines · Show" (3 lines of context kept)
+E-106	changed	Files-Git.dc.html	Insets "Loading diff…" and "Can't show this diff": legacy.ts is outside the workspace, with Open file. Change: a file not in HEAD opens as all added instead of an error
+E-107	changed	Files-Git.dc.html	Inset "No differences: both sides are the same. The text is shown once, folded." (old: no message)
+E-108	changed	Files-Git.dc.html	Added: Previous change, Next change, "Change 1 of 3", Inline view, Ignore whitespace, Swap sides, and a Changes list of changed files in the Git view. Not added: revert, accept, stage (read-only, see decisions)
+E-109	changed	Files-Git.dc.html	Context bar "Updates as the file changes": the diff follows edits and disk changes (old: read once on open)
+E-130	changed	Files-Outline.dc.html, Files-Search.dc.html	Outline is its own sidebar view on the rail, one view at a time, not a stacked section; ⌘⇧O shown in the header; command "Show / hide Outline ⌘⇧O". Follows the active tab and live edits
+E-131	drawn	Files-Outline.dc.html	Rows "H1 / H2 / H3" plus text for docs/prd-checkout.md, indented per level from the highest used. Rule: # headings only, frontmatter and fenced code skipped
+E-132	drawn	Files-Outline.dc.html	Click "Rules": the preview has scrolled to it and the heading is marked; note "the preview scrolls, the editor moves the cursor"
+E-133	changed	Files-Outline.dc.html	Insets "No headings" and "No document open". Added: the current heading is marked "Here", a "Filter headings" field with its state "Nothing matches “pric” · Clear filter". Collapsing is not added
+E-134	changed	Files-Outline.dc.html	Inset "Outline works for Markdown: discount.ts is code, so its # comments are not listed." (old: any text file)

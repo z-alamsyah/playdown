@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session detail</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.kv{display:flex;gap:10px;min-height:24px;align-items:center;font-size:12.5px}
+.kv>span:first-child{width:76px;flex-shrink:0;color:var(--muted)}
+.gr{display:block;width:100%;height:118px}
+.gr polyline{fill:none;stroke-width:1.8;stroke-linejoin:round}
+.gr line{stroke:var(--border);stroke-width:1}
+.lg{width:14px;height:3px;border-radius:2px;display:inline-block}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="sessions" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Sessions" sel="s2" h="835" hint-size="268px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Fix flaky cart test</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg><span class="ell">Details: Fix flaky cart test</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div class="fc grow mh0" style="padding: 16px 20px; gap: 14px">
+<div class="fx g12">
+<div class="fc grow g4"><div class="fx g8"><h1 class="t-xl">Fix flaky cart test</h1><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Chat</span></div>
+<div class="fx g8"><span class="fx g6 sw-work b"><i class="st work"></i>Working</span><span class="mu">since 14:06 · 6m · now: Edit src/cart/cart.test.ts</span></div></div>
+<button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Open chat</button><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Rename…</button><button class="btn dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>End session…</button>
+</div>
+<div class="fs g16 grow mh0">
+<div class="fc g12 ns" style="width: 372px">
+<div class="card fc" style="padding: 10px 14px"><span class="up" style="padding-bottom: 4px">About</span>
+<div class="kv"><span>Folder</span><span class="mono ell grow">~/code/harbor-shop</span><button class="lnk t-s">Reveal</button></div>
+<div class="kv"><span>Branch</span><span class="fx g4 mono"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>feat/discount-codes</span></div>
+<div class="kv"><span>Kind</span><span>Claude chat, on this Mac</span></div>
+<div class="kv"><span>Opened</span><span>Today 13:58</span></div>
+<div class="kv"><span>Session ID</span><span class="mono ell grow">3f9a71c2-8e04-4b6d-a1f0</span><button class="lnk t-s">Copy</button></div>
+</div>
+<div class="card fc" style="padding: 10px 14px"><span class="up" style="padding-bottom: 4px">Claude</span>
+<div class="kv"><span>Model</span><span>Opus 5.5 · effort High</span></div>
+<div class="kv"><span>Mode</span><span class="fx g4"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.500-8-4-8-9V6z"/></svg>Accept edits</span></div>
+<div class="kv"><span>Context</span><span class="nw">61.8k of 200k · 31%</span><div class="bar grow"><i style="width: 31%"></i></div></div>
+<div class="kv"><span>Tokens</span><span>212k in · 18.4k out</span></div>
+<div class="kv"><span>Cost</span><span>$1.42 this session</span></div>
+</div>
+<div class="card fc g6" style="padding: 10px 14px"><span class="up">Right now</span>
+<div class="kv"><span>CPU</span><span class="grow">claude 12% · its tools 48%</span></div>
+<div class="bar" style="display: flex"><i style="width: 12%; border-radius: 3px 0 0 3px"></i><i style="width: 48%; background: var(--var); border-radius: 0 3px 3px 0"></i></div>
+<div class="kv"><span>RAM</span><span class="grow">claude 410 MB · its tools 1.2 GB</span></div>
+<div class="bar" style="display: flex"><i style="width: 8%; border-radius: 3px 0 0 3px"></i><i style="width: 24%; background: var(--var); border-radius: 0 3px 3px 0"></i></div>
+<span class="note">Of this Mac: 8 cores, 16 GB.</span>
+</div>
+<div class="spec"><span class="cap">Same tab for a session on a server</span><div class="fx g8"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="t-s grow">CPU and RAM are not available yet for sessions on a server.</span></div><span class="note">Parts without data are left out, never shown as 0.</span></div>
+</div>
+<div class="fc g12 grow">
+<div class="fx g12"><div class="seg"><span class="on">1 hour</span><span>24 hours</span><span>7 days</span></div><span class="t-s mu">One point every 5 s</span><div class="sp"></div><span class="fx g6 t-s"><i class="lg" style="background: var(--pri)"></i>claude</span><span class="fx g6 t-s"><i class="lg" style="background: var(--var)"></i>its tools</span></div>
+<div class="card fc g6" style="padding: 10px 14px">
+<div class="fx g12"><span class="t-h">CPU</span><span class="sp"></span><span class="t-s mu">Average 34%</span><span class="t-s mu">Peak 96% at 13:35</span></div>
+<div class="rel">
+<svg class="gr" viewBox="0 0 640 118" preserveAspectRatio="none" role="img" aria-label="CPU over the last hour for claude and its tools, with a gap while the Mac was asleep"><line x1="0" y1="10" x2="640" y2="10"/><line x1="0" y1="60" x2="640" y2="60"/><line x1="0" y1="110" x2="640" y2="110"/><rect x="250" y="10" width="50" height="100" style="fill: var(--highest)"/><polyline style="stroke: var(--var)" points="0,90 25,75 50,50 75,62 100,38 125,55 150,14 175,50 200,70 225,58 250,65"/><polyline style="stroke: var(--var)" points="300,80 334,60 368,44 402,66 436,30 470,52 504,40 538,58 572,36 606,62 640,62"/><polyline style="stroke: var(--pri)" points="0,100 25,98 50,96 75,99 100,95 125,97 150,92 175,98 200,99 225,97 250,98"/><polyline style="stroke: var(--pri)" points="300,100 334,97 368,95 402,98 436,94 470,98 504,96 538,99 572,95 606,98 640,98"/></svg>
+<span class="abs t-xs" style="left: 39.5%; top: 34px; width: 7.2%; text-align: center; line-height: 1.25">Mac asleep</span>
+<span class="abs t-xs mu" style="right: 2px; top: 0">100%</span>
+</div>
+<div class="fx t-xs mu" style="justify-content: space-between"><span>13:12</span><span>13:27</span><span>13:42</span><span>13:57</span><span>14:12</span></div>
+</div>
+<div class="card fc g6" style="padding: 10px 14px">
+<div class="fx g12"><span class="t-h">RAM</span><span class="sp"></span><span class="t-s mu">Average 1.3 GB</span><span class="t-s mu">Peak 2.1 GB at 14:04</span></div>
+<div class="rel">
+<svg class="gr" viewBox="0 0 640 118" preserveAspectRatio="none" role="img" aria-label="RAM over the last hour for claude and its tools, with the same gap"><line x1="0" y1="10" x2="640" y2="10"/><line x1="0" y1="60" x2="640" y2="60"/><line x1="0" y1="110" x2="640" y2="110"/><rect x="250" y="10" width="50" height="100" style="fill: var(--highest)"/><polyline style="stroke: var(--var)" points="0,80 50,76 100,70 150,62 200,58 250,56"/><polyline style="stroke: var(--var)" points="300,74 350,66 400,58 450,50 500,44 550,40 600,42 640,40"/><polyline style="stroke: var(--pri)" points="0,96 125,95 250,95"/><polyline style="stroke: var(--pri)" points="300,96 470,95 640,94"/></svg>
+<span class="abs t-xs" style="left: 39.5%; top: 34px; width: 7.2%; text-align: center; line-height: 1.25">Mac asleep</span>
+<span class="abs t-xs mu" style="right: 2px; top: 0">4 GB</span>
+</div>
+<div class="fx t-xs mu" style="justify-content: space-between"><span>13:12</span><span>13:27</span><span>13:42</span><span>13:57</span><span>14:12</span></div>
+</div>
+<span class="note">A gap means no data: Mac asleep, engine off or session closed. It is never drawn as zero or joined by a line. 24 hours uses 1 min points, 7 days 10 min points.</span>
+<table class="tbl">
+<thead><tr><th scope="col" style="width: 52%">Top 5 processes of this session</th><th scope="col" style="width: 16%">Started by</th><th scope="col" style="width: 16%">CPU</th><th scope="col" style="width: 16%">Memory</th></tr></thead>
+<tbody>
+<tr><th scope="row" class="mono">vitest run cart</th><td>tools</td><td>44%</td><td>820 MB</td></tr>
+<tr><th scope="row" class="mono">claude</th><td>claude</td><td>12%</td><td>410 MB</td></tr>
+<tr><th scope="row" class="mono">node tsc --watch</th><td>tools</td><td>3%</td><td>260 MB</td></tr>
+<tr><th scope="row" class="mono">esbuild</th><td>tools</td><td>1%</td><td>90 MB</td></tr>
+<tr><th scope="row" class="mono">git status</th><td>tools</td><td>0%</td><td>12 MB</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

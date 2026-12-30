@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>File tree states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="pd dark board" style="width: 1920px; height: 660px">
+
+<div class="piece"><div class="cap">Pointer on a folder</div>
+<div class="frame" style="width: 248px; height: 330px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp hov"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">harbor-shop</span><button class="ib sm" aria-label="Refresh"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 6.3C16.2 4.9 14.2 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.8 20 18.8 17.4 19.7 14H17.7C16.8 16.3 14.6 18 12 18C8.7 18 6 15.3 6 12C6 8.7 8.7 6 12 6C13.6 6 15.1 6.7 16.2 7.8L13 11H20V4L17.7 6.3Z"/></svg></button><button class="ib sm" aria-label="More"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8C13.1 8 14 7.1 14 6C14 4.9 13.1 4 12 4C10.9 4 10 4.9 10 6C10 7.1 10.9 8 12 8ZM12 10C10.9 10 10 10.9 10 12C10 13.1 10.9 14 12 14C13.1 14 14 13.1 14 12C14 10.9 13.1 10 12 10ZM12 16C10.9 16 10 16.9 10 18C10 19.1 10.9 20 12 20C13.1 20 14 19.1 14 18C14 16.9 13.1 16 12 16Z"/></svg></button></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">src</span></div>
+<div class="tr l1 hov"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">checkout</span><button class="ib sm" aria-label="New file"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 11H11V14H8V16H11V19H13V16H16V14H13V11ZM14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM18 20H6V4H13V9H18V20Z"/></svg></button><button class="ib sm" aria-label="New folder"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button></div>
+<div class="tr l2 on"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.ts</span><span class="gs" role="img" aria-label="Modified">M</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.test.ts</span><span class="gs a" role="img" aria-label="Added">A</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">totals.ts</span></div>
+<div class="tr" style="color: var(--muted)"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo" style="opacity: .5"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">node_modules</span></div>
+<div class="tr"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">.env.example</span></div>
+</div>
+<span class="tip abs" style="left: 176px; top: 38px">New file</span></aside></div>
+</div>
+
+<div class="piece"><div class="cap">New file, rename</div>
+<div class="frame" style="width: 248px; height: 330px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">harbor-shop</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">src</span></div>
+<div class="tr l1"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">checkout</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><input aria-label="File name" value="coupons.ts"></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.ts</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><input aria-label="New name" value="totals.ts" style="border-color: var(--danger)"></div>
+<div class="sbnote" style="padding-left: 66px; color: var(--danger-sub)">Name is taken</div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Several selected, one marked to compare</div>
+<div class="frame" style="width: 248px; height: 330px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">harbor-shop</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">src</span></div>
+<div class="tr l1"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">checkout</span></div>
+<div class="tr l2 sel2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.ts</span></div>
+<div class="tr l2 sel2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.test.ts</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">totals.ts</span><span class="cmp" role="img" aria-label="Marked to compare"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14H2V16H9V19L13 15L9 11V14ZM15 13V10H22V8H15V5L11 9L15 13Z"/></svg></span></div>
+<div class="tr l1"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">cart</span></div>
+</div>
+<div class="menu abs" style="left: 60px; top: 236px; width: 180px"><div class="mi on">Copy 2 Paths</div><div class="msep"></div><div class="mi dng">Delete 2 Items</div></div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">This Mac and a server</div>
+<div class="frame" style="width: 248px; height: 330px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">harbor-shop</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">src</span></div>
+<div class="tr"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">package.json</span></div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow">buildbox · harbor-shop</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">deploy</span></div>
+<div class="tr"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">Caddyfile</span></div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow">buildbox</span><button class="ib sm" aria-label="Open a folder on buildbox"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button></div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Reading the folder</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">tide-api</span><span class="c-spin"></span></div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Empty folder</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">notes-site</span></div>
+<div class="sbnote">Empty</div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Folder cannot be read</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">tide-api</span><button class="ib sm" aria-label="Try again"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 6.3C16.2 4.9 14.2 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.8 20 18.8 17.4 19.7 14H17.7C16.8 16.3 14.6 18 12 18C8.7 18 6 15.3 6 12C6 8.7 8.7 6 12 6C13.6 6 15.1 6.7 16.2 7.8L13 11H20V4L17.7 6.3Z"/></svg></button></div>
+<div class="sbnote" style="color: var(--danger-sub)">Permission denied</div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Very large folder</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">data-lake</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">2024</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">2025</span></div>
+<div class="sbnote">First 60,000 files shown</div>
+</div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">No folder yet</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="empty"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg><button class="btn sm">Open Folder</button></div></aside></div>
+</div>
+
+<div class="piece"><div class="cap">Copy to a server by drag</div>
+<div class="frame" style="width: 248px; height: 150px; display: flex"><aside class="sb"><div class="sb-list" style="padding-top: 8px">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow">buildbox · harbor-shop</span></div>
+<div class="tr drop"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">deploy</span></div>
+</div>
+<span class="ghost abs" style="left: 96px; top: 74px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg>Copy 2 items</span></aside></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":660}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rail</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd rail" style="height: {{h}}px">
+<button class="ri {{c.sessions}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13v9H8l-3 3v-3H3zM19 9h2v9h-2v3l-3-3h-5"/></svg>Sessions<span class="badge">1</span></button>
+<button class="ri {{c.files}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Files</button>
+<button class="ri {{c.search}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search</button>
+<button class="ri {{c.git}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>Git</button>
+<button class="ri {{c.outline}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M8 12h12M8 18h12"/></svg>Outline</button>
+<button class="ri {{c.meters}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>Meters</button>
+<button class="ri {{c.servers}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg>Servers</button>
+<div class="sp"></div>
+<button class="ri {{c.settings}}"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"on":{"editor":"enum","options":["sessions","files","search","git","outline","meters","servers","settings","none"],"default":"sessions"},"h":{"editor":"int","default":835},"$preview":{"width":58,"height":835}}'>
+class Component extends DCLogic {
+renderVals() {
+const on = this.props.on ?? 'sessions';
+const c = {};
+['sessions','files','search','git','outline','meters','servers','settings'].forEach((k) => { c[k] = on === k ? 'on' : ''; });
+return { c, h: this.props.h ?? 835 };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Changes, diff, compare</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.dr{display:flex;font-family:var(--mono);font-size:12px;line-height:19px;white-space:pre}
+.dh{width:50%;display:flex;min-width:0;overflow:hidden}
+.dh+.dh{border-left:1px solid var(--border)}
+.dn{width:40px;text-align:right;padding-right:10px;color:var(--muted);flex-shrink:0}
+.da{background:var(--add-l);box-shadow:inset 3px 0 0 var(--add-e)}
+.dd{background:var(--del-l);box-shadow:inset 3px 0 0 var(--del-e)}
+.dm{background:var(--mod-l);box-shadow:inset 3px 0 0 var(--mod-e)}
+.de{background:var(--low)}
+.da b,.dd b,.dm b{font-weight:400;border-radius:2px}
+.da b{background:var(--add-w)}.dd b{background:var(--del-w)}.dm b{background:rgba(210,153,34,.45)}
+.dm b,.dm b span{color:var(--text)}
+.fold{height:24px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--sc);color:var(--muted);font-size:11.5px}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+.lg i{width:10px;height:10px;border-radius:2px;display:block}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="git" h="835" hint-size="58px,835px"></dc-import>
+<div class="side" style="height: 835px">
+<div class="sh"><span class="t-h">Git</span><span class="fx g4 mono t-xs mu grow ell"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>feat/discount-codes</span><button class="ib" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
+<div class="gh"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="grow">Changes</span><span>5</span></div>
+<button class="row sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">discount.ts</span><span class="t-xs mu ell grow">src/checkout</span><span class="t-xs mono okc">+6</span><span class="t-xs mono dangerc">−1</span><span class="warnc b t-xs">M</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>discount.test.ts</span><span class="t-xs mu ell grow">src/checkout</span><span class="t-xs mono okc">+42</span><span class="okc b t-xs">A</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>cart.test.ts</span><span class="t-xs mu ell grow">src/cart</span><span class="t-xs mono okc">+3</span><span class="t-xs mono dangerc">−3</span><span class="warnc b t-xs">M</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span style="text-decoration: line-through">legacy-codes.ts</span><span class="t-xs mu ell grow">src</span><span class="t-xs mono dangerc">−58</span><span class="dangerc b t-xs">D</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>notes.txt</span><span class="t-xs mu ell grow">new, not tracked</span><span class="b t-xs mu">U</span></button>
+<div class="note" style="padding: 6px 12px 10px">Compared with HEAD, unsaved edits included. Click a file to open its diff. M changed · A added · D deleted · U untracked.</div>
+<div class="hr"></div>
+<div class="gh" style="height: 30px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="grow">Worktrees</span><span>2</span><button class="btn sm ghost" style="text-transform: none; letter-spacing: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New worktree</button></div>
+<div class="hr"></div>
+<div class="gh" style="height: 30px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="grow">Pull requests</span><span>3 open</span></div>
+<div class="hr"></div>
+<div class="sp"></div>
+<div class="bt fx" style="height: 30px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow ell">Read-only. Commit from a terminal.</span></div>
+</div>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg><span class="ell">discount.ts (HEAD ↔ working copy)</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split right<kbd class="q">⌘\</kbd></button></div>
+</div>
+<div class="cbar">
+<span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Diff</span>
+<span class="fx g4 mono ell">src <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> checkout <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> <span style="color: var(--text)">discount.ts</span></span>
+<span class="fx g6"><i class="st work sm"></i>Updates as the file changes</span>
+<div class="sp"></div>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Compare with another file…</button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button>
+</div>
+<div class="fx g8 bb" style="height: 34px; padding: 0 10px 0 14px">
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Previous change</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Next change</button><span class="t-s b">Change 1 of 3</span>
+<div class="seg sm"><span class="on"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Side by side</span><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 12h18"/></svg>Inline</span></div>
+<button class="fx g6 t-s"><span class="chk"></span>Ignore whitespace</button>
+<button class="btn sm">Swap sides</button>
+<div class="sp"></div>
+<span class="lg"><i style="background: var(--del-e)"></i>− removed</span><span class="lg"><i style="background: var(--add-e)"></i>+ added</span><span class="lg"><i style="background: var(--mod-e)"></i>~ edited</span>
+</div>
+<div class="dr bb" style="font-family: var(--sans); line-height: 26px; color: var(--muted); background: var(--low)"><div class="dh" style="padding-left: 14px">− discount.ts @ HEAD</div><div class="dh" style="padding-left: 14px">+ Working copy, with unsaved edits</div></div>
+<div class="fc grow mh0 hid" data-cut="1">
+<div class="fold"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>8 unchanged lines<span class="lnk">Show</span></div>
+<div class="dr"><div class="dh"><span class="dn">9</span><span><span class="k">export function</span> <span class="f">applyCode</span>(cart: Cart, code: <span class="n">string</span>) {</span></div><div class="dh"><span class="dn">9</span><span><span class="k">export function</span> <span class="f">applyCode</span>(cart: Cart, code: <span class="n">string</span>) {</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">10</span><span>  <span class="k">const</span> rule = rules.<span class="f">find</span>((r) =&gt; r.code === code);</span></div><div class="dh"><span class="dn">10</span><span>  <span class="k">const</span> rule = rules.<span class="f">find</span>((r) =&gt; r.code === code);</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">11</span><span>  <span class="k">if</span> (!rule) <span class="k">throw new</span> <span class="f">CodeError</span>(<span class="s">'unknown'</span>);</span></div><div class="dh"><span class="dn">11</span><span>  <span class="k">if</span> (!rule) <span class="k">throw new</span> <span class="f">CodeError</span>(<span class="s">'unknown'</span>);</span></div></div>
+<div class="dr"><div class="dh de"><span class="dn"></span></div><div class="dh da"><span class="dn">12</span><span>  <span class="k">const</span> items = cart.items.<span class="f">filter</span>((i) =&gt; !i.onSale);</span></div></div>
+<div class="dr"><div class="dh de"><span class="dn"></span></div><div class="dh da"><span class="dn">13</span><span>  <span class="k">if</span> (rule.kind === <span class="s">'percent'</span>) <span class="k">return</span> <span class="f">percentOff</span>(items, rule.value);</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">12</span><span>  <span class="k">return</span> cart.total - rule.amount;</span></div><div class="dh"><span class="dn">14</span><span>  <span class="k">return</span> cart.total - rule.amount;</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">13</span><span>}</span></div><div class="dh"><span class="dn">15</span><span>}</span></div></div>
+<div class="fold"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>12 unchanged lines<span class="lnk">Show</span></div>
+<div class="dr"><div class="dh"><span class="dn">26</span><span><span class="c">// Limits</span></span></div><div class="dh"><span class="dn">28</span><span><span class="c">// Limits</span></span></div></div>
+<div class="dr"><div class="dh dm"><span class="dn">27</span><span><span class="k">export const</span> MAX_CODES = <b><span class="n">1</span></b>;</span></div><div class="dh dm"><span class="dn">29</span><span><span class="k">export const</span> MAX_CODES = <b><span class="n">2</span></b>;</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">28</span><span></span></div><div class="dh"><span class="dn">30</span><span></span></div></div>
+<div class="dr"><div class="dh dd"><span class="dn">29</span><span><span class="c">// TODO: percent codes are not supported yet</span></span></div><div class="dh de"><span class="dn"></span></div></div>
+<div class="dr"><div class="dh dd"><span class="dn">30</span><span><span class="k">export const</span> PERCENT = <span class="n">false</span>;</span></div><div class="dh de"><span class="dn"></span></div></div>
+<div class="dr"><div class="dh"><span class="dn">31</span><span></span></div><div class="dh"><span class="dn">31</span><span></span></div></div>
+<div class="dr"><div class="dh"><span class="dn">32</span><span><span class="k">export function</span> <span class="f">removeCode</span>(cart: Cart) {</span></div><div class="dh"><span class="dn">32</span><span><span class="k">export function</span> <span class="f">removeCode</span>(cart: Cart) {</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">33</span><span>  cart.code = <span class="n">undefined</span>;</span></div><div class="dh"><span class="dn">33</span><span>  cart.code = <span class="n">undefined</span>;</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">34</span><span>  <span class="k">return</span> <span class="f">recalc</span>(cart);</span></div><div class="dh"><span class="dn">34</span><span>  <span class="k">return</span> <span class="f">recalc</span>(cart);</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">35</span><span>}</span></div><div class="dh"><span class="dn">35</span><span>}</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">36</span><span></span></div><div class="dh"><span class="dn">36</span><span></span></div></div>
+<div class="dr"><div class="dh"><span class="dn">37</span><span><span class="k">function</span> <span class="f">recalc</span>(cart: Cart) {</span></div><div class="dh"><span class="dn">37</span><span><span class="k">function</span> <span class="f">recalc</span>(cart: Cart) {</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">38</span><span>  <span class="k">const</span> total = <span class="f">sum</span>(cart.items.<span class="f">map</span>((i) =&gt; i.price));</span></div><div class="dh"><span class="dn">38</span><span>  <span class="k">const</span> total = <span class="f">sum</span>(cart.items.<span class="f">map</span>((i) =&gt; i.price));</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">39</span><span>  <span class="k">return</span> { ...cart, total };</span></div><div class="dh"><span class="dn">39</span><span>  <span class="k">return</span> { ...cart, total };</span></div></div>
+<div class="dr"><div class="dh"><span class="dn">40</span><span>}</span></div><div class="dh"><span class="dn">40</span><span>}</span></div></div>
+<div class="fold"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>44 unchanged lines<span class="lnk">Show</span></div>
+</div>
+<div class="bt fc g8 low" style="padding: 10px 14px 12px">
+<span class="cap">Other states of a diff tab</span>
+<div class="fx g12" style="align-items: stretch">
+<div class="card fc g4 grow" style="padding: 8px 12px"><span class="b fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>totals.ts ↔ totals.old.ts</span><span class="note">Compare two files: left “− totals.old.ts”, right “+ totals.ts”. Same tools as above.</span></div>
+<div class="card fc g4 grow" style="padding: 8px 12px"><span class="b fx g6"><i class="st done"></i>No differences</span><span class="note">Both sides are the same. The text is shown once, folded.</span></div>
+<div class="card fx g8 grow" style="padding: 8px 12px"><i class="st work"></i><span>Loading diff…</span></div>
+<div class="card fc g4 grow" style="padding: 8px 12px; border-color: var(--danger)"><span class="b fx g6 dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>Can't show this diff</span><span class="note">legacy.ts is outside the workspace. A file that is not in HEAD yet opens as all added instead.</span><button class="lnk t-s" style="align-self: flex-start">Open file</button></div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" file="src/checkout/discount.ts" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

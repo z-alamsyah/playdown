@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New session</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="sessions" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Sessions" sel="none" h="835" hint-size="268px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">New chat</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div class="cbar"><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Chat</span><span class="fx g6"><i class="st idle"></i>Idle</span><span>Not started: Claude Code starts with your first message</span></div>
+<div class="fc grow mh0" style="padding: 28px 0 16px 96px; gap: 14px; width: 744px">
+<div class="fc g4"><h1 class="t-xl">New chat in harbor-shop</h1><p class="mu">Type a message below. Claude Code runs on this Mac with your usual settings.</p></div>
+<div class="card fc" style="padding: 4px 14px">
+<div class="fs g12" style="padding: 10px 0"><span class="t-h ns" style="width: 84px; padding-top: 4px">Folder</span>
+<div class="fc g2 grow">
+<label class="fx g8" style="height: 26px"><i class="rad on"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="b">harbor-shop</span><span class="mono mu t-s ell">~/code/harbor-shop · feat/discount-codes</span></label>
+<label class="fx g8" style="height: 26px"><i class="rad"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span>Worktree fix/cart-test</span><span class="mono mu t-s ell">~/code/harbor-shop.worktrees/fix/cart-test</span></label>
+<label class="fx g8" style="height: 26px"><i class="rad"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span>Worktree pr-214</span><span class="mono mu t-s ell">~/code/harbor-shop.worktrees/pr-214</span></label>
+<div class="fx g6" style="padding-top: 4px"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Browse…</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>New worktree…</button><span class="note">Can change until the first message.</span></div>
+</div></div>
+<div class="hr"></div>
+<div class="fs g12" style="padding: 10px 0"><span class="t-h ns" style="width: 84px; padding-top: 2px">Runs on</span>
+<div class="fc g6 grow"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg><span class="b">This Mac</span></span>
+<div class="banner" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow">Chats run on this Mac. Use a terminal for server folders.</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>New terminal on buildbox</button></div></div></div>
+<div class="hr"></div>
+<div class="fs g12" style="padding: 10px 0"><span class="t-h ns" style="width: 84px; padding-top: 4px">Start with</span>
+<div class="fc g6 grow"><div class="fx g6 wrap"><button class="pill">Model: Opus 5.5<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="pill"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.500-8-4-8-9V6z"/></svg>Mode: Manual<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="pill">Effort: High<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><span class="note">From Claude Code. The lists are the ones your Claude Code offers; you can change them later under the message box.</span></div></div>
+</div>
+<div class="fc g4"><span class="up" style="padding: 6px 0 2px">Or continue a recent chat in this folder</span>
+<button class="row" style="margin: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Rollout notes</span><span class="mu t-s">42 messages · 14:02</span><span class="lnk t-s">Resume</span></button>
+<button class="row" style="margin: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Checkout error copy</span><span class="mu t-s">18 messages · yesterday</span><span class="lnk t-s">Resume</span></button>
+<button class="row" style="margin: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="lnk grow">All history…</span><kbd>⌘⇧H</kbd></button></div>
+<div class="sp"></div>
+<div class="composer">
+<div class="fx" style="min-height: 22px"><span class="grow">Fix the rounding in percentOff<span class="pri">▍</span></span><span class="t-xs mu nw">/ commands · @ files</span></div>
+<div class="fx g6"><button class="pill"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/></svg>Attach</button><button class="pill"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.500-8-4-8-9V6z"/></svg>Manual<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="pill">Opus 5.5 · High<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="sp"></div><span class="t-xs mu nw">Send starts the chat</span><kbd>↵</kbd><button class="ib" aria-label="Voice input"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button><button class="send" aria-label="Start chat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+<div class="menu abs" style="right: 10px; top: 40px; width: 344px">
+<div class="mh">New session in harbor-shop</div>
+<div class="mi two on"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="fc"><span class="b">New chat</span><span class="t-xs">Claude Code in a chat view</span></span><kbd>⌘N</kbd></div>
+<div class="mi two"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="fc"><span>New terminal</span><span class="t-xs mu">Your shell, opens in the dock</span></span><kbd>⌘T</kbd></div>
+<div class="mi two"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span class="fc"><span>New agent terminal</span><span class="t-xs mu">Runs the agent command: <span class="mono">claude</span></span></span><span class="hint lnk t-xs">Change</span></div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Resume from history…<kbd>⌘⇧H</kbd></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>New worktree + agent…</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg>Check out a pull request…</div>
+<div class="msep"></div>
+<div class="mh">Connected to buildbox</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg>New terminal on buildbox</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H5zM3 18h18"/></svg>New local terminal<span class="hint t-xs mu">on this Mac</span></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

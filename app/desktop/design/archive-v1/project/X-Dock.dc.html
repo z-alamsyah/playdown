@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal dock</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd fc" style="width: {{w}}px; height: {{h}}px; background: var(--term)">
+<div class="tabs" style="height: 30px">
+<span class="tab" style="border: 0; padding-right: 4px"><span class="up">Dock</span></span>
+<button class="tab cur"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>pnpm dev<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>zsh<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New terminal<kbd class="q">⌘T</kbd></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split<kbd class="q">⌘\</kbd></button><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM15 5v14"/></svg>Dock right</button><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Hide<kbd class="q">⌃`</kbd></button></div>
+</div>
+<div class="term grow mh0" data-cut="1"><span style="color: var(--ok)">VITE v6.2</span>  ready in 412 ms
+<span class="mu">➜</span>  Local:   http://localhost:5173/
+<span class="mu">14:03:12</span> [hmr] update /src/checkout/discount.ts
+<span class="mu">14:03:40</span> GET /api/cart 200 38ms
+<span class="mu">14:03:41</span> GET /api/cart/discount <span style="color: var(--danger)">422</span> 4ms
+<span class="mu">14:04:02</span> [hmr] update /src/checkout/discount.ts
+▍</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1114},"h":{"editor":"int","default":190},"$preview":{"width":1114,"height":190}}'>
+class Component extends DCLogic {
+renderVals() { return { w: this.props.w ?? 1114, h: this.props.h ?? 190 }; }
+}
+</script>
+</body>
+</html>

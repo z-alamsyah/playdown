@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pull requests</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pr{display:flex;gap:10px;padding:9px 16px;border-bottom:1px solid var(--border);align-items:flex-start}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="git" h="835" hint-size="58px,835px"></dc-import>
+<div class="side" style="height: 835px">
+<div class="sh"><span class="t-h grow">Git</span><span class="fx g4 mono t-s mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>feat/discount-codes</span><button class="ib" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b grow">Changes</span><span class="badge q">3</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b grow">Worktrees</span><span class="badge q">4</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="b grow">Pull requests</span><span class="badge q">5</span></button>
+<button class="row d1 sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><span class="ell grow">#214 Percent discount codes</span></button>
+<button class="row d1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><span class="ell grow">#213 Cart totals refactor</span></button>
+<button class="row d1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><span class="ell grow">#209 Bump vite to 6.2</span></button>
+<button class="row d1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="lnk grow">Open the full list</span></button>
+<div class="sp"></div>
+<div class="bt fx" style="height: 30px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow ell">Pull requests come from the GitHub CLI</span></div>
+</div>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><span class="ell">Pull requests</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div class="cbar"><span class="t-h" style="color: var(--text)">Open pull requests</span><span>harbor-shop on GitHub · up to 30</span><div class="sp"></div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button></div>
+<div class="fx grow mh0" style="align-items: stretch; gap: 0">
+<div class="fc grow mh0">
+<div class="banner" style="margin: 12px 16px 0; border-radius: 8px"><i class="st done"></i><span class="grow">PR #209 is ready in a new agent terminal, in worktree pr-209. The review prompt is copied.</span><button class="btn sm prim">Paste it into the terminal</button><button class="btn sm">Show terminal</button></div>
+<div class="fx g8" style="padding: 12px 16px 8px"><div class="inp grow"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph grow">Search open pull requests…</span></div></div>
+<div class="fc grow mh0 hid bt" data-cut="1">
+<div class="pr" style="background: var(--sc)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><div class="fc grow g4"><div class="fx g8"><span class="b ell">#214 Percent discount codes</span><span class="sp"></span><span class="chip warn">Changes requested</span></div><div class="fx g12 t-s mu"><span>dev-lin</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">feat/discount-codes</span></span><span class="fx g4"><i class="st done sm"></i>11 passed</span><span class="fx g4 sw-fail"><i class="st fail sm"></i>1 failed</span></div><div class="fx g8" style="padding-top: 2px"><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>Check out in a worktree<kbd>↵</kbd></button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Open on GitHub<kbd>⌘↵</kbd></button><span class="note">Makes worktree pr-214 and opens an agent terminal “PR #214”.</span></div></div></div>
+<div class="pr"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><div class="fc grow g4"><div class="fx g8"><span class="b ell">#213 Cart totals refactor</span><span class="chip q">Draft</span><span class="sp"></span><span class="chip q">Review required</span></div><div class="fx g12 t-s mu"><span>sam-r</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">refactor/cart-totals</span></span><span class="fx g4"><i class="st work sm"></i>3 pending</span><span class="sp"></span><button class="btn sm">Check out in a worktree</button><button class="btn sm">Open on GitHub</button></div></div></div>
+<div class="pr"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><div class="fc grow g4"><div class="fx g8"><span class="b ell">#209 Bump vite to 6.2</span><span class="chip pri">Checked out: pr-209</span><span class="sp"></span><span class="chip ok">Approved</span></div><div class="fx g12 t-s mu"><span>build-bot</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">deps/vite-6.2</span></span><span class="fx g4"><i class="st done sm"></i>14 passed</span><span class="sp"></span><button class="btn sm">Show terminal</button><button class="btn sm">Open on GitHub</button></div></div></div>
+<div class="pr"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><div class="fc grow g4"><div class="fx g8"><span class="b ell">#205 Free shipping banner copy</span><span class="sp"></span><span class="chip q">Review required</span></div><div class="fx g8 t-s"><i class="st work"></i><span class="grow">Checking out #205 into worktree pr-205…</span><button class="btn sm">Cancel</button></div></div></div>
+<div class="pr"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"/></svg><div class="fc grow g4"><div class="fx g8"><span class="b ell">#198 Remove legacy coupon table</span><span class="sp"></span><span class="chip ok">Approved</span></div><div class="fx g12 t-s mu"><span>dev-lin</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">chore/drop-coupons</span></span><span class="fx g4"><i class="st done sm"></i>9 passed</span><span class="sp"></span><button class="btn sm">Check out in a worktree</button><button class="btn sm">Open on GitHub</button></div></div></div>
+</div>
+<div class="bt fx g12 t-xs mu" style="height: 30px; padding: 0 16px"><span class="fx g4"><kbd>↑</kbd><kbd>↓</kbd>Move</span><span class="fx g4"><kbd>↵</kbd>Check out in a new worktree</span><span class="fx g4"><kbd>⌘↵</kbd>Open on GitHub</span><span class="fx g4"><kbd>⌘W</kbd>Close</span></div>
+</div>
+<div class="fc g12 bl ns" style="width: 392px; padding: 12px 14px">
+<div class="spec"><span class="cap">Loading</span><div class="fx g8"><i class="st work"></i><span>Asking GitHub…</span></div></div>
+<div class="spec"><span class="cap">None, or none match</span><span class="b">No open pull requests</span><div class="hr"></div><div class="fx g8"><span class="grow">Nothing matches “vite 7”</span><button class="btn sm">Clear search</button></div></div>
+<div class="spec"><span class="cap">GitHub CLI not found</span><span class="t-s">Pull requests need the GitHub CLI. Install it from cli.github.com, then sign in.</span><div class="code">gh auth login</div><div class="fx g6"><button class="btn sm">Open install page</button><button class="btn sm">Copy command</button><button class="btn sm">Try again</button></div></div>
+<div class="spec"><span class="cap">GitHub CLI not signed in</span><span class="t-s">The GitHub CLI is not signed in.</span><div class="fx g6"><button class="btn sm prim">Run gh auth login in a terminal</button><button class="btn sm">Try again</button></div></div>
+<div class="spec"><span class="cap">No answer in time, or another error</span><div class="banner dng" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">The GitHub CLI did not answer in time. Check your connection.</span><button class="btn sm">Try again</button></div><span class="note">Any other error shows the GitHub CLI’s own text here.</span></div>
+<div class="spec"><span class="cap">Not a git folder: the Git view says why</span><div class="fx g8"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="t-s grow">Open a local git folder to list its pull requests.</span></div></div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

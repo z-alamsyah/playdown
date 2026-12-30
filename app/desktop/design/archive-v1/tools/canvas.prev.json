@@ -1,0 +1,700 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T15:40:00Z"
+ },
+ "title": "Playdown desktop",
+ "launch": {
+  "view": "canvas",
+  "page": "p2"
+ },
+ "pages": [
+  {
+   "id": "p1",
+   "name": "1 Foundations"
+  },
+  {
+   "id": "p2",
+   "name": "2 Main window"
+  },
+  {
+   "id": "p3",
+   "name": "3 Sessions"
+  },
+  {
+   "id": "p4",
+   "name": "4 Chat"
+  },
+  {
+   "id": "p5",
+   "name": "5 Terminal"
+  },
+  {
+   "id": "p6",
+   "name": "6 Files and editor"
+  },
+  {
+   "id": "p7",
+   "name": "7 Settings"
+  },
+  {
+   "id": "p8",
+   "name": "8 System states"
+  },
+  {
+   "id": "p9",
+   "name": "9 Prototype"
+  }
+ ],
+ "boards": {
+  "X-TitleBar.dc.html": {
+   "x": 0,
+   "y": 1920,
+   "w": 1440,
+   "h": 41,
+   "title": "Title bar",
+   "page": "p1"
+  },
+  "X-StatusBar.dc.html": {
+   "x": 1520,
+   "y": 1920,
+   "w": 1440,
+   "h": 24,
+   "title": "Status bar",
+   "page": "p1"
+  },
+  "X-Rail.dc.html": {
+   "x": 3040,
+   "y": 1920,
+   "w": 58,
+   "h": 835,
+   "title": "Rail",
+   "page": "p1"
+  },
+  "X-Sessions.dc.html": {
+   "x": 3178,
+   "y": 1920,
+   "w": 268,
+   "h": 835,
+   "title": "Sessions panel",
+   "page": "p1"
+  },
+  "X-Files.dc.html": {
+   "x": 3526,
+   "y": 1920,
+   "w": 268,
+   "h": 835,
+   "title": "Files panel",
+   "page": "p1"
+  },
+  "X-ChatPane.dc.html": {
+   "x": 3874,
+   "y": 1920,
+   "w": 1114,
+   "h": 610,
+   "title": "Chat pane",
+   "page": "p1"
+  },
+  "X-EditorPane.dc.html": {
+   "x": 5068,
+   "y": 1920,
+   "w": 560,
+   "h": 610,
+   "title": "Editor pane",
+   "page": "p1"
+  },
+  "X-Dock.dc.html": {
+   "x": 5708,
+   "y": 1920,
+   "w": 1114,
+   "h": 190,
+   "title": "Terminal dock",
+   "page": "p1"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Everyday layout",
+   "page": "p2"
+  },
+  "Main-Light.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Everyday layout, light",
+   "page": "p2"
+  },
+  "Main-Start.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "First run and start page",
+   "page": "p2"
+  },
+  "Main-Split.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Split layout",
+   "page": "p2"
+  },
+  "Main-DockBottom.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Terminal docked bottom",
+   "page": "p2"
+  },
+  "Main-DockRight.dc.html": {
+   "x": 1520,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Terminal docked right",
+   "page": "p2"
+  },
+  "Main-Collapsed.dc.html": {
+   "x": 3040,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Collapsed sidebar",
+   "page": "p2"
+  },
+  "Main-Windows.dc.html": {
+   "x": 4560,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Several windows and workspaces",
+   "page": "p2"
+  },
+  "Main-Menus.dc.html": {
+   "x": 0,
+   "y": 2640,
+   "w": 1440,
+   "h": 1200,
+   "title": "Menu bar and tab menus",
+   "page": "p2"
+  },
+  "Main-Shortcuts.dc.html": {
+   "x": 1520,
+   "y": 2640,
+   "w": 1440,
+   "h": 1400,
+   "title": "All shortcuts",
+   "page": "p2"
+  },
+  "Sessions-List.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sessions list",
+   "page": "p3"
+  },
+  "Sessions-New.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "New session",
+   "page": "p3"
+  },
+  "Sessions-History.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "History, resume, search",
+   "page": "p3"
+  },
+  "Sessions-Worktrees.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 1440,
+   "h": 740,
+   "title": "Worktrees",
+   "page": "p3"
+  },
+  "Sessions-PRs.dc.html": {
+   "x": 1520,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Pull requests",
+   "page": "p3"
+  },
+  "Sessions-Servers.dc.html": {
+   "x": 3040,
+   "y": 1320,
+   "w": 1440,
+   "h": 1100,
+   "title": "Servers",
+   "page": "p3"
+  },
+  "Sessions-Detail.dc.html": {
+   "x": 4560,
+   "y": 1320,
+   "w": 1440,
+   "h": 900,
+   "title": "Session detail and graphs",
+   "page": "p3"
+  },
+  "Chat-Rows.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1290,
+   "title": "Message rows",
+   "page": "p4"
+  },
+  "Chat-Tools.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1480,
+   "title": "Tool cards",
+   "page": "p4"
+  },
+  "Chat-Requests.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1470,
+   "title": "Permission, question, plan",
+   "page": "p4"
+  },
+  "Chat-Agents.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1430,
+   "title": "Subagents, workflows, background work",
+   "page": "p4"
+  },
+  "Chat-Composer.dc.html": {
+   "x": 0,
+   "y": 1900,
+   "w": 1440,
+   "h": 1960,
+   "title": "Composer and its menus",
+   "page": "p4"
+  },
+  "Chat-States.dc.html": {
+   "x": 1520,
+   "y": 1900,
+   "w": 1440,
+   "h": 1230,
+   "title": "Long history, errors, links",
+   "page": "p4"
+  },
+  "Chat-Skills.dc.html": {
+   "x": 3040,
+   "y": 1900,
+   "w": 1440,
+   "h": 900,
+   "title": "Skills, agents and commands",
+   "page": "p4"
+  },
+  "Chat-Light.dc.html": {
+   "x": 4560,
+   "y": 1900,
+   "w": 1440,
+   "h": 900,
+   "title": "Chat, light",
+   "page": "p4"
+  },
+  "Term-Tabs.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Tabs, status, exit codes",
+   "page": "p5"
+  },
+  "Term-Panes.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Split panes",
+   "page": "p5"
+  },
+  "Term-Drop.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Drag and drop zones",
+   "page": "p5"
+  },
+  "Term-Remote.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "In use on another device",
+   "page": "p5"
+  },
+  "Files-Tree.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1360,
+   "title": "Files tree and its menus",
+   "page": "p6"
+  },
+  "Files-Search.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1420,
+   "title": "Quick open, search, commands",
+   "page": "p6"
+  },
+  "Files-Git.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Changes, diff, compare",
+   "page": "p6"
+  },
+  "Files-Outline.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Outline",
+   "page": "p6"
+  },
+  "Editor-Text.dc.html": {
+   "x": 0,
+   "y": 1840,
+   "w": 1440,
+   "h": 1650,
+   "title": "Text editor",
+   "page": "p6"
+  },
+  "Editor-Preview.dc.html": {
+   "x": 1520,
+   "y": 1840,
+   "w": 1440,
+   "h": 1500,
+   "title": "Markdown and HTML preview",
+   "page": "p6"
+  },
+  "Editor-Annotate.dc.html": {
+   "x": 3040,
+   "y": 1840,
+   "w": 1440,
+   "h": 1600,
+   "title": "Annotate and send",
+   "page": "p6"
+  },
+  "Editor-Data.dc.html": {
+   "x": 4560,
+   "y": 1840,
+   "w": 1440,
+   "h": 1150,
+   "title": "JSON tools and images",
+   "page": "p6"
+  },
+  "Editor-Voice.dc.html": {
+   "x": 6080,
+   "y": 1840,
+   "w": 1440,
+   "h": 860,
+   "title": "Voice input",
+   "page": "p6"
+  },
+  "Settings-General.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Settings: general",
+   "page": "p7"
+  },
+  "Settings-Shortcuts.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Settings: shortcuts",
+   "page": "p7"
+  },
+  "Settings-Engine.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1360,
+   "title": "Engine, updates, command line",
+   "page": "p7"
+  },
+  "Settings-Meters.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1320,
+   "title": "Meters and keep awake",
+   "page": "p7"
+  },
+  "Settings-Accounts.dc.html": {
+   "x": 0,
+   "y": 1780,
+   "w": 1440,
+   "h": 1570,
+   "title": "Agent accounts and limits",
+   "page": "p7"
+  },
+  "Settings-Remote.dc.html": {
+   "x": 1520,
+   "y": 1780,
+   "w": 1440,
+   "h": 1560,
+   "title": "Remote access and devices",
+   "page": "p7"
+  },
+  "Settings-Pairing.dc.html": {
+   "x": 3040,
+   "y": 1780,
+   "w": 1440,
+   "h": 960,
+   "title": "Pairing a device",
+   "page": "p7"
+  },
+  "Settings-AgentSetup.dc.html": {
+   "x": 4560,
+   "y": 1780,
+   "w": 1440,
+   "h": 2050,
+   "title": "Agent setup",
+   "page": "p7"
+  },
+  "Settings-Voice.dc.html": {
+   "x": 6080,
+   "y": 1780,
+   "w": 1440,
+   "h": 1640,
+   "title": "Voice setup",
+   "page": "p7"
+  },
+  "State-Engine.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1300,
+   "title": "Engine and connection",
+   "page": "p8"
+  },
+  "State-Quit.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1300,
+   "title": "Quit, close, unsaved",
+   "page": "p8"
+  },
+  "State-Files.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Save conflicts and disk changes",
+   "page": "p8"
+  },
+  "State-Notify.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1280,
+   "title": "Toasts, notifications, confirmations",
+   "page": "p8"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "X-TitleBar.dc.html",
+  "X-StatusBar.dc.html",
+  "X-Rail.dc.html",
+  "X-Sessions.dc.html",
+  "X-Files.dc.html",
+  "X-ChatPane.dc.html",
+  "X-EditorPane.dc.html",
+  "X-Dock.dc.html",
+  "Main-Light.dc.html",
+  "Main-Start.dc.html",
+  "Main-Split.dc.html",
+  "Main-DockBottom.dc.html",
+  "Main-DockRight.dc.html",
+  "Main-Collapsed.dc.html",
+  "Main-Windows.dc.html",
+  "Main-Menus.dc.html",
+  "Main-Shortcuts.dc.html",
+  "Sessions-List.dc.html",
+  "Sessions-New.dc.html",
+  "Sessions-History.dc.html",
+  "Sessions-Worktrees.dc.html",
+  "Sessions-PRs.dc.html",
+  "Sessions-Servers.dc.html",
+  "Sessions-Detail.dc.html",
+  "Chat-Rows.dc.html",
+  "Chat-Tools.dc.html",
+  "Chat-Requests.dc.html",
+  "Chat-Agents.dc.html",
+  "Chat-Composer.dc.html",
+  "Chat-States.dc.html",
+  "Chat-Skills.dc.html",
+  "Chat-Light.dc.html",
+  "Term-Tabs.dc.html",
+  "Term-Panes.dc.html",
+  "Term-Drop.dc.html",
+  "Term-Remote.dc.html",
+  "Files-Tree.dc.html",
+  "Files-Search.dc.html",
+  "Files-Git.dc.html",
+  "Files-Outline.dc.html",
+  "Editor-Text.dc.html",
+  "Editor-Preview.dc.html",
+  "Editor-Annotate.dc.html",
+  "Editor-Data.dc.html",
+  "Editor-Voice.dc.html",
+  "Settings-General.dc.html",
+  "Settings-Shortcuts.dc.html",
+  "Settings-Engine.dc.html",
+  "Settings-Meters.dc.html",
+  "Settings-Accounts.dc.html",
+  "Settings-Remote.dc.html",
+  "Settings-Pairing.dc.html",
+  "Settings-AgentSetup.dc.html",
+  "Settings-Voice.dc.html",
+  "State-Engine.dc.html",
+  "State-Quit.dc.html",
+  "State-Files.dc.html",
+  "State-Notify.dc.html"
+ ],
+ "notes": {
+  "t-p1-1": {
+   "x": 0,
+   "y": 1620,
+   "text": "Shared pieces used by every screen",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p1"
+  },
+  "t-p2-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Main window",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p2"
+  },
+  "t-p2-1": {
+   "x": 0,
+   "y": 1020,
+   "text": "Dock, sidebar, windows",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p2"
+  },
+  "t-p2-2": {
+   "x": 0,
+   "y": 2340,
+   "text": "Menus and shortcuts",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "p2"
+  },
+  "t-p3-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Sessions",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p3"
+  },
+  "t-p3-1": {
+   "x": 0,
+   "y": 1020,
+   "text": "Worktrees, pull requests, servers, detail",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p3"
+  },
+  "t-p4-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Chat",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p4"
+  },
+  "t-p4-1": {
+   "x": 0,
+   "y": 1600,
+   "text": "Composer, states, light",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p4"
+  },
+  "t-p5-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Terminal",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p5"
+  },
+  "t-p6-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Files, search, git",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p6"
+  },
+  "t-p6-1": {
+   "x": 0,
+   "y": 1540,
+   "text": "Editor, preview, annotate, data, voice",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p6"
+  },
+  "t-p7-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Settings",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p7"
+  },
+  "t-p7-1": {
+   "x": 0,
+   "y": 1480,
+   "text": "Accounts, remote, agents, voice",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p7"
+  },
+  "t-p8-0": {
+   "x": 0,
+   "y": -300,
+   "text": "System states",
+   "kind": "title1",
+   "maxW": 4000,
+   "page": "p8"
+  }
+ },
+ "designSystems": []
+}

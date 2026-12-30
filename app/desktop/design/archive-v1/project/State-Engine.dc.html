@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System states: engine and connection</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark doc fc g12" style="width: 1440px; height: 1300px; padding: 24px 28px">
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Engine starting</span>
+<div class="win" style="height: 236px"><div class="stripe"></div><div class="tbar"><div class="lights"><i></i><i></i><i></i></div><span class="mu t-s">Playdown</span></div>
+<div class="fc g8 grow" style="align-items: center; justify-content: center; text-align: center; padding: 16px">
+<span class="fx g8 t-l"><i class="st work"></i>Starting the engine…</span>
+<span class="note" style="max-width: 300px">Sessions, files and remote access run in the engine. This takes a moment.</span>
+<div class="bar" style="width: 180px"><i style="width: 40%"></i></div>
+</div></div>
+</div>
+<div class="spec grow"><span class="cap">Engine did not start</span>
+<div class="win" style="height: 236px"><div class="stripe"></div><div class="tbar"><div class="lights"><i></i><i></i><i></i></div><span class="mu t-s">Playdown</span></div>
+<div class="fc g8 grow" style="align-items: center; justify-content: center; text-align: center; padding: 12px 16px">
+<span class="fx g8 t-l"><i class="st fail"></i>The engine did not start</span>
+<div class="code" style="white-space: normal; text-align: left; width: 100%">Port 7424 is in use by another program (pid 4821).</div>
+<div class="fx g8"><button class="btn prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Try again</button><button class="btn">Show log</button><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy details</button></div>
+<span class="note">Your files are untouched. Nothing can run until the engine starts.</span>
+</div></div>
+</div>
+<div class="spec" style="width: 470px"><span class="cap">The engine needs a restart (never forced)</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 10px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>The engine needs a restart</span>
+<span class="t-s">This Playdown (1.0.0) cannot talk to the running engine (0.8.2). Restarting it stops <span class="b">3 sessions</span>.</span>
+<div class="fc card" style="padding: 4px 0">
+<div class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="grow ell">Fix flaky cart test</span><span class="meta">chat · can be resumed</span></div>
+<div class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="grow ell">pnpm dev</span><span class="meta">terminal · screen is lost</span></div>
+<div class="row"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="grow ell">zsh</span><span class="meta">terminal · screen is lost</span></div>
+</div>
+<span class="note">Until then this window shows the last state and cannot send anything.</span>
+<div class="acts"><button class="btn">Not now</button><button class="btn prim">Restart the engine</button></div>
+</div>
+</div>
+</div>
+
+<div class="spec"><span class="cap">Disconnected: the last content stays, marked, and reconnects by itself</span>
+<div class="win" style="height: 318px"><div class="stripe"></div>
+<div class="tbar"><div class="lights"><i></i><i></i><i></i></div><button class="ib" aria-label="Hide sidebar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14"/></svg></button><span class="wtab on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="b">harbor-shop</span><span class="br2">feat/discount-codes</span></span><div class="sp"></div><span class="chip" style="height: 24px"><i class="st off sm"></i>Not connected · reconnecting</span><button class="btn sm dis" data-nolint="1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New session</button></div>
+<div class="banner warn"><i class="st off"></i><span class="grow">Not connected to the engine. Reconnecting… try 2. You see the last known state; sessions keep running in the engine.</span><button class="btn sm">Retry now</button><button class="btn sm">Show log</button></div>
+<div class="body">
+<div class="side" style="width: 268px">
+<div class="sh"><span class="t-h grow">Sessions</span><span class="note">as of 14:05</span></div>
+<div class="gh"><span>Disconnected</span><span>4</span></div>
+<div class="row"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Discount codes at checkout</span><span class="meta">was Needs you</span></div>
+<div class="row"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="meta">was Working</span></div>
+<div class="row"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">pnpm dev</span><span class="meta">was Working</span></div>
+<div class="row"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">zsh</span><span class="meta">was Idle</span></div>
+</div>
+<div class="main">
+<div class="tabs"><span class="tab cur"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span></span><span class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>discount.ts</span></div>
+<div class="fc grow mh0" style="padding: 12px 24px; gap: 10px">
+<div class="chat" style="margin: 0; gap: 8px">
+<p>The rule is in. I want to run the discount tests before I touch the cart totals.</p>
+<div class="tool"><div class="th"><i class="st off"></i><span class="v">Bash</span><span class="d ell grow">pnpm test discount</span><span class="mu">state unknown while not connected</span></div></div>
+</div>
+<div class="sp"></div>
+<div class="composer" style="max-width: 820px; border-style: dashed"><div class="fx" style="min-height: 22px"><span class="ph grow">Reconnecting… you can keep typing. Your draft is kept and nothing is sent yet.</span></div>
+<div class="fx g6"><span class="pill"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.500-8-4-8-9V6z"/></svg>Manual</span><span class="pill">Opus 5.5 · High</span><div class="sp"></div><span class="note">Send is off while not connected</span><span class="send" style="background: var(--highest); color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div>
+</div>
+</div>
+</div>
+<div class="sbar"><span class="si"><i class="st off sm"></i>Engine: not connected</span><span class="si">Editing files still works. Saving waits for the connection.</span></div>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Engine crashed and was started again</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 10px">
+<span class="fx g8 t-l"><i class="st fail"></i>The engine stopped and was started again</span>
+<span class="t-s mu">It stopped at 14:06 without warning. Chats can go on where they were. Terminals were lost.</span>
+<span class="up">Chats</span>
+<div class="row" style="margin: 0; padding: 0"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="grow ell">Discount codes at checkout</span><button class="btn sm">Resume</button></div>
+<div class="row" style="margin: 0; padding: 0"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="grow ell">Fix flaky cart test</span><button class="btn sm">Resume</button></div>
+<span class="up">Terminals that were lost</span>
+<div class="row" style="margin: 0; padding: 0"><i class="st fail"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="grow ell">pnpm dev · zsh · PR #214 review</span><button class="btn sm">Open again</button></div>
+<div class="acts"><button class="btn">Show log</button><button class="btn">Close</button><button class="btn prim">Resume all chats</button></div>
+</div>
+</div>
+<div class="spec grow"><span class="cap">Folder access denied</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 10px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Playdown cannot open this folder</span>
+<div class="code" style="white-space: normal">~/Documents/harbor-shop</div>
+<span class="t-s">macOS has not given Playdown access to the Documents folder. Allow it in System Settings, then come back: the folder opens by itself.</span>
+<div class="acts" style="flex-wrap: wrap"><button class="btn">Cancel</button><button class="btn">Other folder…</button><button class="btn prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Open System Settings</button></div>
+<span class="note">Every workspace is checked again when Engine mode is turned on.</span>
+</div>
+</div>
+<div class="spec" style="width: 400px"><span class="cap">Older engine: missing features are hidden</span>
+<div class="card fc g8" style="padding: 12px">
+<div class="fx"><i class="st done"></i><span class="grow"><span class="b">Engine 0.8.2</span> · running</span><span class="chip warn">older than this app</span></div>
+<span class="t-s mu">Still used as it is. What it cannot do yet is hidden, not greyed out:</span>
+<div class="fx g6 wrap"><span class="chip">Session detail graphs</span><span class="chip">Voice input</span><span class="chip">Agent setup</span><span class="chip">Servers</span></div>
+<div class="fx"><span class="note grow">Shown only here, in Settings ▸ Engine.</span><button class="btn sm">Update the engine…</button></div>
+</div>
+<span class="cap">Rail with an older engine</span>
+<div class="fx g4" style="background: var(--low); border: 1px solid var(--border); border-radius: 8px; padding: 4px"><span class="ri on"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13v9H8l-3 3v-3H3zM19 9h2v9h-2v3l-3-3h-5"/></svg>Sessions</span><span class="ri"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Files</span><span class="ri"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search</span><span class="ri"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>Git</span><span class="ri"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M8 12h12M8 18h12"/></svg>Outline</span><span class="sp"></span><span class="ri"><svg class="i s20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</span></div>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Disk full</span>
+<div class="banner warn" style="border-radius: 6px; align-items: flex-start"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="fc g4 grow"><span class="b">The disk is full</span><span class="t-s">CPU and memory history is paused. Sessions keep running.</span></span></div>
+<div class="fx g8"><button class="btn sm">Show what takes space</button><button class="btn sm">Dismiss</button><span class="note">Comes back when recording starts again.</span></div>
+</div>
+<div class="spec grow"><span class="cap">Engine data damaged</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 8px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>The engine's data could not be read</span>
+<span class="t-s">It was set aside and the engine started empty. The sessions list is empty and devices must be paired again. Chats are still in History.</span>
+<div class="acts"><button class="btn">Show the old file</button><button class="btn">Pair a device</button><button class="btn prim">OK</button></div>
+</div>
+</div>
+<div class="spec grow"><span class="cap">Data made by a newer version</span>
+<div class="sheet" style="width: 100%; padding: 16px; gap: 8px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>This data is from a newer Playdown</span>
+<span class="t-s">The engine's data has format 14. This engine reads up to 12, so it did not start and changed nothing.</span>
+<div class="acts"><button class="btn">Quit</button><button class="btn">Show log</button><button class="btn prim">Update Playdown</button></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

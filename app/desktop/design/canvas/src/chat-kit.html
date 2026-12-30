@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playdown chat kit</title>
+<link rel="stylesheet" href="../project/tokens.css"><link rel="stylesheet" href="../project/chat.css">
+</head>
+<body>
+<div class="pd dark" style="width:1100px">
+
+<!-- @list: the scrolling chat, tablet form (padding 12 0; column max 740, side padding 20), LiveChatList.centered -->
+<div class="c-list">
+<div class="c-col">
+
+<!-- @day: day divider above the first turn of a day ("Today", "Yesterday", "Mon, 22 Dec"), ChatDivider.dayBlock -->
+<div class="c-day">Today</div>
+
+<!-- @bubble: your message, TurnBubble / UserBubble -->
+<div class="c-bubble">Discount codes are applied twice when the cart has more than one item. Can you find out why and fix it?</div>
+<!-- @utime: time row under your message with the copy button, TurnTime + CopyButton -->
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:01</span></div>
+
+<!-- @note: thinking that ended ("Thought for 4s"; "Thought" when the time is unknown), ChatNote -->
+<div class="c-note">Thought for 4s</div>
+
+<!-- @tool: closed tool row with nothing to open (Read), LiveToolRow -->
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Read</b><span class="d">src/checkout/discount.ts</span></div></div>
+<!-- @tool-closed: closed tool row that opens (Bash: its description or command), LiveToolRow -->
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Bash</b><span class="d">Run the discount tests</span>[[right:16]]</button></div>
+<!-- @tool-closed-edit: closed tool row that opens to a diff (Edit), LiveToolRow -->
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span>[[right:16]]</button></div>
+<!-- @tool-trailing: tool row still running, with its trailing text (a background task: running / done / failed / stopped / no result), LiveToolRow -->
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Agent</b><span class="d">Explore · Find every place a discount is applied</span><span class="t">running</span>[[right:16]]</button></div>
+
+<!-- @md: Claude's reply as markdown (paragraph, bold, inline code, link, bullet list, table, fenced code), markdownBlocks / MdStyle.chat -->
+<div class="c-md">
+<p>Found it. <code>applyDiscount()</code> runs once for each line item and then <strong>again</strong> for the cart total, so a code is counted twice as soon as there are two items. The rule is described in the <a href="https://harbor-shop.example/docs/pricing">pricing notes</a>.</p>
+<ul>
+<li>The discount is now applied to the cart total only</li>
+<li>A code can be used once per order: <code>usedCodes</code> is checked first</li>
+<li>Three new tests cover carts with one, two and five items</li>
+</ul>
+<table>
+<thead><tr><th>Cart</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>1 item, SAVE10</td><td>$90.00</td><td>$90.00</td></tr>
+<tr><td>2 items, SAVE10</td><td>$162.00</td><td>$180.00</td></tr>
+<tr><td>5 items, SAVE10</td><td>$405.00</td><td>$450.00</td></tr>
+</tbody>
+</table>
+<pre><code>export function applyDiscount(cart: Cart, code: DiscountCode): number {
+  if (cart.usedCodes.includes(code.id)) return cart.total;
+  return round(cart.total * (1 - code.percent / 100));
+}</code></pre>
+<p>All 14 tests pass with <code>pnpm test discount</code>.</p>
+</div>
+<!-- @meta: line under Claude's reply (end time · duration · cost of the session so far) with the copy button, ReplyMeta -->
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:02 · 48s · $0.18 total</span></div>
+
+<!-- @md-all: the other markdown elements (headings 1 to 3, italic, strike, nested bullets, numbered list, task list, quote, rule, table with centred and right columns), markdownBlocks / MdStyle.chat -->
+<div class="c-md">
+<h1>Discount fix</h1>
+<h2>What changed</h2>
+<h3>Checkout</h3>
+<p>The code is applied <strong>once</strong>, to the <em>cart total</em>, <del>not to each line</del>.</p>
+<ul>
+<li>Percent codes</li>
+<li>Fixed amount codes, see <code>FIVEOFF</code>
+<ul><li>Never below zero</li></ul></li>
+</ul>
+<ol>
+<li>Apply the code to the total</li>
+<li>Round to the nearest cent</li>
+</ol>
+<ul>
+<li class="task"><i class="c-box on">[[check:10]]</i>Fix <code>applyDiscount()</code></li>
+<li class="task"><i class="c-box"></i>Update the pricing notes</li>
+</ul>
+<blockquote><p>A code may be used once per order.</p></blockquote>
+<hr>
+<table>
+<thead><tr><th>Code</th><th align="center">Kind</th><th align="right">Off</th></tr></thead>
+<tbody>
+<tr><td>SAVE10</td><td align="center">percent</td><td align="right">10%</td></tr>
+<tr><td>FIVEOFF</td><td align="center">fixed</td><td align="right">$5.00</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- @bubble-pictures: your message with picture thumbnails (72 px; a picture icon until the thumbnail is ready), TurnBubble + BubbleAttachments -->
+<div class="c-bubble"><div class="c-atts"><button class="c-thumb" aria-label="Open picture"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt=""></button><button class="c-thumb" aria-label="Open picture">[[photo:24]]</button></div><div class="c-said">This is what the checkout shows now</div></div>
+<!-- @utime-copied: the copy button for 1.5 s after a copy, CopyButton -->
+<div class="c-utime"><button class="c-copy done" aria-label="Copied">[[check:13]]</button><span>14:05</span></div>
+
+<!-- @bubble-file: your message with a file attached, TurnBubble + BubbleAttachments -->
+<div class="c-bubble"><div class="c-atts"><span class="c-file">[[doc:15]]<span>discount-rules.pdf</span></span></div><div class="c-said">The rules are in here</div></div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:06</span></div>
+
+<!-- @bubble-command: a slash command you ran (no copy button, no menu), UserBubble(command:) + TimeRow -->
+<div class="c-bubble"><span class="cmd">/review </span>src/checkout</div>
+<div class="c-utime"><span>14:07</span></div>
+
+<!-- @tool-open-command: opened tool row, command with its output (Bash), LiveToolRow + ChatCodeBlock -->
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Bash</b><span class="d">Run the discount tests</span>[[down:16]]</button>
+<div class="c-tool-b"><pre class="c-code">$ pnpm test discount</pre><pre class="c-code"> ✓ src/checkout/discount.test.ts (14 tests) 212ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)</pre></div></div>
+
+<!-- @tool-open-diff: opened tool row, diff (Edit / Write), LiveToolRow + ChatDiffBlock -->
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span>[[down:16]]</button>
+<div class="c-tool-b"><div class="c-diff"><div><span class="h">@@ -18,7 +18,6 @@</span><span>  export function applyDiscount(cart: Cart, code: DiscountCode): number {</span><span class="d">- const lines = cart.items.map((item) =&gt; discountLine(item, code));</span><span class="d">- return round(sum(lines) * (1 - code.percent / 100));</span><span class="a">+ if (cart.usedCodes.includes(code.id)) return cart.total;</span><span class="a">+ return round(cart.total * (1 - code.percent / 100));</span><span>  }</span></div></div></div></div>
+
+<!-- @tool-open-todos: task list, open by default (TodoWrite: done, in progress, to do), LiveToolRow + ChatTodoList -->
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Update todos</b><span class="d">3 items</span>[[down:16]]</button>
+<div class="c-tool-b"><ul class="c-todo"><li class="done">Find where the discount is applied twice</li><li class="now">Fixing applyDiscount in src/checkout/discount.ts</li><li>Add tests for carts with several items</li></ul></div></div>
+
+<!-- @tool-open-plan: opened tool row, plan as markdown (ExitPlanMode), LiveToolRow -->
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Plan</b><span class="d"></span>[[down:16]]</button>
+<div class="c-tool-b"><div class="c-md"><h3>Fix double discount</h3><ol><li>Apply the code to the cart total only</li><li>Record the code in <code>usedCodes</code></li><li>Cover it with tests</li></ol></div></div></div>
+
+<!-- @tool-open-agent: opened agent row: its own rows behind a line, then its result text, LiveToolRow (kids + res) -->
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Agent</b><span class="d">Explore · Find every place a discount is applied</span><span class="t">done</span>[[down:16]]</button>
+<div class="c-tool-b"><div class="c-kids">
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Search</b><span class="d">applyDiscount  in src</span></div></div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Read</b><span class="d">src/checkout/cart.ts</span></div></div>
+</div><pre class="c-code">applyDiscount is called from two places: src/checkout/cart.ts:41 (per line item) and src/checkout/total.ts:17 (cart total).</pre></div></div>
+
+<!-- @tool-error: tool row that failed (amber dot, red line), opened to its output, LiveToolRow -->
+<div class="c-tool err open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot ask"></i><b>Bash</b><span class="d">Type-check the project</span>[[down:16]]</button>
+<div class="c-tool-b"><pre class="c-code">$ pnpm tsc --noEmit</pre><pre class="c-code">src/checkout/discount.ts(21,10): error TS2304: Cannot find name 'round'.</pre></div></div>
+
+<!-- @tool-ended: a background task that ended (what · “name” · how it ended), ToolRow from a "tl" row -->
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Command</b><span class="d">“pnpm dev”</span><span class="t">finished</span></div></div>
+
+<!-- @tool-off: tool row of a task that was stopped or left no result (grey dot), LiveToolRow -->
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot off"></i><b>Agent</b><span class="d">Explore · List the shipping rules</span><span class="t">stopped</span></div></div>
+
+<!-- @wf-closed: workflow row, closed, WorkflowCard -->
+<div class="c-wf"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Workflow</b><span class="d">fix-discount · wf_3f9a</span><span class="t">3 agents · 4m · 86k tokens</span>[[right:16]]</button></div>
+
+<!-- @wf: workflow card, open (its default): what runs now, phases (opened to the chips), agents, summary, WorkflowCard -->
+<div class="c-wf open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot run"></i><b>Workflow</b><span class="d">fix-discount · wf_3f9a</span><span class="t">5 agents · 2m · 86k tokens</span>[[down:16]]</button>
+<div class="c-wf-now">implementer: Edit: src/checkout/discount.ts</div>
+<div class="c-wf-ph open"><button class="c-wf-phh" aria-expanded="true"><i class="c-dot run"></i><span><b>Phase 2 of 4</b> · Implement · next: Verify</span>[[right:15]]</button>
+<div class="c-wf-chips"><span class="c-chip done">✓ Plan</span><i>→</i><span class="c-chip now">● Implement</span><i>→</i><span class="c-chip">Verify</span><i>→</i><span class="c-chip skipped">Report</span></div></div>
+<div class="c-wf-ag"><button class="c-wf-link">Show 2 earlier agents</button>
+<!-- @agent: agent of a workflow, closed: label, type, last line, numbers, AgentRow -->
+<div class="c-agent"><button class="c-agent-h" aria-expanded="false"><i class="c-dot"></i><span class="m"><span class="l"><b>planner</b><code>Plan</code></span><span class="ln">The discount must be applied to the cart total only.</span></span><span class="n">4 tools · 18k tok · 41s</span></button></div>
+<!-- @agent-open: running agent, open: its latest steps (the newest one bright), the link to all steps and the numbered list, AgentRow -->
+<div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot run"></i><span class="m"><span class="l"><b>implementer</b><code>general-purpose</code></span></span><span class="n">6 tools · 31k tok · 1m</span></button>
+<div class="c-agent-b"><div class="c-step">Read: src/checkout/discount.ts</div><div class="c-step">Bash: pnpm test discount</div><div class="c-step now">Edit: src/checkout/discount.ts</div>
+<button class="c-wf-link">Hide steps</button>
+<div class="c-steps"><div><i>1.</i><span>Read: src/checkout/cart.ts</span></div><div><i>2.</i><span>Search: applyDiscount  in src</span></div><div><i>3.</i><span>Read: src/checkout/discount.ts</span></div><div><i>4.</i><span>Bash: pnpm test discount</span></div><div><i>5.</i><span>Read: src/checkout/discount.test.ts</span></div><div><i>6.</i><span>Edit: src/checkout/discount.ts</span></div></div></div></div>
+<!-- @agent-failed: agent that failed, closed, AgentRow -->
+<div class="c-agent err"><button class="c-agent-h" aria-expanded="false"><i class="c-dot err"></i><span class="m"><span class="l"><b>verifier</b><code>general-purpose</code></span><span class="ln">pnpm test discount failed: 2 tests</span></span><span class="n">3 tools · 9k tok · 22s</span></button></div>
+</div>
+<div class="c-wf-sum">Started in the background · 1 running · 3 done · 1 failed · 27 tool uses · 86k tokens · 2m</div></div>
+
+<!-- @wf-failed: workflow that failed: phase chips in the failed and stopped states, "older agents not shown", an agent with no steps on record, WorkflowCard -->
+<div class="c-wf err open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot err"></i><b>Workflow</b><span class="d">release-notes · wf_81c2</span><span class="t">9 agents · 6m · 120k tokens</span>[[down:16]]</button>
+<div class="c-wf-ph open"><button class="c-wf-phh" aria-expanded="true"><i class="c-dot err"></i><span><b>Phase 2 of 3</b> · Write</span>[[right:15]]</button>
+<div class="c-wf-chips"><span class="c-chip done">✓ Collect</span><i>→</i><span class="c-chip failed">✕ Write</span><i>→</i><span class="c-chip stopped">■ Review</span></div></div>
+<div class="c-wf-ag"><div class="c-wf-older">3 older agents not shown</div>
+<div class="c-agent open"><button class="c-agent-h" aria-expanded="true"><i class="c-dot"></i><span class="m"><span class="l"><b>collector</b><code>Explore</code></span></span><span class="n">12 tools · 40k tok · 2m</span></button>
+<div class="c-agent-b"><button class="c-wf-link">Hide steps</button>
+<div class="c-steps"><div><i>31.</i><span>Read: CHANGELOG.md</span></div><div><i>32.</i><span>Bash: git log v1.4.0..HEAD --oneline</span></div></div>
+<p class="c-steps-note">The oldest 30 steps are left out.</p></div></div>
+</div>
+<div class="c-wf-sum">Not finished in this session · 8 done · 1 failed · 61 tool uses · 120k tokens · 6m</div></div>
+
+<!-- @note-thinking: Claude is thinking; while a reply streams the app draws the growing markdown and nothing else (no cursor), ChatNote -->
+<div class="c-note">Thinking…</div>
+
+<!-- @div: line with a label (a local reply, "Conversation compacted"), ChatDivider -->
+<div class="c-div">Conversation compacted</div>
+<!-- @note-error: a notice of the session, error level, ChatNote(error) -->
+<div class="c-note err">API error: the request timed out. Retrying in 5s.</div>
+<!-- @earlier: first rows of a very long turn that were left out, EarlierSteps -->
+<button class="c-earlier">Show 42 earlier steps</button>
+<!-- @earlier-busy: the same line while the left-out rows load, EarlierSteps -->
+<button class="c-earlier busy" disabled>Loading…</button>
+<!-- @meta-plain: line under a turn in which Claude wrote no text (no copy button), MetaText -->
+<div class="c-meta plain">14:09 · 2m 4s · $0.31 total</div>
+
+<!-- @send-sending: a message on its way: the bubble, then a small spinner where the time will be, pendingBlocks + SendStatus -->
+<div class="c-bubble">Also check the free-shipping code</div>
+<div class="c-utime"><i class="c-spin"></i></div>
+<!-- @send-uploading: its files are going up, SendStatus -->
+<div class="c-bubble">Here is the receipt</div>
+<div class="c-utime"><span>Uploading 62%</span><i class="c-spin"></i></div>
+<!-- @send-waiting: no connection yet, SendStatus -->
+<div class="c-bubble">And the gift-card one</div>
+<div class="c-utime"><span>Waiting for connection</span><i class="c-spin"></i></div>
+<!-- @send-queued: typed while Claude works; goes out after the turn, SendStatus -->
+<div class="c-bubble">Then run the whole test suite</div>
+<div class="c-utime"><span>Sends when Claude is done · </span><button>Cancel</button></div>
+<!-- @send-failed: not sent, SendStatus -->
+<div class="c-bubble">And push the branch</div>
+<div class="c-utime"><span class="bad">Not sent · </span><button>Retry</button></div>
+
+<!-- @card-permission: permission request with a command: Yes / Yes, always (the label comes from the computer) / No, and the reason field, LivePendingCard -->
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and don't ask again for Bash(pnpm test:*)</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+
+<!-- @card-permission-diff: permission request for an edit, with the diff and a typed reason, LivePendingCard -->
+<div class="c-card perm">
+<div class="c-card-t">Allow Edit?</div>
+<div class="c-diff"><div><span class="h">@@ -4,3 +4,3 @@</span><span class="d">- export const MAX_CODES = 3;</span><span class="a">+ export const MAX_CODES = 1;</span></div></div>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, allow all edits this session</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" value="Keep three codes, only fix the double count" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+
+<!-- @card-permission-plain: permission request without a command (the detail after the title, no "always"), LivePendingCard -->
+<div class="c-card perm">
+<div class="c-card-t">Allow Fetch? <small>https://harbor-shop.example/docs/pricing</small></div>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>
+
+<!-- @card-question: question, one answer per question (nothing picked yet: Submit is greyed out), LivePendingCard + _Option -->
+<div class="c-card ask">
+<div class="c-card-t">Claude has a question</div>
+<div class="c-q"><div class="c-q-h">Rounding</div><div class="c-q-q">How should a discounted total be rounded?</div>
+<button class="c-opt"><b>To the nearest cent</b><span>What the tax code does today</span></button>
+<button class="c-opt"><b>Always down</b><span>The customer never pays a fraction more</span></button>
+</div>
+<div class="c-acts"><button class="c-btn fill" disabled>Submit answers</button><button class="c-btn danger">Skip</button></div>
+</div>
+
+<!-- @card-question-multi: question that takes several answers (two picked), LivePendingCard + _Option -->
+<div class="c-card ask">
+<div class="c-card-t">Claude has a question</div>
+<div class="c-q"><div class="c-q-h">Scope</div><div class="c-q-q">Which codes should the fix cover?</div>
+<button class="c-opt on" aria-pressed="true"><b>Percent codes</b><span>SAVE10, WELCOME15</span></button>
+<button class="c-opt on" aria-pressed="true"><b>Fixed amount codes</b><span>FIVEOFF</span></button>
+<button class="c-opt" aria-pressed="false"><b>Free shipping</b><span>SHIPFREE, applied to the delivery line</span></button>
+</div>
+<div class="c-acts"><button class="c-btn fill">Submit answers</button><button class="c-btn danger">Skip</button></div>
+</div>
+
+<!-- @card-plan: plan approval, LivePendingCard -->
+<div class="c-card plan">
+<div class="c-card-t">Ready to code? Claude's plan:</div>
+<div class="c-planbox"><div class="c-md"><h3>Fix double discount</h3><ol><li>Apply the code to the cart total only in <code>src/checkout/discount.ts</code></li><li>Record the code in <code>usedCodes</code> so it counts once per order</li><li>Add tests for one, two and five items</li></ol><p>Nothing outside <code>src/checkout</code> changes.</p></div></div>
+<div class="c-acts"><button class="c-btn fill">Yes, auto-accept edits</button><button class="c-btn">Yes, ask before each edit</button><button class="c-btn danger">No, keep planning</button></div>
+</div>
+
+<!-- @card-view-only: a request on a device that may only look: no buttons, the note, LivePendingCard(readOnly) -->
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-card-note">View only: answer on the computer.</div>
+</div>
+
+</div>
+</div>
+
+<!-- @list-split: the same list inside a split panel of the workspace (padding 12 16, no centred column), LiveChatBody -->
+<div class="c-list split">
+<div class="c-col">
+<div class="c-bubble">Is the fix on the branch?</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:12</span></div>
+<div class="c-md"><p>Yes. The commit is on <code>fix/discount-twice</code>.</p></div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:12 · 3s · $0.32 total</span></div>
+</div>
+</div>
+
+<!-- @older: older turns on their way, at the top of the list, _OlderSpinner -->
+<div class="c-list">
+<div class="c-col">
+<div class="c-older"><i class="c-spin"></i></div>
+<div class="c-md"><p>The fix is in place. Next I am checking the two other discount types.</p></div>
+</div>
+</div>
+
+<!-- @pin: your last message that scrolled out, pinned over the top of the list (tap goes to it), PinnedMessage -->
+<!-- @latest: "Latest" over the bottom of the list when scrolled up, LatestButton -->
+<div class="c-list">
+<div class="c-pin"><div><button aria-label="Go to this message">Discount codes are applied twice when the cart has more than one item. Can you find out why and fix it?</button></div></div>
+<div class="c-col">
+<div class="c-md"><p>I read <code>src/checkout/discount.ts</code> and the cart code around it.</p><p>The fix is in place. Next I am checking the two other discount types.</p><p>Fixed amount codes go through the same function, so they are covered. Free shipping is applied to the delivery line and was never counted twice.</p><p>Nothing else in <code>src/checkout</code> calls <code>applyDiscount()</code>.</p><p>All 14 tests pass with <code>pnpm test discount</code>.</p></div>
+</div>
+<button class="c-latest" aria-label="Jump to the latest message">[[arrowdown:14]]Latest</button>
+</div>
+
+<!-- @hint: the line in the middle of an empty chat ("Loading…", "Waiting for connection", "This chat is not saved on this device yet."), _Hint -->
+<div class="c-list c-hint">Say something to Claude to begin.</div>
+
+<!-- @err: the session's error, above the composer, ChatErrorBox -->
+<div class="c-err">Claude stopped: the usage limit was reached. It resets at 18:00.</div>
+
+<!-- @bgpill: background pill, agents or workflows running (turning arc), BackgroundPill -->
+<button class="c-bgpill"><svg class="c-mark start" width="12" height="12" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M5.6 0A5.6 5.6 0 1 1-1.73-5.326"/></svg><span>1 workflow running (2 agents) · 1 agent running · 1 command</span></button>
+<!-- @bgpill-commands: background pill, only commands (green dot), BackgroundPill -->
+<button class="c-bgpill"><i class="c-dot"></i><span>1 command in background</span></button>
+
+<!-- @status-idle: status line, idle: folder · tokens · cost, ChatStatusBar + ChatStatusMark(idle) -->
+<div class="c-status">[[folder:14]]<span>harbor-shop · 48.2k tokens · $0.18</span></div>
+<!-- @status-starting: status line, Claude is starting (turning arc), ChatStatusBar + ChatStatusMark(starting) -->
+<div class="c-status on"><svg class="c-mark start" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M5.6 0A5.6 5.6 0 1 1-1.73-5.326"/></svg><span>Starting Claude…</span></div>
+<!-- @status-working: status line, Claude works (star whose rays grow and shrink), ChatStatusBar + ChatStatusMark(working) -->
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<!-- @status-asking: status line, Claude waits for you (amber dot with a ring going out), ChatStatusBar + ChatStatusMark(asking) -->
+<div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div>
+<!-- @status-updating: status line while the app asks the computer for what is new, ChatStatusBar(fetching) -->
+<div class="c-status on"><svg class="c-mark start" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M5.6 0A5.6 5.6 0 1 1-1.73-5.326"/></svg><span>Updating…</span></div>
+<!-- @status-flash: a short message for 3.5 s in place of the status (no mark), ChatStatusBar(flash) -->
+<div class="c-status"><span>At most 6 attachments.</span></div>
+
+<!-- @composer: composer, empty, Composer -->
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-typed: composer with typed text (1 to 6 lines, then it scrolls), Composer -->
+<div class="c-composer">
+  <textarea class="c-input" rows="2" placeholder="Message Claude…" aria-label="Message">Apply the same fix to the gift-card codes and run
+pnpm test discount again</textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-stop: Claude works and nothing is typed: the round button stops it, Composer(sendMode: stop) -->
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Stop">[[stop:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-open: a control whose sheet is open (here Mode; the same look on + and on the model pill), Composer(open:) -->
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb open" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-modes: the mode button's icon for Accept edits / Plan / Auto (Manual and Bypass: the shield), modeIcon -->
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb" aria-label="Mode: Accept edits">[[edit:18]]</button>
+    <button class="c-cb" aria-label="Mode: Plan">[[list:18]]</button>
+    <button class="c-cb" aria-label="Mode: Auto">[[spark:18]]</button>
+    <button class="c-model">Sonnet 5.5</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-bypass: Bypass permissions is on: red line, red shield, Composer(bypass) -->
+<div class="c-composer bypass">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb danger" aria-label="Mode: Bypass permissions">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-attachments: attached and not yet sent: a picture (thumbnail, tap opens it) and a file; names cut to 8 characters, _AttachChip -->
+<div class="c-composer">
+  <div class="c-attach">
+    <span class="c-att"><button class="c-att-o" aria-label="checkout-error.png"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt="">checkout…</button><button class="c-att-x" aria-label="Remove">[[close:18]]</button></span>
+    <span class="c-att"><button class="c-att-o" aria-label="discount-rules.pdf">[[file:16]]discount…</button><button class="c-att-x" aria-label="Remove">[[close:18]]</button></span>
+    <span class="c-att"><button class="c-att-o" aria-label="cart.png">[[photo:16]]cart.png</button><button class="c-att-x" aria-label="Remove">[[close:18]]</button></span>
+  </div>
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message">This is what the checkout shows now</textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-voice: voice on: red line, timer, wave, language button; words not settled yet in grey; ✕ cancels, ■ keeps the text, Send sends it, Composer(voice) + VoiceRow + VoiceWave -->
+<div class="c-composer rec">
+  <div class="c-voice"><span>0:07</span><svg class="c-wave" height="26" aria-hidden="true"><rect x="0" y="9" width="3" height="8" rx="1.5"/><rect x="6" y="6" width="3" height="14" rx="1.5"/><rect x="12" y="2" width="3" height="22" rx="1.5"/><rect x="18" y="7" width="3" height="12" rx="1.5"/><rect x="24" y="4" width="3" height="18" rx="1.5"/><rect x="30" y="0" width="3" height="26" rx="1.5"/><rect x="36" y="5" width="3" height="16" rx="1.5"/><rect x="42" y="8.5" width="3" height="9" rx="1.5"/><rect x="48" y="3" width="3" height="20" rx="1.5"/><rect x="54" y="1" width="3" height="24" rx="1.5"/><rect x="60" y="7.5" width="3" height="11" rx="1.5"/><rect x="66" y="10" width="3" height="6" rx="1.5"/><rect x="72" y="5.5" width="3" height="15" rx="1.5"/><rect x="78" y="2.5" width="3" height="21" rx="1.5"/><rect x="84" y="8" width="3" height="10" rx="1.5"/><rect x="90" y="10.5" width="3" height="5" rx="1.5"/><rect x="96" y="11" width="3" height="4" rx="1.5"/><rect x="102" y="11" width="3" height="4" rx="1.5"/></svg><button class="c-lang" aria-label="Voice language: English">[[globe:16]]English</button></div>
+  <p class="c-heard">run the discount tests again and tell me <i>the result</i></p>
+  <div class="c-cr">
+    <button class="c-cb" aria-label="Cancel">[[close:18]]</button>
+    <button class="c-cb dim" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model dim">Opus 5.5 · High</button>
+    <button class="c-cb rec" aria-label="Stop">[[stop:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-voice-plain: the voice row without a language button ("Listening…", 26 high), VoiceRow -->
+<div class="c-composer rec">
+  <div class="c-voice"><span>0:07</span><svg class="c-wave" height="26" aria-hidden="true"><rect x="0" y="9" width="3" height="8" rx="1.5"/><rect x="6" y="6" width="3" height="14" rx="1.5"/><rect x="12" y="2" width="3" height="22" rx="1.5"/><rect x="18" y="7" width="3" height="12" rx="1.5"/><rect x="24" y="4" width="3" height="18" rx="1.5"/><rect x="30" y="0" width="3" height="26" rx="1.5"/><rect x="36" y="5" width="3" height="16" rx="1.5"/><rect x="42" y="8.5" width="3" height="9" rx="1.5"/><rect x="48" y="3" width="3" height="20" rx="1.5"/><rect x="54" y="1" width="3" height="24" rx="1.5"/><rect x="60" y="7.5" width="3" height="11" rx="1.5"/><rect x="66" y="10" width="3" height="6" rx="1.5"/><rect x="72" y="5.5" width="3" height="15" rx="1.5"/><rect x="78" y="2.5" width="3" height="21" rx="1.5"/><rect x="84" y="8" width="3" height="10" rx="1.5"/><rect x="90" y="10.5" width="3" height="5" rx="1.5"/><rect x="96" y="11" width="3" height="4" rx="1.5"/><rect x="102" y="11" width="3" height="4" rx="1.5"/></svg><span class="c-voice-l">Listening…</span></div>
+  <p class="c-heard">run the discount tests again <i>and tell me</i></p>
+  <div class="c-cr">
+    <button class="c-cb" aria-label="Cancel">[[close:18]]</button>
+    <button class="c-cb dim" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model dim">Opus 5.5 · High</button>
+    <button class="c-cb rec" aria-label="Stop">[[stop:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @composer-view-only: a device that may only look, or Playdown closed on the computer: every control dimmed, Send off, Composer(enabled: false, sendMode: disabled) -->
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message" disabled></textarea>
+  <div class="c-cr">
+    <button class="c-cb bright dim" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb dim" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model dim">Opus 5.5 · High</button>
+    <button class="c-cb dim" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb" aria-label="Send" disabled>[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @slash: the "/" list above the composer while a /word is typed (commands come from the computer), SlashList -->
+<div class="c-slash">
+<button><b>/review</b><span>Review the changes on this branch</span></button>
+<button><b>/release-notes</b><span>Write release notes from the commits since the last tag</span></button>
+<button><b>/resume</b><span>Resume a conversation</span></button>
+</div>
+<div class="c-composer">
+  <textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message">/re</textarea>
+  <div class="c-cr">
+    <button class="c-cb bright" aria-label="Add">[[plus:18]]</button>
+    <button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button>
+    <button class="c-model">Opus 5.5 · High</button>
+    <button class="c-cb" aria-label="Voice">[[mic:18]]</button>
+    <button class="c-cb send" aria-label="Send">[[up:18]]</button>
+  </div>
+</div>
+
+<!-- @sheet-add: "+" sheet, AddSheet + PdTiles (a bottom sheet over the scrim, at most 640 wide on a tablet) -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Add to message</h3>
+<div class="c-tiles"><button>[[photo:26]]Photos</button><button>[[camera:26]]Camera</button><button>[[folder:26]]Project file</button><button>[[upload:26]]Device file</button></div>
+</div>
+</div>
+
+<!-- @sheet-mode: mode chooser (rows come from the computer; the red row asks first), LiveModeSheet / ModeSheetView + PdRow -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Mode</h3><p class="c-sheet-s">For this session. Claude asks less as you go down.</p>
+<div class="c-sheet-rows">
+<button class="c-row wrap sel" aria-pressed="true"><span class="c-row-ic">[[shield]]</span><span class="m"><b>Manual</b><span>Asks before edits and most commands</span></span><svg class="c-check" width="15" height="20" viewBox="0 0 15 20" aria-hidden="true"><path d="M1.9 10.5 6.1 15.8 13.7 4.4"/></svg></button>
+<button class="c-row wrap"><span class="c-row-ic">[[edit]]</span><span class="m"><b>Accept edits</b><span>Edits and deletes project files without asking</span></span></button>
+<button class="c-row wrap"><span class="c-row-ic">[[list]]</span><span class="m"><b>Plan</b><span>Explores and presents a plan before editing</span></span></button>
+<button class="c-row wrap"><span class="c-row-ic">[[spark]]</span><span class="m"><b>Auto</b><span>Runs what it judges lower-risk, blocks the rest, rarely asks</span></span></button>
+<button class="c-row wrap danger"><span class="c-row-ic">[[shield]]</span><span class="m"><b>Bypass permissions</b><span>Runs even dangerous commands without asking</span></span></button>
+</div></div>
+</div>
+
+<!-- @dialog-bypass: the question before Bypass permissions, a dialog in the middle of the screen, confirmBypass / PdConfirmDialog -->
+<div class="c-scrim mid">
+<div class="c-dialog" role="dialog"><h3>Turn on Bypass permissions?</h3><p>Claude will run every command, even dangerous ones, without asking. The composer gets a red line while it is on.</p>
+<div class="c-full"><button class="c-btn">Cancel</button><button class="c-btn fill">Turn on</button></div></div>
+</div>
+
+<!-- @sheet-model: model chooser with the effort control and Ultracode (models and levels come from the computer), LiveModelSheet / ModelSheetView + PdStepSlider -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Model</h3>
+<div class="c-sheet-rows">
+<button class="c-row sel" aria-pressed="true"><span class="m"><b>Opus 5.5</b><span>Most capable, for hard work</span></span><svg class="c-check" width="15" height="20" viewBox="0 0 15 20" aria-hidden="true"><path d="M1.9 10.5 6.1 15.8 13.7 4.4"/></svg></button>
+<button class="c-row"><span class="m"><b>Sonnet 5.5</b><span>Fast and capable, for everyday work</span></span></button>
+<button class="c-row"><span class="m"><b>Haiku 5.5</b><span>Fastest, for quick answers</span></span></button>
+<button class="c-row quiet" aria-expanded="false"><span class="m"><b>Earlier versions</b></span>[[down]]</button>
+<div class="c-eff"><span>Effort · High</span><button>Auto</button></div>
+<div class="c-slider" role="slider" aria-valuetext="High"><div><b style="width:50%"></b><i class="past"></i><i class="past"></i><i class="sel"></i><i></i><i></i></div></div>
+<div class="c-slider-l"><button>Low</button><button>Medium</button><button class="sel">High</button><button>Extra high</button><button>Max</button></div>
+<button class="c-row"><span class="m"><b>Ultracode off</b><span>Tap to turn on</span></span></button>
+</div></div>
+</div>
+
+<!-- @sheet-model-auto: effort on Auto (no knob, "Auto" on its pill), earlier versions open, Ultracode on, ModelSheetView -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Model</h3>
+<div class="c-sheet-rows">
+<button class="c-row"><span class="m"><b>Opus 5.5</b><span>Most capable, for hard work</span></span></button>
+<button class="c-row sel" aria-pressed="true"><span class="m"><b>Sonnet 5.5</b><span>Fast and capable, for everyday work</span></span><svg class="c-check" width="15" height="20" viewBox="0 0 15 20" aria-hidden="true"><path d="M1.9 10.5 6.1 15.8 13.7 4.4"/></svg></button>
+<button class="c-row quiet" aria-expanded="true"><span class="m"><b>Earlier versions</b></span>[[chevup]]</button>
+<button class="c-row"><span class="m"><b>Opus 5</b><span>Pinned version</span></span></button>
+<div class="c-eff"><span>Effort · Auto</span><button class="on">Auto</button></div>
+<div class="c-slider" role="slider" aria-valuetext="Not set"><div><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="c-slider-l"><button>Low</button><button>Medium</button><button>High</button><button>Extra high</button><button>Max</button></div>
+<button class="c-row sel" aria-pressed="true"><span class="m"><b>Ultracode on</b><span>Tap to turn off</span></span><svg class="c-check" width="15" height="20" viewBox="0 0 15 20" aria-hidden="true"><path d="M1.9 10.5 6.1 15.8 13.7 4.4"/></svg></button>
+</div></div>
+</div>
+
+<!-- @sheet-model-busy: the effort part while Claude works: dimmed, does nothing, ModelSheetView(effortEnabled: false) -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Model</h3>
+<div class="c-sheet-rows">
+<button class="c-row sel" aria-pressed="true"><span class="m"><b>Opus 5.5</b><span>Most capable, for hard work</span></span><svg class="c-check" width="15" height="20" viewBox="0 0 15 20" aria-hidden="true"><path d="M1.9 10.5 6.1 15.8 13.7 4.4"/></svg></button>
+<div class="c-eff"><span>Effort · High (wait until Claude is idle)</span><button disabled>Auto</button></div>
+<div class="c-slider dim" role="slider" aria-valuetext="High" aria-disabled="true"><div><b style="width:50%"></b><i class="past"></i><i class="past"></i><i class="sel"></i><i></i><i></i></div></div>
+<div class="c-slider-l dim"><button disabled>Low</button><button disabled>Medium</button><button class="sel" disabled>High</button><button disabled>Extra high</button><button disabled>Max</button></div>
+<button class="c-row dim" disabled><span class="m"><b>Ultracode off</b><span>Tap to turn on</span></span></button>
+</div></div>
+</div>
+
+<!-- @sheet-files: the @ file list ("Project file" of the + sheet): search, where you are, folders and files; a pick inserts @path, ProjectFileSheet -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Project file</h3><p class="c-sheet-s">From harbor-shop. Inserts @path into your message.</p>
+<label class="c-search">[[search]]<input type="text" placeholder="Search files" aria-label="Search files"></label>
+<div class="c-crumbs"><button>harbor-shop</button>[[right:14]]<button>src</button>[[right:14]]<button>checkout</button></div>
+<div class="c-sheet-rows">
+<button class="c-row file"><span class="c-row-ic">[[folder]]</span><span class="m"><b>rules</b></span>[[right:18]]</button>
+<button class="c-row file"><span class="c-row-ic">[[file]]</span><span class="m"><b>cart.ts</b></span></button>
+<button class="c-row file"><span class="c-row-ic">[[file]]</span><span class="m"><b>discount.ts</b></span></button>
+<button class="c-row file"><span class="c-row-ic">[[file]]</span><span class="m"><b>discount.test.ts</b></span></button>
+</div></div>
+</div>
+
+<!-- @sheet-files-search: the same sheet while searching: every match with its folder under the name, ProjectFileSheet._search -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Project file</h3><p class="c-sheet-s">From harbor-shop. Inserts @path into your message.</p>
+<label class="c-search">[[search]]<input type="text" value="discount" placeholder="Search files" aria-label="Search files"></label>
+<div class="c-sheet-rows">
+<button class="c-row file"><span class="c-row-ic">[[file]]</span><span class="m"><b>discount.ts</b><span>src/checkout</span></span></button>
+<button class="c-row file"><span class="c-row-ic">[[file]]</span><span class="m"><b>discount.test.ts</b><span>src/checkout</span></span></button>
+<p class="c-sheet-note">Only part of this folder is listed: search to find deeper files.</p>
+</div></div>
+</div>
+
+<!-- @sheet-background: background tasks, opened from the pill; a row goes to its card in the chat, BackgroundSheet -->
+<div class="c-scrim">
+<div class="c-sheet"><h3 class="c-sheet-t">Running in the background</h3>
+<div class="c-sheet-rows">
+<button class="c-bg-w"><b>fix-discount</b><span>2 active</span></button>
+<button class="c-bg-t"><i class="c-dot run"></i><span class="m"><b>implementer</b><span>Edit: src/checkout/discount.ts</span></span></button>
+<button class="c-bg-t"><i class="c-dot run"></i><span class="m"><b>verifier</b><span>Bash: pnpm test discount</span></span></button>
+<button class="c-bg-w"><b>release-notes</b><span>0 active</span></button>
+<div class="c-bg-idle">Between agents…</div>
+<button class="c-bg-t"><i class="c-dot run"></i><span class="m"><b>Find every place a discount is applied</b><span>Explore · Read: src/checkout/cart.ts</span></span><span>3m</span></button>
+<button class="c-bg-t"><i class="c-dot"></i><span class="m"><b>pnpm dev</b><span>command</span></span><span>1h 2m</span></button>
+</div></div>
+</div>
+
+<!-- @menu-mine: menu of your message when held (opens at the point held), showMessageMenu / PdMenu -->
+<div class="c-menu" role="menu"><button role="menuitem">[[branch]]Fork session from here</button><button role="menuitem">[[copy]]Copy message</button></div>
+<!-- @menu-reply: menu of Claude's reply -->
+<div class="c-menu" role="menu"><button role="menuitem">[[copy]]Copy message</button></div>
+<!-- @menu-link: held on a web link in a reply -->
+<div class="c-menu" role="menu"><button role="menuitem">[[globe]]Open in Browser</button><button role="menuitem">[[link]]Copy Link</button><button role="menuitem">[[copy]]Copy message</button></div>
+<!-- @menu-path: held on a file path in a reply ("Open in Browser" only for a page) -->
+<div class="c-menu" role="menu"><button role="menuitem">[[file]]Open in Playdown</button><button role="menuitem">[[globe]]Open in Browser</button><button role="menuitem">[[copy]]Copy Path</button><button role="menuitem">[[copy]]Copy message</button></div>
+<!-- @menu-failed: your message that was not sent -->
+<div class="c-menu" role="menu"><button role="menuitem">[[reload]]Retry</button><button role="menuitem">[[copy]]Copy message</button><button role="menuitem" class="danger">[[close]]Delete</button></div>
+
+<!-- @viewer: picture viewer over everything: the thumbnail at once, the full picture when it comes ("Loading the full picture…", then "Tap the picture to zoom"), PictureViewer -->
+<div class="c-viewer"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt=""><button class="c-viewer-x" aria-label="Close">[[close:22]]</button><div class="c-viewer-n">Tap the picture to zoom</div></div>
+<!-- @viewer-failed: the full picture did not come ("Could not load the full picture." / "Not connected to the computer."), PictureViewer -->
+<div class="c-viewer"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt=""><button class="c-viewer-x" aria-label="Close">[[close:22]]</button><div class="c-viewer-n">Could not load the full picture.<button class="c-btn">Try again</button></div></div>
+
+</div>
+</body>
+</html>

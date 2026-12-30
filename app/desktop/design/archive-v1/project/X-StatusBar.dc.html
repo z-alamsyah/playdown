@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status bar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd sbar" style="width: {{w}}px">
+<button class="si"><i class="st done sm"></i>Engine running</button>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg>feat/discount-codes</button>
+<sc-if value="{{ hasFile }}" hint-placeholder-val="{{ false }}"><span class="si mono">{{file}}</span></sc-if>
+<sc-if value="{{ isUnsaved }}" hint-placeholder-val="{{ false }}"><span class="si"><span class="dot" style="width: 7px; height: 7px"></span>Unsaved</span></sc-if>
+<div class="sp"></div>
+<sc-if value="{{ hasPos }}" hint-placeholder-val="{{ false }}"><span class="si">{{pos}}</span></sc-if>
+<sc-if value="{{ hasCounts }}" hint-placeholder-val="{{ false }}"><span class="si">{{counts}}</span></sc-if>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/></svg>100%</button>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>CPU 31% · RAM 10.7 of 16 GB</button>
+<button class="si on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Awake · agents</button>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l5 0M12 12h7.5M12 16h5"/></svg>Theme: {{theme}}</button>
+<button class="si on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Dock<kbd class="q">⌃`</kbd></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1440},"file":{"editor":"text","default":""},"unsaved":{"editor":"text","default":""},"pos":{"editor":"text","default":""},"counts":{"editor":"text","default":""},"theme":{"editor":"text","default":"Auto (Dark)"},"$preview":{"width":1440,"height":24}}'>
+class Component extends DCLogic {
+renderVals() {
+const file = this.props.file ?? '';
+const unsaved = this.props.unsaved ?? '';
+const pos = this.props.pos ?? '';
+const counts = this.props.counts ?? '';
+const theme = this.props.theme ?? 'Auto (Dark)';
+return { w: this.props.w ?? 1440, file, unsaved, pos, counts, theme, hasFile: !!file, isUnsaved: unsaved === 'yes', hasPos: !!pos, hasCounts: !!counts };
+}
+}
+</script>
+</body>
+</html>

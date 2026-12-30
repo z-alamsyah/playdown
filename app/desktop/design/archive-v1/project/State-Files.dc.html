@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System states: files changed on disk, save conflicts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark doc fc g12" style="width: 1440px; height: 1100px; padding: 24px 28px">
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">File with your edits changed on disk (this Mac or a server)</span>
+<div class="card hid" style="padding: 0">
+<div class="tabs"><span class="tab on cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>discount.ts<i class="dot" title="Unsaved"></i></span><span class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>cart.ts<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></span></div>
+<div class="banner warn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow"><b>Changed on disk by Claude</b> at 14:03 while you have unsaved edits. Nothing was replaced.</span><button class="btn sm">Compare</button><button class="btn sm">Reload</button><button class="btn sm prim">Keep mine</button></div>
+<div class="ed" style="height: 98px; padding: 8px 14px"><div><span class="k">export function</span> <span class="f">applyDiscount</span>(total: <span class="f">number</span>, code: <span class="f">string</span>) {</div><div>  <span class="k">const</span> rate = RATES[code] ?? <span class="n">0</span>;</div><div>  <span class="k">return</span> round(total * (<span class="n">1</span> - rate));</div><div>}</div></div>
+</div>
+<span class="note">"by Claude" names the session when its Edit tool wrote the file; otherwise "Changed on disk". Reload drops your edits (Undo brings them back). Keep mine leaves the banner until you save.</span>
+</div>
+<div class="spec" style="width: 440px"><span class="cap">File without edits: reloads silently</span>
+<div class="card hid" style="padding: 0">
+<div class="tabs"><span class="tab on cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>cart.ts<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></span><span class="sp"></span><span class="t-xs mu fx g6" style="padding-right: 10px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Reloaded 14:03 · <span class="lnk">Undo</span></span></div>
+<div class="ed" style="height: 84px; padding: 8px 14px"><div><span class="k">export const</span> MAX_ITEMS = <span class="n">40</span>;</div><div style="background: var(--add-l)"><span class="k">export const</span> FREE_SHIPPING = <span class="n">60</span>;</div><div><span class="k">export function</span> <span class="f">cartTotal</span>(items) {</div></div>
+</div>
+<span class="note">The note fades after 6 s. Changed lines flash once. The scroll place and cursor stay.</span>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Deleted on disk</span>
+<div class="banner dng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span class="grow"><b>rates.json was deleted on disk.</b> Your copy is still open here.</span><button class="btn sm">Close</button><button class="btn sm prim">Save to restore</button></div>
+<span class="note">The tab name is struck through. A file without edits that was deleted shows the same banner; it never closes by itself.</span>
+</div>
+<div class="spec grow"><span class="cap">Save failed: the banner stays</span>
+<div class="banner dng"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow"><b>Could not save deploy.sh.</b> buildbox: permission denied (~/deploy/deploy.sh).</span><button class="btn sm">Copy details</button><button class="btn sm">Save as…</button><button class="btn sm prim">Retry</button></div>
+<span class="note">The unsaved dot stays on the tab. Auto-save tries again on the next edit. Other reasons: disk full, server not connected, file locked.</span>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Save conflict: file on this Mac</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>discount.ts changed on disk</span>
+<span class="t-s">"Discount codes at checkout" (Claude) wrote this file at 14:03, after you opened it. Saving now would replace that version.</span>
+<div class="fx g8 t-xs mu"><span class="chip">Yours: 6 lines changed</span><span class="chip">On disk: 11 lines changed</span></div>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn dng">Replace</button><button class="btn">Use the version on disk</button><button class="btn prim">Compare first<kbd>↵</kbd></button></div>
+</div>
+</div>
+<div class="spec grow"><span class="cap">Save conflict: file on a server</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>deploy.sh changed on buildbox</span>
+<span class="t-s">Someone changed this file on the server at 13:58, after you opened it. Saving now would replace the server's version.</span>
+<div class="fx g8 t-xs mu"><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg>buildbox</span><span class="chip">Yours: 2 lines changed</span><span class="chip">Server: 5 lines changed</span></div>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn dng">Replace</button><button class="btn">Use the server's version</button><button class="btn prim">Compare first<kbd>↵</kbd></button></div>
+</div>
+</div>
+</div>
+
+<div class="fx g12 grow" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Compare tab: your changes against the version on disk</span>
+<div class="card hid fc grow" style="padding: 0">
+<div class="tabs"><span class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>discount.ts<i class="dot"></i></span><span class="tab on cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>discount.ts (your changes)<span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></span><span class="sp"></span><span class="fx g6" style="padding-right: 8px"><button class="btn sm">Use the version on disk</button><button class="btn sm prim">Keep mine and save</button></span></div>
+<div class="fx bb t-xs mu" style="height: 26px"><span class="grow" style="padding: 0 14px">On disk · Claude · 14:03</span><span class="grow" style="padding: 0 14px; border-left: 1px solid var(--border)">Yours · not saved</span><span class="fx g6" style="padding-right: 10px">Change 1 of 2<button class="ib" aria-label="Previous change"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button class="ib" aria-label="Next change"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
+<div class="fx grow mh0" style="align-items: stretch">
+<div class="ed grow" style="padding: 8px 0; flex-basis: 0"><div style="padding: 0 14px"><span class="k">export function</span> <span class="f">applyDiscount</span>(total, code) {</div><div style="padding: 0 14px; background: var(--del-l)">  <span class="k">const</span> rate = lookupRate(code);</div><div style="padding: 0 14px; background: var(--del-l)">  <span class="k">if</span> (!rate) <span class="k">return</span> total;</div><div style="padding: 0 14px">  <span class="k">return</span> round(total * (<span class="n">1</span> - rate));</div><div style="padding: 0 14px">}</div></div>
+<div class="ed grow" style="padding: 8px 0; flex-basis: 0; border-left: 1px solid var(--border)"><div style="padding: 0 14px"><span class="k">export function</span> <span class="f">applyDiscount</span>(total, code) {</div><div style="padding: 0 14px; background: var(--add-l)">  <span class="k">const</span> rate = RATES[code] ?? <span class="n">0</span>;</div><div style="padding: 0 14px; opacity: .001" data-nolint="1">.</div><div style="padding: 0 14px">  <span class="k">return</span> round(total * (<span class="n">1</span> - rate));</div><div style="padding: 0 14px">}</div></div>
+</div>
+</div>
+<span class="note">The right side stays editable. Each change has "Take this" in the gutter on hover. Closing the tab changes nothing.</span>
+</div>
+<div class="spec" style="width: 380px"><span class="cap">Rules</span>
+<div class="fc g8 t-s">
+<span class="fs g8"><span class="okc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>A file open in two groups is one document: typing, saving and these banners show in both at once.</span></span>
+<span class="fs g8"><span class="okc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Server files are checked when the tab gets focus, before every save and while the tab is in view.</span></span>
+<span class="fs g8"><span class="okc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Auto-save never saves over a newer version: it stops and shows the banner.</span></span>
+<span class="fs g8"><span class="okc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>"Replace" can be undone with <kbd>⌘Z</kbd> while the tab stays open.</span></span>
+<span class="fs g8"><span class="okc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Renamed on disk: the tab follows the new name, with a note "Renamed to rates-v2.json".</span></span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

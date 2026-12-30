@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat: skills, agents and commands browser</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="sessions" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Sessions" sel="s1" h="835" hint-size="268px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg><span class="ell">Skills, agents and commands</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div class="cbar">
+<span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg>Browser</span><span class="ell">What Claude Code can use in harbor-shop</span>
+<div class="sp"></div>
+<span class="nw">Insert into</span><button class="btn sm"><i class="st need sm"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Discount codes at checkout<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Manage in Agent setup</button>
+</div>
+<div class="fx grow mh0" style="align-items: stretch; gap: 0">
+<div class="fc g12 grow" style="padding: 16px 20px">
+<div class="fx g8">
+<div class="inp foc grow"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph grow">Search skills, agents and commands</span><kbd>Esc</kbd></div>
+<div class="seg"><button class="on">All<span class="mu">24</span></button><button><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg>Skills<span>12</span></button><button><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg>Agents<span>5</span></button><button><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg>Commands<span>7</span></button></div>
+</div>
+<table class="tbl">
+<thead><tr><th scope="col" style="width: 14%">Kind</th><th scope="col" style="width: 24%">Name</th><th scope="col" style="width: 26%">Description</th><th scope="col" style="width: 11%">Scope</th><th scope="col" style="width: 25%">Actions</th></tr></thead>
+<tbody>
+<tr><td style="background: var(--sc)"><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg>Skill</span></td><th scope="row" style="background: var(--sc)"><span class="mono nw">review-checkout</span></th><td style="background: var(--sc)">Review a checkout change against the PRD</td><td style="background: var(--sc)"><span class="mu">project</span></td><td style="background: var(--sc)"><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+<tr><td><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg>Skill</span></td><th scope="row"><span class="mono nw">release-notes</span></th><td>Write release notes from merged pull requests</td><td><span class="mu">project</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+<tr><td><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg>Command</span></td><th scope="row"><span class="mono nw">/deploy-preview</span></th><td>Build and deploy a preview of this branch</td><td><span class="mu">project</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+<tr><td><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg>Agent</span></td><th scope="row"><span class="mono nw">test-runner</span></th><td>Runs the test suite and reports what failed</td><td><span class="mu">project</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><span class="mu t-xs">Claude picks agents</span></div></td></tr>
+<tr><td><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg>Skill</span></td><th scope="row"><span class="mono nw">pdf-forms</span></th><td>Fill and check PDF forms</td><td><span class="mu">user</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+<tr><td><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg>Command</span></td><th scope="row"><span class="mono nw">/standup</span></th><td>Summarise yesterday's commits</td><td><span class="mu">user</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+<tr><td><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg>Agent</span></td><th scope="row"><span class="mono nw">reviewer</span></th><td>Reviews a diff for bugs and risky changes</td><td><span class="mu">user</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><span class="mu t-xs">Claude picks agents</span></div></td></tr>
+<tr><td><span class="chip pri"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg>Skill</span></td><th scope="row"><span class="mono nw">docs-kit:api-docs</span></th><td>Write API reference pages from the code</td><td><span class="mu">plugin: docs-kit</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+<tr><td><span class="chip"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg>Command</span></td><th scope="row"><span class="mono nw">/docs-kit:changelog</span></th><td>Update CHANGELOG.md from the git log</td><td><span class="mu">plugin: docs-kit</span></td><td><div class="fx g6"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open file</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Insert</button></div></td></tr>
+</tbody>
+</table>
+<div class="fx g8 note"><span class="grow">Showing 9 of 24 · project first, then user, then plugins · scroll for more</span><kbd>↑</kbd><kbd>↓</kbd><span>move</span><kbd>↵</kbd><span>open file</span><kbd>⌘↵</kbd><span>insert, never sends</span></div>
+<div class="fx g8 t-s" style="padding: 8px 12px; border-radius: 8px; background: var(--sc)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow"><span class="b">Inserted, not sent:</span> <span class="mono">/review-checkout</span> is now in the message box of "Discount codes at checkout".</span><button class="btn sm">Go to chat</button></div>
+</div>
+<div class="fc g12 bl ns" style="width: 340px; padding: 16px">
+<div class="spec"><span class="cap">Loading</span><div class="fx g8"><i class="st work"></i><span>Looking for skills, agents and commands…</span></div></div>
+<div class="spec"><span class="cap">None found</span><div>No skills, agents or commands yet.</div><div class="note">Claude Code reads ~/.claude and the .claude folder of this project.</div><div class="fx"><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Install skills from a repository…</button></div></div>
+<div class="spec"><span class="cap">No match</span><div class="fx g8"><span class="grow">Nothing matches "deploi"</span><button class="btn sm">Clear search</button></div></div>
+<div class="spec"><span class="cap">Nowhere to insert</span><div class="fx g8"><span class="grow">No chat or terminal is open.</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New session</button></div></div>
+<div class="spec"><span class="cap">Also opens from</span>
+<div class="menu" style="min-width: 0"><div class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H5zM5 16h13M9 8h5"/></svg><span>Browse skills, agents and commands…</span></div></div>
+<div class="note">The last row of the "/" menu, the Session menu, and the command palette (shortcut not set by default).</div></div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

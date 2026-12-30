@@ -1,0 +1,30 @@
+<div class="chatpane">
+<div class="c-list" data-cut="1"><div class="c-col">
+{?!short}<div class="c-md">
+<p>Only fixed amounts. <code>applyCode()</code> looks the code up in <code>rules</code> and subtracts <code>rule.amount</code> from the cart total. There is no percent kind yet.</p>
+<table>
+<thead><tr><th>Code</th><th>Kind</th><th>Sale items</th></tr></thead>
+<tbody>
+<tr><td>FIVEOFF</td><td>Amount</td><td>Included</td></tr>
+</tbody>
+</table>
+</div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>13:52 · 21s · $0.06 total</span></div>{/}
+<div class="c-bubble">Add percent discount codes to checkout. Sale items are excluded.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:01</span></div>
+<div class="c-md"><p>Percent codes need one new rule in <code>src/checkout/discount.ts</code> and a guard for sale items.</p></div>
+<div class="c-tool open"><button class="c-tool-h" aria-expanded="true"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span>[[down:16]]</button>
+<div class="c-tool-b"><div class="c-diff"><div><span class="h">@@ -9,4 +9,6 @@</span><span>  const rule = rules.find((r) =&gt; r.code === code);</span><span>  if (!rule) return cart.total;</span><span class="a">+ const items = cart.items.filter((i) =&gt; !i.onSale);</span><span class="a">+ if (rule.kind === "percent") return percentOff(items, rule.value);</span><span>  return cart.total - rule.amount;</span></div></div></div></div>
+{?state=|asking}<div class="c-md"><p>The rule is in. I want to run the discount tests before I touch the cart totals.</p></div>
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-acts"><button class="c-btn fill">Yes</button><button class="c-btn">Yes, and don't ask again for Bash(pnpm test:*)</button><button class="c-btn danger">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div>{/}{?state=working}<div class="c-md"><p>The rule is in. Running the discount tests now.</p></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Bash</b><span class="d">Run the discount tests</span>[[right:16]]</button></div>{/}{?state=done}<div class="c-md"><p>The rule is in and all 14 discount tests pass.</p></div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:03 · 1m 12s · $0.31 total</span></div>{/}
+</div></div>
+{?state=|asking}<div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div>{/}{?state=working}<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>{/}{?state=done}<div class="c-status">[[folder:14]]<span>harbor-shop · 45.2k tokens · $0.31</span></div>{/}
+<<composer send="{?state=working}stop{/}">>
+</div>

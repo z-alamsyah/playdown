@@ -1,0 +1,113 @@
+<!-- board w=1920 h=1460 title="Dialogs and messages" -->
+<div class="pd dark board" style="width: 1920px; height: 1460px">
+
+<div class="piece"><div class="cap">Quit while sessions work</div>
+<div class="dlg wide"><h3>2 sessions are still working</h3><p class="names">Fix flaky cart test, pnpm dev</p>
+<div class="acts"><button class="btn quiet left">Cancel</button><button class="btn">Keep Running</button><button class="btn dng">Stop and Quit</button></div></div></div>
+
+<div class="piece"><div class="cap">Quit with unsaved files</div>
+<div class="dlg wide"><h3>Save changes to 2 files?</h3><p class="names">discount.ts, prd-checkout.md</p>
+<div class="acts"><button class="btn left">Don’t Save</button><button class="btn quiet">Cancel</button><button class="btn pri">Save All</button></div></div></div>
+
+<div class="piece"><div class="cap">Close an unsaved tab</div>
+<div class="dlg"><h3>Save discount.ts?</h3>
+<div class="acts"><button class="btn left">Don’t Save</button><button class="btn quiet">Cancel</button><button class="btn pri">Save</button></div></div></div>
+
+<div class="piece"><div class="cap">Save conflict</div>
+<div class="dlg wide"><h3>discount.ts changed on disk</h3><p>Your edits and the disk version differ.</p>
+<div class="acts"><button class="btn left">Compare</button><button class="btn">Use Disk Version</button><button class="btn pri">Keep Mine</button></div></div></div>
+
+<div class="piece"><div class="cap">End a working session</div>
+<div class="dlg"><h3>End “Fix flaky cart test”?</h3><p>It is still working.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">End Session</button></div></div></div>
+
+<div class="piece"><div class="cap">Close a window</div>
+<div class="dlg"><h3>Close this window?</h3><p>Its 6 sessions keep running.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Close</button></div></div></div>
+
+<div class="piece"><div class="cap">Delete</div>
+<div class="dlg"><h3>Move totals.ts to the Trash?</h3>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Move to Trash</button></div></div></div>
+
+<div class="piece"><div class="cap">Close a folder</div>
+<div class="dlg"><h3>Close harbor-shop?</h3><p>1 file has unsaved changes.</p>
+<div class="acts"><button class="btn left">Don’t Save</button><button class="btn quiet">Cancel</button><button class="btn pri">Save and Close</button></div></div></div>
+
+<div class="piece"><div class="cap">Remove a worktree</div>
+<div class="dlg"><h3>Remove worktree fix/cart-test?</h3><p>The branch is kept.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Remove</button></div></div></div>
+
+<div class="piece"><div class="cap">Disconnect a server</div>
+<div class="dlg"><h3>Disconnect from buildbox?</h3><p>2 terminals there will close.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Disconnect</button></div></div></div>
+
+<div class="piece"><div class="cap">Stop the engine</div>
+<div class="dlg"><h3>Stop the engine?</h3><p>3 working sessions will end.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Stop</button></div></div></div>
+
+<div class="piece"><div class="cap">Background running off</div>
+<div class="dlg wide"><h3>Stop running in the background?</h3><p>3 sessions will end when you quit.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Turn Off</button></div></div></div>
+
+<div class="piece"><div class="cap">Restart to update</div>
+<div class="dlg"><h3>Restart into 2.1.0?</h3><p>Sessions keep running.</p>
+<div class="acts"><button class="btn quiet">Later</button><button class="btn pri">Restart</button></div></div></div>
+
+<div class="piece"><div class="cap">Name prompt</div>
+<div class="dlg"><h3>New worktree</h3>
+<label class="inp focus"><input aria-label="Branch name" value="fix/cart-rounding"></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Create</button></div></div></div>
+
+<div class="piece"><div class="cap">Dangerous mode</div>
+<div class="dlg"><h3>Bypass permissions?</h3><p class="risk">[[danger:16]]Claude will run every command without asking.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Bypass</button></div></div></div>
+
+<div class="piece"><div class="cap">Toast with undo</div>
+<div class="toast"><span>Moved totals.ts to the Trash</span><button class="btn sm">Undo</button><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">Toast, error</div>
+<div class="toast"><span style="color:var(--danger)">[[error:18]]</span><span>Couldn’t save discount.ts: the disk is full</span><button class="btn sm">Retry</button><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">Toast, done</div>
+<div class="toast" style="padding-right:16px"><span style="color:var(--ok)">[[check:18]]</span><span>JSON formatted</span></div></div>
+
+<div class="piece"><div class="cap">Toast, file reloaded</div>
+<div class="toast"><span>discount.ts was reloaded from disk</span><button class="btn sm">Compare</button><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">Toast, notes sent</div>
+<div class="toast"><span>3 notes sent to Discount codes at checkout</span><button class="btn sm">Undo</button><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">Upload</div>
+<div class="toast" style="width:340px"><span class="grow"><span class="ell" style="display:block">checkout-flow.png</span><span class="bar" style="margin-top:6px"><i style="width:26%"></i></span></span><span class="mut">2.1 of 8 MB</span><button class="ib sm" aria-label="Cancel upload">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">Zoom</div><div class="hud">110%</div></div>
+
+<div class="piece"><div class="cap">Voice, recording</div>
+<div class="rec"><i class="dotr"></i><span>0:07</span><span class="lv"><i style="height:5px"></i><i style="height:11px"></i><i style="height:14px"></i><i style="height:8px"></i><i style="height:12px"></i><i style="height:6px"></i><i style="height:10px"></i></span><button class="ib sm" aria-label="Cancel">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">Voice, transcribing</div>
+<div class="rec"><<m-work>><span>Transcribing</span></div></div>
+
+<div class="piece"><div class="cap">Notification, needs you</div>
+<div class="note"><span class="app">[[chat:20]]</span><div class="grow"><b class="ell">Discount codes at checkout</b><span class="ell">Allow Bash: pnpm test discount</span></div></div></div>
+
+<div class="piece"><div class="cap">Notification, finished</div>
+<div class="note"><span class="app">[[chat:20]]</span><div class="grow"><b class="ell">Rollout notes</b><span class="ell">Finished</span></div></div></div>
+
+<div class="piece"><div class="cap">Notification, command failed</div>
+<div class="note"><span class="app">[[term:20]]</span><div class="grow"><b class="ell">PR 214 review</b><span class="ell">Failed, exit 1</span></div></div></div>
+
+<div class="piece"><div class="cap">Notification, command finished</div>
+<div class="note"><span class="app">[[term:20]]</span><div class="grow"><b class="ell">pnpm build</b><span class="ell">Finished in 48 s</span></div></div></div>
+
+<div class="piece"><div class="cap">More toasts</div>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start">
+<div class="toast" style="padding-right:16px"><span style="color:var(--ok)">[[check:18]]</span><span>JSON minified</span></div>
+<div class="toast" style="padding-right:16px"><span style="color:var(--ok)">[[check:18]]</span><span>buildbox: ~/tide-api opened</span></div>
+<div class="toast" style="padding-right:16px"><span style="color:var(--ok)">[[check:18]]</span><span>2 paths copied</span></div>
+<div class="toast"><span style="color:var(--danger)">[[error:18]]</span><span>Could not keep the Mac awake</span><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div>
+<div class="toast"><span style="color:var(--danger)">[[error:18]]</span><span>report.pdf could not be opened</span><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div>
+<div class="toast"><span>Pixel phone opened tide-api</span><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div>
+</div></div>
+
+</div>

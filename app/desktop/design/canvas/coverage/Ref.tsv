@@ -1,0 +1,56 @@
+S-005	drawn	Ref-Menus	menu Playdown: About, Services, Hide Playdown, Hide Others, Show All, Quit Playdown ⌘Q; Check for Updates… and Settings… ⌘, added
+S-006	changed	Ref-Menus	menu File: New Window ⇧⌘N and Close Window kept; session, folder, file and tab commands added, because every command needs a menu home
+S-007	changed	Ref-Menus	menu Edit: Undo, Redo, Cut, Copy, Paste, Select All kept; Find, Find in Files, Lines, Selection, JSON and voice added (the old menu had no Find)
+S-008	changed	Ref-Menus	menu Window: Minimize ⌘M, Zoom, Bring All to Front, windows by folder name; Close Window moved to File without a key, so ⌘W is Close Tab only
+S-080	changed	Ref-Menus	every menu shows keys, checks, greyed and red items; Esc, arrow keys and Return work in a menu (Ref-Shortcuts, General)
+S-124	drawn	Ref-Shortcuts	General: ⌘O Open folder
+S-125	changed	Ref-Shortcuts	Palette and pickers: ⌘P is one palette for files, sessions and commands (> @ :), not a files-only picker
+S-126	changed	Ref-Shortcuts	Find: ⇧⌘F opens the Search view in the sidebar (same key, new place: results stay)
+S-127	changed	Ref-Shortcuts	Palette and pickers: ⇧⌘P opens the same palette on commands (same key)
+S-128	drawn	Ref-Shortcuts	Editor: ⌘S Save
+S-129	drawn	Ref-Shortcuts	Editor: ⌘G Go to line; also Go menu and the editor text menu
+S-130	drawn	Ref-Shortcuts	Preview and notes: ⌘E Preview or source
+S-131	drawn	Ref-Shortcuts	General: ⌘B Show or hide the sidebar
+S-132	changed	Ref-Shortcuts	Editor: ⇧⌘O opens the outline list from the jump bar (same key; the sidebar has no Outline section)
+S-133	changed	Ref-Shortcuts	Tabs and panes: ⌘W Close tab; on the last tab the window stays, so it no longer clashes with Close Window
+S-134	drawn	Ref-Shortcuts	Tabs and panes: ⌥⌘W Close other tabs
+S-135	drawn	Ref-Shortcuts	Tabs and panes: ⇧⌘W Close all tabs
+S-136	drawn	Ref-Shortcuts	Tabs and panes: ⌘\ Split right; one command for any pane, a terminal included
+S-137	drawn	Ref-Shortcuts	Tabs and panes: ⌃⇥ Next tab
+S-138	drawn	Ref-Shortcuts	Tabs and panes: ⌃⇧⇥ Previous tab
+S-139	drawn	Ref-Shortcuts	Tabs and panes: ⌥⌘→ Next pane
+S-140	drawn	Ref-Shortcuts	Tabs and panes: ⌥⌘← Previous pane
+S-141	drawn	Ref-Shortcuts	General: ⌘= Zoom in
+S-142	drawn	Ref-Shortcuts	General: ⌘- Zoom out
+S-143	drawn	Ref-Shortcuts	General: ⌘0 Actual size
+S-144	drawn	Ref-Shortcuts	Editor: ⌥⇧F Format JSON; greyed in the Edit menu for other files (Ref-Menus)
+S-145	drawn	Ref-Shortcuts	Editor: ⇧⌘M Minify JSON; greyed in the Edit menu for other files (Ref-Menus)
+S-146	drawn	Ref-Shortcuts	Terminal and dock: ⌃` Show or hide the dock
+S-147	drawn	Ref-Shortcuts	Sessions: ⌘T New terminal
+S-148	drawn	Ref-Shortcuts	Sessions: ⌥⌘↓ Next session, in the order of the sidebar, dock open or not
+S-149	drawn	Ref-Shortcuts	Sessions: ⌥⌘↑ Previous session
+S-150	changed	Ref-Shortcuts	Terminal and dock: ⌘X End session only while a terminal has focus; asks first while it works (it used to end without asking)
+S-151	drawn	Ref-Shortcuts	Tabs and panes: ⌘J Focus the dock or the pane
+S-152	drawn	Ref-Shortcuts	Terminal and dock: ⌥⌘J Next pane in the dock
+S-153	drawn	Ref-Shortcuts	Terminal and dock: ⇧⌘\ Unsplit; also in the View menu (Ref-Menus), no longer by key only
+S-154	drawn	Ref-Shortcuts	Preview and notes: ⇧⌘A Notes
+S-155	drawn	Ref-Shortcuts	Sessions, row Not set: Skills and commands; Go menu: Skills and Commands…
+S-156	drawn	Ref-Shortcuts	Sessions, row Not set: Pull requests; File menu and both + menus: Pull Requests…
+S-157	drawn	Ref-Shortcuts	General, row Not set: Agent setup; Go menu: Agent Setup
+S-158	drawn	Ref-Shortcuts	General, row Not set: Meters; Go menu: Meters
+S-159	drawn	Ref-Shortcuts	Voice, row Not set: Start voice input; Edit menu: Start Voice Input
+S-160	drawn	Ref-Shortcuts	General, row Not set: Keep awake on or off; Session menu: Keep Awake
+S-161	changed	Ref-Shortcuts	Sessions: ⌘N New chat (was not set)
+S-162	changed	Ref-Shortcuts	Sessions: ⇧⌘H Resume a session, opens History (was not set)
+S-163	drawn	Ref-Shortcuts	Sessions, row Not set: Show as terminal or chat; Session menu: Show as Terminal
+S-164	drawn	Ref-Shortcuts	General: ⌘, Settings
+S-165	changed	Ref-Shortcuts	Tabs and panes: ⌘1 to ⌘9, now can be rebound; Go menu: Tab 1 to 9
+S-166	changed	Ref-Shortcuts	Find: ⌘F, now can be rebound; also finds in terminal output (proposal)
+S-167	drawn	Ref-Shortcuts	Chat and message box: ⌃C Stop the turn, clear the box, arm exit, exit
+S-168	changed	Ref-Shortcuts	Files tree: Return opens, F2 renames, arrow keys move, typing jumps; ⌘C, ⌘⌫ or Delete, Esc kept; all can be rebound
+S-169	changed	Ref-Shortcuts	General: ⇧⌘N New window, now can be rebound
+S-170	drawn	Ref-Shortcuts	Voice: hold right ⌥, tap right ⌥, Esc
+S-171	drawn	Ref-Shortcuts	Palette and pickers: Return and Esc in a name prompt, ⌘Return in a text prompt
+S-172	changed	Ref-Shortcuts	Palette and pickers: ⌘Return rows; the same actions are now menu items too (Ref-Menus: History row, Pull request row)
+S-173	changed	Ref-Shortcuts	Changed or new: a taken key names its owner and asks before it is replaced (Settings, Shortcuts); fixed keys can be rebound; reset and clear per key are on Settings
+N-041	drawn	Ref-Shortcuts	line under the title: all commands work from the keyboard; table Changed or new lists every key that differs from the old app

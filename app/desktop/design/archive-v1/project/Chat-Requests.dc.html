@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat: permission, question and plan requests</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark doc" style="width: 1440px; height: 1470px; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div class="fx"><h1 class="t-xl grow">Requests from Claude</h1><span class="note">The card sits above the message box. Keys work while the card has focus.</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start">
+<div class="fc g16">
+<div class="spec"><span class="cap">Permission: command</span>
+<div class="req">
+<div class="rh"><i class="st need"></i><span class="grow">Claude wants to run a command</span><span class="chip">Bash</span><span class="t-xs mu" style="font-weight: 400">Request 1 of 1</span></div>
+<div class="fc g8" style="padding: 10px 12px 12px">
+<div class="code" style="white-space: pre-wrap">$ pnpm test discount --reporter=dot &amp;&amp; pnpm lint src/checkout</div>
+<div class="note">Run the discount tests, then lint the checkout folder.</div>
+<div class="fx g8 wrap"><button class="btn prim foc">Allow once<kbd>1</kbd></button><button class="btn">Always allow Bash(pnpm test:*)<kbd>2</kbd></button><button class="btn">Deny and say why…<kbd>3</kbd></button></div>
+</div></div></div>
+<div class="spec"><span class="cap">Permission: file change, diff can be read in full first</span>
+<div class="req">
+<div class="rh"><i class="st need"></i><span class="grow">Claude wants to edit a file</span><span class="chip">Edit</span><span class="t-xs mu" style="font-weight: 400">Request 1 of 1</span></div>
+<div class="fc g8" style="padding: 10px 12px 12px">
+<div class="fx g8"><span class="mono ell grow">src/checkout/discount.ts</span><span class="okc mono">+174</span><span class="dangerc mono">−38</span></div>
+<div class="card hid" style="padding: 4px 0; background: var(--bg)">
+<span class="dl hunk">@@ 12,5 → 12,10 @@ applyCode(cart, code)</span>
+<span class="dl">  const rule = rules.find((r) =&gt; r.code === code);</span>
+<span class="dl del">- return cart.total - rule.amount;</span>
+<span class="dl add">+ const items = cart.items.filter((i) =&gt; !i.onSale);</span>
+<span class="dl add">+ if (rule.kind === 'percent') return percentOff(items, rule.value);</span>
+<div class="fx g8 bt" style="padding: 6px 10px 2px; margin-top: 4px"><span class="note grow">Showing 40 of 212 lines</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Show all 212 lines</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Open in diff tab</button></div>
+</div>
+<div class="fx g8 wrap"><button class="btn prim">Allow once<kbd>1</kbd></button><button class="btn">Always allow edits this session<kbd>2</kbd></button><button class="btn">Deny and say why…<kbd>3</kbd></button></div>
+</div></div></div>
+<div class="spec"><span class="cap">Permission: MCP or other tool, input shown as JSON</span>
+<div class="req">
+<div class="rh"><i class="st need"></i><span class="grow">Claude wants to use a tool</span><span class="chip">create issue · tracker (MCP)</span></div>
+<div class="fc g8" style="padding: 10px 12px 12px">
+<div class="code">{
+  "project": "harbor-shop",
+  "title": "Percent codes skip sale items",
+  "labels": ["checkout"]
+}</div>
+<div class="note">Creates one issue in the tracker. No rule was offered, so Deny is key 2.</div>
+<div class="fx g8 wrap"><button class="btn prim">Allow once<kbd>1</kbd></button><button class="btn">Deny and say why…<kbd>2</kbd></button></div>
+</div></div></div>
+<div class="spec"><span class="cap">Deny with a reason: visible Send and Back</span>
+<div class="req">
+<div class="rh"><i class="st need"></i><span class="grow">Deny: pnpm test discount</span><span class="t-xs mu" style="font-weight: 400">Request 1 of 1</span></div>
+<div class="fc g8" style="padding: 10px 12px 12px">
+<label class="t-s b" for="deny">What should Claude do instead? (optional)</label>
+<div class="inp ta foc" id="deny">Use vitest on the one file, the full run is slow here.</div>
+<div class="fx g8"><button class="btn"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back<kbd>Esc</kbd></button><button class="btn prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send denial<kbd>↵</kbd></button><span class="sp"></span><span class="note">Shift+Enter for a new line</span></div>
+</div></div></div>
+</div>
+<div class="fc g16">
+<div class="spec"><span class="cap">Questions: one choice or several, always labelled</span>
+<div class="req">
+<div class="rh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9.500 10a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/></svg><span class="grow">Claude has 2 questions</span><span class="t-xs mu" style="font-weight: 400">1 of 2 answered</span></div>
+<div class="fc g12" style="padding: 12px">
+<div class="fc g6">
+<div class="fx g8"><span class="chip pri">Rounding</span><span class="b grow">How should percent discounts round?</span><span class="chip">Choose one</span></div>
+<div class="row sel" style="margin: 0"><i class="rad on"></i><span class="b">Half up, to the cent</span><span class="mu ell grow">What the totals code does today</span><kbd>1</kbd></div>
+<div class="row" style="margin: 0"><i class="rad"></i><span>Always down</span><span class="mu ell grow">Never charges more than shown</span><kbd>2</kbd></div>
+<div class="row" style="margin: 0"><i class="rad"></i><span>Other…</span><span class="mu ell grow">Type your own answer, it replaces the choice</span><kbd>3</kbd></div>
+</div>
+<div class="hr"></div>
+<div class="fc g6">
+<div class="fx g8"><span class="chip pri">Scope</span><span class="b grow">Which carts get the new rule?</span><span class="chip">Choose any</span></div>
+<div class="row sel" style="margin: 0"><i class="chk on"></i><span class="b">Guest carts</span><span class="mu ell grow">No account needed</span><kbd>1</kbd></div>
+<div class="row sel" style="margin: 0"><i class="chk on"></i><span class="b">Signed-in carts</span><kbd style="margin-left: auto">2</kbd></div>
+<div class="row" style="margin: 0"><i class="chk"></i><span>Saved carts</span><span class="mu ell grow">Restored after 30 days</span><kbd>3</kbd></div>
+<div class="row" style="margin: 0"><i class="chk on"></i><span>Other…</span><div class="inp foc grow" style="height: 24px">Carts made by the kiosk app</div><kbd>4</kbd></div>
+</div>
+<div class="fx g8"><button class="btn prim">Submit answers<kbd>↵</kbd></button><button class="btn">Dismiss</button><span class="sp"></span><span class="note">Digits pick in the focused question · Tab moves on</span></div>
+</div></div></div>
+<div class="spec"><span class="cap">Question not finished: Submit waits</span>
+<div class="fx g8"><button class="btn prim dis" data-nolint="1">Submit answers<kbd>↵</kbd></button><button class="btn">Dismiss</button><span class="note">1 question still needs an answer</span></div>
+</div>
+<div class="spec"><span class="cap">Plan approval</span>
+<div class="req">
+<div class="rh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span class="grow">Ready to code? Here is Claude's plan</span><span class="chip">Plan mode</span></div>
+<div class="fc g8" style="padding: 12px">
+<div class="card" data-cut="1" style="padding: 10px 14px; height: 150px; overflow: hidden; background: var(--bg); font-size: 13px; line-height: 1.55">
+<div class="b" style="font-size: 14px; margin-bottom: 4px">Percent discount codes</div>
+<div>1. Add a <span class="ic">percent</span> rule kind to <span class="ic pri">src/checkout/discount.ts</span></div>
+<div>2. Leave sale items out before the percent is applied</div>
+<div>3. Round half up in <span class="ic pri">src/checkout/totals.ts</span></div>
+<div>4. Cover guest and signed-in carts in <span class="ic pri">discount.test.ts</span></div>
+<div>5. Update the checkout PRD with the new rule</div>
+<div class="mu">6. Run the cart and checkout tests, then …</div>
+</div>
+<div class="fx g8"><span class="note grow">Scroll for the rest · 14 steps</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open plan as a tab</button></div>
+<div class="fx g8 wrap"><button class="btn prim">Yes, and auto-accept edits<kbd>1</kbd></button><button class="btn">Yes, and ask before each edit<kbd>2</kbd></button><button class="btn">No, keep planning…<kbd>3</kbd></button></div>
+<div class="note">1 switches the mode to Accept edits, 2 to Manual. 3 opens the reason field.</div>
+</div></div></div>
+<div class="spec"><span class="cap">Request closed without your answer: one line stays in the chat</span>
+<div class="fc g8">
+<div class="sysline"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span>Request withdrawn: you stopped the turn.</span></div>
+<div class="sysline"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span>Answered on Pixel phone: allowed once · 14:06</span></div>
+<div class="sysline"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span>Claude Code ended. 1 open request was closed.</span></div>
+<div class="sysline warnc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span>Claude Code asked for something this version cannot show. It was declined.</span></div>
+</div>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start">
+<div class="spec"><span class="cap">Remembered rule: wording from Claude Code, always key 2</span>
+<div class="fc g6" style="align-items: flex-start">
+<button class="btn">Always allow edits this session<kbd>2</kbd></button>
+<button class="btn">Always allow Bash(pnpm test:*)<kbd>2</kbd></button>
+<button class="btn">Allow access to ~/code/tide-api<kbd>2</kbd></button>
+<button class="btn">Don't ask again<kbd>2</kbd></button>
+</div>
+<div class="note">Shown only when Claude Code offers a rule. Allow once stays 1, Deny moves to 3.</div>
+</div>
+<div class="spec"><span class="cap">Several requests waiting</span>
+<div class="req">
+<div class="rh"><i class="st need"></i><span class="grow ell">Claude wants to run a command</span><span class="badge">3</span></div>
+<div class="fc g8" style="padding: 10px 12px 12px">
+<div class="fx g8"><span class="b grow">Request 1 of 3</span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Previous</button><button class="btn sm">Next<svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+<div class="code">$ pnpm build</div>
+<div class="note ell">Next: Edit src/cart/totals.ts · Bash pnpm test cart</div>
+</div></div>
+</div>
+<div class="spec"><span class="cap">Draft stays while a request waits</span>
+<div class="req"><div class="rh"><i class="st need"></i><span class="grow ell">Claude wants to run a command</span><span class="t-xs mu" style="font-weight: 400">1 of 1</span></div></div>
+<div class="composer">
+<div style="min-height: 22px">also check the totals for free shipping▍</div>
+<div class="fx g6"><button class="pill"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.500-8-4-8-9V6z"/></svg>Manual<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="sp"></span><button class="ib" aria-label="Voice input"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button><button class="send" aria-label="Send when Claude is done"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+</div>
+<div class="note">The card takes the keyboard only if you were already in this chat.</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1470}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

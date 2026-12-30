@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System states: toasts, notifications, confirmations</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.nt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--highest);border:1px solid var(--border);box-shadow:var(--shadow)}
+.nt .app{width:30px;height:30px;border-radius:8px;background:var(--pc);color:var(--on-pc);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tl{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.tl b{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:4px}
+.tl span{display:flex;gap:6px;align-items:baseline}
+.tl i{width:6px;height:6px;border-radius:50%;flex-shrink:0;background:var(--ok);transform:translateY(-1px)}
+.tl i.e{background:var(--danger)}.tl i.n{background:var(--pri)}
+</style>
+</helmet>
+<div class="pd dark doc fc g12" style="width: 1440px; height: 1280px; padding: 24px 28px">
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Toast anatomy</span>
+<div class="fx g16" style="align-items: flex-start">
+<div class="fc g8" style="align-items: flex-start">
+<div class="toast"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Path copied</span><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="toast"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Couldn't rename cart.ts: a file with that name exists</span><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="toast"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Worktree ready: discount-codes</span><button class="btn sm">Open</button><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="toast"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Moved 3 items to Trash</span><button class="btn sm">Undo<kbd>⌘Z</kbd></button><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
+<div class="fc g8" style="align-items: flex-start">
+<div class="toast" style="max-width: 430px; align-items: flex-start"><span style="color: var(--pri); padding-top: 3px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></span><span class="grow">PR #214 is ready in a new terminal. The review prompt is copied: paste it into Claude.</span><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<span class="cap" style="margin-top: 4px">Several at once: newest at the bottom, at most 3</span>
+<div class="fc g6" style="align-items: flex-end">
+<div class="toast"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Uploaded logo.png</span><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="toast"><span class="okc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Uploaded hero.jpg</span><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="toast"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Upload of banner.psd failed: file is too large</span><button class="btn sm">Retry</button><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
+</div>
+</div>
+</div>
+<div class="spec" style="width: 380px"><span class="cap">Toast rules</span>
+<div class="fc g6 t-s">
+<span>Bottom right of the window, above the status bar.</span>
+<span>Done and note: 4 s. With a button: 8 s. Error: stays until closed.</span>
+<span>Hover holds it. × closes it. <kbd>Esc</kbd> closes the newest.</span>
+<span>An icon and words carry the meaning, never colour alone.</span>
+<span>Read out by VoiceOver: errors at once, the rest politely.</span>
+<span>A fourth toast folds the oldest into "2 more".</span>
+<span class="mu">A save that worked shows no toast: the dot on the tab goes away.</span>
+</div>
+</div>
+</div>
+
+<div class="spec"><span class="cap">Toast texts in use · green done · blue note · red error (stays)</span>
+<div class="fx g24" style="align-items: flex-start">
+<div class="tl grow" style="flex-basis: 0">
+<b style="margin-top: 0">Explorer</b>
+<span><i></i>Path copied · 3 paths copied · Relative path copied</span>
+<span><i></i>Moved 3 items to src/checkout · Undo</span>
+<span><i></i>Moved cart.ts to Trash · Undo</span>
+<span><i class="e"></i>Couldn't open / move / rename / delete / create cart.ts: reason</span>
+<span><i class="e"></i>Couldn't show it in Finder: reason</span>
+<b>Upload</b>
+<span><i></i>Uploaded logo.png</span>
+<span><i class="e"></i>Upload of logo.png failed: reason · Retry</span>
+<span><i class="e"></i>Couldn't cancel the upload: reason</span>
+<span class="mu"><i class="n"></i>Cancelled: no toast</span>
+</div>
+<div class="tl grow" style="flex-basis: 0">
+<b style="margin-top: 0">Save and JSON</b>
+<span><i class="e"></i>Couldn't save cart.ts: reason (also a banner in the tab)</span>
+<span><i></i>JSON formatted · JSON minified</span>
+<span><i class="n"></i>Already formatted</span>
+<span><i class="e"></i>Invalid JSON (line 12): reason · Go to line</span>
+<b>Worktree and PR</b>
+<span><i></i>Worktree ready: discount-codes · Open</span>
+<span><i></i>Removed worktree discount-codes</span>
+<span><i class="n"></i>This worktree is the open folder. Switch to another one first.</span>
+<span><i class="n"></i>End the sessions running in this worktree first. · Show</span>
+<span><i></i>PR #214 is ready in a new terminal. The review prompt is copied: paste it into Claude.</span>
+</div>
+<div class="tl grow" style="flex-basis: 0">
+<b style="margin-top: 0">Server</b>
+<span><i class="e"></i>Couldn't open ~/deploy on buildbox: reason · Retry</span>
+<b>Terminal</b>
+<span><i class="n"></i>The dock has one pane. Press ⌘\ to add one.</span>
+<b>Chat and terminal switch</b>
+<span><i class="n"></i>Switching to chat…</span>
+<span><i class="n"></i>Send a message first: there is nothing to continue yet.</span>
+<span><i class="n"></i>Claude is working. Wait until it ends or stop it, then try again.</span>
+<span><i class="n"></i>Chats run on this Mac. Use a terminal for server folders.</span>
+<span><i class="n"></i>Claude Code closed. To go on, run claude --resume here.</span>
+<b>Keep awake</b>
+<span><i class="e"></i>Keep awake failed: reason</span>
+</div>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">macOS notifications · a click opens the session</span>
+<div class="fx wrap g8">
+<div class="nt" style="width: calc(50% - 4px)"><span class="app"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg></span><span class="fc grow"><span class="fx"><b class="grow">Needs you</b><span class="t-xs mu">now</span></span><span class="t-s">Discount codes at checkout</span><span class="t-s mu">Claude asks: Apply codes before or after tax?</span></span></div>
+<div class="nt" style="width: calc(50% - 4px)"><span class="app"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg></span><span class="fc grow"><span class="fx"><b class="grow">Finished</b><span class="t-xs mu">2m ago</span></span><span class="t-s">Fix flaky cart test</span><span class="t-s mu">3 files changed · 14m</span></span></div>
+<div class="nt" style="width: calc(50% - 4px)"><span class="app"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg></span><span class="fc grow"><span class="fx"><b class="grow">Command failed (exit 1)</b><span class="t-xs mu">now</span></span><span class="t-s">PR #214 review</span><span class="t-s mu mono">pnpm test · 48s</span></span></div>
+<div class="nt" style="width: calc(50% - 4px)"><span class="app"><svg class="i s16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg></span><span class="fc grow"><span class="fx"><b class="grow">Command finished</b><span class="t-xs mu">5m ago</span></span><span class="t-s">zsh</span><span class="t-s mu mono">pnpm build · 1m 12s</span></span></div>
+</div>
+<span class="note">Sent only when you are not looking at that session. Commands: only those over 10 s; Ctrl+C (exit 130) never notifies. Permission is asked at the first one. Notifications come from the desktop app: with Playdown closed, the phone or Telegram tells you instead. Switches: Settings ▸ General.</span>
+</div>
+<div class="spec" style="width: 340px"><span class="cap">Prompt dialog: one line</span>
+<div class="sheet" style="width: 100%; padding: 14px">
+<span class="t-h">Rename</span><span class="t-s mu mono">src/checkout/cart.ts</span>
+<span class="inp foc"><span><span style="background: var(--pc); color: var(--on-pc)">cart</span>.ts</span></span>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn prim">Rename<kbd>↵</kbd></button></div>
+</div>
+<span class="inp err">cart.ts</span><span class="t-xs dangerc">A file with that name is already here.</span>
+</div>
+<div class="spec" style="width: 340px"><span class="cap">Prompt dialog: several lines</span>
+<div class="sheet" style="width: 100%; padding: 14px">
+<span class="t-h">Annotate line 42</span><span class="t-s mu">"Codes are applied before tax."</span>
+<span class="inp ta foc mu">What should change here?</span>
+<div class="acts"><span class="t-xs mu grow"><kbd>⇧↵</kbd> new line</span><button class="btn">Cancel</button><button class="btn prim dis" data-nolint="1">Add<kbd>↵</kbd></button></div>
+</div>
+<span class="note">App shortcuts are blocked while a dialog is open. An empty field keeps the button off.</span>
+</div>
+</div>
+
+<div class="fx g12 grow" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Delete: in-app sheet, the button says what happens</span>
+<div class="sheet" style="width: 100%; padding: 14px">
+<span class="t-h">Move 5 items to Trash?</span>
+<span class="t-s mono mu">cart.ts, discount.ts, rates.json, deploy.sh, notes.md</span>
+<span class="t-s">3 on this Mac go to the Trash. The 2 on buildbox go to its own trash (~/.playdown/trash).</span>
+<div class="acts"><button class="btn foc">Cancel<kbd>Esc</kbd></button><button class="btn dng">Move to Trash</button></div>
+</div>
+<div class="tl"><span><span class="mu ns" style="width: 58px">One</span>Move "rates.json" to Trash?</span><span><span class="mu ns" style="width: 58px">Several</span>Move 4 items to Trash? + the names</span><span><span class="mu ns" style="width: 58px">Server</span>Move "deploy.sh" to the trash on buildbox? It goes to ~/.playdown/trash.</span><span><span class="mu ns" style="width: 58px">Mixed</span>as drawn above</span></div>
+</div>
+<div class="spec" style="width: 300px"><span class="cap">Close folder</span>
+<div class="sheet" style="width: 100%; padding: 14px">
+<span class="t-h">Close harbor-shop?</span>
+<span class="t-s">2 files have unsaved changes. Its 6 sessions keep running.</span>
+<div class="fc g6"><button class="btn prim">Save all and close<kbd>↵</kbd></button><button class="btn">Review files…</button><button class="btn dng">Close without saving</button><button class="btn ghost">Cancel</button></div>
+</div>
+<span class="note">Asked only with unsaved files.</span>
+</div>
+<div class="spec" style="width: 300px"><span class="cap">Disconnect</span>
+<div class="sheet" style="width: 100%; padding: 14px">
+<span class="t-h">Disconnect from buildbox?</span>
+<span class="t-s">2 files on buildbox have unsaved changes. Its 1 session keeps running there.</span>
+<div class="fc g6"><button class="btn prim">Save and disconnect<kbd>↵</kbd></button><button class="btn dng">Disconnect without saving</button><button class="btn ghost">Cancel</button></div>
+</div>
+<span class="note">Full flow: Sessions ▸ Servers.</span>
+</div>
+<div class="spec" style="width: 300px"><span class="cap">Remove worktree</span>
+<div class="sheet" style="width: 100%; padding: 14px">
+<span class="t-h">Remove the worktree for "feat/discount-codes"?</span>
+<span class="t-xs mono mu" style="word-break: break-all">~/Documents/harbor-shop.worktrees/discount-codes</span>
+<span class="t-s">The folder is deleted. The branch is kept.</span>
+<div class="acts"><button class="btn foc">Cancel</button><button class="btn dng">Remove worktree</button></div>
+</div>
+<span class="note">Full flow: Sessions ▸ Worktrees.</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

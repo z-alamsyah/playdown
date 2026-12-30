@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playdown: sessions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./chat.css">
+<link rel="stylesheet" href="./o2.css">
+<link rel="stylesheet" href="./o2a.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark o2" style="width: 1440px; height: 900px">
+
+<header class="tb">
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+<button class="place" aria-label="Change folder or computer"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z'/></svg><span>MacBook</span><span class="sep">/</span><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg><span>web-app</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5.8 15.2 9 16.6 7.6 12 3 7.4 7.6 8.8 9 12 5.8ZM12 18.2 8.8 15 7.4 16.4 12 21 16.6 16.4 15.2 15 12 18.2Z'/></svg></button>
+<nav class="seg nav" aria-label="View"><button>Work</button><button class="on" aria-current="page">Sessions<span class="cnt"><svg class="g ask" width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 11.4 6 6 11.4.6 6Z"/></svg>2</span></button><button>Devices</button></nav>
+<span class="sp"></span>
+<button class="find"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z'/></svg><span>Search files, sessions, commands</span><kbd>⌘K</kbd></button>
+</header>
+
+<div class="body" style="position: relative">
+
+<aside class="lc w" aria-label="Show">
+<div class="lsh" style="height: 34px; margin-top: 4px">Show</div>
+<div>
+<button class="fr sel"><span class="gw"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M15 4V11H5.2L4 12.2V4H15ZM16 2H3C2.4 2 2 2.4 2 3V17L6 13H16C16.5 13 17 12.6 17 12V3C17 2.4 16.5 2 16 2ZM21 6H19V15H6V17C6 17.5 6.5 18 7 18H18L22 22V7C22 6.5 21.6 6 21 6Z'/></svg></span>All sessions<span class="n">8</span></button>
+<button class="fr"><span class="gw"><svg class="g ask" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 11.4 6 6 11.4.6 6Z"/></svg></span>Needs you<span class="n">2</span></button>
+<button class="fr"><span class="gw"><svg class="g work" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" stroke-dasharray="19 27" transform="rotate(-60 6 6)"/></svg></span>Working<span class="n">4</span></button>
+<button class="fr"><span class="gw"><svg class="g done" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.5 4.8 9 9.8 3.4"/></svg></span>Done<span class="n">2</span></button>
+</div>
+<div class="lsh" style="margin-top: 2px">Places</div>
+<button class="fr"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M20 18C21.1 18 22 17.1 22 16V6C22 4.9 21.1 4 20 4H4C2.9 4 2 4.9 2 6V16C2 17.1 2.9 18 4 18H0V20H24V18H20ZM4 6H20V16H4V6Z'/></svg>MacBook<span class="n">6</span></button>
+<button class="fr" style="--d:1"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>web-app<span class="n">3</span></button>
+<button class="fr" style="--d:1"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>api<span class="n">2</span></button>
+<button class="fr" style="--d:1"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>docs-site<span class="n">1</span></button>
+<button class="fr"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M21 2H3C1.9 2 1 2.9 1 4V16C1 17.1 1.9 18 3 18H10V20H8V22H16V20H14V18H21C22.1 18 23 17.1 23 16V4C23 2.9 22.1 2 21 2ZM21 16H3V4H21V16Z'/></svg>Mac mini<span class="n">2</span></button>
+<button class="fr" style="--d:1"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>api<span class="n">2</span></button>
+<div class="lfoot"><button class="btn pri" aria-expanded="true"><svg class="i" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d='M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z'/></svg>New agent</button></div>
+</aside>
+
+<div class="pop" style="left: 12px; bottom: 52px; width: 264px" role="dialog" aria-label="New agent">
+<h3>New agent</h3>
+<span class="fl">Folder</span>
+<div class="frow"><button class="fld sel"><span class="ell">web-app · MacBook</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5.8 15.2 9 16.6 7.6 12 3 7.4 7.6 8.8 9 12 5.8ZM12 18.2 8.8 15 7.4 16.4 12 21 16.6 16.4 15.2 15 12 18.2Z'/></svg></button></div>
+<div class="frow">
+<div><span class="fl">Model</span><button class="fld sel" style="width: 100%"><span>Opus</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5.8 15.2 9 16.6 7.6 12 3 7.4 7.6 8.8 9 12 5.8ZM12 18.2 8.8 15 7.4 16.4 12 21 16.6 16.4 15.2 15 12 18.2Z'/></svg></button></div>
+<div><span class="fl">Mode</span><button class="fld sel" style="width: 100%"><span class="ell">Ask first</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5.8 15.2 9 16.6 7.6 12 3 7.4 7.6 8.8 9 12 5.8ZM12 18.2 8.8 15 7.4 16.4 12 21 16.6 16.4 15.2 15 12 18.2Z'/></svg></button></div>
+</div>
+<span class="fl">First message</span>
+<div class="ta" role="textbox" aria-label="First message" style="margin-bottom: 10px">Add loading and error rows to the orders table</div>
+<div class="frow" style="align-items: center; margin-bottom: 0"><span class="fl" style="flex: none; margin: 0">Open as</span><div class="seg s" style="flex: none"><button class="on">Chat</button><button>Terminal</button></div></div>
+<div class="pf"><button class="btn">Cancel</button><button class="btn pri">Start<kbd style="border-color: #08213f55; color: var(--on-primary)">⌘↵</kbd></button></div>
+</div>
+
+<main class="page" aria-label="Running sessions">
+<div class="ph"><h1>Sessions</h1><span class="sub">8 on 2 computers</span><span class="sp"></span><label class="fld" style="width: 220px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 18H14V16H10V18ZM3 6V8H21V6H3ZM6 13H18V11H6V13Z'/></svg><input placeholder="Filter by name" aria-label="Filter sessions"></label></div>
+<div class="pb">
+<div class="gl" style="margin-top: 2px">Needs you<span>2</span></div>
+<div class="ss w ask"><button class="hd"><svg class="g ask" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 11.4 6 6 11.4.6 6Z"/></svg><span class="nm ell">Wave 2 build</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>web-app · MacBook</span><span class="wn"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M3 5H1V21C1 22.1 1.9 23 3 23H19V21H3V5ZM21 1H7C5.9 1 5 1.9 5 3V17C5 18.1 5.9 19 7 19H21C22.1 19 23 18.1 23 17V3C23 1.9 22.1 1 21 1ZM21 17H7V3H21V17Z'/></svg>This window</span><span class="now ell"></span><span class="tm">2 m</span></button>
+<div class="qr"><pre><span>Run</span> pnpm test --filter paging</pre><button class="btn sm pri">Allow</button><button class="btn sm">Always allow</button><button class="btn sm">Deny</button></div></div>
+<div class="ss w ask"><button class="hd"><svg class="g ask" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .6 11.4 6 6 11.4.6 6Z"/></svg><span class="nm ell">Rewrite intro</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>docs-site · MacBook</span><span class="wn"></span><span class="now ell"></span><span class="tm">6 m</span></button>
+<div class="qr"><pre><span>Edit</span> docs/intro.md <span>+12 −3</span></pre><button class="btn sm pri">Allow</button><button class="btn sm">Always allow</button><button class="btn sm">Deny</button></div></div>
+<div class="gl">Working<span>4</span></div>
+<div class="ss w"><button class="hd"><svg class="g work" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" stroke-dasharray="19 27" transform="rotate(-60 6 6)"/></svg><span class="nm ell">Fix paging</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>web-app · MacBook</span><span class="wn"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M3 5H1V21C1 22.1 1.9 23 3 23H19V21H3V5ZM21 1H7C5.9 1 5 1.9 5 3V17C5 18.1 5.9 19 7 19H21C22.1 19 23 18.1 23 17V3C23 1.9 22.1 1 21 1ZM21 17H7V3H21V17Z'/></svg>This window</span><span class="now ell">Editing orders.tsx</span><span class="tm">8 m</span></button></div>
+<div class="ss w"><button class="hd"><svg class="g work" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" stroke-dasharray="19 27" transform="rotate(-60 6 6)"/></svg><span class="nm ell">pnpm dev</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>web-app · MacBook</span><span class="wn"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M3 5H1V21C1 22.1 1.9 23 3 23H19V21H3V5ZM21 1H7C5.9 1 5 1.9 5 3V17C5 18.1 5.9 19 7 19H21C22.1 19 23 18.1 23 17V3C23 1.9 22.1 1 21 1ZM21 17H7V3H21V17Z'/></svg>This window</span><span class="now ell">Terminal, port 5173</span><span class="tm">2 h</span></button></div>
+<div class="ss w sel"><div class="hd"><svg class="g work" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" stroke-dasharray="19 27" transform="rotate(-60 6 6)"/></svg><button class="nm ell" aria-current="true">Rate-limit tests</button><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>api · MacBook</span><span class="wn"></span><span class="now acts"><button class="btn sm">Open here</button><button class="btn sm">New window</button></span><span class="tm">12 m</span></div></div>
+<div class="ss w"><button class="hd"><svg class="g work" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" stroke-dasharray="19 27" transform="rotate(-60 6 6)"/></svg><span class="nm ell">Migrate users</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>api · Mac mini</span><span class="wn"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M3 5H1V21C1 22.1 1.9 23 3 23H19V21H3V5ZM21 1H7C5.9 1 5 1.9 5 3V17C5 18.1 5.9 19 7 19H21C22.1 19 23 18.1 23 17V3C23 1.9 22.1 1 21 1ZM21 17H7V3H21V17Z'/></svg>Window 2</span><span class="now ell">Migration step 3 of 7</span><span class="tm">31 m</span></button></div>
+<div class="gl">Done<span>2</span></div>
+<div class="ss w"><button class="hd"><svg class="g done" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.5 4.8 9 9.8 3.4"/></svg><span class="nm ell">Seed data</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>api · MacBook</span><span class="wn"></span><span class="now ell">240 orders seeded</span><span class="tm">4 m</span></button></div>
+<div class="ss w"><button class="hd"><svg class="g done" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.5 4.8 9 9.8 3.4"/></svg><span class="nm ell">Nightly evals</span><span class="pl"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d='M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z'/></svg>api · Mac mini</span><span class="wn"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M3 5H1V21C1 22.1 1.9 23 3 23H19V21H3V5ZM21 1H7C5.9 1 5 1.9 5 3V17C5 18.1 5.9 19 7 19H21C22.1 19 23 18.1 23 17V3C23 1.9 22.1 1 21 1ZM21 17H7V3H21V17Z'/></svg>Window 2</span><span class="now ell">212 of 214 passed</span><span class="tm">1 h</span></button></div>
+</div>
+</main>
+
+<aside class="hc" aria-label="History">
+<div class="ph"><h1>History</h1><span class="sp"></span><button class="fld sel" style="height: 26px"><span>All places</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5.8 15.2 9 16.6 7.6 12 3 7.4 7.6 8.8 9 12 5.8ZM12 18.2 8.8 15 7.4 16.4 12 21 16.6 16.4 15.2 15 12 18.2Z'/></svg></button></div>
+<label class="fld srch"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z'/></svg><input placeholder="Search past sessions" aria-label="Search past sessions"></label>
+<div class="hr sel"><span class="ti ell">Add CSV export to orders</span><span class="dt">Yesterday</span><span class="me ell">web-app · MacBook · 46 messages</span>
+<div class="acts"><button class="btn sm pri">Resume</button><button class="btn sm">Fork</button><button class="btn sm">Open as terminal</button></div></div>
+<button class="hr"><span class="ti ell">Fix flaky paging test</span><span class="dt">Yesterday</span><span class="me ell">web-app · MacBook · 18 messages</span></button>
+<button class="hr"><span class="ti ell">Rate limiter: token bucket</span><span class="dt">Mon</span><span class="me ell">api · MacBook · 72 messages</span></button>
+<button class="hr"><span class="ti ell">Rewrite the install guide</span><span class="dt">Mon</span><span class="me ell">docs-site · MacBook · 31 messages</span></button>
+<button class="hr"><span class="ti ell">Upgrade to pnpm 9</span><span class="dt">Sun</span><span class="me ell">web-app · MacBook · 12 messages</span></button>
+<button class="hr"><span class="ti ell">Migrate users table, dry run</span><span class="dt">Sat</span><span class="me ell">api · Mac mini · 55 messages</span></button>
+<button class="hr"><span class="ti ell">Orders table skeleton</span><span class="dt">26 Dec</span><span class="me ell">web-app · MacBook · 64 messages</span></button>
+<button class="hr"><span class="ti ell">Auth middleware review</span><span class="dt">24 Dec</span><span class="me ell">api · MacBook · 23 messages</span></button>
+<button class="hr"><span class="ti ell">Docs search index</span><span class="dt">23 Dec</span><span class="me ell">docs-site · MacBook · 40 messages</span></button>
+<button class="hr"><span class="ti ell">Seed script for staging</span><span class="dt">22 Dec</span><span class="me ell">api · Mac mini · 15 messages</span></button>
+<button class="hr"><span class="ti ell">Wave 1: orders list</span><span class="dt">20 Dec</span><span class="me ell">web-app · MacBook · 118 messages</span></button>
+<button class="hr"><span class="ti ell">Set up CI for docs</span><span class="dt">19 Dec</span><span class="me ell">docs-site · MacBook · 27 messages</span></button>
+</aside>
+
+</div>
+
+<footer class="sb">
+
+<span class="sp"></span>
+<button class="it">CPU<span class="hi">34%</span></button><button class="it">RAM<span class="hi">70%</span></button><button class="it">Plan<span class="hi">62% left</span></button><i class="v"></i><button class="it"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 6H22V4H4C2.9 4 2 4.9 2 6V17H0V20H14V17H4V6ZM23 8H17C16.5 8 16 8.4 16 9V19C16 19.5 16.5 20 17 20H23C23.5 20 24 19.5 24 19V9C24 8.4 23.5 8 23 8ZM22 17H18V10H22V17Z'/></svg><span>2 devices</span></button><button class="it lit" aria-pressed="true"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z'/></svg><span>Awake</span></button><button class="it"><svg class="i" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d='M9.4 5.5C9.2 6.1 9.1 6.8 9.1 7.5C9.1 11.6 12.4 14.9 16.5 14.9C17.2 14.9 17.9 14.8 18.5 14.6C17.4 17.2 15 19 12 19C8.2 19 5 15.8 5 12C5 9 6.8 6.6 9.4 5.5ZM12 3C7 3 3 7 3 12C3 17 7 21 12 21C17 21 21 17 21 12C21 11.5 21 11.1 20.9 10.6C19.9 12 18.3 12.9 16.5 12.9C13.5 12.9 11.1 10.5 11.1 7.5C11.1 5.7 12 4.1 13.4 3.1C12.9 3 12.5 3 12 3Z'/></svg><span>Dark</span></button><i class="v"></i><span class="lay"><button aria-pressed="false" aria-label="Files column"><svg class="i flip" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z'/></svg></button><button aria-pressed="false" aria-label="Terminal dock"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M21 3H3C1.9 3 1 3.9 1 5V19C1 20.1 1.9 21 3 21H21C22.1 21 23 20.1 23 19V5C23 3.9 22.1 3 21 3ZM21 16H3V5H21V16Z'/></svg></button><button aria-pressed="false" aria-label="Activity column"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d='M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z'/></svg></button></span>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

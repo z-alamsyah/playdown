@@ -1,0 +1,160 @@
+<!-- board w=1920 h=2260 title="Other computers: pair and list (later)" -->
+<style>
+.x-st{display:flex}
+.x-st-side{width:190px;flex:none;background:var(--low);display:flex;flex-direction:column}
+.x-st-top{height:44px;flex:none;display:flex;align-items:center;padding:0 14px}
+.x-st-main{flex:1;min-width:0;padding:0 28px;overflow:hidden}
+.x-st-head{height:44px;display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.x-st-head .h{flex:1}
+.srow>.v{font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.srow .i{color:var(--muted)}
+.srow.hov{background:var(--hover);margin:0 -10px;padding:5px 10px;border-radius:8px}
+.srow input{flex:1;min-width:0;height:24px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--accent);border-radius:4px;padding:0 6px;margin:0 -7px;outline:0}
+.x-code{font:600 30px var(--mono);letter-spacing:2px;margin:16px 0 4px;text-align:center;font-variant-numeric:tabular-nums}
+.x-inv{font:600 20px var(--mono);letter-spacing:1px;margin-top:12px;display:flex;align-items:center;gap:10px}
+.x-col{display:flex;flex-direction:column;gap:24px}
+.x-sec{flex:0 0 100%;font-size:14px;font-weight:600;margin:8px 0 -16px}
+.x-box{width:440px;padding:4px 28px 12px}
+.x-tips{display:flex;flex-direction:column}
+.x-tips>div{height:40px;display:flex;align-items:center}
+.x-cd{width:340px;padding:18px 18px 16px}
+.x-cd .nm{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.x-cd .ad{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-top:4px}
+.x-cd dl{display:grid;grid-template-columns:86px 1fr;gap:6px 10px;margin:14px 0 0}
+.x-cd dt{color:var(--muted)}
+.x-cd dd{margin:0;display:flex;align-items:center;gap:8px}
+</style>
+<div class="pd dark board" style="width: 1920px; height: 2260px">
+
+<div class="piece"><div class="cap">Computers</div>
+<div class="frame x-st" style="width: 780px; height: 420px">
+<nav class="x-st-side" aria-label="Settings sections"><div class="x-st-top"><span class="lights"><i></i><i></i><i></i></span></div>
+<div class="row">[[gear:16]]<span class="ell grow">General</span></div><div class="row">[[chat:16]]<span class="ell grow">Sessions</span></div><div class="row">[[mic:16]]<span class="ell grow">Voice</span></div><div class="row">[[account:16]]<span class="ell grow">Accounts</span></div><div class="row">[[devices:16]]<span class="ell grow">Remote</span></div><div class="row">[[memory:16]]<span class="ell grow">Engine</span></div><div class="row on">[[pc:16]]<span class="ell grow">Computers</span></div><div class="row">[[kbd:16]]<span class="ell grow">Shortcuts</span></div></nav>
+<section class="x-st-main">
+<div class="x-st-head"><h2 class="h">Computers</h2><button class="ib" aria-label="Add a computer">[[plus:18]]</button></div>
+<div class="srow">[[pc:18]]<span class="n">studio-mini</span><span class="v">This Mac</span><span class="v">2.1.0</span><<m-done>></div>
+<div class="srow hov">[[server:18]]<span class="n">buildbox</span><button class="ib sm" aria-label="Rename">[[edit:14]]</button><button class="ib sm" aria-label="Remove">[[trash:14]]</button><span class="v">2.1.0</span><<m-done>></div>
+<div class="srow">[[server:18]]<span class="n">lab-linux</span><span class="i" role="img" aria-label="Look only" style="display:flex">[[eye:16]]</span><span class="v">2.1.0</span><<m-done>></div>
+<div class="srow">[[server:18]]<span class="n" style="color: var(--muted)">old-nuc</span><span class="v">2.0.3</span><<m-off>></div>
+</section></div></div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Only this Mac: nothing else changes anywhere</div>
+<div class="frame x-box">
+<div class="x-st-head"><h2 class="h">Computers</h2><button class="ib" aria-label="Add a computer">[[plus:18]]</button></div>
+<div class="srow">[[pc:18]]<span class="n">studio-mini</span><span class="v">This Mac</span><span class="v">2.1.0</span><<m-done>></div>
+</div></div>
+
+<div class="piece"><div class="cap">Row states, with their tooltips</div>
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<div class="frame x-box" style="padding-top: 8px; padding-bottom: 8px">
+<div class="srow">[[server:18]]<span class="n" style="color: var(--muted)">old-nuc</span><span class="v">2.0.3</span><<m-off>></div>
+<div class="srow">[[server:18]]<span class="n">render-box</span><button class="btn sm">Pair Again</button><<m-fail>></div>
+<div class="srow">[[server:18]]<span class="n">lab-linux</span><span class="v">1.9.2</span><<m-need>></div>
+<div class="srow">[[server:18]]<span class="n">attic-pc</span><<m-need>></div>
+<div class="srow">[[server:18]]<span class="n">buildbox</span><span class="v">2.1.0</span><<m-work>></div>
+</div>
+<div class="x-tips" style="padding-top: 13px"><div><span class="tip">Not reachable · seen 2 h ago</span></div><div><span class="tip">Access was removed there</span></div><div><span class="tip">Its engine needs an update</span></div><div><span class="tip">Old Playdown · needs playdown-engine</span></div><div><span class="tip">Connecting</span></div></div>
+</div></div>
+</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Row menu</div>
+<div class="menu" style="width: 200px"><div class="mi">Rename<span class="k">↩</span></div><div class="mi">Copy Address</div><div class="mi">Pair Again…</div><div class="msep"></div><div class="mi dng">Remove…</div></div></div>
+<div class="piece"><div class="cap">Renaming</div>
+<div class="frame x-box" style="width: 320px; padding-top: 8px; padding-bottom: 8px">
+<div class="srow">[[server:18]]<input aria-label="Name" value="build server"><span class="v">2.1.0</span><<m-done>></div>
+</div></div>
+<div class="piece"><div class="cap">A computer, opened: no Stop, mode, update or devices</div>
+<div class="pop x-cd"><div class="nm"><span class="ell grow">buildbox</span><<m-done>></div>
+<div class="ad"><span class="mono ell">buildbox.tail1a2b.ts.net</span><button class="ib sm" aria-label="Copy address">[[copy:14]]</button></div>
+<dl><dt>Engine</dt><dd>2.1.0</dd><dt>Memory</dt><dd>312 MB</dd><dt>Sessions</dt><dd>4<<m-work>></dd><dt>Access</dt><dd>Everything</dd></dl></div></div>
+</div>
+
+<div class="x-sec">Add a computer</div>
+
+<div class="piece"><div class="cap">Add: empty</div>
+<div class="dlg"><h3>Add a computer</h3>
+<label class="inp focus"><span class="ph">Link or address</span></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri" disabled style="opacity:.45">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Add: link pasted</div>
+<div class="dlg"><h3>Add a computer</h3>
+<label class="inp focus"><input class="mono" aria-label="Link or address" value="playdown://pair?a=buildbox.tail1a2b.ts.net&amp;c=129724"></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Add: address and code</div>
+<div class="dlg"><h3>Add a computer</h3>
+<label class="inp"><input class="mono" aria-label="Link or address" value="buildbox.tail1a2b.ts.net"></label>
+<label class="inp focus"><input class="mono" aria-label="Code" value="129 724"></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Add</button></div></div></div>
+
+<div class="piece"><div class="cap">Compare the digits</div>
+<div class="dlg"><h3>Approve on buildbox</h3>
+<div class="x-code">58 31</div>
+<p style="text-align: center">It must show the same digits.</p>
+<div class="acts"><span class="left" style="display: flex; align-items: center"><<m-work>></span><button class="btn">Cancel</button></div></div></div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Could not add (also: refused there, not reachable, already added)</div>
+<div class="dlg"><h3>Could not add buildbox</h3>
+<p class="risk">[[error:16]]The code has expired.</p>
+<div class="acts"><button class="btn quiet">Close</button><button class="btn">Try Again</button></div></div></div>
+<div class="piece"><div class="cap">Added</div>
+<div class="toast" style="padding-right: 16px"><<m-done>><span>buildbox added</span></div></div>
+</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Remove a computer</div>
+<div class="dlg"><h3>Remove buildbox?</h3><p>Its sessions keep running there.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Remove</button></div></div></div>
+<div class="piece"><div class="cap">Pair again</div>
+<div class="dlg"><h3>Pair with render-box again</h3>
+<label class="inp focus"><span class="ph">Link or code</span></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri" disabled style="opacity:.45">Pair</button></div></div></div>
+</div>
+
+<div class="x-sec">Group with a Master: optional, later. Pairing above works without it.</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Group menu, from the row menu of This Mac</div>
+<div class="menu" style="width: 200px"><div class="mi on">Invite to a Group…</div><div class="mi">Join a Group…</div></div></div>
+<div class="piece"><div class="cap">On the Master</div>
+<div class="frame x-box" style="padding-top: 8px; padding-bottom: 8px">
+<div class="srow">[[pc:18]]<span class="n">studio-mini</span><span class="v">This Mac · Master</span><<m-done>></div>
+<div class="srow">[[server:18]]<span class="n">buildbox</span><span class="v">Member</span><<m-done>></div>
+<div class="srow">[[server:18]]<span class="n">lab-linux</span><span class="v">Member · look only</span><<m-done>></div>
+<div class="gap"></div>
+<div class="srow"><span class="n">Members see each other</span><button class="sw" role="switch" aria-checked="false" aria-label="Members see each other"></button></div>
+</div></div>
+</div>
+
+<div class="piece"><div class="cap">On a Member</div>
+<div class="frame x-box" style="padding-top: 8px">
+<div class="srow">[[pc:18]]<span class="n">lab-linux</span><span class="v">This computer · Member</span><<m-done>></div>
+<div class="srow">[[pc:18]]<span class="n">studio-mini</span><span class="v">Master</span><<m-done>></div>
+<div class="gap"></div>
+<div class="srow"><span class="n">Look only</span><button class="sw on" role="switch" aria-checked="true" aria-label="Look only"></button></div>
+<div class="srow"><span class="n">Group</span><button class="btn sm">Leave…</button></div>
+</div></div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Invite</div>
+<div class="dlg"><h3>Invite a computer</h3><div class="x-inv">harbor-lime-42<button class="ib" aria-label="Copy code">[[copy:18]]</button></div><p>Good for 10 minutes.</p>
+<div class="acts"><button class="btn pri">Done</button></div></div></div>
+<div class="piece"><div class="cap">Master approves</div>
+<div class="dlg"><h3>Let lab-linux join?</h3>
+<div class="acts"><button class="btn quiet">Refuse</button><button class="btn pri">Allow</button></div></div></div>
+</div>
+
+<div class="x-col">
+<div class="piece"><div class="cap">Join a group</div>
+<div class="dlg"><h3>Join a group</h3><label class="inp focus"><input aria-label="Invite code" value="harbor-lime-42"></label>
+<p class="risk">[[shield:14]]Devices paired with this Mac lose access.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Join</button></div></div></div>
+<div class="piece"><div class="cap">Leave</div>
+<div class="dlg"><h3>Leave the group?</h3><p>This computer becomes standalone.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn dng">Leave</button></div></div></div>
+</div>
+
+</div>

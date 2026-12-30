@@ -1,0 +1,11 @@
+C-086	changed	Chat-Requests	"Request in the chat": the card is the last row of the chat (tablet), not a strip above the message box; one at a time; the status line says "Waiting for your answer".
+C-087	drawn	Chat-Requests	"Request in the chat": "Allow Bash?", "$ pnpm test discount".
+C-088	drawn	Chat-Requests	"File change": "Allow Edit?" with the path and the diff; the diff box scrolls (160 high).
+C-089	drawn	Chat-Requests	"Other tool": "Allow create_issue?" with server and input on the title line.
+C-090	drawn	Chat-Requests	Every permission piece: "Yes", the second Yes when Claude Code offers one, "No". Keys 1 and 3 as today, after 0.5 s; key 2 for the second Yes is a proposal (decisions).
+C-091	drawn	Chat-Requests	The second Yes in "Request in the chat", "File change", "Folder access", "Other tool"; "No rule offered" has none.
+C-092	drawn	Chat-Requests	"No, with a reason": the field under the buttons; "No" sends it.
+C-093	drawn	Chat-Requests	"One question", "Option picked", "Several questions": header, question, options with a line of detail, "Submit answers" (off until all are answered), "Skip".
+C-094	drawn	Chat-Requests	"Plan": "Ready to code? Claude's plan:", the plan, three answers; "After the plan: Accept edits": the mode button follows.
+C-095	behaviour	Chat-Requests	A card answered elsewhere or made void by a stop just goes; "After Yes" and "After an answer" show what is left. While another device holds the chat: "In use on another device".
+C-096	behaviour	Chat-Requests	Requests the app does not know are refused without a row.

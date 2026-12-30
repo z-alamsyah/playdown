@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outline</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.md h3{font-size:15px;font-weight:650;margin:14px 0 6px}
+.hx{font-family:var(--mono);font-size:10.5px;color:var(--muted);width:18px;flex-shrink:0}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="outline" h="835" hint-size="58px,835px"></dc-import>
+<div class="side" style="height: 835px">
+<div class="sh"><span class="t-h grow">Outline</span><kbd>⌘⇧O</kbd></div>
+<div class="fx g6 t-s mu" style="padding: 0 12px 6px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">docs/prd-checkout.md</span></div>
+<div style="padding: 0 8px 6px"><div class="inp" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="ph">Filter headings</span></div></div>
+<button class="row"><span class="hx">H1</span><span class="ell grow">Discount codes at checkout</span></button>
+<button class="row d1"><span class="hx">H2</span><span class="ell grow">Goals</span></button>
+<button class="row d1 sel"><span class="hx">H2</span><span class="ell grow b">Rules</span><span class="chip pri" style="height: 18px">Here</span></button>
+<button class="row d2 hov"><span class="hx">H3</span><span class="ell grow">Percent codes</span></button>
+<button class="row d2"><span class="hx">H3</span><span class="ell grow">Sale items</span></button>
+<button class="row d1"><span class="hx">H2</span><span class="ell grow">API</span></button>
+<button class="row d2"><span class="hx">H3</span><span class="ell grow">POST /cart/discount</span></button>
+<button class="row d2"><span class="hx">H3</span><span class="ell grow">Errors</span></button>
+<button class="row d1"><span class="hx">H2</span><span class="ell grow">Out of scope</span></button>
+<div class="note" style="padding: 8px 12px">Follows the open tab and your edits. Click a heading to jump: the preview scrolls, the editor moves the cursor.</div>
+<div class="sp"></div>
+<div class="bt fc g8" style="padding: 12px">
+<span class="cap">Other states of this view</span>
+<div class="card fc g4" style="padding: 8px 10px"><span class="b">No headings</span><span class="note">This document has no # headings yet.</span></div>
+<div class="card fc g4" style="padding: 8px 10px"><span class="b">No document open</span><span class="note">Open a document to see its headings.</span></div>
+<div class="card fc g4" style="padding: 8px 10px"><span class="b">Outline works for Markdown</span><span class="note">discount.ts is code, so its # comments are not listed.</span></div>
+<div class="card fc g4" style="padding: 8px 10px"><span class="b">Nothing matches “pric”</span><button class="lnk t-s" style="align-self: flex-start">Clear filter</button></div>
+</div>
+</div>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">prd-checkout.md</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split right<kbd class="q">⌘\</kbd></button></div>
+</div>
+<div class="cbar">
+<span class="fx g4 mono ell">docs <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> <span style="color: var(--text)">prd-checkout.md</span> <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> <span class="pri">Rules</span></span>
+<div class="sp"></div>
+<div class="seg sm"><span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Edit</span><span class="on"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</span></div><kbd>⌘E</kbd>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-7l-5 4v-4H4zM8 9h8M8 12h5"/></svg>Annotate<kbd class="q">⌘⇧A</kbd></button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Find<kbd class="q">⌘F</kbd></button>
+</div>
+<div class="grow mh0 hid" data-cut="1" style="padding: 28px 40px">
+<div class="md" style="margin: 0 auto">
+<h1>Discount codes at checkout</h1>
+<p>Let shoppers enter one discount code on the payment step and see the new total before they pay.</p>
+<h2>Goals</h2>
+<ul><li>One code per order, applied before tax</li><li>A clear error when a code is expired or used up</li><li>No extra round trip for carts without a code</li></ul>
+<h2 style="background: var(--sc); border-radius: 4px; padding: 2px 8px; margin-left: -8px">Rules</h2>
+<h3>Percent codes</h3>
+<p>A percent code takes its share off every item that is not on sale, then rounds the total to cents.</p>
+<h3>Sale items</h3>
+<p>Items on sale keep their sale price. A percent code never lowers them further; a fixed amount code still applies to the whole cart.</p>
+<h2>API</h2>
+<h3>POST /cart/discount</h3>
+<div class="code" style="margin-bottom: 10px">{ "code": "SPRING10" }  →  200 { "total": 45.90 }</div>
+<h3>Errors</h3>
+<p>Returns the updated cart, or 422 with a reason: expired, used up, or not for these items.</p>
+<h2>Out of scope</h2>
+<p>Stacking several codes, and codes for shipping.</p>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" file="docs/prd-checkout.md" pos="Ln 15, Col 1" counts="140 words · 35 lines" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
