@@ -154,7 +154,16 @@ class Session {
 /// A session that has ended and can go on.
 @immutable
 class HistoryEntry {
-  const HistoryEntry(this.id, this.name, this.day, this.place, this.messages, {this.open, this.at = 0});
+  const HistoryEntry(
+    this.id,
+    this.name,
+    this.day,
+    this.place,
+    this.messages, {
+    this.open,
+    this.at = 0,
+    this.words = '',
+  });
 
   final String id, name;
 
@@ -168,6 +177,13 @@ class HistoryEntry {
 
   /// The session it is open in now, by its id.
   final String? open;
+
+  /// What it is found by besides its name: its own title, what was asked first
+  /// and last.
+  final String words;
+
+  /// All that a search looks in; also the ID of the conversation.
+  String get searched => '$name $id $words';
 }
 
 enum DeviceKind { laptop, desktop, phone, tablet, browser }

@@ -111,6 +111,13 @@ String dayOfTime(DateTime t, [DateTime? now]) {
   };
 }
 
+/// Of a row of `ui_history`: its own title, the last one it got; without one what
+/// was last asked.
+String titleOf(Map<String, dynamic> s) => switch ('${s['p'] ?? ''}') {
+  final asked when asked.isNotEmpty && s['t'] == 'Untitled session' => asked,
+  _ => '${s['t']}',
+};
+
 class LiveHistory extends HistoryCubit {
   LiveHistory(this._engines, this._names) : super.of(const []) {
     final stop = _engines.each(
@@ -148,22 +155,17 @@ class LiveHistory extends HistoryCubit {
       for (final s in (e['sessions'] as List).whereType<Map<String, dynamic>>())
         HistoryEntry(
           '${s['id']}',
-          _names['${s['id']}'] ?? _title(s),
+          _names['${s['id']}'] ?? titleOf(s),
           dayOfTime(DateTime.fromMillisecondsSinceEpoch((s['m'] as int? ?? 0) * 1000)),
           place,
           s['c'] as int? ?? 0,
           open: s['rid'] as String?,
           at: s['m'] as int? ?? 0,
+          words: '${s['t']} ${s['f'] ?? ''} ${s['p'] ?? ''}',
         ),
     ];
     _show();
   }
-
-  /// Its own title, the last one it got; without one what was last asked.
-  static String _title(Map<String, dynamic> s) => switch ('${s['p'] ?? ''}') {
-    final asked when asked.isNotEmpty && s['t'] == 'Untitled session' => asked,
-    _ => '${s['t']}',
-  };
 
   void _show() => emit([for (final all in _of.values) ...all]..sort((a, b) => b.at.compareTo(a.at)));
 

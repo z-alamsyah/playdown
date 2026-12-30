@@ -185,6 +185,12 @@ void main() {
     final again = await sessions.resume(history.state.firstWhere(blue));
     final old = deps.lease<ChatViewCubit>(again.chat);
     await until(() => said(old.it).contains('You said: remember blue'), 'what was said');
+    // It keeps the name of the conversation, whatever is said first now.
+    await until(() => sessions.find(again)!.name.contains('remember blue'), 'its name');
+    sessions.send(again, 'c');
+    await until(() => said(old.it).contains('You said: c'), 'the answer');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(sessions.find(again)!.name, contains('remember blue'));
     old.release();
     sessions.end(again);
   });

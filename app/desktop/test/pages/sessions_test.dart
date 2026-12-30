@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/commands/commands.dart' show openPastSessions;
 import 'package:playdown_desktop/commands/palette.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/sessions/actions.dart';
@@ -120,6 +121,34 @@ void main() {
     expect(app.window.state.view, MainView.work);
     expect(app.read<SessionsCubit>().state.any((s) => s.name == 'Set up CI for docs'), isTrue);
     expect(app.read<HistoryCubit>().state.any((h) => h.name == 'Set up CI for docs'), isFalse);
+  });
+
+  testWindow('a conversation is found by its ID and words, also while it is open', (tester) async {
+    final app = await page(tester);
+    final s = app.read<SessionsCubit>().state.firstWhere((s) => s.place == webApp && s.kind == SessionKind.chat);
+    app.read<HistoryCubit>().emit([
+      HistoryEntry('0a1b-open', s.name, 'Today', webApp, 9, open: s.ref.id, words: 'digest the plan'),
+      const HistoryEntry('0c2d-past', 'Old one', 'Mon', webApp, 3, words: 'zebra crossing'),
+    ]);
+    await app.settle();
+    final filter = find.byType(EditableText).first;
+    await tester.enterText(filter, '0a1b-open');
+    await app.settle();
+    expect(find.byType(SessionRow), findsOneWidget);
+    await tester.enterText(filter, 'zebra');
+    await app.settle();
+    expect(find.byType(SessionRow), findsNothing);
+    expect(find.text('Old one'), findsOneWidget);
+    openPastSessions(app.window);
+    await app.settle();
+    expect(find.byType(PaletteRow), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).last, '0a1b-open');
+    await app.settle();
+    expect(find.descendant(of: find.byType(PaletteRow), matching: find.text('Open')), findsOneWidget);
+    await app.shot('past-open');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await app.settle();
+    expect(app.window.state.session, s.ref);
   });
 
   testWindow('many past sessions: the keys reach those out of sight', (tester) async {

@@ -9,7 +9,7 @@ import 'package:playdown_mobile/data/sync/models.dart' show Json, PendingSend;
 import '../data/models.dart';
 import '../state/sources.dart';
 import 'group.dart';
-import 'lists.dart' show lineOf;
+import 'lists.dart' show lineOf, titleOf;
 import 'local.dart';
 import 'names.dart';
 import 'waiting.dart';
@@ -59,8 +59,15 @@ class _Sessions {
       waiting.info('${e['id']}', e);
       update();
     }),
+    _engine.link.on('ui_history', (e) {
+      for (final s in e['sessions'] is List ? e['sessions'] as List : const []) {
+        if (s is Map<String, dynamic> && s['rid'] is String) _titles['${s['rid']}'] = titleOf(s);
+      }
+      update();
+    }),
     _engine.link.on('close', (_) {
       _info.clear();
+      _titledAt.clear();
       waiting.forget();
     }),
   ];
@@ -78,8 +85,26 @@ class _Sessions {
       _look(r);
       _name(r);
     }
+    _askTitles(rows);
     all = [for (final (r, place) in rows) (r['since'] as int? ?? 0, _session(r, place))];
     _changed();
+  }
+
+  /// The title of the conversation that each chat goes on with. The engine's
+  /// row has only what was said since it was opened: 'c', or nothing yet.
+  final _titles = <String, String>{}, _titledAt = <String, String>{};
+
+  void _askTitles(List<(Json, Place)> rows) {
+    final of = <Place>{};
+    for (final (r, place) in rows) {
+      final id = '${r['id']}', now = '${r['title']}';
+      if (r['kind'] != 'claude-ui' || _titledAt[id] == now) continue;
+      _titledAt[id] = now;
+      of.add(place);
+    }
+    for (final p in of) {
+      _engine.link.send({'op': 'ui_history', 'cwd': _engine.pathOf(p), 'limit': 200});
+    }
   }
 
   Session _session(Json r, Place place) {
@@ -97,7 +122,7 @@ class _Sessions {
     return Session(
       ref: SessionRef(_engine.node, id),
       // The engine's own word for one in a terminal is the shell it runs in.
-      name: '${r['custom'] ?? r['title'] ?? (chat ? r['label'] : 'claude')}',
+      name: '${r['custom'] ?? _titles[id] ?? r['title'] ?? (chat ? r['label'] : 'claude')}',
       place: place,
       state: state,
       age: ageOf(r['since'] as int? ?? 0),

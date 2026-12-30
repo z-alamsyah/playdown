@@ -39,7 +39,7 @@ class _CommandPaletteState extends State<CommandPalette> {
   @override
   void initState() {
     super.initState();
-    if (widget.mode == PaletteMode.past) context.read<HistoryCubit>().look();
+    if (widget.mode == PaletteMode.past || widget.mode == PaletteMode.all) context.read<HistoryCubit>().look();
     if (widget.mode != PaletteMode.skills) return;
     unawaited(context.read<SkillsCubit>().look(context.window.state.place).then((_) {}, onError: (_) {}));
   }
@@ -336,7 +336,7 @@ class PaletteRow extends StatelessWidget {
           SizedBox(width: 140, child: PlaceLine(place)),
           SizedBox(
             width: 66,
-            child: Text(h.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
+            child: Text(item.menu == null ? 'Open' : h.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
           ),
         ],
       );

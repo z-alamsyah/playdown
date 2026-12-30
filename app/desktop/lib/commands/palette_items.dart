@@ -7,7 +7,7 @@ import '../data/caps.dart';
 import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart' show MenuEntry;
-import '../sessions/actions.dart' show PastWay, openPast, pastMenu, pastSessions, placeText;
+import '../sessions/actions.dart' show PastWay, openConversations, openPast, pastMenu, pastSessions, placeText;
 import '../settings/setup_dialogs.dart' show showSetupText;
 import '../state/setup.dart';
 import '../state/skills.dart';
@@ -76,8 +76,9 @@ List<PaletteItem> paletteItems(
 
   final out = <PaletteItem>[];
   if (some) {
+    final conversations = openConversations(context);
     for (final s in context.watch<SessionsCubit>().state) {
-      if (!_has('${s.name} ${placeText(context, s.place)}', q)) continue;
+      if (!_has('${s.name} ${placeText(context, s.place)} ${conversations[s.ref]?.searched ?? ''}', q)) continue;
       if (q.isEmpty && s.state != SessionState.ask && s.state != SessionState.work) continue;
       out.add(
         PaletteItem(
@@ -138,10 +139,16 @@ List<PaletteItem> paletteItems(
   }
 
   if (mode == PaletteMode.past) {
-    final devices = context.watch<DevicesCubit>();
+    final devices = context.watch<DevicesCubit>(), sessions = context.watch<SessionsCubit>();
+    // One that is open is not past, but whoever looks for it here finds it.
+    for (final MapEntry(key: ref, value: h) in openConversations(context).entries) {
+      final s = sessions.find(ref), place = devices.placeName(h.place);
+      if (s == null || q.isEmpty || !(where?.call(h) ?? true) || !_has('${s.name} ${h.searched} $place', q)) continue;
+      out.add(PaletteItem('Past sessions', past: (h, place), () => go(() => window.openSession(ref))));
+    }
     for (final h in pastSessions(context)) {
       final place = devices.placeName(h.place);
-      if (!(where?.call(h) ?? true) || !_has('${h.name} $place', q)) continue;
+      if (!(where?.call(h) ?? true) || !_has('${h.searched} $place', q)) continue;
       void open([PastWay way = PastWay.resume]) => go(() => openPast(deps, window, h, way));
       out.add(
         PaletteItem(

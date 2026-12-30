@@ -68,15 +68,15 @@ class _SessionsPageState extends State<SessionsPage> with Listens {
   );
 
   Widget _list(BuildContext context, bool roomy) {
-    final all = knownSessions(context), q = _query.trim().toLowerCase();
+    final all = knownSessions(context), open = openConversations(context), q = _query.trim().toLowerCase();
     final shown = [
       for (final s in all)
-        if (_filter.has(s) && s.name.toLowerCase().contains(q)) s,
+        if (_filter.has(s) && '${s.name} ${open[s.ref]?.searched ?? ''}'.toLowerCase().contains(q)) s,
     ];
     final past = pastSessions(context);
     final ended = [
       for (final h in past)
-        if (_filter.hasPast(h) && h.name.toLowerCase().contains(q)) h,
+        if (_filter.hasPast(h) && h.searched.toLowerCase().contains(q)) h,
     ];
     final computers = {for (final s in all) s.ref.node}.length;
     return ColoredBox(
@@ -103,7 +103,7 @@ class _SessionsPageState extends State<SessionsPage> with Listens {
                   width: roomy ? 220 : 150,
                   child: Field(
                     icon: Ic.filter,
-                    hint: 'Filter by name',
+                    hint: 'Name, words or ID',
                     name: 'Filter sessions',
                     onChanged: (v) => setState(() => _query = v),
                   ),

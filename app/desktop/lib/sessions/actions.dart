@@ -44,6 +44,12 @@ List<HistoryEntry> pastSessions(BuildContext context) {
   ];
 }
 
+/// The conversation that each open session goes on with.
+Map<SessionRef, HistoryEntry> openConversations(BuildContext context) => {
+  for (final h in context.watch<HistoryCubit>().state)
+    if (h.open case final id?) SessionRef(h.place.node, id): h,
+};
+
 enum PastWay { resume, fork, terminal }
 
 /// Goes on with a past session, in a chat of its own or in a terminal.
