@@ -1231,6 +1231,21 @@ impl Model {
         }
     }
 
+    /// Nobody looks at it now. Whole turns go, which are on disk, but never the last
+    /// one.
+    pub fn shrink(&mut self, most: usize) {
+        if self.turns.len() < 2 || self.bytes() <= most {
+            return;
+        }
+        self.count();
+        while self.bytes > most && self.turns.len() > 1 {
+            self.forget_first();
+        }
+        self.tools.shrink_to_fit();
+        self.calls.shrink_to_fit();
+        self.turns.shrink_to_fit();
+    }
+
     /// `false`: there is nothing to leave out.
     fn cut_last(&mut self) -> bool {
         let note = self.number();
@@ -1443,6 +1458,29 @@ impl Tool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn of_one_that_nobody_looks_at_the_last_turns_stay() {
+        let mut model = Model::new("/w");
+        for n in 0..20 {
+            model.ask(&format!("{n} {}", "x".repeat(10_000)), Vec::new(), None, 0);
+            model.process_ended(None, 0);
+        }
+        let last = model.turns.back().unwrap().key;
+        model.shrink(1 << 20);
+        assert_eq!(model.turns.len(), 20, "it is small enough");
+        model.shrink(50_000);
+        assert!(
+            (2..=5).contains(&model.turns.len()),
+            "{}",
+            model.turns.len()
+        );
+        assert_eq!(model.len(), 20);
+        assert!(model.bytes() <= 50_000);
+        model.shrink(1);
+        assert_eq!((model.turns.len(), model.turns[0].key), (1, last));
+        assert_eq!(model.gone.len(), 19);
+    }
     use serde_json::json;
 
     fn says(chat: &mut Model, line: Value) {

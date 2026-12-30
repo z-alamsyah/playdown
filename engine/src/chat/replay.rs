@@ -162,6 +162,7 @@ impl Play {
                 }
                 self.say("claude", line);
             }
+            Do::Rest => unreachable!("Playdown before 2.0 did not do that"),
             Do::ReadTitle => {
                 let title = self.title.clone();
                 self.chats[at].talk.has_title(title, now);

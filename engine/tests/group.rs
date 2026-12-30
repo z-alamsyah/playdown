@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{b64, network, unb64, until, Client, Desktop, Net};
+use common::{b64, caps, network, unb64, until, Client, Desktop, Net};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
@@ -166,13 +166,11 @@ fn the_master_opens_a_terminal_on_a_member_and_never_the_other_way() {
     mini.desktop.ask("nodes_watch", json!({ "on": true }));
     let row = nodes(&mut mini.desktop, "online");
     let node = row["node"].clone();
-    assert_eq!(
-        row["caps"],
-        json!([
-            "chat", "detail", "engine", "files", "limits", "lost", "quota", "row", "settings",
-            "terminal", "usage"
-        ])
-    );
+    let groups = [
+        "chat", "detail", "engine", "files", "limits", "lost", "quota", "row", "settings",
+        "terminal", "usage",
+    ];
+    assert_eq!(row["caps"], caps(&groups));
     let home = server.net.place.person();
     assert_eq!(row["home"], json!(home));
     let folder = there(
@@ -489,8 +487,14 @@ fn a_member_that_hangs_does_not_hold_up_the_others() {
     for client in &mut sends {
         client.ask("nodes_watch", json!({ "on": true }));
         node = nodes(client, "online")["node"].clone();
-        let there = there(client, &node, "is_dir", json!({ "path": "/" }));
-        assert_eq!(there["result"], true);
+        // Both its connections are there before nothing goes on any more.
+        for (cmd, args) in [
+            ("default_shell", json!({})),
+            ("is_dir", json!({ "path": "/" })),
+        ] {
+            let there = there(client, &node, cmd, args);
+            assert_eq!(there["ok"], true, "{there}");
+        }
     }
     let pid = server.net.place.pid();
     // SAFETY: only signals the engine that this test started.
@@ -528,7 +532,7 @@ fn a_member_that_hangs_does_not_hold_up_the_others() {
     assert_eq!(one.event("rpc_result").unwrap()["ok"], true);
     assert_eq!(std::fs::metadata(path).unwrap().len(), 15 << 20);
     let again = there(two, &node, "stat", json!({ "path": args["path"] }));
-    assert_eq!(again["ok"], true, "it is still connected");
+    assert_eq!(again["ok"], true, "it is still connected: {again}");
 }
 
 /// `GET /file` and `GET /files` of a phone, for another computer than the one it

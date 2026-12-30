@@ -3,6 +3,7 @@
 
 mod alloc;
 mod api;
+mod awake;
 mod chat;
 mod client;
 #[cfg(feature = "demo")]

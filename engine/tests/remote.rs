@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{b64, network, unb64, until, Desktop, Net};
+use common::{b64, caps, network, unb64, until, Desktop, Net};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
@@ -191,11 +191,11 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let more = format!("{token}&engine=1");
     let mut new = net.phone(&more).unwrap();
     let hello = new.event("hello").unwrap();
-    let groups = json!([
+    let groups = [
         "chat", "detail", "engine", "files", "limits", "lost", "nodes", "quota", "row", "settings",
-        "terminal", "usage"
-    ]);
-    assert_eq!(hello["engine"]["caps"], groups);
+        "terminal", "usage",
+    ];
+    assert_eq!(hello["engine"]["caps"], caps(&groups));
     let opened = new.ask("term_open", json!({ "ws": folder }));
     assert!(opened["id"].is_string());
     let here = "only on the computer itself";

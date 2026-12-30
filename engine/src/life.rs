@@ -156,13 +156,13 @@ impl Life {
 pub const ALONE_ENV: &str = "PLAYDOWN_ENGINE_ALONE_MS";
 
 fn alone_for() -> Duration {
-    if cfg!(feature = "demo") {
-        let given = std::env::var(ALONE_ENV).ok();
-        if let Some(ms) = given.and_then(|ms| ms.parse().ok()) {
-            return Duration::from_millis(ms);
-        }
-    }
-    ALONE_FOR
+    of_a_test(ALONE_ENV).unwrap_or(ALONE_FOR)
+}
+
+/// The time that a test has chosen with this variable, in milliseconds.
+pub fn of_a_test(name: &str) -> Option<Duration> {
+    let given = std::env::var(name).ok().filter(|_| cfg!(feature = "demo"));
+    Some(Duration::from_millis(given?.parse().ok()?))
 }
 
 #[cfg(test)]

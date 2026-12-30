@@ -19,7 +19,7 @@ mod system;
 mod system;
 
 use crate::home::{self, Home};
-use crate::{life, port};
+use crate::{chat, life, port};
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -191,8 +191,13 @@ fn program() -> std::io::Result<PathBuf> {
 /// A test has its own shell, port and Tailscale. The system starts the engine
 /// with none of our environment.
 fn of_a_test() -> impl Iterator<Item = (&'static str, String)> {
-    ["SHELL", life::ALONE_ENV, port::PORT_ENV, port::TAILNET_ENV]
-        .into_iter()
-        .filter(|_| cfg!(feature = "demo"))
-        .filter_map(|name| Some((name, std::env::var(name).ok()?)))
+    let known = [
+        "SHELL",
+        chat::REST_ENV,
+        life::ALONE_ENV,
+        port::PORT_ENV,
+        port::TAILNET_ENV,
+    ];
+    let known = known.into_iter().filter(|_| cfg!(feature = "demo"));
+    known.filter_map(|name| Some((name, std::env::var(name).ok()?)))
 }

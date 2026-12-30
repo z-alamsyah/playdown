@@ -86,15 +86,24 @@ struct Work {
 
 impl Work {
     fn new(name: &str) -> Work {
+        Work::start(Work::place(name))
+    }
+
+    fn place(name: &str) -> Place {
         let place = Place::new(name);
         with_claude(&place);
         fs::create_dir(place.person().join("work")).unwrap();
-        Work::start(place)
+        place
     }
 
     fn start(place: Place) -> Work {
-        let started = place.command("start").env("SHELL", "/bin/sh").output();
-        assert!(started.unwrap().status.success());
+        Work::start_with(place, &[])
+    }
+
+    fn start_with(place: Place, vars: &[(&str, &str)]) -> Work {
+        let mut start = place.command("start");
+        start.env("SHELL", "/bin/sh").envs(vars.iter().copied());
+        assert!(start.output().unwrap().status.success());
         let mut desktop = Desktop::open(&place);
         let folder = place.person().join("work");
         let ws = desktop.ask("workspace_open", json!({ "path": folder }))["ws"].clone();
@@ -338,6 +347,91 @@ fn it_asks_before_it_runs_something_and_can_be_stopped() {
         .answer("session_detail", json!({ "id": id }))
         .unwrap_err();
     assert_eq!(why, "no such session");
+}
+
+/// It takes some hundred MB while it only waits.
+#[test]
+fn claude_code_ends_when_there_is_nothing_to_do_and_goes_on_with_a_message() {
+    let place = Work::place("rests");
+    let mut work = Work::start_with(place, &[("PLAYDOWN_ENGINE_REST_MS", "1500")]);
+    let id = work.chat(json!({ "mode": "plan" }));
+    assert_eq!(work.talks(&id, "Hello"), "You said: Hello");
+    let session = work.session(&id);
+    let runs = |work: &mut Work| {
+        let detail = work.ask("session_detail", json!({ "id": id }));
+        assert_ne!(detail["status"], "working");
+        detail["now"]["mem"] != 0
+    };
+    let ends = |work: &mut Work| {
+        let end = Instant::now() + Duration::from_secs(15);
+        while runs(work) {
+            assert!(Instant::now() < end, "it still runs");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    assert!(runs(&mut work));
+    ends(&mut work);
+    // Nobody has to know of it.
+    assert_eq!(work.row(&id)["status"], "done");
+    assert_eq!(work.chats[&id].last(), "You said: Hello");
+    assert!(work.infos[&id].get("failed").is_none());
+    assert_eq!(work.talks(&id, "Hello again"), "You said: Hello again");
+    assert_eq!(work.session(&id), session);
+    assert_eq!(work.chats[&id].meta["mode"], "plan");
+    assert_eq!(work.chats[&id].turns.len(), 2);
+
+    // A question waits for as long as it takes.
+    let of = id.clone();
+    work.says(&id, "run echo $((40 + 2))");
+    work.until("a question", |work| work.row(&of)["status"] == "blocked");
+    std::thread::sleep(Duration::from_secs(3));
+    let ask = work.row(&id)["pv"]["r"].clone();
+    work.desktop
+        .say(json!({ "op": "ui_allow", "id": id, "req": ask }));
+    work.until("the answer", |work| work.chats[&of].last() == "It ran.");
+    ends(&mut work);
+}
+
+#[test]
+#[cfg(target_os = "macos")]
+fn the_computer_is_awake_while_an_agent_works() {
+    let mut work = Work::new("awake");
+    let state = |mode: Value, held: bool| json!({ "mode": mode, "held": held, "display": false, "until": null });
+    assert_eq!(
+        work.ask("keep_awake_get", json!({})),
+        state(json!("off"), false)
+    );
+    let wants = json!({ "mode": "agents" });
+    assert_eq!(
+        work.ask("keep_awake_set", wants),
+        state(json!("agents"), false)
+    );
+    let id = work.chat(json!({}));
+    work.says(&id, "wait");
+    while work.hear()["state"] != state(json!("agents"), true) {}
+    let listed = std::process::Command::new("/usr/bin/pmset")
+        .args(["-g", "assertions"])
+        .output()
+        .unwrap();
+    let engine = format!("pid {}(", work.place.pid());
+    let listed = String::from_utf8_lossy(&listed.stdout).into_owned();
+    let mut own = listed.lines().filter(|line| line.contains(&engine));
+    assert!(own.any(|line| line.contains("Playdown: keep awake")));
+    let why = work.answer("keep_awake_set", json!({ "mode": "on" }));
+    assert_eq!(why.unwrap_err(), "bad arguments");
+    // The choice is there after a restart, and is no setting of a client.
+    let mut work = work.again();
+    assert_eq!(
+        work.ask("keep_awake_get", json!({})),
+        state(json!("agents"), false)
+    );
+    assert!(work
+        .ask("settings_get", json!({}))
+        .get("keepAwake")
+        .is_none());
+    let hidden = json!({ "key": "keepAwake", "value": { "mode": "off", "display": true } });
+    let why = work.answer("settings_set", hidden);
+    assert_eq!(why.unwrap_err(), "no such setting");
 }
 
 #[test]

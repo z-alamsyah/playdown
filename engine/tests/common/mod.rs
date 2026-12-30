@@ -261,6 +261,12 @@ impl Terminal {
     }
 }
 
+/// These groups, and those that only a Mac has.
+pub fn caps(all: &[&str]) -> Value {
+    let mac = cfg!(target_os = "macos").then_some("awake");
+    json!(mac.iter().chain(all).collect::<Vec<_>>())
+}
+
 pub fn until(what: &str, mut done: impl FnMut() -> bool) {
     let end = Instant::now() + Duration::from_secs(15);
     while !done() {
@@ -354,13 +360,11 @@ impl Desktop {
     pub fn connect(place: &Place) -> Desktop {
         let mut desktop = Client(Desktop::stream(place));
         let hello = desktop.event("hello").unwrap();
-        assert_eq!(
-            hello["engine"]["caps"],
-            json!([
-                "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
-                "quota", "remote", "row", "settings", "terminal", "usage"
-            ])
-        );
+        let all = [
+            "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
+            "quota", "remote", "row", "settings", "terminal", "usage",
+        ];
+        assert_eq!(hello["engine"]["caps"], caps(&all));
         desktop
     }
 

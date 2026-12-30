@@ -4,6 +4,8 @@
 
 mod chats;
 
+use crate::api::For;
+use crate::awake::Awake;
 use crate::chat::{self, Chats, Opening};
 use crate::files::Files;
 use crate::history::{self, History, Measured};
@@ -184,6 +186,7 @@ pub struct Desk {
     files: Files,
     meters: Meters,
     history: History,
+    awake: Awake,
 }
 
 /// The desk, and the tasks that serve it.
@@ -193,6 +196,7 @@ pub struct Running {
     looking: JoinHandle<()>,
     keeping: JoinHandle<()>,
     recording: JoinHandle<()>,
+    waking: JoinHandle<()>,
     stop: oneshot::Sender<()>,
 }
 
@@ -202,6 +206,7 @@ impl Running {
         self.serving.abort();
         self.looking.abort();
         self.recording.abort();
+        self.waking.abort();
         // While what is open is still written there.
         let desk = self.desk.clone();
         let _ = off_the_loop(move || desk.history.pause()).await;
@@ -224,6 +229,7 @@ impl Desk {
             files: Files::new(person.clone(), hub.clone()),
             meters: Meters::new(home, &person, settings.clone()),
             history: History::new(store.clone(), hub.clone()),
+            awake: Awake::new(settings.clone()),
             hub,
             settings,
             reports: home.shell(),
@@ -242,6 +248,7 @@ impl Desk {
             looking: tokio::spawn(desk.clone().look()),
             keeping: tokio::spawn(desk.clone().keep(stopped)),
             recording: tokio::spawn(desk.clone().record()),
+            waking: tokio::spawn(desk.clone().stay_awake()),
             stop,
             desk,
         })
@@ -342,6 +349,15 @@ impl Desk {
         }
     }
 
+    /// As long as someone wants it, or an agent works.
+    async fn stay_awake(self: Arc<Self>) {
+        loop {
+            let state = self.awake.news().await;
+            let event = json!({ "ev": "awake", "state": state });
+            self.hub.tell(For::Full, event);
+        }
+    }
+
     fn measured(&self) -> Vec<Measured> {
         let open = self.open.lock().unwrap();
         let sessions = open.sessions.iter();
@@ -422,6 +438,8 @@ impl Desk {
             let workspaces = workspaces(&open, &sessions);
             (sessions, workspaces)
         };
+        self.awake
+            .works(sessions.iter().any(|row| row["status"] == "working"));
         self.hub.lists(
             json!({ "ev": "sessions", "sessions": sessions }).to_string(),
             json!({ "ev": "workspaces", "workspaces": workspaces }).to_string(),
@@ -436,6 +454,7 @@ impl Desk {
             }
         }
         self.tell_of_chats();
+        self.hub.chats.make_room();
         self.unsaved.notify_one();
         self.hub.watched.begun.notify_one();
     }
@@ -683,6 +702,8 @@ impl Desk {
                 let ws = self.open_for_device(ws.as_deref(), false, Some(command))?;
                 Ok(json!({ "cmd": command, "ws": ws }))
             }
+            "keep_awake_get" => Ok(self.awake.says()),
+            "keep_awake_set" => self.awake.set(args).ok_or(BAD)?,
             "session_move" => {
                 let id = args["id"].as_str().ok_or(BAD)?;
                 let to = args["position"].as_u64().ok_or(BAD)?;

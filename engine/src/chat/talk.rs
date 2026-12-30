@@ -4,7 +4,7 @@
 
 use super::flow::OnDisk;
 use super::model::{Command, Model, Offered, Picture};
-use super::said::{self, Said};
+use super::said::{self, Block, Said};
 use super::shape;
 use super::text::clip;
 use super::tools::{any_text, file_name, split_attached, text};
@@ -24,6 +24,11 @@ const AGENTS: usize = 16;
 const FIRST_TITLE: &[u64] = &[1_500, 4_000, 9_000, 15_000];
 const NEXT_TITLE: &[u64] = &[3_000];
 const TITLE: usize = 60;
+/// Claude Code is ended when it had nothing to do for so long. It takes some hundred
+/// MB, and goes on with the next message as if it had been there.
+pub const RESTS_AFTER: u64 = 30 * 60 * 1000;
+/// What these tools do is not there anymore when it is started again.
+const LASTING: &[&str] = &["CronCreate", "EnterWorktree", "ScheduleWakeup"];
 /// IDs of messages that are remembered.
 const CIDS: usize = 200;
 
@@ -73,6 +78,8 @@ pub struct Start {
 pub enum Do {
     Start(Start),
     Write(Vec<Piece>),
+    /// End Claude Code: there is nothing to do.
+    Rest,
     ReadTitle,
     ReadFlow {
         call: String,
@@ -165,6 +172,11 @@ pub struct Talk {
     summary: Option<String>,
     title_at: Option<u64>,
     title_waits: &'static [u64],
+    pub rests_after: u64,
+    /// Since when it could be ended.
+    idle: Option<u64>,
+    /// It has something that would be gone with it.
+    lasting: bool,
     /// Lines that were none of Claude Code.
     pub strange: usize,
     pub todo: Vec<Do>,
@@ -200,6 +212,9 @@ impl Talk {
             summary: None,
             title_at: None,
             title_waits: &[],
+            rests_after: RESTS_AFTER,
+            idle: None,
+            lasting: false,
             strange: 0,
             todo: Vec::new(),
         }
@@ -333,6 +348,8 @@ impl Talk {
         };
         let rest = rest.trim();
         match command {
+            // Only for this process.
+            "/add-dir" => self.lasting = true,
             "/model" => {
                 let model = rest.split_whitespace().next();
                 self.want_model = model.filter(|m| *m != "default").map(str::to_string);
@@ -355,6 +372,7 @@ impl Talk {
 
     fn start(&mut self) {
         self.process = Process::Starts;
+        self.lasting = false;
         self.error = None;
         self.failed = false;
         let start = Start {
@@ -443,6 +461,7 @@ impl Talk {
             return false;
         };
         let mut rights = if always { ask.suggested } else { Vec::new() };
+        self.lasting |= rights.iter().any(|one| one["destination"] == "session");
         if let Some(mode) = mode {
             rights.push(json!({ "type": "setMode", "mode": mode, "destination": "session" }));
             self.chat.mode = mode.into();
@@ -586,6 +605,8 @@ impl Talk {
     }
 
     pub fn line(&mut self, line: &str, now: u64) {
+        // Also what a person changes comes to a word of Claude Code.
+        self.idle = None;
         match said::live(line) {
             // The greeting of a shell, say.
             None => self.strange += 1,
@@ -655,6 +676,10 @@ impl Talk {
         if matches!(&said, Said::Task(task) if !task.inside) && self.flows_at.is_none() {
             self.flows_at = Some(now + FLOWS);
         }
+        if let Said::Reply(reply) = &said {
+            let lasts = |block: &Block| matches!(block, Block::Tool { name, .. } if LASTING.contains(&name.as_str()));
+            self.lasting |= reply.blocks.iter().any(lasts);
+        }
         self.chat.take(said, size, now);
         let ended = self.chat.agents_behind() < behind;
         if self.chat.busy {
@@ -710,7 +735,7 @@ impl Talk {
     /// When [`Talk::tick`] has something to do.
     pub fn next(&self) -> Option<u64> {
         let title = self.title_at.filter(|at| *at < u64::MAX);
-        [self.waking, self.flows_at, title]
+        [self.waking, self.flows_at, title, self.rests_at()]
             .into_iter()
             .flatten()
             .min()
@@ -732,6 +757,39 @@ impl Talk {
             self.title_at = Some(u64::MAX);
             self.todo.push(Do::ReadTitle);
         }
+        if due(self.rests_at()) && self.may_rest() {
+            self.rest(now);
+        }
+    }
+
+    /// To be called after everything that happens.
+    pub fn settle(&mut self, now: u64) {
+        self.idle = self.may_rest().then(|| self.idle.unwrap_or(now));
+    }
+
+    fn rests_at(&self) -> Option<u64> {
+        Some(self.idle? + self.rests_after)
+    }
+
+    /// Nothing goes on, here or in the background, nobody is waited for, and it can
+    /// be started again just as it is.
+    fn may_rest(&self) -> bool {
+        let quiet = self.status() == Status::Idle && self.chat.running.is_empty();
+        let again = self.session().is_some() && shape::is_mode(&self.chat.mode);
+        self.runs() && quiet && again && !self.lasting && !self.chat.ultracode
+    }
+
+    fn rest(&mut self, now: u64) {
+        // From here on a message starts it again.
+        self.process = Process::Off;
+        self.requests.clear();
+        // As they are by now. Claude changes the mode as well.
+        self.want_mode.clone_from(&self.chat.mode);
+        if self.chat.effort.is_some() {
+            self.want_effort.clone_from(&self.chat.effort);
+        }
+        self.chat.process_ended(None, now);
+        self.todo.push(Do::Rest);
     }
 
     fn look_at_flows(&mut self, now: u64) {
@@ -1058,6 +1116,103 @@ mod tests {
         talk.tick(13_000);
         talk.has_title(None, 13_000);
         assert_eq!((talk.title.as_deref(), talk.next()), (Some("Sums"), None));
+    }
+
+    /// One that has answered, at 0.
+    fn answered() -> Talk {
+        let mut talk = Talk::new("/w", 0);
+        talk.rests_after = 1_000;
+        says(&mut talk, "one");
+        sent(&mut talk);
+        talk.line(r#"{"type":"system","subtype":"init","session_id":"s1"}"#, 0);
+        talk.line(DONE, 0);
+        talk.has_title(Some("One".into()), 0);
+        talk.settle(0);
+        talk
+    }
+
+    #[test]
+    fn without_anything_to_do_claude_code_ends() {
+        let mut talk = answered();
+        assert_eq!(talk.next(), Some(1_000));
+        // With every word of Claude Code the time begins anew.
+        talk.set_mode("plan");
+        talk.set_effort(Some("high"), 400);
+        talk.line(DONE, 500);
+        talk.has_title(None, 500);
+        talk.settle(500);
+        talk.tick(1_000);
+        assert!(talk.runs());
+        talk.todo.clear();
+        talk.tick(1_500);
+        assert_eq!(
+            (&talk.todo[..], talk.shown),
+            (&[Do::Rest][..], Status::Done)
+        );
+        talk.settle(1_500);
+        assert_eq!((talk.runs(), talk.next()), (false, None));
+        assert_eq!(talk.error, None);
+        // And goes on as it was.
+        talk.todo.clear();
+        says(&mut talk, "two");
+        let [Do::Start(start)] = &talk.todo[..] else {
+            panic!("{:?}", talk.todo);
+        };
+        assert_eq!(start.resume.as_deref(), Some("s1"));
+        assert_eq!(start.mode.as_deref(), Some("plan"));
+        assert_eq!(start.effort.as_deref(), Some("high"));
+        assert_eq!(sent(&mut talk), ["two"]);
+        assert_eq!(talk.shown, Status::Working);
+    }
+
+    #[test]
+    fn claude_code_does_not_end_while_there_is_something() {
+        let command = r#"{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"b1","task_type":"local_bash","description":"npm run dev"}]}"#;
+        let tool = |name: &str| {
+            format!(
+                r#"{{"type":"assistant","message":{{"id":"m","content":[{{"type":"tool_use","id":"t","name":"{name}","input":{{}}}}]}}}}"#
+            )
+        };
+        let asks = |to: &str| {
+            format!(
+                r#"{{"type":"control_request","request_id":"r","request":{{"subtype":"can_use_tool","tool_name":"Bash","input":{{}},"permission_suggestions":[{{"type":"addRules","destination":"{to}"}}]}}}}"#
+            )
+        };
+        let rests = |change: &dyn Fn(&mut Talk)| {
+            let mut talk = answered();
+            change(&mut talk);
+            talk.settle(0);
+            talk.tick(900);
+            talk.settle(900);
+            talk.tick(5_000);
+            !talk.runs()
+        };
+        assert!(rests(&|_| {}));
+        assert!(!rests(&|talk| says(talk, "two")), "a turn");
+        assert!(!rests(&|talk| talk.line(command, 0)), "a command");
+        assert!(!rests(&|talk| talk.line(&asks("session"), 0)), "a question");
+        for (to, ends) in [("session", false), ("localSettings", true)] {
+            let allow = |talk: &mut Talk| {
+                talk.line(&asks(to), 0);
+                assert!(talk.allow("r", true, None, None));
+            };
+            assert_eq!(rests(&allow), ends, "{to}");
+        }
+        for (name, ends) in [
+            ("ScheduleWakeup", false),
+            ("CronCreate", false),
+            ("Read", true),
+        ] {
+            assert_eq!(rests(&|talk| talk.line(&tool(name), 0)), ends, "{name}");
+        }
+        for text in ["/add-dir /other", "/effort ultracode"] {
+            let done = |talk: &mut Talk| {
+                says(talk, text);
+                talk.line(DONE, 0);
+                talk.has_title(None, 0);
+            };
+            assert!(!rests(&done), "{text}");
+        }
     }
 
     #[test]

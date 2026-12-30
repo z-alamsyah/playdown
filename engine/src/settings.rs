@@ -16,6 +16,8 @@ pub enum By {
     Socket,
     /// Not with `settings_set`: `engine_mode` changes it.
     Mode,
+    /// Another command does, which also says what it is: no client knows of it.
+    Hidden,
 }
 
 /// One setting: its name, who may change it, its value when nobody chose one,
@@ -53,6 +55,12 @@ const KINDS: &[Kind] = &[
         by: By::Mode,
         default: || json!(false),
         clean: yes_or_no,
+    },
+    Kind {
+        key: "keepAwake",
+        by: By::Hidden,
+        default: || json!({ "mode": "off", "display": false }),
+        clean: |v| crate::awake::is_choice(v).then(|| v.clone()),
     },
     Kind {
         key: "login",
@@ -149,8 +157,9 @@ fn kind(key: &str) -> Option<&'static Kind> {
     KINDS.iter().find(|kind| kind.key == key)
 }
 
+/// `None`: a client is told that there is no such setting.
 pub fn who_changes(key: &str) -> Option<By> {
-    kind(key).map(|kind| kind.by)
+    kind(key).map(|kind| kind.by).filter(|by| *by != By::Hidden)
 }
 
 /// As a client may see it.
@@ -219,6 +228,7 @@ impl Settings {
     pub fn all(&self) -> Value {
         KINDS
             .iter()
+            .filter(|kind| kind.by != By::Hidden)
             .map(|kind| (kind.key.to_string(), shown(kind.key, self.get(kind.key))))
             .collect::<Map<_, _>>()
             .into()
@@ -291,6 +301,8 @@ mod tests {
     fn a_secret_is_never_shown() {
         let settings = Settings::load(place("secret"));
         assert_eq!(settings.all()["telegramToken"], false);
+        assert_eq!(settings.all().get("keepAwake"), None);
+        assert_eq!(who_changes("keepAwake"), None);
         assert_eq!(
             settings.set("telegramToken", &json!("123:made-up")),
             Ok(Some(json!(true)))

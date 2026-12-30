@@ -56,6 +56,13 @@ pub use shape::{context_left, is_level, is_mode, with_clock};
 pub use talk::Fork;
 pub use view::Views;
 
+/// Another time than `talk::RESTS_AFTER`, for the tests. Only in development builds.
+pub const REST_ENV: &str = "PLAYDOWN_ENGINE_REST_MS";
+/// What is kept of the chats that nobody looks at and that do nothing: of all
+/// together, and of one at most.
+const RESTING: usize = 24 << 20;
+const RESTING_MOST: usize = 2 << 20;
+
 pub fn is_model(model: &str) -> bool {
     ops::is_model(model)
 }
@@ -165,6 +172,7 @@ impl Chat {
         let mut inner = self.inner.lock().unwrap();
         let inner = &mut *inner;
         let done = change(&mut inner.talk, now);
+        inner.talk.settle(now);
         inner.version += 1;
         let row = Row::of(&inner.talk);
         if row != inner.row {
@@ -229,6 +237,15 @@ impl Chat {
                 inner.windows[usize::from(long)].forget();
             }
         }
+        if inner.watch.is_empty() {
+            // It may be too large for one that nobody looks at.
+            self.changed.notify_one();
+        }
+    }
+
+    /// Nobody looks at it, and nothing runs.
+    fn rests(inner: &Inner) -> bool {
+        inner.watch.is_empty() && inner.leader.is_none() && !inner.talk.is_starting()
     }
 
     fn close(&self) {
@@ -327,6 +344,21 @@ impl Chats {
         self.changed.notified().await;
     }
 
+    /// Of chats that rest only the end stays in memory. The rest of them is on disk,
+    /// where a client that scrolls back has it from.
+    pub fn make_room(&self) {
+        let all = self.all();
+        let resting = |chat: &&Arc<Chat>| Chat::rests(&chat.inner.lock().unwrap());
+        let count = all.iter().filter(resting).count();
+        let most = RESTING_MOST.min(RESTING / count.max(1));
+        for chat in all {
+            let mut inner = chat.inner.lock().unwrap();
+            if Chat::rests(&inner) {
+                inner.talk.chat.shrink(most);
+            }
+        }
+    }
+
     pub fn get(&self, id: &str) -> Option<Arc<Chat>> {
         self.all.lock().unwrap().get(id).cloned()
     }
@@ -353,6 +385,9 @@ impl Chats {
     pub async fn open(self: &Arc<Self>, id: &str, cwd: &Path, how: Opening) -> Result<(), String> {
         let name = cwd.display().to_string();
         let mut talk = Talk::new(&name, now_ms());
+        if let Some(time) = crate::life::of_a_test(REST_ENV) {
+            talk.rests_after = time.as_millis() as u64;
+        }
         talk.title = how.title;
         talk.want_model = how.model;
         if let Some(level) = how.effort {
@@ -545,6 +580,13 @@ impl Chats {
                     claude.write(line);
                 }
             }
+            Do::Rest => {
+                if let Some(idle) = claude.take() {
+                    idle.end().await;
+                }
+                chat.inner.lock().unwrap().leader = None;
+                self.changed.notify_one();
+            }
             // Nobody asks for these anymore when it is closed.
             other => tokio::select! {
                 _ = self.read(chat, other) => {}
@@ -572,7 +614,7 @@ impl Chats {
                     chat.with(|talk, _| talk.has_flow(&call, &read));
                 }
             }
-            Do::Start(_) | Do::Write(_) => {}
+            Do::Start(_) | Do::Write(_) | Do::Rest => {}
         }
     }
 

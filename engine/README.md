@@ -208,6 +208,10 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   - A message can wait for the end of a turn (`"queue": true`). The engine sends it
     then, also with nobody there.
   - A chat becomes a terminal and back, with the same conversation in Claude Code.
+  - Claude Code takes some hundred MB for each chat. One that had nothing to do for
+    30 minutes is ended, and goes on with the next message. Not while a turn, a
+    question or something in the background goes on, nor when it has what would be
+    gone with it: a planned wake-up, a worktree, permissions for this session only.
   - Pictures in a chat get small copies on a Mac only. On Linux they open in full.
 - **After a restart** the folders are open again, and the sessions of before are
   offered (`sessions_lost`), also when the engine was killed. A chat goes on with its
@@ -239,7 +243,10 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   seconds as long as one is open, and kept in `state.db` for a week. All that a
   session began counts, also what came and went between two looks and what was left
   in the background.
-- **Not there yet:** the chats of a Member, keep awake, Telegram, the browser tab,
+- **Keep awake** (`keep_awake_set`, on a Mac): always, for some minutes, or as long as
+  an agent works and five minutes more. The choice is kept, minutes are not. With the
+  lid closed the Mac sleeps all the same.
+- **Not there yet:** the chats of a Member, Telegram, the browser tab,
   voice, skills and rules, HTML previews, updates. `caps` says so, and what is asked
   for all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
