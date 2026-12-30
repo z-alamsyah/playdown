@@ -67,7 +67,8 @@ pub fn set(home: &Home, scenario: Scenario) -> Result<Home, String> {
             let server = home.inside("server");
             server.create()?;
             let key = key_of(&server)?;
-            let mut member = json!({ "key": key, "name": SERVER, "joined": now(), "seen": now() });
+            let mut member =
+                json!({ "key": key, "called": { "name": SERVER }, "joined": now(), "seen": now() });
             about().put_in(&mut member);
             group["members"] = json!([member]);
             settings["remoteAccess"] = json!(true);
@@ -341,6 +342,7 @@ impl Server {
     fn online(&self) -> Online {
         Online {
             about: about(),
+            called: None,
             home: Some(self.demo.dir.display().to_string()),
             groups: SERVER_GROUPS.to_vec(),
             view: self.view,

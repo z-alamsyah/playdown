@@ -91,4 +91,14 @@ desktop → {"op":"rpc","rid":14,"cmd":"group_join","args":{"addr":"100.64.0.9:7
 desktop ← {"ev": "rpc_result", "error": "a code has 8 letters and digits", "ok": false, "rid": 14}
 desktop → {"op":"rpc","rid":15,"cmd":"nodes_watch","args":{}}
 desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 15}
+
+# Its own name can be changed at any time.
+desktop → {"op":"rpc","rid":16,"cmd":"group_rename","args":{"node":"${me}","name":"Desk"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 16}
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {"name": "Desk", "node": "${me}", "platform": "${platform}", "self": true, "status": "online"}
+      ]
+    }
 desktop ← nothing

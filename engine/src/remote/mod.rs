@@ -75,21 +75,19 @@ pub(crate) fn app_addrs(port: u16) -> Vec<(String, &'static str)> {
 }
 
 /// The name given with `--name`, kept as `computer_name` gives it out.
-static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+static NAME: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
 /// This computer's name, as an app lists it: the one given with `--name`, or
 /// else the host name without its domain ("zicos-mac" for "zicos-mac.local").
 pub(crate) fn computer_name() -> String {
-    if let Some(name) = NAME.get() {
-        return name.clone();
-    }
-    host_name()
+    let given = NAME.read().unwrap().clone();
+    given.unwrap_or_else(host_name)
 }
 
-/// Engine only: the name of the demo, which does not show the computer's own.
-#[cfg(feature = "demo")]
+/// Engine only: the name that a person gave this computer (`group.rs`), or the
+/// demo, which does not show the computer's own.
 pub(crate) fn set_name(name: &str) {
-    let _ = NAME.set(name.to_string());
+    *NAME.write().unwrap() = Some(name.to_string());
 }
 
 /// What `--name` gives: cleaned as a device name is (one line, 40 characters

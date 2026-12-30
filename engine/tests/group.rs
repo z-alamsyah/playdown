@@ -847,6 +847,54 @@ fn a_group_is_made_at_two_terminals() {
     });
 }
 
+/// The name of a computer is the same everywhere, whoever changed it.
+#[test]
+fn a_computer_has_one_name_on_all_of_them() {
+    let (mut mini, mut server) = (Computer::open("mini-name"), Computer::new("srv-name"));
+    let named = |computer: &mut Computer, at: usize, name: &str| {
+        until(name, || computer.state()["computers"][at]["name"] == name);
+    };
+    server.net.ok("group rename this Rack");
+    join(&mut mini, &mut server);
+    let node = mini.state()["computers"][1]["node"].clone();
+    named(&mut mini, 1, "Rack");
+
+    // Changed at itself, and at its Master.
+    let rename = |name: &str| json!({ "node": node, "name": name });
+    server.desktop.ask("group_rename", rename("Build"));
+    named(&mut mini, 1, "Build");
+    mini.desktop.ask("group_rename", rename("Server"));
+    named(&mut server, 0, "Server");
+    // While it is off, and while its Master is.
+    server.net.ok("stop");
+    mini.sees("offline");
+    mini.desktop.ask("group_rename", rename("Away"));
+    server.restart();
+    named(&mut server, 0, "Away");
+    mini.net.ok("stop");
+    server.desktop.ask("group_rename", rename("Alone"));
+    mini.restart();
+    named(&mut mini, 1, "Alone");
+
+    // The Master itself: its Member is told, and whoever comes with a phone.
+    let own = mini.state()["computers"][0]["node"].clone();
+    let args = json!({ "node": own, "name": "Desk" });
+    mini.desktop.ask("group_rename", args);
+    named(&mut mini, 0, "Desk");
+    named(&mut server, 1, "Desk");
+    let mut stream = mini.net.connect().unwrap();
+    let ask = b"GET /info HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n";
+    stream.write_all(ask).unwrap();
+    let mut said = String::new();
+    stream.read_to_string(&mut said).unwrap();
+    assert!(said.contains(r#""name":"Desk""#), "{said}");
+    // It is its own, also without the group.
+    server.net.ok("group leave");
+    server.net.ok("stop");
+    server.restart();
+    named(&mut server, 0, "Alone");
+}
+
 /// Devices speak HTTP at the same port, whether or not there is a group.
 #[test]
 fn a_device_gets_in_beside_the_computers() {

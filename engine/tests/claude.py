@@ -62,7 +62,7 @@ class Kept:
 
     def write(self, line):
         with open(self.path(), "a", encoding="utf-8") as f:
-            f.write(json.dumps(line) + "\n")
+            f.write(json.dumps(line, separators=(",", ":")) + "\n")
 
     def add(self, kind, message):
         line = {"parentUuid": self.before, "isSidechain": False, "type": kind, "message": message,

@@ -223,7 +223,8 @@ impl Desk {
         let env = Arc::<Env>::default();
         let chats = Chats::new(person.clone(), home.uploads(), env.clone());
         let (hub, asked) = bridge::of_the_engine(chats);
-        let (store, found) = Store::open(home.state(), hub.clone())?;
+        let (store, mut found) = Store::open(home.state(), hub.clone())?;
+        hub.chats.names.take_in(std::mem::take(&mut found.names));
         let store = Arc::new(store);
         let mut open = Open::default();
         open.take_in(found);
@@ -269,16 +270,23 @@ impl Desk {
             let desk = self.clone();
             let before = saved.take();
             let kept = tokio::task::spawn_blocking(move || {
-                if let Some(found) = desk.store.found_late() {
+                let names = &desk.hub.chats.names;
+                if let Some(mut found) = desk.store.found_late() {
+                    names.take_in(std::mem::take(&mut found.names));
                     desk.open.lock().unwrap().take_in(found);
                     desk.changed.notify_one();
                 }
                 let now = desk.open.lock().unwrap().kept();
                 let done = before.as_ref() == Some(&now) || desk.store.keep(&now);
+                let named = names.unsaved();
+                let named_too = named.is_empty() || desk.store.name(&named);
+                if named_too {
+                    names.saved(&named);
+                }
                 if end {
                     desk.store.close();
                 }
-                done.then_some(now)
+                (done && named_too).then_some(now)
             });
             saved = kept.await.unwrap_or_default();
             again = saved.is_none();
@@ -912,11 +920,22 @@ impl Desk {
         }
     }
 
-    fn rename(&self, id: &str, name: String) {
+    /// It is the name of the conversation too, which a chat may not have yet
+    /// (`tell_of_chats`), and which only the Claude in a terminal knows.
+    fn rename(self: &Arc<Self>, id: &str, name: String) {
+        let name = (!name.is_empty()).then_some(name);
+        let names = &self.hub.chats.names;
         let mut open = self.open.lock().unwrap();
-        if let Some(session) = open.sessions.iter_mut().find(|s| s.id == id) {
-            session.kept.custom = (!name.is_empty()).then_some(name);
-            self.changed.notify_one();
+        let Some(session) = open.sessions.iter_mut().find(|s| s.id == id) else {
+            return;
+        };
+        session.kept.custom = name.clone();
+        self.changed.notify_one();
+        if let Some(conversation) = &session.claude {
+            names.set(conversation, name.as_deref(), now_ms());
+        } else if session.kind == Kind::Terminal {
+            let (desk, id) = (self.clone(), id.to_string());
+            tokio::spawn(async move { desk.name_inside(&id, name).await });
         }
     }
 

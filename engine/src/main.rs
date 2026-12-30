@@ -95,6 +95,8 @@ COMMANDS:
   group access full|view
                     On a Member: what its Master may do here
   group rename ID NAME
+                    On the Master; or this instead of the ID, on any computer.
+                    A new name counts on both
   group remove ID   On the Master
 
 OPTIONS:

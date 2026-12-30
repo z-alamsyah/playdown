@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::api::Api;
-use crate::group::{About, Group, Master, Through, Wanted};
+use crate::group::{About, Called, Group, Master, Through, Wanted};
 use crate::key::Key;
 use crate::remote::devices::clean_name;
 use crate::remote::web::{client, fetched, inside, AppState, Who, ANSWER_WITHIN};
@@ -125,7 +125,7 @@ impl Caller {
         let join = json!({ "join": {
             "v": VERSION,
             "code": wanted.code,
-            "name": crate::remote::computer_name(),
+            "name": self.group.called().name,
             "about": about,
             "seal": sealed("joins", &ours),
         }});
@@ -181,7 +181,7 @@ impl Caller {
     }
 
     /// What this computer says of itself.
-    fn hello(&self, view: bool) -> Value {
+    fn hello(&self, view: bool, called: &Called) -> Value {
         let mut about = json!({});
         About::this_computer().put_in(&mut about);
         // The other computers are the Master's to show.
@@ -189,6 +189,7 @@ impl Caller {
         json!({ "member": {
             "v": VERSION,
             "about": about,
+            "called": called.say(),
             "home": self.state.home,
             "groups": groups.collect::<Vec<_>>(),
             "view": view,
@@ -202,7 +203,9 @@ impl Caller {
         let Some(mut view) = self.group.lets_only_look(&to.key) else {
             return End::Over;
         };
-        if say(&mut wire, self.hello(view)).await.is_err() {
+        // The last name that the Master was told, or told.
+        let mut told = self.group.called();
+        if say(&mut wire, self.hello(view, &told)).await.is_err() {
             return End::Lost(false);
         }
         let said = hear_soon(&mut wire).await.unwrap_or_default();
@@ -220,6 +223,17 @@ impl Caller {
         let mut look = tokio::time::interval(Awake::LOOK_EVERY);
         let (mut heard, mut awake) = (Instant::now(), Awake::new());
         loop {
+            let called = self.group.called();
+            // One that is as old is what its system calls it now.
+            if called != told && called.at >= told.at {
+                told = called;
+                if say(&mut wire, json!({ "called": told.say() }))
+                    .await
+                    .is_err()
+                {
+                    return End::Lost(true);
+                }
+            }
             tokio::select! {
                 message = wire.next() => {
                     heard = Instant::now();
@@ -232,6 +246,15 @@ impl Caller {
                     if said["bye"] == "removed" {
                         self.group.removed();
                         return End::Over;
+                    }
+                    if let Some(called) = Called::read(&said["called"]) {
+                        if called.at > told.at {
+                            told = called.clone();
+                        }
+                        self.group.call_this(called);
+                    }
+                    if said["welcome"].is_object() {
+                        self.group.welcome(&addr, &said["welcome"]);
                     }
                     if let (Value::Object(_), true) = (&said["open"], lines.len() < LINES) {
                         let open = &said["open"];
@@ -253,7 +276,7 @@ impl Caller {
                     if now != view {
                         view = now;
                         lines.shutdown().await;
-                        if say(&mut wire, self.hello(view)).await.is_err() {
+                        if say(&mut wire, self.hello(view, &told)).await.is_err() {
                             return End::Lost(true);
                         }
                     }

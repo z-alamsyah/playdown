@@ -11,6 +11,7 @@ mod flow;
 mod history;
 mod in_terminal;
 mod model;
+mod names;
 mod ops;
 mod past;
 #[cfg(test)]
@@ -35,6 +36,7 @@ use disk::{Disk, List, Lost, Old};
 use files::Unpacked;
 pub use files::Uploads;
 use model::{Turn, Whole};
+pub use names::{Named, Names};
 use ops::{Page, Paged};
 use run::Claude;
 use seen::Window;
@@ -304,6 +306,8 @@ pub struct Chats {
     changed: Arc<Notify>,
     person: PathBuf,
     env: Arc<Env>,
+    /// What a person called its conversations.
+    pub names: Names,
     pub uploads: Uploads,
     /// Pictures are copied one at a time.
     pictures: Job,
@@ -324,6 +328,7 @@ impl Chats {
             changed: Arc::default(),
             person,
             env,
+            names: Names::default(),
             uploads: Uploads::new(uploads),
             pictures: Job::default(),
             list: List::default(),

@@ -261,7 +261,8 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `group_state` | The role, and the list of computers. On a Member just itself and its Master | All |
 | `group_join` `{link}` or `{addr, code}`, `group_join_cancel` | Joins, or stops waiting | The computer that joins |
 | `group_decide` `{req, approve}` | Answers a computer that asks to join | Master |
-| `group_rename` `{node, name}`, `group_remove` `{node}` | Another name, or out of the group | Master |
+| `group_rename` `{node, name}` | Another name, for this computer or for a Member | All; for a Member its Master |
+| `group_remove` `{node}` | Out of the group | Master |
 | `group_access` `{view}` | Look-only for this computer | Member |
 | `group_leave` | Leaves the group | Member |
 
@@ -370,6 +371,8 @@ Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2
 
 On a Member the row of its Master has only `node`, `name`, `addr`, `self`, `master` and `status` (`online` or `offline`).
 
+**The name of a computer** is the one that its system has, until `group_rename` gives it another. That one is kept, on a computer without a group too, and is the name everywhere: in `group_state`, `nodes`, `/info`, links and on the browser page. A Member and its Master tell each other, at once or when they meet again; when both have changed it, the later name counts. A device that is paired already asks `/info` for it.
+
 - **A computer asks:** `{request}` comes to the Master. Both computers show the same `confirm`, and the person answers with `group_decide`. How it ended comes as `{request_end: {req, end}}`, with `end` as for a device: `approved`, `denied`, `timeout` (2 minutes), `cancelled` (pairing was closed), `left`. One computer asks at a time, and a Master has 8 Members at most.
 - **On the computer that joins** each step is an event `{join}`. First `connecting`, then `waiting` with `name` and `confirm`: the person compares the digits and says yes on the Master. The last one is one of these:
 
@@ -467,6 +470,8 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 Errors: `no such workspace`, `no such folder`, `no such session`, `not a chat`, `no such message` (no message of the person has that `k`), `no Claude session in this terminal`, `Claude is working`, `no message waits`, and `send a message first`: a fork without a message of its own cannot go on in a terminal.
 
 **A message that waits.** `ui_send` with `"queue": true` is not refused as `busy` while Claude works: the engine keeps the message and sends it when the turn has ended, also when no client is there anymore. One at a time: the next one is refused with `why: "queued"`. While it waits, `session_info` has `queued` (K6.4). When the turn does not end well (it was stopped, or Claude Code broke), the message is not sent: `held` is `true` then, and it is the person's to take back with `chat_unqueue` and send again, with the same `cid` if they like. A client without `queue` finds everything as it was.
+
+**The name of a chat** that `rename` gives (`custom` in `sessions`) belongs to its Claude session. It is there again when that session is opened, however it is opened, and `ui_history` has it as `t`. A terminal that is renamed while Claude Code runs in it names that session too. An empty name takes it away. The engine keeps the name; Claude's own files are not changed.
 
 What a subagent wrote comes with the chat and with `ui_kids`, the steps of a workflow with `ui_steps` (K4). There is no command that sends Claude's own files.
 

@@ -29,7 +29,7 @@ pub enum What {
 impl What {
     /// What comes after `group`.
     pub fn read(args: &mut dyn Iterator<Item = &str>) -> Result<What, String> {
-        let which = "which computer? playdown-engine group shows the IDs";
+        let which = "which computer? playdown-engine group shows the IDs, and this one is: this";
         let mut next = |missing: &str| {
             let word = args.next().map(str::trim).filter(|word| !word.is_empty());
             word.map(str::to_string).ok_or(missing.to_string())
@@ -75,7 +75,11 @@ pub fn group(home: &Home, what: What) -> Result<(), String> {
             say("This computer is in no group any more. No device comes in until you say so: playdown-engine remote on");
         }
         What::Rename(id, name) => {
-            let (node, old) = member(home, &id)?;
+            let (node, old) = if id == "this" {
+                this(home)?
+            } else {
+                member(home, &id)?
+            };
             ask(home, "group_rename", json!({ "node": node, "name": name }))?;
             say(&format!("\"{old}\" is now called \"{name}\"."));
         }
@@ -94,6 +98,13 @@ pub fn group(home: &Home, what: What) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The ID and name of this computer.
+fn this(home: &Home) -> Result<(String, String), String> {
+    let state = ask(home, "group_state", json!({}))?;
+    let this = &state["computers"][0];
+    Ok((text(this, "node").into(), text(this, "name").into()))
 }
 
 /// The ID and name of the Member whose ID begins with `id`.
@@ -250,6 +261,8 @@ mod tests {
         let code = json!({ "addr": "100.64.0.7", "code": "K7Q2-9XMF" });
         assert_eq!(read("join 100.64.0.7 K7Q2-9XMF"), to(code));
         assert_eq!(read("access view"), Ok(What::Access { view: true }));
+        let renamed = What::Rename("this".into(), "Desk".into());
+        assert_eq!(read("rename this Desk"), Ok(renamed));
         let renamed = What::Rename("ab12".into(), "Server".into());
         assert_eq!(read("rename ab12 Server"), Ok(renamed));
         for bad in [

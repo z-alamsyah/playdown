@@ -108,9 +108,12 @@ impl Desk {
     /// `kept.claude`: the conversation that it goes on with.
     pub(super) async fn start_chat(
         &self,
-        kept: store::Session,
+        mut kept: store::Session,
         how: Opening,
     ) -> Result<Session, String> {
+        if let (None, Some(conversation)) = (&kept.custom, &kept.claude) {
+            kept.custom = self.hub.chats.names.get(conversation);
+        }
         let how = Opening {
             resume: kept.claude.clone(),
             ..how
@@ -224,7 +227,7 @@ impl Desk {
         }
         if let (Some(id), true) = (resume, in_terminal) {
             let kept = store::Session {
-                custom: title,
+                custom: self.hub.chats.names.get(id).or(title),
                 agent: true,
                 ..new_session(Kind::Terminal, &ws, cwd, None)
             };
@@ -282,10 +285,11 @@ impl Desk {
             return self.open_fork(forked, Place::After(&id)).await;
         }
         let past = chats.past(of).await.ok_or(NO_SESSION)?;
+        let name = chats.names.get(of).or(past.title.clone());
         let fork = past.fork(key.as_deref()).map_err(|_| NO_MESSAGE)?;
         let forked = Forked {
             ws: self.workspace_with(&past.cwd),
-            title: fork_title(past.title.as_deref().unwrap_or(&label(Kind::Chat))),
+            title: fork_title(name.as_deref().unwrap_or(&label(Kind::Chat))),
             cwd: past.cwd,
             fork,
         };
@@ -333,6 +337,22 @@ impl Desk {
             let busy = inside.busy.unwrap_or(false) || matches!(status, "working" | "blocked");
             (inside, busy)
         }))
+    }
+
+    /// Name the conversation that is open in a terminal, as the terminal is called by
+    /// now. `name`: as it was called when it was still open.
+    pub(super) async fn name_inside(&self, id: &str, name: Option<String>) {
+        let Ok(Some((inside, _))) = self.inside(id).await else {
+            return;
+        };
+        let name = {
+            let open = self.open.lock().unwrap();
+            let session = open.sessions.iter().find(|s| s.id == id);
+            session.map_or(name, |session| session.custom.clone())
+        };
+        let names = &self.hub.chats.names;
+        names.set(&inside.session, name.as_deref(), now_ms());
+        self.unsaved.notify_one();
     }
 
     async fn term_claude(&self, args: &Value) -> Result<Value, String> {
@@ -460,6 +480,11 @@ impl Desk {
             let (row, _) = chat.row();
             if row.session.is_some() {
                 session.kept.claude = row.session;
+            }
+            // It may have been named before it had a conversation.
+            if let (Some(conversation), Some(name)) = (&session.claude, &session.custom) {
+                let names = &self.hub.chats.names;
+                names.set(conversation, Some(name), now_ms());
             }
             self.tell(session, row.info);
         }

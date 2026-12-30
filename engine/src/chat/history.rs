@@ -73,7 +73,7 @@ pub async fn answer(hub: &Arc<Hub>, req: &Value) -> String {
     let (chats, disk) = (hub.chats.clone(), hub.chats.disk().await);
     let page = off_the_loop(move || {
         let open = |session: &str| chats.with_session(session);
-        chats.list.page(&disk, &cwd, &find, &open)
+        chats.list.page(&disk, &cwd, &find, &chats.names, &open)
     });
     match page.await {
         Ok(Value::Object(page)) => {

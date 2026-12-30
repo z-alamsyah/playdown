@@ -22,6 +22,7 @@ playdown-engine remote on         # phones and browsers can come in, over Tailsc
 playdown-engine remote https on   # and an https address for browsers
 playdown-engine pair              # let one in: shows the codes, and asks you
 playdown-engine devices           # who was let in; revoke, rename, access
+playdown-engine group rename this "Mac mini"   # what others see of this computer
 playdown-engine group             # the computers of the group, see below
 ```
 

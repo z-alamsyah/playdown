@@ -539,6 +539,7 @@ mod tests {
     fn come_online(group: &Group, made: &Made) {
         let online = Online {
             about: About::this_computer(),
+            called: None,
             home: None,
             groups: vec!["limits"],
             view: false,

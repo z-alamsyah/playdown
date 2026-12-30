@@ -13,6 +13,7 @@ use crate::remote::bridge::Hub;
 use crate::remote::devices::{clean_name, clean_platform, now, write_private};
 use crate::remote::pairing::plain;
 use crate::remote::web::Line;
+use crate::term::now_ms;
 use axum::response::Response;
 use serde_json::{json, Value};
 use std::future::Future;
@@ -73,6 +74,43 @@ impl About {
     }
 }
 
+/// What a computer is called. The computer itself and its Master may both change
+/// it, also while the other one is off: the later name counts, on both of them.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Called {
+    pub name: String,
+    /// When a person said so, in Unix milliseconds. 0: it is what its system calls
+    /// it, or did.
+    pub at: u64,
+}
+
+impl Called {
+    pub fn read(said: &Value) -> Option<Called> {
+        let name = said["name"]
+            .as_str()
+            .filter(|name| !name.trim().is_empty())?;
+        Some(Called {
+            name: clean_name(name),
+            at: said["at"].as_u64().unwrap_or_default(),
+        })
+    }
+
+    pub fn say(&self) -> Value {
+        json!({ "name": self.name, "at": self.at })
+    }
+
+    /// A new name now. It is later than the one before it whatever the clocks of the
+    /// two computers say.
+    fn change(&mut self, name: &str) {
+        self.name = clean_name(name);
+        self.at = now_ms().max(self.at.saturating_add(1));
+    }
+
+    fn is_later_than(&self, other: &Called) -> bool {
+        (self.at, &self.name) > (other.at, &other.name)
+    }
+}
+
 /// Whoever on the Master a Member is opened for. It is never more than full
 /// access: what belongs to the socket of a computer stays there.
 #[derive(Debug, Clone, PartialEq)]
@@ -110,6 +148,8 @@ pub type Fetched = Pin<Box<dyn Future<Output = Option<Response>> + Send>>;
 /// What a Member says when it comes online.
 pub struct Online {
     pub about: About,
+    /// What it calls itself.
+    pub called: Option<Called>,
     pub home: Option<String>,
     pub groups: Vec<&'static str>,
     /// It lets its Master only look.
@@ -148,7 +188,7 @@ struct Member {
     /// The fingerprint of its key.
     key: String,
     node: String,
-    name: String,
+    called: Called,
     /// Unix seconds.
     joined: u64,
     seen: u64,
@@ -167,6 +207,19 @@ struct There {
 }
 
 impl Member {
+    /// It says what it is called. `true`: that is new.
+    fn is_called(&mut self, called: Option<Called>) -> bool {
+        let known = &self.called;
+        // What its system calls it now is told by itself alone.
+        let system = |called: &Called| (called.at, known.at) == (0, 0) && called != known;
+        let new = called.filter(|called| called.is_later_than(known) || system(called));
+        let is_new = new.is_some();
+        if let Some(new) = new {
+            self.called = new;
+        }
+        is_new
+    }
+
     fn status(&self) -> &'static str {
         match (&self.there, self.old) {
             (Some(_), _) => "online",
@@ -179,7 +232,7 @@ impl Member {
         let there = self.there.as_ref();
         let mut row = json!({
             "node": self.node,
-            "name": self.name,
+            "name": self.called.name,
             "self": false,
             "master": false,
             "status": self.status(),
@@ -273,6 +326,8 @@ pub struct Wanted {
 
 #[derive(Default)]
 struct Inner {
+    /// What a person calls this computer. `None`: as its system does.
+    called: Option<Called>,
     members: Vec<Member>,
     belongs: Option<Belongs>,
     request: Option<Request>,
@@ -329,6 +384,10 @@ impl Group {
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
             .unwrap_or_default();
+        let inner = read(&kept);
+        if let Some(called) = &inner.called {
+            devices_see(&called.name);
+        }
         let group = Group {
             node: node_of(&key),
             key,
@@ -336,7 +395,7 @@ impl Group {
             groups,
             path,
             hub,
-            inner: Mutex::new(read(&kept)),
+            inner: Mutex::new(inner),
             changed: watch::channel(0).0,
             wanted,
         };
@@ -373,6 +432,18 @@ impl Group {
         &self.key
     }
 
+    /// What this computer is called.
+    pub fn called(&self) -> Called {
+        self.called_in(&self.inner.lock().unwrap())
+    }
+
+    fn called_in(&self, inner: &Inner) -> Called {
+        inner.called.clone().unwrap_or_else(|| Called {
+            name: crate::remote::computer_name(),
+            at: 0,
+        })
+    }
+
     /// The name of the Master, on a Member.
     pub fn master(&self) -> Option<String> {
         let inner = self.inner.lock().unwrap();
@@ -382,7 +453,7 @@ impl Group {
     fn state_of(&self, inner: &Inner) -> Value {
         let mut this = json!({
             "node": self.node,
-            "name": crate::remote::computer_name(),
+            "name": self.called_in(inner).name,
             "self": true,
             "master": inner.role() == "master",
             "status": "online",
@@ -426,7 +497,7 @@ impl Group {
         let inner = self.inner.lock().unwrap();
         let mut out = vec![json!({
             "node": self.node,
-            "name": crate::remote::computer_name(),
+            "name": self.called_in(&inner).name,
             "platform": self.about.platform,
             "status": "online",
             "self": true,
@@ -436,7 +507,7 @@ impl Group {
             let rights = rights(member.view);
             json!({
                 "node": member.node,
-                "name": member.name,
+                "name": member.called.name,
                 "platform": member.about.platform,
                 "status": member.status(),
                 "self": false,
@@ -497,7 +568,15 @@ impl Group {
             "rename" => {
                 let name = args["name"].as_str().map(str::trim).unwrap_or_default();
                 let node = node.filter(|_| !name.is_empty()).ok_or(BAD)?;
-                inner.member(node).ok_or(NOT_THERE)?.name = clean_name(name);
+                if node == self.node {
+                    let mut called = self.called_in(&inner);
+                    called.change(name);
+                    devices_see(&called.name);
+                    inner.called = Some(called);
+                } else {
+                    let member = inner.member(node).ok_or(NOT_THERE)?;
+                    member.called.change(name);
+                }
             }
             "remove" => {
                 let node = node.ok_or(BAD)?;
@@ -591,7 +670,10 @@ impl Group {
         inner.members.push(Member {
             node: node_of(key),
             key: key.into(),
-            name: clean_name(name),
+            called: Called {
+                name: clean_name(name),
+                at: 0,
+            },
             joined: now(),
             seen: now(),
             about,
@@ -608,6 +690,7 @@ impl Group {
         let mut inner = self.inner.lock().unwrap();
         let serial = inner.next();
         let member = inner.member(node)?;
+        member.is_called(online.called);
         member.about = online.about;
         member.view = online.view;
         member.old = false;
@@ -622,6 +705,20 @@ impl Group {
         });
         self.changed_by_itself(&inner);
         Some(serial)
+    }
+
+    /// What Member `node` is called here. `None`: it is no Member any more.
+    pub fn called_here(&self, node: &str) -> Option<Called> {
+        let mut inner = self.inner.lock().unwrap();
+        inner.member(node).map(|member| member.called.clone())
+    }
+
+    /// Member `node` says what it is called.
+    pub fn is_called(&self, node: &str, called: Option<Called>) {
+        let mut inner = self.inner.lock().unwrap();
+        if inner.member(node).is_some_and(|m| m.is_called(called)) {
+            self.changed_by_itself(&inner);
+        }
     }
 
     /// How far away Member `node` is. Nobody is told of a change of this alone.
@@ -754,6 +851,16 @@ impl Group {
         }
     }
 
+    /// The Master says what this computer is called.
+    pub fn call_this(&self, called: Called) {
+        let mut inner = self.inner.lock().unwrap();
+        if called.is_later_than(&self.called_in(&inner)) {
+            devices_see(&called.name);
+            inner.called = Some(called);
+            self.changed_by_itself(&inner);
+        }
+    }
+
     /// The Master came online or went.
     pub fn master_is(&self, online: bool) {
         let mut inner = self.inner.lock().unwrap();
@@ -770,6 +877,14 @@ impl Group {
             self.tell(json!({ "join": { "state": "removed" } }));
             self.changed_by_itself(&inner);
         }
+    }
+}
+
+/// The name that devices, the browser page and links have of this computer.
+fn devices_see(name: &str) {
+    // There is one name in a process, and the tests are many computers in one.
+    if !cfg!(test) {
+        crate::remote::set_name(name);
     }
 }
 
@@ -838,12 +953,13 @@ fn unpercent(text: &str) -> Option<String> {
 fn kept(inner: &Inner) -> Value {
     let member = |m: &Member| {
         let mut row = json!({
-            "key": m.key, "name": m.name, "joined": m.joined, "seen": m.seen, "view": m.view,
+            "key": m.key, "called": m.called.say(), "joined": m.joined, "seen": m.seen, "view": m.view,
         });
         m.about.put_in(&mut row);
         row
     };
     json!({
+        "called": inner.called.as_ref().map(Called::say),
         "members": inner.members.iter().map(member).collect::<Vec<_>>(),
         "master": inner.belongs.as_ref().map(|b| json!({
             "key": b.to.key, "name": b.to.name, "addrs": b.to.addrs, "joined": b.joined, "view": b.view,
@@ -857,7 +973,7 @@ fn read(kept: &Value) -> Inner {
     let member = |row: &Value| Member {
         node: node_of(&text(row, "key")),
         key: text(row, "key"),
-        name: text(row, "name"),
+        called: Called::read(&row["called"]).unwrap_or_default(),
         joined: row["joined"].as_u64().unwrap_or_default(),
         seen: row["seen"].as_u64().unwrap_or_default(),
         about: About::read(row),
@@ -867,6 +983,7 @@ fn read(kept: &Value) -> Inner {
     };
     let master = &kept["master"];
     Inner {
+        called: Called::read(&kept["called"]),
         members: kept["members"]
             .as_array()
             .map(|rows| rows.iter().filter(has_key).map(member).collect())
@@ -922,6 +1039,7 @@ mod tests {
     fn online(view: bool) -> Online {
         Online {
             about: About::this_computer(),
+            called: None,
             home: Some("/home/me".into()),
             groups: vec!["hold", "limits", "settings"],
             view,
@@ -1048,6 +1166,64 @@ mod tests {
         assert_eq!(third.lets_only_look(&key(THERE)), Some(true));
         assert_eq!(third.lets_only_look(&key("aa")), None);
         std::fs::remove_file(&first.path).unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_later_name_counts_wherever_it_was_given() {
+        let (group, _wants) = group("called");
+        let rename = |node: &str, name: &str| {
+            let args = json!({ "node": node, "name": name });
+            group.ask("rename", &args)
+        };
+        let names = |group: &Group| -> Vec<Value> {
+            let nodes = group.nodes(For::Socket);
+            nodes.iter().map(|node| node["name"].clone()).collect()
+        };
+        let own = names(&group)[0].clone();
+        assert_eq!(group.called().at, 0);
+        assert_eq!(rename(HERE, " "), Err(BAD.into()));
+        assert_eq!(rename(THERE, "x"), Err(NOT_THERE.into()));
+        group.add(&key(THERE), "zeta", About::this_computer());
+        let says = |name: &str, at: u64| {
+            let called = Called {
+                name: name.into(),
+                at,
+            };
+            group.is_called(THERE, Some(called));
+        };
+        // Its system calls it something else now.
+        says("alpha", 0);
+        assert_eq!(names(&group), [own.clone(), json!("alpha")]);
+        let far = now_ms() + 1_000_000;
+        says("Build", far);
+        rename(THERE, "Server").unwrap();
+        assert_eq!(
+            group.called_here(THERE).unwrap().at,
+            far + 1,
+            "its clock is ahead"
+        );
+        says("Build", far);
+        says("beta", 0);
+        assert_eq!(names(&group), [own, json!("Server")]);
+        assert_eq!(group.called_here("0000"), None);
+
+        rename(HERE, " Desk\n").unwrap();
+        let mine = group.called();
+        assert_eq!((mine.name.as_str(), mine.at > 0), ("Desk", true));
+        let (again, _wants) = load(group.path.clone());
+        assert_eq!(names(&again), ["Desk", "Server"]);
+        assert_eq!(state(&again)["computers"][0]["name"], "Desk");
+        let call = |name: &str, at: u64| {
+            again.call_this(Called {
+                name: name.into(),
+                at,
+            })
+        };
+        call("Older", mine.at - 1);
+        assert_eq!(again.called(), mine);
+        call("Newer", mine.at + 1);
+        assert_eq!(names(&again)[0], "Newer");
+        std::fs::remove_file(&group.path).unwrap();
     }
 
     #[tokio::test]

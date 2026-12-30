@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::api::Api;
-use crate::group::{About, Fetched, Group, Online, Reach, Through};
+use crate::group::{About, Called, Fetched, Group, Online, Reach, Through};
 use crate::key::Key;
 use crate::outbox::{passage, Turns};
 use crate::remote::web::{Line as Connection, ANSWER_WITHIN};
@@ -73,7 +73,7 @@ impl Computers {
         };
         let code = crate::remote::pairing::plain(&open.app_code);
         let (its_seal, ours) = (text(join, "seal").to_string(), secret());
-        let us = json!({ "name": crate::remote::computer_name(), "seal": sealed("master", &ours) });
+        let us = json!({ "name": self.group.called().name, "seal": sealed("master", &ours) });
         if say(&mut wire, us).await.is_err() {
             return;
         }
@@ -135,7 +135,7 @@ impl Computers {
         // Not the address for browsers: someone else ends the encryption there.
         let here = here.filter(|row| row["kind"] == "tailscale");
         let addrs: Vec<&Value> = here.map(|row| &row["addr"]).collect();
-        json!({ "name": crate::remote::computer_name(), "addrs": addrs })
+        json!({ "name": self.group.called().name, "addrs": addrs })
     }
 
     /// Member `node` is online, for as long as this connection is there.
@@ -153,6 +153,7 @@ impl Computers {
             });
             Online {
                 about: About::read(&hello["about"]),
+                called: Called::read(&hello["called"]),
                 home: hello["home"].as_str().map(str::to_string),
                 groups: crate::api::known(&hello["groups"]),
                 view: hello["view"] == true,
@@ -163,12 +164,15 @@ impl Computers {
         let Some(mut latency) = far(&mut wire).await else {
             return;
         };
+        let mut name = self.group.called().name;
         if say(&mut wire, json!({ "welcome": self.welcome() }))
             .await
             .is_err()
         {
             return;
         }
+        // The last name of it that it told, or was told.
+        let mut told = Called::read(&hello["called"]).unwrap_or_default().at;
         let Some(serial) = self.group.connected(node, online(hello, latency)) else {
             return end(wire, no("removed")).await;
         };
@@ -177,6 +181,22 @@ impl Computers {
         let mut ping = tokio::time::interval(PING_EVERY);
         let (mut heard, mut pinged) = (Instant::now(), Instant::now());
         loop {
+            let mut news = Vec::new();
+            let called = self.group.called_here(node);
+            if let Some(called) = called.filter(|called| called.at > told) {
+                told = called.at;
+                news.push(json!({ "called": called.say() }));
+            }
+            let own = self.group.called().name;
+            if own != name {
+                name = own;
+                news.push(json!({ "welcome": self.welcome() }));
+            }
+            for line in news {
+                if say(&mut wire, line).await.is_err() {
+                    return;
+                }
+            }
             tokio::select! {
                 message = wire.next() => {
                     heard = Instant::now();
@@ -190,6 +210,11 @@ impl Computers {
                         Some(Ok(Message::Ping(_))) => continue,
                         _ => return,
                     };
+                    if let Some(called) = Called::read(&said["called"]) {
+                        told = told.max(called.at);
+                        self.group.is_called(node, Some(called));
+                        continue;
+                    }
                     match (&said["member"], &said["bye"]) {
                         // What it lets its Master do is different now.
                         (hello @ Value::Object(_), _) => {

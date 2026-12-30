@@ -5,6 +5,7 @@
 //! Only the engine opens this file, with one connection. Whatever is wrong with
 //! it, sessions go on: it is said to the clients (`trouble`), and tried again.
 
+use crate::chat::Named;
 use crate::remote::bridge::Hub;
 use crate::remote::devices::now;
 use rusqlite::{params, Connection, ErrorCode, Transaction};
@@ -17,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 /// The form of the file that this version writes: what each one added to the one
 /// before it.
-const FORMS: [&str; 2] = [OPEN, crate::history::kept::SCHEMA];
+const FORMS: [&str; 3] = [OPEN, crate::history::kept::SCHEMA, NAMES];
 const VERSION: i64 = FORMS.len() as i64;
 
 const OPEN: &str = "
@@ -40,6 +41,14 @@ CREATE TABLE session (
   agent     INTEGER NOT NULL,       -- a terminal that was opened to run the agent
   opened    INTEGER NOT NULL,       -- Unix milliseconds
   position  INTEGER NOT NULL
+) WITHOUT ROWID;
+";
+
+const NAMES: &str = "
+CREATE TABLE name (                 -- what a person called a conversation, open or not
+  claude TEXT PRIMARY KEY,          -- the ID of the Claude session
+  name   TEXT NOT NULL,
+  at     INTEGER NOT NULL           -- Unix milliseconds
 ) WITHOUT ROWID;
 ";
 
@@ -92,6 +101,7 @@ pub struct Kept {
 #[derive(Debug, Default, PartialEq)]
 pub struct Found {
     pub kept: Kept,
+    pub names: Vec<Named>,
     /// The engine before this one was not stopped, it just ended.
     pub crashed: bool,
 }
@@ -205,6 +215,22 @@ impl Store {
             Ok(())
         })
         .is_some()
+    }
+
+    /// What has changed in the names of conversations. False: as with `keep`.
+    pub fn name(&self, changed: &[Named]) -> bool {
+        let made = self.change(|tx| {
+            let mut set = tx.prepare("INSERT OR REPLACE INTO name VALUES (?, ?, ?)")?;
+            let mut take = tx.prepare("DELETE FROM name WHERE claude = ?")?;
+            for one in changed {
+                match &one.name {
+                    Some(name) => set.execute(params![one.conversation, name, one.at as i64])?,
+                    None => take.execute([&one.conversation])?,
+                };
+            }
+            Ok(())
+        });
+        made.is_some()
     }
 
     /// The engine is stopped, and that is no crash.
@@ -332,10 +358,23 @@ fn connect(path: &Path) -> Result<(Connection, Found), Wrong> {
     let clean = tx.execute("DELETE FROM fact WHERE key = 'clean'", [])? > 0;
     let found = Found {
         kept: kept(&tx)?,
+        names: names(&tx)?,
         crashed: version != 0 && !clean,
     };
     tx.commit()?;
     Ok((db, found))
+}
+
+fn names(db: &Connection) -> rusqlite::Result<Vec<Named>> {
+    let mut rows = db.prepare("SELECT claude, name, at FROM name")?;
+    let names = rows.query_map([], |row| {
+        Ok(Named {
+            conversation: row.get(0)?,
+            name: Some(row.get(1)?),
+            at: row.get::<_, i64>(2)?.max(0) as u64,
+        })
+    })?;
+    names.collect()
 }
 
 fn kept(db: &Connection) -> rusqlite::Result<Kept> {
@@ -454,6 +493,13 @@ mod tests {
         assert_eq!(found, Found::default(), "the first time");
         assert!(store.keep(&sessions(9)));
         assert!(store.keep(&sessions(7)));
+        let named = |id: &str, name: Option<&str>| Named {
+            conversation: id.into(),
+            name: name.map(str::to_string),
+            at: 7,
+        };
+        assert!(store.name(&[named("a", Some("one")), named("b", Some("two"))]));
+        assert!(store.name(&[named("a", None), named("b", Some("it's")), named("c", None)]));
         drop(store); // it crashed
         let mode = std::fs::metadata(place.file())
             .unwrap()
@@ -463,6 +509,7 @@ mod tests {
 
         let (store, found) = place.open();
         assert_eq!(found.kept, sessions(7));
+        assert_eq!(found.names, [named("b", Some("it's"))]);
         assert!(found.crashed);
         store.close();
         assert_eq!(place.names(), ["state.db"]);

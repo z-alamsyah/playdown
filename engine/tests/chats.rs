@@ -520,6 +520,78 @@ fn a_fork_has_what_came_before() {
 }
 
 #[test]
+fn a_conversation_keeps_its_name_when_it_is_closed() {
+    let mut work = Work::new("names");
+    let past = |work: &mut Work, find: Option<&str>| {
+        let cwd = work.folder();
+        let ask = json!({ "op": "ui_history", "cwd": cwd, "find": find });
+        work.desktop.say(ask);
+        let said = work.desktop.event("ui_history").unwrap();
+        let rows = said["sessions"].as_array().unwrap().iter();
+        rows.map(|row| (row["id"].clone(), row["t"].clone()))
+            .collect::<Vec<_>>()
+    };
+    let name = |work: &mut Work, id: &str, name: &str| {
+        let rename = json!({ "op": "rename", "id": id, "name": name });
+        work.desktop.say(rename);
+        let id = id.to_string();
+        let wanted = if name.is_empty() {
+            Value::Null
+        } else {
+            json!(name)
+        };
+        work.until("its name", |work| work.row(&id)["custom"] == wanted);
+    };
+    let close = |work: &mut Work, id: &str| {
+        work.desktop.say(json!({ "op": "close", "id": id }));
+        let id = id.to_string();
+        work.until("it to be closed", |work| work.row(&id).is_null());
+    };
+    // Named before there is a conversation.
+    let id = work.chat(json!({}));
+    let of = id.clone();
+    work.until("its row", |work| !work.row(&of).is_null());
+    name(&mut work, &id, "Mine");
+    work.talks(&id, "Hello");
+    let session = json!(work.session(&id));
+    let mine = (session.clone(), json!("Mine"));
+    until("the name of the conversation", || {
+        past(&mut work, None) == [mine.clone()]
+    });
+    close(&mut work, &id);
+    assert_eq!(past(&mut work, Some("mine")), std::slice::from_ref(&mine));
+
+    // Also in the next engine, wherever it goes on.
+    let mut work = work.again();
+    assert_eq!(past(&mut work, None), [mine]);
+    let fork = work.id("session_fork", json!({ "id": session }));
+    let of = fork.clone();
+    work.until("the fork", |work| work.row(&of)["title"] == "Fork: Mine");
+    close(&mut work, &fork);
+    let phone = json!({ "op": "ui_open", "resume": session, "terminal": true, "title": "Hello" });
+    work.desktop.say(phone);
+    work.until("the terminal", |work| work.ids().len() == 1);
+    let id = work.ids()[0].to_string();
+    assert_eq!(work.row(&id)["custom"], "Mine");
+    until("Claude Code in it", || {
+        work.ask("term_claude", json!({ "id": id }))["session_id"] == session
+    });
+    name(&mut work, &id, "Ours");
+    let ours = (session.clone(), json!("Ours"));
+    until("the new name of the conversation", || {
+        past(&mut work, None) == [ours.clone()]
+    });
+    close(&mut work, &id);
+    let id = work.id("chat_open", json!({ "resume": session }));
+    let of = id.clone();
+    work.until("the chat", |work| work.row(&of)["custom"] == "Ours");
+
+    name(&mut work, &id, "");
+    close(&mut work, &id);
+    assert_eq!(past(&mut work, None), [(session, json!("Hello"))]);
+}
+
+#[test]
 fn a_terminal_becomes_a_chat_and_a_chat_a_terminal() {
     let mut work = Work::new("switch");
     let first = work.id("term_open", json!({}));

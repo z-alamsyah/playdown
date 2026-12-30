@@ -2,6 +2,7 @@
 //! to choose one from. Of each file only its ends are read, and what the person
 //! wrote in it is counted once, and then only in what was added.
 
+use super::super::names::Names;
 use super::super::text::clip;
 use super::super::tools::text;
 use super::{each_line, has, tail, Disk};
@@ -279,9 +280,10 @@ impl List {
         disk: &Disk,
         cwd: &str,
         find: &Find,
+        names: &Names,
         open: &dyn Fn(&str) -> Option<String>,
     ) -> Value {
-        self.page_within(disk, cwd, find, open, SEARCH)
+        self.page_within(disk, cwd, find, names, open, SEARCH)
     }
 
     fn page_within(
@@ -289,6 +291,7 @@ impl List {
         disk: &Disk,
         cwd: &str,
         find: &Find,
+        names: &Names,
         open: &dyn Fn(&str) -> Option<String>,
         within: Duration,
     ) -> Value {
@@ -317,16 +320,18 @@ impl List {
                 }
                 all.insert(path.clone(), known.clone());
             }
+            let name = names.get(id);
+            let title = name.as_deref().unwrap_or(&known.title);
             if let Some(needle) = &needle {
                 let first = known.first.as_deref().unwrap_or_default();
-                let mut short = [&known.title, &known.prompt, first].into_iter();
+                let mut short = [title, &known.title, &known.prompt, first].into_iter();
                 if !short.any(|words| needle.is_in(words)) && !needle.is_in_file(path, until) {
                     continue;
                 }
             }
             let mut row = json!({
                 "id": id,
-                "t": clip(&known.title, 120),
+                "t": clip(title, 120),
                 "p": clip(&known.prompt, 160),
                 "m": modified,
                 "sz": size,
@@ -430,7 +435,7 @@ mod tests {
     #[test]
     fn conversations_are_listed_and_searched() {
         let (claude, disk, folder) = some("chat-list");
-        let list = List::default();
+        let (list, names) = (List::default(), Names::default());
         let open = |id: &str| id.starts_with("00000001").then(|| "c1".to_string());
         let page = |words: Option<&str>, before: Option<(u64, Option<String>)>, most: usize| {
             let words = words.map(str::to_string);
@@ -439,7 +444,7 @@ mod tests {
                 before,
                 most,
             };
-            list.page(&disk, "/w", &find, &open)
+            list.page(&disk, "/w", &find, &names, &open)
         };
         let ids = |page: &Value| -> Vec<String> {
             let rows = page["sessions"].as_array().unwrap().iter();
@@ -482,6 +487,12 @@ mod tests {
             "a tool wrote that"
         );
         assert!(ids(&page(Some("gitBranch"), None, 60)).is_empty());
+
+        // As the person calls it. What it is about is still found.
+        names.set(&id(1), Some("Sign-in"), 1);
+        assert_eq!(page(None, None, 60)["sessions"][1]["t"], "Sign-in");
+        assert_eq!(ids(&page(Some("sign-in"), None, 60)), [id(1)]);
+        assert_eq!(ids(&page(Some("login"), None, 60)), [id(1)]);
 
         // More is written: only that is read, but not a line without its end.
         let path = folder.join(id(1) + ".jsonl");
