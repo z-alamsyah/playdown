@@ -152,6 +152,10 @@ impl Home {
     pub fn tools(&self) -> PathBuf {
         self.dir.join("tools")
     }
+    /// Files that came with messages of a chat.
+    pub fn uploads(&self) -> PathBuf {
+        self.dir.join("uploads")
+    }
     pub fn web_profile(&self) -> PathBuf {
         self.dir.join("web-profile")
     }

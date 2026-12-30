@@ -39,8 +39,8 @@ pub struct Outbox {
 /// The end that the client is served from.
 pub struct Waiting {
     from: mpsc::Receiver<(Answer, OwnedSemaphorePermit)>,
-    /// Of the message that is on its way.
-    held: Option<Held>,
+    /// Of the message that is on its way: here, and among the large answers.
+    held: Option<(OwnedSemaphorePermit, Option<Held>)>,
 }
 
 pub fn outbox() -> (Outbox, Waiting) {
@@ -80,8 +80,8 @@ impl Waiting {
     /// Whoever asks for the next one has passed on the last.
     pub async fn recv(&mut self) -> Option<Message> {
         self.held = None;
-        let Answer { line, held } = self.pass_on().await?;
-        self.held = held;
+        let (Answer { line, held }, room) = self.from.recv().await?;
+        self.held = Some((room, held));
         Some(Message::Text(line.into()))
     }
 
@@ -203,11 +203,14 @@ mod tests {
             assert!(waits(out.little_waits()).await);
         }
         client.recv().await.unwrap();
+        assert!(waits(out.little_waits()).await, "the last is on its way");
+        assert!(waits(client.recv()).await);
         out.little_waits().await;
         // More than there is ever room for goes by itself.
         out.send("x".repeat(3 * MOST)).await.unwrap();
         assert!(waits(out.send("y".to_string())).await);
         assert_eq!(client.recv().await.unwrap().into_data().len(), 3 * MOST);
+        assert!(waits(client.recv()).await);
         out.send("y".to_string()).await.unwrap();
     }
 

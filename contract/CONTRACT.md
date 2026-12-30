@@ -223,6 +223,7 @@ Through the unix socket, or from a device with full access over Tailscale. A loo
 | `chat` | `chat_open` `{ws, cwd?, resume?, ...}` → `{id}` | Opens a chat and says its ID |
 | `chat` | `claude_status` | Whether Claude Code is on this computer, its version and who pays for it |
 | `chat` | `term_claude`, `term_claude_take`, `chat_as_terminal` `{id}` | A terminal that becomes a chat, and a chat that becomes a terminal |
+| `chat` | `chat_unqueue` `{id}` | Takes back a message that waits for the end of a turn |
 | `chat` | `list_skills` `{root?}` | Skills, subagents and commands, for the slash menu |
 | `chat` | `session_fork` `{id, k?}` → `{id}` | A fork of an open session or of a past one. With `k` (the key of a turn) it has the conversation **before** that message, as `fork` in `ui_open`. Without `k`, all of it |
 | `lost` | `sessions_lost`, `sessions_reopen` `{ids}` | What was open when the engine ended the last time, and opening it again |
@@ -276,14 +277,14 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `nodes` | `{nodes}`: the computers that this client can open. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
 | `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". On a Member `by` can also be a device of its Master, or the Master itself. A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
 | `term_end` | `{id, code}`: the shell of a terminal ended, with this exit code (128 and the number of the signal, when one ended it). The terminal stays in `sessions` with what it shows, until someone closes it | Everyone |
-| `session_info` | `{id, now?, model?, context_left?, failed?}`: what a list can say of a session besides its row (below) | Everyone |
+| `session_info` | `{id, now?, model?, context_left?, failed?, queued?}`: what a list can say of a session besides its row (below) | Everyone |
 | `trouble` | `{kind, path?}`: something is wrong with the engine. With `over: true`: not anymore (below) | Clients with full access |
 | `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
 | `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", and `network`. With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
 | `group` | `{state}`: something in the group changed. `{request}` and `{request_end}`: a computer asks to join. `{join}`: how it goes, on the computer that joins | The unix socket only |
 
 - **`term_owner`, `term_end`, `session_info` and `trouble` hold until the next one** about the same thing. A client that connects gets those that hold, right after `workspaces`.
-- **`session_info`** is whole every time: a field that is not there does not hold anymore. `now` is the step that runs, `{n, v, d}` as in a tool's row of a chat. `model` is its name for people. `context_left` goes from 1 (empty) to 0. `failed: true`: Claude Code stopped with an error; which one is in `meta.err` of the chat. It can come a moment before `sessions` has a new session.
+- **`session_info`** is whole every time: a field that is not there does not hold anymore. `now` is the step that runs, `{n, v, d}` as in a tool's row of a chat. `model` is its name for people. `context_left` goes from 1 (empty) to 0. `queued` is the message that waits for the end of the turn: `{text, cid?, held?}`, of its text the first 2,000 characters (K6.6, `chat`). `failed: true`: Claude Code stopped with an error; which one is in `meta.err` of the chat. It can come a moment before `sessions` has a new session.
 - **`trouble`:** `disk_full`: nothing can be saved. `no_access`: the system does not let the engine into the folder `path`. `data_reset`: its data could not be read, so it began anew; `path` is where the old file is. This one holds until the engine ends.
 - **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
 
@@ -460,9 +461,12 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 | `term_claude_take` | `{id}` | `{id}` of a chat with that session. The terminal is closed, and the chat has its place among the tabs |
 | `chat_as_terminal` | `{id}` of a chat | `{id}` of a terminal with that session, in its place |
 | `session_fork` | `{id, k?}`; `id` of an open chat, or the ID of a Claude session, open or past | `{id}` of the new chat, right after the one it comes from |
+| `chat_unqueue` | `{id}` of a chat | `{text, cid?, pictures?}`: the message that waited, in full. `pictures`: how many it had. They are not sent back |
 | `list_skills` | `{root?}`: a project, for what it has besides | `[{kind, name, description, path, scope}]`; `kind`: `skill`, `agent`, `command`; `scope`: `user`, `project`, `plugin:<name>` |
 
-Errors: `no such workspace`, `no such folder`, `no such session`, `not a chat`, `no such message` (no message of the person has that `k`), `no Claude session in this terminal`, `Claude is working`.
+Errors: `no such workspace`, `no such folder`, `no such session`, `not a chat`, `no such message` (no message of the person has that `k`), `no Claude session in this terminal`, `Claude is working`, `no message waits`, and `send a message first`: a fork without a message of its own cannot go on in a terminal.
+
+**A message that waits.** `ui_send` with `"queue": true` is not refused as `busy` while Claude works: the engine keeps the message and sends it when the turn has ended, also when no client is there anymore. One at a time: the next one is refused with `why: "queued"`. While it waits, `session_info` has `queued` (K6.4). When the turn does not end well (it was stopped, or Claude Code broke), the message is not sent: `held` is `true` then, and it is the person's to take back with `chat_unqueue` and send again, with the same `cid` if they like. A client without `queue` finds everything as it was.
 
 What a subagent wrote comes with the chat and with `ui_kids`, the steps of a workflow with `ui_steps` (K4). There is no command that sends Claude's own files.
 
@@ -489,7 +493,8 @@ Error: `no such session`.
 - `part` is the field that was cut: `x`, `cmd`, `out`, `res`, `plan` or `diff`. For the person's message it is `u`, with an empty `path`. A `diff` comes as text, each line with its sign (`+`, `-`, a space, `@`) in front.
 - A text that was cut ends with `…`. A `diff` that was cut has as many lines as K4.5 allows.
 - `ui_row`: `from`, `next` and `total` are bytes of UTF-8. A piece never ends inside a character. Ask again with `next` until it is `null`. `partial: true`: the tool still runs, so there may be more later.
-- A subagent's row comes with the last 30 of its rows. `ui_kids` has them from the first one, 100 at a time; `next` as above, but in rows. Its `total` also tells which places the last 30 have.
+- An app that takes a chat in parts gets a long turn without its first rows (`cut`). Those count in `path` all the same.
+- A subagent's row comes with the last 30 of its rows. `ui_kids` has them from the first one, 100 at a time, or fewer when they are long; `next` as above, but in rows. Its `total` also tells which places the last 30 have.
 
 Errors: `no such session`, `no such row`.
 

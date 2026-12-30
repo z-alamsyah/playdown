@@ -15,7 +15,7 @@ The limits are a promise (PLAN 5.1): what does not fit is made smaller, the
 limit is not raised. Everything is in a temporary folder; ~/.playdown* is not
 touched. Standard library only.
 """
-import base64, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
+import base64, concurrent.futures, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "contract"))
 from check import Ws, free_port, tailscale, upgrade
@@ -287,15 +287,13 @@ def ended(ws, terms, mark):
 
 
 def all_read(clients, terms, mark):
-    readers = [threading.Thread(target=ended, args=(ws, terms, mark)) for ws in clients]
-    all_of(readers)
+    all_of(lambda ws: ended(ws, terms, mark), clients)
 
 
-def all_of(threads):
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
+def all_of(what, each):
+    """For all of them at the same time. What goes wrong with one is raised."""
+    with concurrent.futures.ThreadPoolExecutor(len(each)) as threads:
+        return list(threads.map(what, each))
 
 
 def u3(engine, member=None):
@@ -361,11 +359,8 @@ def files(engine, member=None):
             client.ask("list_dir_tree", node, path=folder)
             client.ask("search_in_files", node, root=folder, query="nowhere")
         client.ask("git_status", node, root=folder)
-        mine.append(client)
-    mine = []
-    all_of([threading.Thread(target=work, args=(n,)) for n in range(4)])
-    assert len(mine) == 4
-    return mine
+        return client
+    return all_of(work, range(4))
 
 
 def join(master, member):
@@ -379,6 +374,143 @@ def join(master, member):
     master.until(lambda e: any(c["node"] == node and c["status"] == "online"
                                for c in e.get("state", {}).get("computers", [])))
     return node
+
+
+class Chats(Client):
+    """Chats of one engine, that go on with long conversations."""
+
+    def __init__(self, engine, turns, answer):
+        super().__init__(engine.connect())
+        # Claude Code is made up, and found as a real one is.
+        programs = f"{engine.home}/programs"
+        os.mkdir(programs)
+        shutil.copy(os.path.join(os.path.dirname(os.path.realpath(__file__)), "claude.py"), f"{programs}/claude")
+        os.chmod(f"{programs}/claude", 0o755)
+        with open(f"{engine.home}/.profile", "w", encoding="ascii") as f:
+            f.write('export PATH="$HOME/programs:$PATH"\n')
+        folder = f"{engine.home}/work"
+        os.mkdir(folder)
+        ws = self.ask("workspace_open", path=folder)["ws"]
+        kept = f"{engine.home}/.claude/projects/" + "".join(c if c.isalnum() else "-" for c in folder)
+        os.makedirs(kept)
+        self.turns, self.ids = turns, []
+        for chat in range(6):
+            session = f"{chat:08d}-1111-4111-8111-{chat:012d}"
+            with open(f"{kept}/{session}.jsonl", "w", encoding="ascii") as f:
+                for line in conversation(session, folder, turns, answer):
+                    f.write(json.dumps(line) + "\n")
+            self.ids.append(self.ask("chat_open", ws=ws, resume=session)["id"])
+
+    def shown_by(self, engine, link, many):
+        """Clients that show all of them, every other one with long texts, over the
+        port or on the socket."""
+        clients = [Client(engine.connect(link, engine.port) if at % 4 > 1 else engine.connect()) for at in range(many)]
+        for at, client in enumerate(clients):
+            if at % 2:
+                client.ask("client_limits", size="long")
+            for id in self.ids:
+                client.say({"op": "ui_attach", "id": id, "v": 2, "have": []})
+        return clients
+
+    def all_say(self, text):
+        for id in self.ids:
+            self.say({"op": "ui_send", "id": id, "text": text})
+
+
+def conversation(session, folder, turns, answer):
+    """The lines of one: in each turn a command and what it printed, a change to a
+    file, and an answer that is so long."""
+    before, number = None, 0
+
+    def line(kind, content, **more):
+        nonlocal before, number
+        number += 1
+        id = f"{number:08d}-2222-4222-8222-{session[-12:]}"
+        message = {"role": kind, "content": content, **more}
+        said = {"parentUuid": before, "isSidechain": False, "type": kind, "message": message, "uuid": id,
+                "timestamp": f"2026-01-04T{number // 3600 % 24:02d}:{number // 60 % 60:02d}:{number % 60:02d}.000Z",
+                "cwd": folder, "sessionId": session}
+        before = id
+        return said
+
+    def claude(*content):
+        return line("assistant", list(content), id=f"msg_{number}", model="claude-opus-5-5",
+                    usage={"input_tokens": 1000, "output_tokens": 100})
+
+    words = "word " * (answer // 5)
+    for turn in range(turns):
+        run, change = f"toolu_{turn}_1", f"toolu_{turn}_2"
+        yield line("user", f"question {turn}")
+        yield claude({"type": "tool_use", "id": run, "name": "Bash", "input": {"command": "npm test"}})
+        yield line("user", [{"type": "tool_result", "tool_use_id": run, "content": words}])
+        yield claude({"type": "tool_use", "id": change, "name": "Edit", "input": {
+            "file_path": f"{folder}/a.ts", "old_string": "old\n" * 200, "new_string": "new\n" * 200}})
+        yield line("user", [{"type": "tool_result", "tool_use_id": change, "content": "Done"}])
+        yield claude({"type": "text", "text": f"answer {turn} {words}"})
+
+
+def answered(client, ids, turns):
+    """Read until each of the chats has so many turns, and the last one is over."""
+    left = set(ids)
+    while left:
+        said = client.read()
+        if said["ev"] == "ui" and said["id"] in left and said.get("n") == turns and any(
+                turn["ix"] == turns - 1 and turn["d"] for turn in said["turns"]):
+            left.discard(said["id"])
+
+
+def all_answered(clients, chats):
+    all_of(lambda client: answered(client, chats.ids, chats.turns), clients)
+
+
+def u4(engine):
+    """6 long chats, 12 clients that show them."""
+    engine.run("remote", "on")
+    desktop = Client(engine.connect())
+    link = for_phones(desktop) + "&engine=1"
+    chats = Chats(engine, 100, 20_000)
+    clients = chats.shown_by(engine, link, 12)
+    for text in ("write 20000", "Hello", "write 200000"):
+        chats.turns += 1
+        chats.all_say(text)
+        all_answered(clients, chats)
+    # All of them go back to where it began.
+    for before in (103, 53):
+        for client in clients:
+            for id in chats.ids:
+                client.say({"op": "ui_page", "id": id, "before": before, "n": 50})
+
+    def pages(client):
+        for _ in range(2 * len(chats.ids)):
+            client.until(lambda e: e["ev"] == "ui_page")
+
+    all_of(pages, clients)
+    return desktop, chats, clients
+
+
+def u5(engine):
+    """More than is kept, and clients that do not read."""
+    engine.run("remote", "on")
+    desktop = Client(engine.connect())
+    link = for_phones(desktop) + "&engine=1"
+    chats = Chats(engine, 100, 200_000)
+    clients = chats.shown_by(engine, link, 12)
+    reading, others = clients[:8], clients[8:]
+    chats.turns += 1
+    chats.all_say("write 200000")
+    all_answered(reading, chats)
+    for client in clients:
+        for id in chats.ids:
+            client.say({"op": "ui_page", "id": id, "before": 100, "n": 100})
+    # Pictures as large as one message may have, and everyone sees them.
+    chats.turns += 1
+    picture = base64.b64encode(os.urandom(5_700_000)).decode()
+    files = [{"name": f"{n}.png", "mime": "image/png", "data": picture} for n in range(2)]
+    chats.say({"op": "ui_send", "id": chats.ids[0], "text": "Look", "files": files})
+    for id in chats.ids[1:]:
+        chats.say({"op": "ui_send", "id": id, "text": "write 200000"})
+    all_answered(reading, chats)
+    return desktop, chats, reading, others
 
 
 def u8(engine):
@@ -433,7 +565,8 @@ def u11(engine):
     return desktop, member, u3(engine, (node, other.home))
 
 
-CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U8": (u8, 15), "U9": (u9, 3), "U11": (u11, 115)}
+CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), "U5": (u5, 100), "U8": (u8, 15),
+              "U9": (u9, 3), "U11": (u11, 115)}
 
 
 def measure(name, program, limit):

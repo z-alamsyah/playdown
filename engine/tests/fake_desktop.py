@@ -324,6 +324,54 @@ async def chat_open(a):
     return {"id": cid}
 
 
+# A message that waits for the end of the turn, by chat.
+QUEUED, send_now = {}, fake.on_send
+
+
+async def on_send(conn, m):
+    chat = CHATS.get(m.get("id"))
+    text = m.get("text").strip() if isinstance(m.get("text"), str) else ""
+    if chat is None or not text or not (chat.busy or chat.pending):
+        await send_now(conn, m)
+    elif m.get("queue") is not True:
+        await fake.ack(chat.id, m.get("cid"), "busy")
+    elif chat.id in QUEUED:
+        await fake.ack(chat.id, m.get("cid"), "queued")
+    else:
+        QUEUED[chat.id] = {**m, "text": text}
+
+
+fake.on_send = on_send
+
+
+async def send_queued():
+    for id, m in list(QUEUED.items()):
+        chat = CHATS.get(id)
+        if chat is None:
+            del QUEUED[id]
+        elif not (chat.busy or chat.pending) and chat.done:  # not when it was stopped
+            del QUEUED[id]
+            asyncio.ensure_future(send_now(None, m))
+
+
+def queued(id):
+    """What waits, as it is told."""
+    m = QUEUED[id]
+    return {"text": m["text"], **({"cid": m["cid"]} if m.get("cid") else {})}
+
+
+@command()
+async def chat_unqueue(a):
+    row = session(a)
+    if row["id"] not in CHATS:
+        raise RpcError("not a chat")
+    if row["id"] not in QUEUED:
+        raise RpcError("no message waits")
+    back = queued(row["id"])
+    del QUEUED[row["id"]]
+    return back
+
+
 @command()
 async def claude_status(a):
     await asyncio.sleep(0.3)  # Claude Code is asked
@@ -1374,6 +1422,10 @@ def info(row):
         out.update({"model": m["modelName"], "context_left": round(1 - m["tok"] / m["ctx"], 3)})
         if chat.err:
             out["failed"] = True
+        if chat.id in QUEUED:
+            out["queued"] = queued(chat.id)
+            if not (chat.busy or chat.pending or chat.done):
+                out["queued"]["held"] = True
     elif claude_in(row):
         m = fake.agent_meters({"ids": [row["id"]]})[0]
         out.update({"model": m["model"], "context_left": round(1 - m["context_used"] / m["context_size"], 3)})
@@ -1388,6 +1440,7 @@ async def infos():
         try:
             if conns != fake.CONNS:
                 told, conns = {}, set(fake.CONNS)
+            await send_queued()
             for row in fake.all_sessions():
                 new = info(row)
                 if told.get(row["id"], {"ev": "session_info", "id": row["id"]}) != new:

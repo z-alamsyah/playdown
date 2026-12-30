@@ -2,6 +2,9 @@
 //! or without a window that shows them. It answers what clients ask of these,
 //! as Playdown did through its bridge before 2.0 (`remote/bridge.rs`).
 
+mod chats;
+
+use crate::chat::{self, Chats, Opening};
 use crate::files::Files;
 use crate::history::{self, History, Measured};
 use crate::home::Home;
@@ -39,6 +42,8 @@ struct Session {
     label: String,
     /// That its shell has ended was said.
     ended: bool,
+    /// The last `session_info`, without its ID.
+    told: Value,
 }
 
 impl std::ops::Deref for Session {
@@ -80,6 +85,15 @@ impl Open {
             root: root.to_string(),
         });
         (ws, false)
+    }
+
+    /// The one that is meant when none is named: a new one if there is none.
+    fn usual(&mut self) -> String {
+        match self.workspaces.first() {
+            _ if self.root("main").is_some() => "main".into(),
+            Some(first) => first.ws.clone(),
+            None => self.workspace("").0,
+        }
     }
 
     fn root(&self, ws: &str) -> Option<&str> {
@@ -136,8 +150,10 @@ impl Open {
         let offered = self.offered.iter().cloned();
         Kept {
             workspaces: self.workspaces.clone(),
+            // A chat without a conversation has nothing to go on with.
             sessions: offered
                 .chain(self.ordered().map(|s| s.kept.clone()))
+                .filter(|s| s.kind == Kind::Terminal || s.claude.is_some())
                 .collect(),
         }
     }
@@ -158,6 +174,9 @@ pub struct Desk {
     /// The home folder of the person.
     person: PathBuf,
     open: Mutex<Open>,
+    /// A chat takes a while to open. One at a time, so that no conversation is open
+    /// twice.
+    opening: tokio::sync::Mutex<()>,
     changed: Notify,
     store: Arc<Store>,
     /// There may be something new to keep.
@@ -188,13 +207,15 @@ impl Running {
         let _ = off_the_loop(move || desk.history.pause()).await;
         let _ = self.stop.send(());
         let _ = self.keeping.await;
-        tokio::join!(self.desk.meters.end(), self.desk.hub.terminals.end());
+        let hub = &self.desk.hub;
+        tokio::join!(self.desk.meters.end(), hub.terminals.end(), hub.chats.end());
     }
 }
 
 impl Desk {
     pub fn start(settings: Arc<Settings>, home: &Home, person: PathBuf) -> Result<Running, String> {
-        let (hub, asked) = bridge::of_the_engine();
+        let chats = Chats::new(person.clone(), home.uploads());
+        let (hub, asked) = bridge::of_the_engine(chats);
         let (store, found) = Store::open(home.state(), hub.clone())?;
         let store = Arc::new(store);
         let mut open = Open::default();
@@ -208,6 +229,7 @@ impl Desk {
             reports: home.shell(),
             person,
             open: Mutex::new(open),
+            opening: Default::default(),
             changed: Notify::new(),
             store,
             unsaved: Notify::new(),
@@ -312,7 +334,11 @@ impl Desk {
             }
             tokio::time::sleep(history::next()).await;
             let desk = self.clone();
-            let _ = off_the_loop(move || desk.history.look(&desk.measured())).await;
+            let look = move || {
+                desk.history.look(&desk.measured());
+                desk.tell_of_terminals();
+            };
+            let _ = off_the_loop(look).await;
         }
     }
 
@@ -323,12 +349,24 @@ impl Desk {
     }
 
     fn measure(&self, session: &Session) -> Measured {
-        let terminal = self.hub.terminals.get(&session.id);
-        let runs = terminal.filter(|terminal| terminal.shown().ended.is_none());
+        let id = &session.id;
+        let (key, leader) = match session.kind {
+            Kind::Terminal => {
+                let terminal = self.hub.terminals.get(id);
+                let runs = terminal.filter(|terminal| terminal.shown().ended.is_none());
+                (format!("term:{id}"), runs.map(|terminal| terminal.leader))
+            }
+            // It is the same graph when it is opened again.
+            Kind::Chat => {
+                let leader = self.hub.chats.get(id).and_then(|chat| chat.leader());
+                let id = session.claude.as_ref().unwrap_or(id);
+                (format!("chat:{id}"), leader)
+            }
+        };
         Measured {
-            id: session.id.clone(),
-            key: format!("term:{}", session.id),
-            leader: runs.map(|terminal| terminal.leader),
+            id: id.clone(),
+            key,
+            leader,
         }
     }
 
@@ -337,7 +375,7 @@ impl Desk {
     }
 
     async fn serve(self: Arc<Self>, (mut asked, mut rpc): bridge::Asked) {
-        let terminals = self.hub.terminals.clone();
+        let (terminals, chats) = (self.hub.terminals.clone(), self.hub.chats.clone());
         let mut second = tokio::time::interval(Duration::from_secs(1));
         second.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut due: Option<Instant> = None;
@@ -355,6 +393,9 @@ impl Desk {
                     due.get_or_insert_with(|| Instant::now() + TOGETHER);
                 }
                 _ = terminals.changed() => {
+                    due.get_or_insert_with(|| Instant::now() + TOGETHER);
+                }
+                _ = chats.changed() => {
                     due.get_or_insert_with(|| Instant::now() + TOGETHER);
                 }
                 _ = tell => {
@@ -394,19 +435,50 @@ impl Desk {
                     .stand(json!({ "ev": "term_end", "id": session.id, "code": code }));
             }
         }
+        self.tell_of_chats();
         self.unsaved.notify_one();
         self.hub.watched.begun.notify_one();
+    }
+
+    fn shown(&self, session: &Session) -> Option<Shown> {
+        if session.kind == Kind::Chat {
+            let (row, since) = self.hub.chats.get(&session.id)?.row();
+            return Some(Shown {
+                title: row.title,
+                status: row.status,
+                since,
+                ask: row.ask,
+                flow: row.flow.map(|flow| chat::with_clock(flow, now_ms())),
+            });
+        }
+        let shown = self.hub.terminals.get(&session.id)?.shown();
+        Some(Shown {
+            title: shown.title,
+            status: shown.status.name(),
+            since: shown.since,
+            ask: None,
+            flow: None,
+        })
     }
 
     fn sessions(&self, open: &Open) -> Vec<Value> {
         let row = |s: &Session| {
             let mut row = json!({ "id": s.id, "ws": s.ws, "label": s.label });
             // None: it is just being closed.
-            let shown = self.hub.terminals.get(&s.id)?.shown();
-            row["status"] = json!(shown.status.name());
+            let shown = self.shown(s)?;
+            row["status"] = json!(shown.status);
             row["since"] = json!(shown.since);
             if let Some(title) = shown.title {
                 row["title"] = json!(title);
+            }
+            if s.kind == Kind::Chat {
+                row["kind"] = json!("claude-ui");
+            }
+            if let Some(ask) = shown.ask {
+                row["pv"] = ask;
+            }
+            if let Some(flow) = shown.flow {
+                row["wf"] = flow;
             }
             if let Some(custom) = &s.custom {
                 row["custom"] = json!(custom);
@@ -419,7 +491,7 @@ impl Desk {
         open.ordered().filter_map(row).collect()
     }
 
-    fn take(&self, line: &str) {
+    fn take(self: &Arc<Self>, line: &str) {
         let Ok(req) = serde_json::from_str::<Value>(line) else {
             return;
         };
@@ -437,6 +509,14 @@ impl Desk {
                     crate::log::line(&format!("[terminal] {why}"));
                 }
             }
+            "ui_open" => {
+                let desk = self.clone();
+                tokio::spawn(async move {
+                    if let Err(why) = desk.open_for_phone(&req).await {
+                        crate::log::line(&format!("[chat] {why}"));
+                    }
+                });
+            }
             "close" => self.close(id),
             "rename" => {
                 if let Some(name) = req["name"].as_str().and_then(tab_name) {
@@ -453,6 +533,7 @@ impl Desk {
         };
         let (rid, args) = (req["rid"].take(), req["args"].take());
         let look_only = req["ro"].as_bool().unwrap_or(true);
+        let long = req["long"] == true;
         let cmd = req["cmd"].as_str().unwrap_or_default();
         let start = |ok: bool, what: &str| {
             format!(r#"{{"ev":"rpc_result","rid":{rid},"cid":{cid},"ok":{ok},"{what}":"#)
@@ -466,6 +547,8 @@ impl Desk {
             let result = if Meters::knows(cmd) {
                 let open = look_only.then(|| self.roots());
                 self.meters.answer(cmd, &args, open).await
+            } else if matches!(cmd, "ui_row" | "ui_kids") {
+                self.texts(cmd, &args, long).await
             } else {
                 self.rpc(cmd, &args, look_only).await
             };
@@ -491,7 +574,7 @@ impl Desk {
             let open = self.open.lock().unwrap();
             let session = open.sessions.iter().find(|s| s.id == id);
             let session = session.ok_or(NO_SESSION)?;
-            let shown = self.hub.terminals.get(id).ok_or(NO_SESSION)?.shown();
+            let shown = self.shown(session).ok_or(NO_SESSION)?;
             let name = session.custom.clone().or(shown.title);
             let detail = json!({
                 "id": id,
@@ -500,7 +583,7 @@ impl Desk {
                 "ws": session.ws,
                 "cwd": session.cwd,
                 "opened": session.opened,
-                "status": shown.status.name(),
+                "status": shown.status,
                 "since": shown.since,
             });
             (detail, self.measure(session))
@@ -509,6 +592,11 @@ impl Desk {
         let (used, top, claude) = off_the_loop(move || desk.history.now(&measured)).await?;
         if let Some(branch) = branch(Path::new(detail["cwd"].as_str().unwrap_or_default())) {
             detail["branch"] = json!(branch);
+        }
+        if let Some(chat) = self.hub.chats.get(id) {
+            if let Some(about) = chat.about() {
+                detail["claude"] = about;
+            }
         }
         // Its last words are still there after it has ended.
         if let Some(said) = self.meters.line_of(id).filter(|_| claude) {
@@ -557,6 +645,9 @@ impl Desk {
         if look_only {
             return Err(VIEW_ONLY.into());
         }
+        if let Some(answer) = self.chat_rpc(cmd, args).await {
+            return answer;
+        }
         match cmd {
             "workspace_open" => {
                 let path = args["path"]
@@ -578,24 +669,8 @@ impl Desk {
                     None => false,
                     Some(agent) => agent.as_bool().ok_or(BAD)?,
                 };
-                let (ws, root) = {
-                    let open = self.open.lock().unwrap();
-                    let ws = ws.or_else(|| open.workspaces.first().map(|w| w.ws.clone()));
-                    let ws = ws.ok_or(NO_WORKSPACE)?;
-                    let root = open.root(&ws).ok_or(NO_WORKSPACE)?.to_string();
-                    (ws, root)
-                };
-                let cwd = match cwd {
-                    Some(cwd) => {
-                        let cwd = PathBuf::from(cwd);
-                        let good = cwd.is_absolute() && {
-                            let cwd = cwd.clone();
-                            off_the_loop(move || cwd.is_dir()).await?
-                        };
-                        good.then_some(cwd).ok_or(NO_FOLDER)?
-                    }
-                    None => self.start_in(&root),
-                };
+                let (ws, root) = self.workspace_or_first(ws)?;
+                let cwd = self.folder_or(cwd, &root).await?;
                 let id = self.open_terminal(&ws, &cwd, agent, None)?;
                 Ok(json!({ "id": id }))
             }
@@ -643,34 +718,60 @@ impl Desk {
                     .as_array()
                     .and_then(|ids| ids.iter().map(Value::as_str).collect())
                     .ok_or(BAD)?;
-                self.reopen(&ids)?;
+                self.reopen(&ids).await?;
                 Ok(Value::Null)
             }
             _ => Err(format!("not in this engine yet: {cmd}")),
         }
     }
 
-    /// A phone asks for a terminal, and may not say where: the workspace that it is
-    /// in now.
+    /// `ui_row` and `ui_kids`
+    async fn texts(&self, cmd: &str, args: &Value, long: bool) -> Result<Value, String> {
+        let id = args["id"].as_str().ok_or(BAD)?;
+        let chat = self.hub.chats.get(id).ok_or(NO_SESSION)?;
+        match cmd {
+            "ui_row" => self.hub.chats.row(&chat, args).await,
+            _ => self.hub.chats.kids(&chat, args, long).await,
+        }
+    }
+
+    /// The workspace that a client names, or the first one, and its folder.
+    fn workspace_or_first(&self, ws: Option<String>) -> Result<(String, String), String> {
+        let open = self.open.lock().unwrap();
+        let ws = ws.or_else(|| open.workspaces.first().map(|w| w.ws.clone()));
+        let ws = ws.ok_or(NO_WORKSPACE)?;
+        let root = open.root(&ws).ok_or(NO_WORKSPACE)?.to_string();
+        Ok((ws, root))
+    }
+
+    /// The folder that a client names, or that of the workspace.
+    async fn folder_or(&self, cwd: Option<String>, root: &str) -> Result<PathBuf, String> {
+        let Some(cwd) = cwd.map(PathBuf::from) else {
+            return Ok(self.start_in(root));
+        };
+        let good = cwd.is_absolute() && {
+            let cwd = cwd.clone();
+            off_the_loop(move || cwd.is_dir()).await?
+        };
+        good.then_some(cwd).ok_or_else(|| NO_FOLDER.into())
+    }
+
+    /// A phone may not say where: the workspace that it is in now.
+    fn workspace_for_device(&self, ws: Option<&str>) -> Result<(String, String), String> {
+        let mut open = self.open.lock().unwrap();
+        let ws = ws.map_or_else(|| open.usual(), str::to_string);
+        let root = open.root(&ws).ok_or(NO_WORKSPACE)?.to_string();
+        Ok((ws, root))
+    }
+
+    /// A phone asks for a terminal.
     fn open_for_device(
         &self,
         ws: Option<&str>,
         agent: bool,
         first: Option<&str>,
     ) -> Result<String, String> {
-        let (ws, root) = {
-            let mut open = self.open.lock().unwrap();
-            let ws = match ws {
-                Some(ws) => ws.to_string(),
-                None if open.root("main").is_some() => "main".into(),
-                None => match open.workspaces.first() {
-                    Some(first) => first.ws.clone(),
-                    None => open.workspace("").0,
-                },
-            };
-            let root = open.root(&ws).ok_or(NO_WORKSPACE)?.to_string();
-            (ws, root)
-        };
+        let (ws, root) = self.workspace_for_device(ws)?;
         self.open_terminal(&ws, &self.start_in(&root), agent, first)?;
         Ok(ws)
     }
@@ -694,28 +795,11 @@ impl Desk {
         agent: bool,
         first: Option<&str>,
     ) -> Result<String, String> {
-        let session = store::Session {
-            id: new_id(),
-            kind: Kind::Terminal,
-            claude: None,
-            ws: ws.to_string(),
-            cwd: cwd.display().to_string(),
-            custom: None,
+        let kept = store::Session {
             agent,
-            opened: now_ms(),
+            ..new_session(Kind::Terminal, ws, cwd.display().to_string(), None)
         };
-        let id = session.id.clone();
-        let session = self.start_shell(session, cwd, first)?;
-        let mut open = self.open.lock().unwrap();
-        // Closed in the meantime.
-        if open.root(ws).is_none() {
-            drop(open);
-            self.shut(&id);
-            return Err(NO_WORKSPACE.into());
-        }
-        open.sessions.push(session);
-        self.changed.notify_one();
-        Ok(id)
+        self.open_shell(kept, first, chats::Place::Last)
     }
 
     fn start_shell(
@@ -734,50 +818,67 @@ impl Desk {
             kept,
             label: shell.name(),
             ended: false,
+            told: json!({}),
         })
     }
 
     /// Open those of the offered sessions again, and forget the others. What
     /// does not open stays offered.
-    fn reopen(&self, ids: &[&str]) -> Result<(), String> {
-        let mut open = self.open.lock().unwrap();
-        if !ids
-            .iter()
-            .all(|id| open.offered.iter().any(|s| s.id == *id))
-        {
-            return Err(NO_SESSION.into());
-        }
-        let (mut back, mut stay, mut wrong) = (Vec::new(), Vec::new(), None);
-        for session in std::mem::take(&mut open.offered) {
-            if !ids.contains(&session.id.as_str()) {
-                continue;
+    async fn reopen(&self, ids: &[&str]) -> Result<(), String> {
+        let _one = self.opening.lock().await;
+        let wanted = {
+            let mut open = self.open.lock().unwrap();
+            let offered = |id: &&str| open.offered.iter().any(|s| s.id == *id);
+            if !ids.iter().all(offered) {
+                return Err(NO_SESSION.into());
             }
-            let cwd = Path::new(&session.cwd);
-            let cwd = if cwd.is_dir() {
-                cwd.into()
-            } else {
-                self.start_in(open.root(&session.ws).unwrap_or_default())
-            };
-            match self.start_shell(session.clone(), &cwd, None) {
-                Ok(session) => back.push(session),
-                Err(why) => {
-                    stay.push(session);
-                    wrong = Some(why);
+            open.offered.retain(|s| ids.contains(&s.id.as_str()));
+            open.offered.clone()
+        };
+        let (mut back, mut wrong) = (Vec::new(), None);
+        for session in wanted {
+            let started = match session.kind {
+                Kind::Chat => self.start_chat(session, Opening::default()).await,
+                Kind::Terminal => {
+                    let cwd = Path::new(&session.cwd);
+                    let cwd = if cwd.is_dir() {
+                        cwd.into()
+                    } else {
+                        let open = self.open.lock().unwrap();
+                        let root = open.root(&session.ws).unwrap_or_default().to_string();
+                        drop(open);
+                        self.start_in(&root)
+                    };
+                    self.start_shell(session, &cwd, None)
                 }
+            };
+            match started {
+                Ok(session) => back.push(session),
+                Err(why) => wrong = Some(why),
             }
         }
-        // Where they were: before those that were opened since.
-        back.append(&mut open.sessions);
-        open.sessions = back;
-        open.offered = stay;
-        open.crashed &= wrong.is_some();
-        open.sweep();
+        let closed = {
+            let mut open = self.open.lock().unwrap();
+            open.offered.retain(|s| back.iter().all(|b| b.id != s.id));
+            let (mut back, closed): (Vec<_>, Vec<_>) =
+                back.into_iter().partition(|s| open.root(&s.ws).is_some());
+            // Where they were: before those that were opened since.
+            back.append(&mut open.sessions);
+            open.sessions = back;
+            open.crashed &= wrong.is_some();
+            open.sweep();
+            closed
+        };
+        // With their workspace, in the meantime.
+        for session in closed {
+            self.shut(&session.id);
+        }
         self.changed.notify_one();
         wrong.map_or(Ok(()), Err)
     }
 
     fn shut(&self, id: &str) {
-        self.hub.close_terminal(id);
+        self.hub.close_session(id);
         self.meters.closed(id);
     }
 
@@ -830,6 +931,29 @@ impl Desk {
     }
 }
 
+/// What the list says of a session that runs.
+struct Shown {
+    title: Option<String>,
+    status: &'static str,
+    since: u64,
+    /// What a chat waits for, and the workflow that runs in it.
+    ask: Option<Value>,
+    flow: Option<Value>,
+}
+
+fn new_session(kind: Kind, ws: &str, cwd: String, claude: Option<String>) -> store::Session {
+    store::Session {
+        id: new_id(),
+        kind,
+        claude,
+        ws: ws.into(),
+        cwd,
+        custom: None,
+        agent: false,
+        opened: now_ms(),
+    }
+}
+
 fn workspaces(open: &Open, sessions: &[Value]) -> Vec<Value> {
     let row = |w: &Workspace| {
         let own = || sessions.iter().filter(|s| s["ws"] == *w.ws);
@@ -854,7 +978,7 @@ fn workspaces(open: &Open, sessions: &[Value]) -> Vec<Value> {
 fn label(kind: Kind) -> String {
     match kind {
         Kind::Terminal => Shell::of_person(None).name(),
-        Kind::Chat => "Claude Code".into(),
+        Kind::Chat => "Claude".into(),
     }
 }
 

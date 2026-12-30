@@ -21,7 +21,7 @@ mod parts;
 mod proxy;
 mod quiet;
 mod redact;
-mod shape;
+pub(crate) mod shape;
 mod telegram;
 mod tunnel;
 pub(crate) mod web;

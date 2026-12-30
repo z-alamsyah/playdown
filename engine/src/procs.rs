@@ -55,6 +55,11 @@ pub fn args(pid: libc::pid_t) -> Option<Vec<String>> {
     os::args(pid)
 }
 
+/// The folder it is in. Only of one's own.
+pub fn cwd(pid: libc::pid_t) -> Option<std::path::PathBuf> {
+    os::cwd(pid).filter(|cwd| cwd.is_absolute())
+}
+
 pub struct Reading {
     pub at: Instant,
     pub all: HashMap<Who, Proc>,
@@ -198,8 +203,10 @@ pub fn end(pid: i64, started: u64, force: bool) -> Result<(), String> {
 mod os {
     use super::{Kin, Proc, Who};
     use std::collections::HashMap;
-    use std::ffi::CStr;
+    use std::ffi::{CStr, OsStr};
     use std::mem::{size_of, zeroed};
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::PathBuf;
     use std::sync::OnceLock;
 
     fn about(pid: libc::pid_t) -> Option<libc::proc_bsdinfo> {
@@ -307,6 +314,19 @@ mod os {
         })
     }
 
+    pub fn cwd(pid: libc::pid_t) -> Option<PathBuf> {
+        // SAFETY: a structure of plain numbers, filled in by the system.
+        let mut info: libc::proc_vnodepathinfo = unsafe { zeroed() };
+        let size = size_of::<libc::proc_vnodepathinfo>() as libc::c_int;
+        let to = std::ptr::from_mut(&mut info).cast();
+        // SAFETY: fills in at most `size` bytes.
+        let got = unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDVNODEPATHINFO, 0, to, size) };
+        let path = info.pvi_cdir.vip_path.as_flattened();
+        let path: Vec<u8> = path.iter().map(|c| *c as u8).collect();
+        let path = CStr::from_bytes_until_nul(&path).ok()?;
+        (got == size).then(|| OsStr::from_bytes(path.to_bytes()).into())
+    }
+
     pub fn path(pid: libc::pid_t) -> Option<String> {
         let mut text = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
         // SAFETY: writes at most the length of `text`.
@@ -388,6 +408,10 @@ mod os {
     pub fn name(pid: libc::pid_t) -> Option<String> {
         let name = fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
         Some(name.trim_end().to_string())
+    }
+
+    pub fn cwd(pid: libc::pid_t) -> Option<std::path::PathBuf> {
+        fs::read_link(format!("/proc/{pid}/cwd")).ok()
     }
 
     pub fn path(pid: libc::pid_t) -> Option<String> {

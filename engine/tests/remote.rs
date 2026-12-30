@@ -192,7 +192,8 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let mut new = net.phone(&more).unwrap();
     let hello = new.event("hello").unwrap();
     let groups = json!([
-        "detail", "engine", "files", "lost", "nodes", "quota", "settings", "terminal", "usage"
+        "chat", "detail", "engine", "files", "limits", "lost", "nodes", "quota", "row", "settings",
+        "terminal", "usage"
     ]);
     assert_eq!(hello["engine"]["caps"], groups);
     let opened = new.ask("term_open", json!({ "ws": folder }));
@@ -213,7 +214,10 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let mut looks = net.phone(&more).unwrap();
     let hello = looks.event("hello").unwrap();
     assert_eq!(hello["view_only"], true);
-    assert_eq!(hello["engine"]["caps"], json!(["detail", "nodes", "usage"]));
+    assert_eq!(
+        hello["engine"]["caps"],
+        json!(["detail", "limits", "nodes", "row", "usage"])
+    );
     for (cmd, args) in [
         ("term_open", json!({ "ws": folder })),
         ("settings_set", on),

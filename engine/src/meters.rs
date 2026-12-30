@@ -27,6 +27,7 @@ use status_line::StatusLine;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
+pub use usage::project;
 use usage::Usage;
 
 const BAD: &str = "bad arguments";
@@ -179,6 +180,11 @@ impl Meters {
         self.accounts.all(connected.unwrap_or(false)).await
     }
 
+    /// `claude_status`
+    pub async fn claude_status(&self, claude: Option<PathBuf>) -> Value {
+        self.accounts.status(claude.as_deref()).await
+    }
+
     /// The other accounts that the person has added.
     fn folders(&self) -> Folders {
         Folders::of(&self.settings.get("agentFolders"), &self.person)
@@ -232,7 +238,7 @@ impl Meters {
 }
 
 /// The folder of an agent: what the person has set for it, or the usual one.
-fn own_folder(variable: &str, person: &Path, usual: &str) -> PathBuf {
+pub fn own_folder(variable: &str, person: &Path, usual: &str) -> PathBuf {
     let set = std::env::var_os(variable).map(PathBuf::from);
     set.filter(|folder| folder.is_absolute())
         .unwrap_or_else(|| person.join(usual))

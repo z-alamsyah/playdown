@@ -390,7 +390,7 @@ mod tests {
             self.0.join("state.db")
         }
         fn open(&self) -> (Store, Found) {
-            let (hub, _) = crate::remote::bridge::of_the_engine();
+            let (hub, _) = crate::remote::bridge::of_the_engine(crate::chat::Chats::none());
             Store::open(self.file(), hub).unwrap()
         }
         /// Without the working files of SQLite, which stay there on a Mac.
@@ -548,7 +548,7 @@ mod tests {
         db.execute_batch("PRAGMA user_version = 99").unwrap();
         drop(db);
         let before = std::fs::read(place.file()).unwrap();
-        let (hub, _) = crate::remote::bridge::of_the_engine();
+        let (hub, _) = crate::remote::bridge::of_the_engine(crate::chat::Chats::none());
         let why = Store::open(place.file(), hub).err().unwrap();
         assert!(why.contains("newer version"), "{why}");
         assert_eq!(std::fs::read(place.file()).unwrap(), before);

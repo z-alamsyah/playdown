@@ -1107,6 +1107,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
     let mut terms = TermWatch::new(st.hub.clone());
     // Engine only: those that it runs itself.
     let mut views = Views::new(st.hub.clone(), (!owner).then_some(by), view_only);
+    let mut chats = crate::chat::Views::new(st.hub.clone(), asker.cid, view_only);
     if let Some(through) = &through {
         views.go_through_a_master(through.desktop);
     }
@@ -1126,7 +1127,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
     // Of those, the chats this app takes in parts (`shape.rs`).
     let mut shapes: HashMap<String, shape::Shape> = HashMap::new();
 
-    let mut parts = crate::remote::parts::Parts::default();
+    let mut parts = crate::remote::parts::Parts::new(st.hub.chats.uploads.clone());
     let mut limit = IDLE_LIMIT;
     let mut last_heard = std::time::Instant::now();
     let mut idle = tokio::time::interval(IDLE_CHECK);
@@ -1157,6 +1158,9 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
             // A client that is behind gets its terminals once it has read what
             // waits for it, and is not sent on through all it missed.
             line = async { tx.little_waits().await; views.next().await } => {
+                if tx.send_text(line).await.is_err() { break; }
+            }
+            line = async { tx.little_waits().await; chats.next().await } => {
                 if tx.send_text(line).await.is_err() { break; }
             }
             // What Playdown answered to this device, and to no other.
@@ -1263,7 +1267,13 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                     // Ping and pong frames of a native client, and bytes: no request.
                     _ => continue,
                 };
-                let Ok(mut req) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
+                // Engine only: a file in it is not here twice. Another Playdown gets the text.
+                let own = st.hub.asks.is_some();
+                let read = |text: &str| match own {
+                    true => crate::long::read(text),
+                    false => Some((serde_json::from_str(text).ok()?, Vec::new())),
+                };
+                let Some((mut req, mut long)) = read(&text) else { continue };
                 if let Some(why) = rx.refused() {
                     // It would wait for an answer: gone, it asks again.
                     if req["op"].is_null() { break; }
@@ -1276,20 +1286,32 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                 // A piece of a large request: with the last one it is as if
                 // the whole had come at once.
                 if req["op"] == "part" {
+                    if crate::long::fill(&mut req, std::mem::take(&mut text), &long).is_none() { continue; }
                     let (whole, answer) = match parts.take(&req) {
                         crate::remote::parts::Got::Kept(answer) => (None, answer),
                         crate::remote::parts::Got::Whole(whole, answer) => (Some(whole), answer),
                     };
                     if tx.send_text(answer.to_string()).await.is_err() { break; }
-                    let Some(whole) = whole else { continue };
-                    let Ok(all) = serde_json::from_str::<serde_json::Value>(&whole) else { continue };
-                    req = all;
+                    let Some(mut whole) = whole else { continue };
+                    // Engine only: from here on it is in memory, with those that came at once.
+                    if let Some(why) = rx.has(crate::ws::room(whole.len).await) {
+                        let start = whole.start(whole.len.min(crate::ws::START)).unwrap_or_default();
+                        let start = serde_json::from_str(&crate::ws::small_things(start.as_bytes()));
+                        if let Some(no) = start.ok().and_then(|req| refused(&req, why)) {
+                            if tx.send_text(no).await.is_err() { break; }
+                        }
+                        continue;
+                    }
+                    let Ok(whole) = whole.read() else { continue };
+                    let Some((all, its)) = read(&whole) else { continue };
+                    (req, long) = (all, its);
                     text = whole.into();
                 }
                 // For another computer of the group.
                 if let Some(guest) = &mut guest {
                     match guest.pass_on(&mut req, &mut text, || rx.room()).await {
                         Passed::Here => {}
+                        Passed::Named if own => {}
                         Passed::Named => text = req.to_string().into(),
                         Passed::On => continue,
                         Passed::No(why) => {
@@ -1298,8 +1320,16 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                         }
                     }
                 }
+                let size = text.len();
+                if !long.is_empty() && crate::long::fill(&mut req, std::mem::take(&mut text), &long).is_none() {
+                    continue;
+                }
                 let op = req["op"].as_str().unwrap_or("").to_string();
-                match views.take(&op, &req) {
+                let took = match views.take(&op, &req) {
+                    Took::No => chats.take(&op, &mut req, size, || rx.room()),
+                    took => took,
+                };
+                match took {
                     Took::No => {}
                     Took::Yes => continue,
                     Took::Say(line) => {
@@ -1323,6 +1353,9 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                         let reply = guest.as_mut().map_or(Reply::Unknown, |guest| guest.ask(cmd, &req["args"]));
                         let why = match reply {
                             Reply::Is(answer) => {
+                                if cmd == "client_limits" && answer.is_ok() {
+                                    chats.limits(req["args"]["size"] == "long");
+                                }
                                 if tx.send_text(rpc_answer(&req["rid"], answer)).await.is_err() { break; }
                                 continue;
                             }
@@ -1335,8 +1368,8 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                                 if sent.is_err() { break; }
                                 continue;
                             }
-                            Reply::PassOn => (text.len() > MAX_RPC).then_some("request too large"),
-                            Reply::Unknown => rpc_refusal(cmd, text.len(), page, view_only),
+                            Reply::PassOn => (size > MAX_RPC).then_some("request too large"),
+                            Reply::Unknown => rpc_refusal(cmd, size, page, view_only),
                         };
                         let why = why
                             // Said now: a request that waits for Playdown would never be answered.
@@ -1350,6 +1383,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                         // answer, and whether it is held to looking.
                         req["cid"] = json!(asker.cid);
                         req["ro"] = json!(page || view_only);
+                        req["long"] = json!(chats.is_long());
                         if let Some(asks) = &st.hub.asks {
                             drop(text);
                             let _ = asks.send((req, rx.room())).await;
@@ -1496,7 +1530,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
                     "input" | "resize" | "open" | "close" | "rename" | "interrupt" if !view_only => {
                         // Engine only: what this client sends next finds it closed.
                         if op == "close" {
-                            st.hub.close_terminal(req["id"].as_str().unwrap_or_default());
+                            st.hub.close_session(req["id"].as_str().unwrap_or_default());
                         }
                         let _ = st.hub.to_bridge.send(text.to_string()).await;
                     }
@@ -1706,6 +1740,13 @@ mod halves {
         /// The room that the last message takes, for what is not done with it yet.
         pub fn room(&mut self) -> Room {
             std::mem::take(&mut self.room)
+        }
+
+        /// The last message has become a larger one, that takes this much. `Some`: it
+        /// cannot, and this is why.
+        pub fn has(&mut self, room: Room) -> Option<&'static str> {
+            self.room = room;
+            self.refused()
         }
 
         /// Why there is only the start of the last message.

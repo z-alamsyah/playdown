@@ -230,6 +230,13 @@ impl History {
         }))
     }
 
+    /// Claude Code ran in a session when it was last looked at.
+    pub fn has_claude(&self, id: &str) -> bool {
+        let inner = self.inner.lock().unwrap();
+        let family = inner.families.get(id);
+        family.is_some_and(|family| family.last.as_ref().is_some_and(|look| look.has_claude()))
+    }
+
     /// Forget all of it.
     pub fn clear(&self) -> Result<(), String> {
         let mut inner = self.inner.lock().unwrap();
@@ -284,7 +291,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pde-history-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir(&dir).unwrap();
-        let (hub, _) = crate::remote::bridge::of_the_engine();
+        let (hub, _) = crate::remote::bridge::of_the_engine(crate::chat::Chats::none());
         let (store, _) = Store::open(dir.join("state.db"), hub.clone()).unwrap();
         (Place(dir), History::new(Arc::new(store), hub))
     }

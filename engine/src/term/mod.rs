@@ -8,7 +8,7 @@ mod signs;
 mod view;
 
 pub use pty::Size;
-pub use shell::Shell;
+pub use shell::{Shell, NOT_PASSED_ON};
 pub use signs::Status;
 pub use view::{Took, Views};
 

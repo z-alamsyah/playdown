@@ -16,6 +16,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc, Notify};
 use crate::api::{For, News};
+use crate::chat::Chats;
 use crate::outbox::Answer;
 use crate::term::Terminals;
 
@@ -58,6 +59,8 @@ pub struct Hub {
     /// Engine only: the terminals it runs itself. Clients read these straight
     /// from there (`term/view.rs`), not from `events`.
     pub(crate) terminals: Arc<Terminals>,
+    /// Engine only: the same for its chats (`chat/view.rs`).
+    pub(crate) chats: Arc<Chats>,
     /// Engine only: whose CPU and memory clients want to be told of.
     pub(crate) watched: crate::history::Watched,
 }
@@ -265,11 +268,15 @@ impl Hub {
     }
 
     /// Engine only: close a terminal of its own, and end what runs in it.
-    pub(crate) fn close_terminal(&self, id: &str) {
+    pub(crate) fn close_session(&self, id: &str) {
         if self.terminals.close(id) {
             self.term_owner(id, None);
         }
-        self.standing.lock().unwrap().remove(&format!("term_end {id}"));
+        self.chats.close(id);
+        let mut standing = self.standing.lock().unwrap();
+        for what in ["term_end", "session_info"] {
+            standing.remove(&format!("{what} {id}"));
+        }
     }
 
     /// Engine only: what is open now, for everyone if it is new.
@@ -463,6 +470,7 @@ fn ui_op(op: &str, id: &str) -> String {
 
 fn new_hub(
     terminals: Terminals,
+    chats: Chats,
     asks: Option<mpsc::Sender<Request>>,
 ) -> (Arc<Hub>, mpsc::Receiver<String>) {
     let (to_tx, to_rx) = mpsc::channel::<String>(256);
@@ -481,6 +489,7 @@ fn new_hub(
         news: broadcast::channel(64).0,
         standing: Mutex::new(BTreeMap::new()),
         terminals: Arc::new(terminals),
+        chats: Arc::new(chats),
         watched: Default::default(),
     });
     (hub, to_rx)
@@ -493,9 +502,9 @@ pub(crate) type Asked = (mpsc::Receiver<String>, mpsc::Receiver<Request>);
 pub(crate) type Request = (serde_json::Value, crate::ws::Room);
 
 /// The hub of an engine with sessions of its own.
-pub(crate) fn of_the_engine() -> (Arc<Hub>, Asked) {
+pub(crate) fn of_the_engine(chats: Chats) -> (Arc<Hub>, Asked) {
     let (asks, rpc) = mpsc::channel(8);
-    let (hub, lines) = new_hub(Terminals::new(true), Some(asks));
+    let (hub, lines) = new_hub(Terminals::new(true), chats, Some(asks));
     (hub, (lines, rpc))
 }
 
@@ -503,7 +512,7 @@ pub(crate) fn of_the_engine() -> (Arc<Hub>, Asked) {
 /// what they ask for is refused or dropped.
 #[cfg(test)]
 pub fn without_sessions() -> Arc<Hub> {
-    let (hub, mut to_rx) = new_hub(Terminals::new(false), None);
+    let (hub, mut to_rx) = new_hub(Terminals::new(false), Chats::none(), None);
     // Taken, or a client would wait for room in the queue for ever.
     tokio::spawn(async move { while to_rx.recv().await.is_some() {} });
     hub
@@ -512,7 +521,7 @@ pub fn without_sessions() -> Arc<Hub> {
 /// `view_only`: this companion lets nobody write. Said in `hello`, so
 /// Playdown refuses every write of an `rpc` on its side as well.
 pub fn start(socket_path: String, view_only: bool) -> Arc<Hub> {
-    let (hub, mut to_rx) = new_hub(Terminals::new(false), None);
+    let (hub, mut to_rx) = new_hub(Terminals::new(false), Chats::none(), None);
     let hub2 = hub.clone();
     tokio::spawn(async move {
         loop {
@@ -628,6 +637,7 @@ mod tests {
             asks: None,
             viewing: Mutex::new(HashMap::new()),
             terminals: Arc::new(Terminals::new(false)),
+            chats: Arc::new(Chats::none()),
             watched: Default::default(),
         }
     }

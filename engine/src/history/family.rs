@@ -75,7 +75,10 @@ impl Family {
         let mut waits: Vec<(&Kin, Option<Part>)> = Vec::new();
         for kin in everyone {
             below.entry(kin.parent).or_default().push(kin);
-            if Some(kin.session) == leader || before(kin).is_some() {
+            // The one of a terminal has a session of the system for itself and its
+            // programs, the one of a chat has not.
+            let own = leader.is_some_and(|pid| [kin.session, kin.who.0].contains(&pid));
+            if own || before(kin).is_some() {
                 waits.push((kin, None));
             }
         }

@@ -46,6 +46,25 @@ impl Accounts {
         login
     }
 
+    /// `claude_status`. `claude`: the program, if there is one.
+    pub async fn status(&self, claude: Option<&Path>) -> Value {
+        let Some(claude) = claude else {
+            return json!({ "found": false });
+        };
+        let mut said = json!({ "found": true });
+        let (version, login) = tokio::join!(version(claude), self.login(claude));
+        if let Some(version) = version {
+            said["version"] = version.into();
+        }
+        if let Some(signed_in) = login.signed_in {
+            said["signed_in"] = signed_in.into();
+        }
+        if let Some(plan) = login.plan {
+            said["plan"] = plan.into();
+        }
+        said
+    }
+
     /// `agent_providers`. `connected`: the status line goes through `pd-meter`.
     pub async fn all(&self, connected: bool) -> Value {
         let claude = tool::find("claude");
@@ -81,15 +100,28 @@ impl Accounts {
 }
 
 async fn ask(claude: &Path) -> Login {
+    let said = said(claude, &["auth", "status", "--json"]).await;
+    said.map_or_else(Login::default, |said| login(&said))
+}
+
+/// "2.1.92 (Claude Code)"
+async fn version(claude: &Path) -> Option<String> {
+    let said = said(claude, &["--version"]).await?;
+    let version = std::str::from_utf8(&said).ok()?.split_whitespace().next()?;
+    let good = version.len() <= 32 && version.starts_with(|c: char| c.is_ascii_digit());
+    good.then(|| version.to_string())
+}
+
+async fn said(claude: &Path, args: &[&str]) -> Option<Vec<u8>> {
     let mut command = Command::new(claude);
-    command.args(["auth", "status", "--json"]);
+    command.args(args);
     // It says no when it runs inside of itself.
     command.env_remove("CLAUDECODE");
     if let Some(path) = path_with(claude.parent()) {
         command.env("PATH", path);
     }
     let said = tool::run(&mut command, PATIENCE, MOST).await;
-    said.map_or_else(|_| Login::default(), |said| login(&said.out))
+    said.ok().map(|said| said.out)
 }
 
 fn login(said: &[u8]) -> Login {

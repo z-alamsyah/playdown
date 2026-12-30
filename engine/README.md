@@ -4,10 +4,10 @@ The part of Playdown 2.0 that keeps running without a window. It owns the
 sessions (terminals, chats, folders, meters); Playdown Desktop, phones and
 browsers only show them.
 
-**Now:** terminals, files, remote access over Tailscale (a phone or a browser opens
-a terminal without Playdown Desktop), and groups of computers. Meters and chats
-come next. For building Playdown Desktop there is a demo mode with made-up
-content, which has all of it.
+**Now:** terminals, chats with Claude Code, files, meters, remote access over
+Tailscale (a phone or a browser opens a session without Playdown Desktop), and
+groups of computers. What is missing is under "The engine itself". For building
+Playdown Desktop there is a demo mode with made-up content, which has all of it.
 
 One binary, no telemetry. macOS and Linux.
 
@@ -196,8 +196,22 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - **From inside a session** (an agent, or a command typed in a terminal of the
   engine) one may only look: `stop`, `pair`, `remote on` and the rest are refused.
   It is a hurdle, not a wall: a program that hides where it came from gets past it.
+- **Chats with Claude Code**, with the `claude` that the person's own shell finds, and
+  with their login. What Claude may not do without them, a client is asked.
+  - Everything a phone, a tablet or a browser is sent is as Playdown 0.41.1 sends it.
+    `contract/frozen/chat` holds that against recordings.
+  - Of a chat the newest turns are in memory, up to 8 MB. Older ones are read from
+    Claude Code's own files when someone scrolls back. The engine keeps no copy of
+    a conversation.
+  - Files of a message go to `uploads`, only for this person, and are removed after
+    three days.
+  - A message can wait for the end of a turn (`"queue": true`). The engine sends it
+    then, also with nobody there.
+  - A chat becomes a terminal and back, with the same conversation in Claude Code.
+  - Pictures in a chat get small copies on a Mac only. On Linux they open in full.
 - **After a restart** the folders are open again, and the sessions of before are
-  offered (`sessions_lost`), also when the engine was killed.
+  offered (`sessions_lost`), also when the engine was killed. A chat goes on with its
+  conversation. One in which nothing was said yet is not offered.
 - **Phones, tablets and browsers** that were paired. Everything is as with
   `playdown-remote` 0.12.1, but for one thing: only Tailscale gets in.
   - The port, 7424, is open on this computer's Tailscale addresses and on
@@ -225,8 +239,9 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   seconds as long as one is open, and kept in `state.db` for a week. All that a
   session began counts, also what came and went between two looks and what was left
   in the background.
-- **Not there yet:** chats. `caps` says so, and what is asked for all the same is
-  answered with `not in this engine yet`.
+- **Not there yet:** the chats of a Member, keep awake, Telegram, the browser tab,
+  voice, skills and rules, HTML previews, updates. `caps` says so, and what is asked
+  for all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone.
@@ -257,6 +272,9 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/procs.rs` | The processes of this computer: what each one works and takes, who started whom |
 | `src/history.rs`, `src/history/` | What each session takes: its processes, the points of the graphs, Session Detail |
 | `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
+| `src/chat.rs`, `src/chat/` | The chats: what Claude Code says and is told, what clients are shown of it, its files on disk |
+| `src/desk/chats.rs` | Chats among the sessions: opening, forks, from a terminal and back |
+| `src/long.rs` | JSON with a file in it, which is then not in memory twice |
 | `src/term/` | The terminals: the system's end of one, what is kept of its output, who shows it, its status |
 | `src/proc.rs` | The programs in a terminal, and ending them |
 | `src/outbox.rs` | What waits to go to a client, counted in bytes; room for large answers |
@@ -277,7 +295,11 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/devices_cli.rs`, `src/group_cli.rs` | `remote`, `pair`, `devices` and `group` on the command line |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
-The tests have a Tailscale of their own: in a build with `--features demo`,
+The tests never run the real `claude`: `tests/claude.py` stands in for it, and does as
+it is told (`run <command>`, `wait`, `crash`). How the real one speaks is in
+`contract/frozen/chat`.
+
+They have a Tailscale of their own, too: in a build with `--features demo`,
 `PLAYDOWN_ENGINE_TAILNET` names a folder with a made-up `tailscale` command and the
 `addresses` it gave out, and `PLAYDOWN_ENGINE_PORT` another port. The real one is
 never asked, let alone changed.

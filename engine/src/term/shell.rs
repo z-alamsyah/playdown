@@ -11,7 +11,7 @@ const ZSHENV: &str = include_str!("../../shell/zshenv");
 
 /// About another terminal than the one that opens: the engine may have been
 /// started in one. `CLAUDECODE` makes Claude Code refuse to start.
-const NOT_PASSED_ON: &[&str] = &[
+pub const NOT_PASSED_ON: &[&str] = &[
     "CLAUDECODE",
     "CLAUDE_CODE_ENTRYPOINT",
     "COLUMNS",
@@ -96,6 +96,10 @@ impl Shell {
     pub fn with_meters(mut self, folder: &Path) -> Shell {
         self.meters = Some(folder.into());
         self
+    }
+
+    pub fn program(&self) -> &std::ffi::OsStr {
+        self.program.as_os_str()
     }
 
     /// What a new terminal is called until its program says a title.

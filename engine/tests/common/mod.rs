@@ -357,8 +357,8 @@ impl Desktop {
         assert_eq!(
             hello["engine"]["caps"],
             json!([
-                "detail", "engine", "files", "group", "hold", "lost", "nodes", "quota", "remote",
-                "settings", "terminal", "usage"
+                "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
+                "quota", "remote", "row", "settings", "terminal", "usage"
             ])
         );
         desktop

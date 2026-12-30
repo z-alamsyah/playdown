@@ -1,14 +1,15 @@
 //! Large blocks of memory come straight from the system, and go back to it at
 //! once. The allocator of macOS keeps those that nothing uses any more, for the
 //! next one: after a few large files they were most of what the engine took, in
-//! Activity Monitor too. The one of glibc keeps some as well.
+//! Activity Monitor too, and so were the gaps between the long texts of chats. The
+//! one of glibc keeps some as well.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::ptr::null_mut;
 use std::sync::OnceLock;
 
 /// Blocks of at least this many bytes. All smaller ones are the allocator's.
-const LARGE: usize = 256 * 1024;
+const LARGE: usize = 64 * 1024;
 
 pub struct Blocks;
 

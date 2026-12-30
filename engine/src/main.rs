@@ -3,6 +3,7 @@
 
 mod alloc;
 mod api;
+mod chat;
 mod client;
 #[cfg(feature = "demo")]
 mod demo;
@@ -21,6 +22,7 @@ mod link;
 mod local;
 mod lock;
 mod log;
+mod long;
 mod memory;
 mod meters;
 mod nodes;

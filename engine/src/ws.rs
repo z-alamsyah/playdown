@@ -29,7 +29,7 @@ const MOST: usize = (16 << 20) + (64 << 10);
 /// One up to here is read and thrown away, but for its start, so that whoever
 /// sent it can be told. What sends more is no client.
 const TOO_LARGE: usize = 64 << 20;
-const START: usize = 4096;
+pub const START: usize = 4096;
 /// All large ones together, of all clients, until they are dealt with.
 static ROOM: Semaphore = Semaphore::const_new(20 << 20);
 const LARGE: usize = 256 * 1024;
@@ -172,7 +172,7 @@ async fn listen(
 }
 
 /// The fields without much in them that a JSON object starts with, as another one.
-fn small_things(start: &[u8]) -> String {
+pub fn small_things(start: &[u8]) -> String {
     struct Fields<'a>(&'a mut Map<String, Value>);
     impl<'de> Visitor<'de> for Fields<'_> {
         type Value = ();

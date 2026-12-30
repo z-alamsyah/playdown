@@ -276,7 +276,36 @@ impl Turn<'_> {
         within: Duration,
         most: usize,
     ) -> Result<Output, String> {
-        let mut child = start(command.process_group(0))?;
+        self.see_to(start(command.process_group(0))?, within, most)
+            .await
+    }
+
+    /// The same for an interactive shell. It gets a session of its own: in the
+    /// terminal that the engine may have been started from, it would stop and wait
+    /// to be brought to the front.
+    pub async fn run_shell(
+        &self,
+        command: &mut Command,
+        within: Duration,
+        most: usize,
+    ) -> Result<Output, String> {
+        // SAFETY: a plain call that is allowed between fork and exec.
+        unsafe {
+            command.pre_exec(|| match libc::setsid() {
+                -1 => Err(std::io::Error::last_os_error()),
+                _ => Ok(()),
+            });
+        }
+        self.see_to(start(command)?, within, most).await
+    }
+
+    /// `child` is the first of its group.
+    async fn see_to(
+        &self,
+        mut child: Child,
+        within: Duration,
+        most: usize,
+    ) -> Result<Output, String> {
         let group = child.id().unwrap_or_default() as libc::pid_t;
         let ended = tokio::select! {
             ended = hear(&mut child, most) => ended,

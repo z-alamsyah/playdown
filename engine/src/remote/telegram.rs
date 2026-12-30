@@ -512,6 +512,7 @@ mod tests {
             asks: None,
             viewing: Default::default(),
             terminals: Arc::new(crate::term::Terminals::new(false)),
+            chats: Arc::new(crate::chat::Chats::none()),
             watched: Default::default(),
         });
         let mut parser = vt100::Parser::new(VT_ROWS, VT_COLS, 0);

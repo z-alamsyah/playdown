@@ -176,7 +176,14 @@ while True:
 assert sorted(store) == list(range(230)), len(store)
 ok(f"paging: {pages} pages, store holds ix 0..229, before=0 -> empty page")
 
-# 4. A message with a cid: its turn comes back carrying it, then the reply.
+# 4. A message with a cid: its turn comes back carrying it, then the reply. The
+# chat asks the person something, so it takes none before that is over.
+lists = Ws(LINK).wait(lambda e: e.get("ev") == "sessions", what="sessions")
+row = next(r for r in lists["sessions"] if r["id"] == "c1")
+assert row["status"] == "blocked" and row["pv"] == {"r": "p1", "n": "Bash", "v": "Run", "d": "cargo test", "cmd": "cargo test --lib cart"}, row
+for ask in ui0["pending"]:
+    phone.send({"op": "ui_deny", "id": "c1", "req": ask["r"]})
+phone.wait(lambda e: e.get("ev") == "ui" and e.get("id") == "c1" and not e["pending"], what="nothing is asked")
 cid = f"cid-{int(time.time() * 1000)}"
 phone.send({"op": "ui_send", "id": "c1", "text": "hello from the check", "cid": cid})
 t0 = time.time()
@@ -370,10 +377,9 @@ if "--sessions" in sys.argv:
     rows = rows_of(first)
     assert all(isinstance(r.get("since"), int) for r in rows.values()), rows
     assert rows["t4"]["ws"] == "win-2" and rows["t4"].get("agent") is True and "agent" not in rows["t1"], rows["t4"]
-    assert rows["c1"]["status"] == "blocked" and rows["c1"]["pv"] == {"r": "p1", "n": "Bash", "v": "Run", "d": "cargo test", "cmd": "cargo test --lib cart"}, rows["c1"]
     branches = {w["ws"]: w.get("branch") for w in spaces["workspaces"]}
     assert branches.get("main") == "main" and branches.get("win-1") == "feat/projects" and branches.get("win-2") is None, branches
-    ok(f"rows: since on all, t4 agent in win-2, c1 pv={json.dumps(rows['c1']['pv'])}, branches={branches}")
+    ok(f"rows: since on all, t4 agent in win-2, branches={branches}")
 
     # FB-2: status <id> <st>, within a second.
     t0 = int(time.time() * 1000)

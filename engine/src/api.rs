@@ -47,6 +47,7 @@ const COMMANDS: &[(&str, &str, For)] = &[
     ("awake", "keep_awake_set", For::Full),
     ("chat", "chat_as_terminal", For::Full),
     ("chat", "chat_open", For::Full),
+    ("chat", "chat_unqueue", For::Full),
     ("chat", "claude_status", For::Full),
     ("chat", "list_skills", For::Full),
     ("chat", "session_fork", For::Full),

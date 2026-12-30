@@ -35,8 +35,8 @@ pub const BUSY: &str = "busy";
 
 /// What the engine has of CONTRACT.md K6 so far.
 const GROUPS: &[&str] = &[
-    "detail", "engine", "files", "group", "hold", "lost", "nodes", "quota", "remote", "settings",
-    "terminal", "usage",
+    "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes", "quota",
+    "remote", "row", "settings", "terminal", "usage",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
