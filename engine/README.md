@@ -118,6 +118,7 @@ demo only keeps the setting).
 ```bash
 cargo test --features demo        # unit tests, and the real program in temporary folders
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
+cargo build --release && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 cargo clippy --all-targets --features demo -- -D warnings
 ```

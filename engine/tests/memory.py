@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""How much memory the engine takes, held against the limits it may not pass.
+
+    cargo build --release && tests/memory.py <playdown-engine> [U1 ...]
+    tests/memory.py <playdown-engine> --limit U1=1     has to fail: the gate works
+
+Highest value of the engine's own process, release build; the programs in its
+sessions are not counted. On macOS the kernel keeps it (what Activity Monitor
+calls memory), on Linux it is read while the test runs (Pss: pages shared with
+other programs are counted in part). No zombies may be left, and an engine with
+nothing to do may not use more than 0.5 % of a core.
+
+The limits are a promise (PLAN 5.1): what does not fit is made smaller, the
+limit is not raised. Everything is in a temporary folder; ~/.playdown* is not
+touched. Standard library only.
+"""
+import base64, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "contract"))
+from check import Ws, read_head
+
+MB = 1 << 20
+IDLE_FOR = 5.0          # how long it is left alone to see what it does then, in seconds
+IDLE_CPU = 0.5          # percent of a core
+
+
+# ---- what the system says of a process ---------------------------------------
+
+class Usage(ctypes.Structure):
+    """rusage_info_v4 of macOS, as far as it is read here."""
+    _fields_ = [("uuid", ctypes.c_uint8 * 16)] + [(name, ctypes.c_uint64) for name in (
+        "user_time", "system_time", "pkg_idle_wkups", "interrupt_wkups", "pageins", "wired_size", "resident_size",
+        "phys_footprint", "proc_start_abstime", "proc_exit_abstime", "child_user_time", "child_system_time",
+        "child_pkg_idle_wkups", "child_interrupt_wkups", "child_pageins", "child_elapsed_abstime",
+        "diskio_bytesread", "diskio_byteswritten", "cpu_time_qos_default", "cpu_time_qos_maintenance",
+        "cpu_time_qos_background", "cpu_time_qos_utility", "cpu_time_qos_legacy", "cpu_time_qos_user_initiated",
+        "cpu_time_qos_user_interactive", "billed_system_time", "serviced_system_time", "logical_writes",
+        "lifetime_max_phys_footprint", "instructions", "cycles", "billed_energy", "serviced_energy",
+        "interval_max_phys_footprint", "runnable_time")]
+
+
+class Mac:
+    def __init__(self, pid):
+        self.pid, self.lib = pid, ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+
+        class Timebase(ctypes.Structure):
+            _fields_ = [("numer", ctypes.c_uint32), ("denom", ctypes.c_uint32)]
+        base = Timebase()
+        ctypes.CDLL(None).mach_timebase_info(ctypes.byref(base))
+        self.tick = base.numer / base.denom / 1e9
+
+    def read(self):
+        usage = Usage()
+        if self.lib.proc_pid_rusage(self.pid, 4, ctypes.byref(usage)):
+            raise OSError(ctypes.get_errno(), "the engine is gone")
+        return usage
+
+    def now(self):
+        return self.read().phys_footprint
+
+    def highest(self):
+        return self.read().lifetime_max_phys_footprint
+
+    def cpu(self):
+        usage = self.read()
+        return (usage.user_time + usage.system_time) * self.tick
+
+    def close(self):
+        pass
+
+
+class Linux:
+    """The kernel does not keep the highest Pss, so it is read all the time."""
+
+    def __init__(self, pid):
+        self.pid, self.top, self.on = pid, 0, True
+        self.now()
+        self.reader = threading.Thread(target=self.watch, daemon=True)
+        self.reader.start()
+
+    def watch(self):
+        while self.on:
+            try:
+                self.now()
+            except OSError:
+                return
+            time.sleep(0.02)
+
+    def now(self):
+        with open(f"/proc/{self.pid}/smaps_rollup", encoding="ascii") as f:
+            pss = next(int(line.split()[1]) for line in f if line.startswith("Pss:")) * 1024
+        self.top = max(self.top, pss)
+        return pss
+
+    def highest(self):
+        self.now()
+        return self.top
+
+    def cpu(self):
+        with open(f"/proc/{self.pid}/stat", encoding="utf-8") as f:
+            fields = f.read().rpartition(")")[2].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+    def close(self):
+        self.on = False
+        self.reader.join()
+
+
+# ---- an engine ---------------------------------------------------------------
+
+class Engine:
+    def __init__(self, program, *how):
+        self.folder = os.path.realpath(tempfile.mkdtemp(prefix="pdm.", dir="/tmp"))
+        self.program, self.home, own = program, f"{self.folder}/home", f"{self.folder}/engine"
+        os.mkdir(self.home)
+        os.mkdir(own, 0o700)
+        self.sock = f"{own}/engine.sock"
+        self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own}
+        self.run("start", *how)
+        self.pid = json.loads(self.run("status", "--json"))["pid"]
+        self.process = (Mac if sys.platform == "darwin" else Linux)(self.pid)
+
+    def run(self, *args):
+        return subprocess.run([self.program, *args], env=self.env, check=True, stdout=subprocess.PIPE, text=True, timeout=30).stdout
+
+    def connect(self, path="/ws?engine=1"):
+        """A client that was greeted."""
+        sock = socket.socket(socket.AF_UNIX)
+        sock.settimeout(10)
+        sock.connect(self.sock)
+        key = base64.b64encode(os.urandom(16)).decode()
+        sock.sendall(f"GET {path} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+                     f"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n".encode())
+        assert read_head(sock).startswith("HTTP/1.1 101")
+        ws = Ws(sock)
+        assert json.loads(ws.recv(time.time() + 10))["ev"] == "hello"
+        return ws
+
+    def children(self):
+        """What it started and is still there: [(pid, state, command)]."""
+        rows = subprocess.run(["ps", "-axo", "pid=,ppid=,stat=,command="], capture_output=True, text=True, check=True).stdout
+        found = [row.split(None, 3) for row in rows.splitlines()]
+        return [(int(r[0]), r[2], r[3] if len(r) > 3 else "") for r in found if int(r[1]) == self.pid]
+
+    def stop(self):
+        self.process.close()
+        self.run("stop")
+        shutil.rmtree(self.folder)
+
+
+# ---- the conditions (PLAN 5.1) -----------------------------------------------
+
+def u1(program):
+    """No sessions; clients come and go."""
+    engine = Engine(program)
+    many = [engine.connect() for _ in range(12)]
+    for ws in many:
+        ws.sock.close()
+    for _ in range(300):
+        ws = engine.connect()
+        ws.send(b'{"op":"ping"}')
+        ws.recv(time.time() + 10)
+        ws.sock.close()
+    return engine
+
+
+CONDITIONS = {"U1": (u1, 15)}
+
+
+def measure(name, program, limit):
+    condition = CONDITIONS[name][0]
+    engine = condition(program)
+    try:
+        time.sleep(0.5)
+        before, start = engine.process.cpu(), time.time()
+        time.sleep(IDLE_FOR)
+        cpu = 100 * (engine.process.cpu() - before) / (time.time() - start)
+        now, top = engine.process.now(), engine.process.highest()
+        zombies = [child for child in engine.children() if "Z" in child[1]]
+    finally:
+        engine.stop()
+    wrong = [why for bad, why in (
+        (top > limit * MB, f"takes more than {limit:g} MB"),
+        (cpu > IDLE_CPU, f"uses more than {IDLE_CPU} % of a core with nothing to do"),
+        (zombies, f"{len(zombies)} zombies: {zombies}")) if bad]
+    print(f"{name:4} {condition.__doc__.split(chr(10))[0]:45} {top / MB:8.1f} {limit:8g} {now / MB:8.1f} {cpu:7.2f}  "
+          f"{'; '.join(wrong) or 'ok'}", flush=True)
+    return not wrong
+
+
+if __name__ == "__main__":
+    args, limits = sys.argv[1:], {name: limit for name, (_, limit) in CONDITIONS.items()}
+    while "--limit" in args:
+        at = args.index("--limit")
+        key, _, value = args[at + 1].partition("=")
+        limits[key] = float(value)
+        del args[at:at + 2]
+    if not args:
+        sys.exit(__doc__)
+    print(f"{'':4} {'':45} {'highest':>8} {'limit':>8} {'now':>8} {'CPU %':>7}  (MB)")
+    results = [measure(name, os.path.abspath(args[0]), limits[name]) for name in args[1:] or CONDITIONS]
+    sys.exit(0 if all(results) else 1)

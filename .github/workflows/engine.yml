@@ -1,11 +1,11 @@
 name: Engine
 
-# Tests for engine/ (Playdown 2.0) on every change to it.
+# Tests for engine/ (Playdown 2.0) on every change to it or to the contract.
 on:
   push:
-    paths: ["engine/**", ".github/workflows/engine.yml"]
+    paths: ["engine/**", "contract/**", ".github/workflows/engine.yml"]
   pull_request:
-    paths: ["engine/**", ".github/workflows/engine.yml"]
+    paths: ["engine/**", "contract/**", ".github/workflows/engine.yml"]
 
 # Build scripts and dependencies run in this job; read-only is enough.
 permissions:
@@ -41,3 +41,8 @@ jobs:
       - run: cargo clippy --locked --all-targets --features demo -- -D warnings
       - run: cargo test --locked --features demo
       - run: tests/demo_check.sh
+      # How much memory it may take: the limits are in tests/memory.py.
+      - run: cargo build --locked --release
+      - run: tests/memory.py target/release/playdown-engine
+      # A limit that is too low has to be reported, or the step above shows nothing.
+      - run: tests/memory.py target/release/playdown-engine U1 --limit U1=1 | tee /dev/stderr | grep -q 'takes more than 1 MB'
