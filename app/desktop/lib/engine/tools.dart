@@ -2,9 +2,10 @@
 // "quota", "voice", "update").
 
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
-import 'package:playdown_mobile/features/composer/voice.dart' show VoiceEngine;
 
 import '../state/accounts.dart';
 import '../state/sources.dart' show Refused;
@@ -30,7 +31,9 @@ class LiveAccounts extends AccountsCubit {
 
   /// The default account of Claude Code.
   Future<void> _claude() async {
-    final all = _rowsOf(await _engine.call<Object?>('agent_providers'));
+    // Only for its version; not every engine tells it.
+    final version = _engine.call<Json>('claude_status').then((s) => '${s['version'] ?? ''}', onError: (_) => '');
+    final all = _rowsOf(await _engine.call<Object?>('agent_providers')), at = await version;
     final c = all.where((p) => p['id'] == 'claude').firstOrNull;
     if (isClosed || c == null) return;
     if (c['login_cmd'] is String) _login = c['login_cmd'] as String;
@@ -40,6 +43,7 @@ class LiveAccounts extends AccountsCubit {
         claude: c['installed'] != true
             ? ClaudeState.missing
             : (c['logged_in'] == true ? ClaudeState.ready : ClaudeState.signedOut),
+        version: at,
         account: '${c['account'] ?? ''}',
         plan: plan.isEmpty ? '' : '${plan[0].toUpperCase()}${plan.substring(1)} plan',
         statusLine: c['connected'] == true,
@@ -171,9 +175,25 @@ class LiveAccounts extends AccountsCubit {
 }
 
 class LiveVoice extends VoiceCubit {
-  LiveVoice(this._engine) : super.of(const Voice());
+  LiveVoice(this._engine, this._language) : super.of(const Voice()) {
+    // Right Option works only when it is there.
+    onClose(_engine.link.on('hello', (_) => unawaited(check().then((_) {}, onError: (_) {}))));
+  }
 
   final LocalEngine _engine;
+
+  /// 'id', 'en', or null: it finds out.
+  final String? Function() _language;
+
+  /// The name of the file.
+  String _model = '';
+
+  @override
+  Future<String> write(Uint8List wav) => _engine.call<String>('voice_transcribe', {
+    'dataBase64': base64Encode(wav),
+    'model': _model,
+    'lang': ?_language(),
+  }, const Duration(minutes: 3));
 
   /// The engine installs them, and has no command to take them away.
   @override
@@ -186,22 +206,21 @@ class LiveVoice extends VoiceCubit {
     final s = await _engine.call<Json>('voice_status');
     if (isClosed) return;
     final models = s['models'];
+    final first = models is List && models.isNotEmpty ? models.first : null;
+    _model = '${(first is Map ? first['name'] : first) ?? ''}';
     emit(
       state.copyWith(
         engine: s['cli'] is String,
         installing: s['installing'] == true,
-        model: models is List && models.isNotEmpty ? _name(models.first) : '',
+        model: _name(_model),
         loading: s['downloading'] == true,
       ),
     );
   }
 
   /// 'ggml-large-v3-turbo-q5_0.bin' is 'large-v3-turbo'.
-  static String _name(Object? model) => '${model is Map ? model['name'] : model}'
-      .split('/')
-      .last
-      .replaceFirst('ggml-', '')
-      .replaceFirst(RegExp(r'(-q\d.*)?\.bin$'), '');
+  static String _name(String model) =>
+      model.split('/').last.replaceFirst('ggml-', '').replaceFirst(RegExp(r'(-q\d.*)?\.bin$'), '');
 
   @override
   Future<void> install() async {
@@ -292,24 +311,4 @@ class LiveUpdates extends UpdatesCubit {
     if (!isClosed) _health.show(EngineState.stopped);
     return null;
   }
-}
-
-/// Speech to text needs the microphone of this Mac, which nothing reads yet:
-/// the composer points at the dictation key instead.
-class NoVoice implements VoiceEngine {
-  @override
-  Future<bool> start({
-    required String language,
-    required void Function(String words, bool isFinal) onWords,
-    required void Function(double level) onLevel,
-    required void Function(String error, bool permanent) onError,
-    required void Function() onDone,
-  }) async => false;
-
-  @override
-  Future<void> setLanguage(String language) async {}
-  @override
-  Future<void> stop() async {}
-  @override
-  Future<void> cancel() async {}
 }

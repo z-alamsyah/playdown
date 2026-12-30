@@ -22,12 +22,14 @@ import '../dialogs/dialogs.dart';
 import '../engine/engine.dart';
 import '../kit/kit.dart';
 import '../state/commands.dart';
+import '../state/dictation.dart';
 import '../state/drops.dart';
 import '../state/keep.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
 import 'app.dart';
+import 'microphone.dart';
 import 'notices.dart';
 import 'pace.dart';
 
@@ -43,7 +45,8 @@ void runPlaydown() {
     make<NativeWindows>(_MacWindows.new),
     // The sample and the engine each have their own folders and tabs.
     make<Keep>((_) => Keep(Keep.place(engine == null ? 'desktop' : 'engine'))),
-    if (engine != null) ...engineSetups(engine),
+    // The sample never listens.
+    if (engine != null) ...[...engineSetups(engine), make<Microphone>((_) => MacMicrophone())],
   ]);
   if (engine != null) startWithEngine(deps);
   final windows = deps.read<WindowsCubit>();

@@ -52,6 +52,23 @@ class Asking {
   final bool isComputer;
 }
 
+/// How asking to join another computer ends without a yes.
+enum JoinEnd { denied, timeout, full, code, fingerprint, unreachable }
+
+/// This Mac asks another one to let it in.
+@immutable
+class Joining {
+  const Joining({this.name = '', this.confirm = '', this.end, this.done = false});
+
+  /// Of the other computer, and the number that it shows too. '' until it
+  /// answers.
+  final String name, confirm;
+  final JoinEnd? end;
+
+  /// It said yes.
+  final bool done;
+}
+
 @immutable
 class Access {
   const Access({
@@ -62,6 +79,7 @@ class Access {
     this.webTrouble = '',
     this.code,
     this.asking,
+    this.joining,
   });
 
   /// 'mac.tail1234.ts.net:7423', '' while nobody can connect.
@@ -75,6 +93,7 @@ class Access {
   final String trouble, webTrouble;
   final PairCode? code;
   final Asking? asking;
+  final Joining? joining;
 
   Access copyWith({
     String? address,
@@ -84,6 +103,7 @@ class Access {
     String? webTrouble,
     PairCode? Function()? code,
     Asking? Function()? asking,
+    Joining? Function()? joining,
   }) => Access(
     address: address ?? this.address,
     web: web ?? this.web,
@@ -92,6 +112,7 @@ class Access {
     webTrouble: webTrouble ?? this.webTrouble,
     code: code == null ? this.code : code(),
     asking: asking == null ? this.asking : asking(),
+    joining: joining == null ? this.joining : joining(),
   );
 }
 
@@ -152,11 +173,46 @@ class AccessCubit extends AppCubit<Access> {
   void shut() {
     _script?.cancel();
     _codes = 0;
-    if (!isClosed) emit(state.copyWith(code: () => null, asking: () => null));
+    if (!isClosed) emit(state.copyWith(code: () => null, asking: () => null, joining: () => null));
   }
 
-  /// This Mac asks another one: nobody comes in meanwhile.
-  void joining() => _script?.cancel();
+  /// These codes end that way in the sample, any other is approved.
+  static const _ends = {
+    'DENYDENY': JoinEnd.denied,
+    'WAITWAIT': JoinEnd.timeout,
+    'PASTPAST': JoinEnd.code,
+    'FAKEFAKE': JoinEnd.fingerprint,
+  };
+
+  /// Whose [link] it is, as far as it says; ''.
+  String whoAt(String link) => 'Mac mini';
+
+  /// Asks another computer: [link] as it was copied there, or its address with
+  /// [code]. How it goes is in [Access.joining]. Throws [Refused].
+  Future<void> join(String link, String code) async {
+    // Nobody comes in meanwhile.
+    _script?.cancel();
+    emit(
+      state.copyWith(
+        joining: () => const Joining(name: 'Mac mini', confirm: '071 936'),
+      ),
+    );
+    _script = Timer(const Duration(seconds: 3), () {
+      final end = _ends[code];
+      if (end == null) devices.joined();
+      emit(
+        state.copyWith(
+          joining: () => Joining(name: 'Mac mini', end: end, done: end == null),
+        ),
+      );
+    });
+  }
+
+  /// Stops asking, or its end was read.
+  void unjoin() {
+    _script?.cancel();
+    if (!isClosed) emit(state.copyWith(joining: () => null));
+  }
 
   /// The link for a browser was copied.
   void linkCopied() {

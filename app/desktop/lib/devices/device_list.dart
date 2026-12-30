@@ -21,7 +21,7 @@ class DeviceList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final all = context.watch<DevicesCubit>().state;
-    final joined = context.select((SettingsCubit s) => s.get(DeviceSettings.master)).isNotEmpty;
+    final joined = all.any((d) => d.isMaster);
     final others = [
       for (final d in all)
         if (d.isComputer && !d.isThis) d,
@@ -140,9 +140,7 @@ class DeviceStatus extends StatelessWidget {
       if (device.isUp)
         const StateGlyph.on()
       else
-        ExcludeSemantics(
-          child: StateGlyph(device.state == DeviceState.unreachable ? SessionState.off : SessionState.idle),
-        ),
+        ExcludeSemantics(child: StateGlyph(device.state != DeviceState.away ? SessionState.off : SessionState.idle)),
       Text(text ?? device.status, style: ui(12, color: strong ? PdColors.text : Ink.muted)),
     ],
   );
@@ -157,7 +155,7 @@ class _DeviceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = device, load = loadOf(context, d);
-    final master = context.select((SettingsCubit s) => s.get(DeviceSettings.master));
+    final master = context.select((DevicesCubit c) => c.master);
     final others = context.select((DevicesCubit c) => c.state.where((x) => x.isComputer).length) > 1;
     final sessions = context.watch<SessionsCubit>().state.where((s) => s.ref.node == d.id);
     final int asks = sessions.where((s) => s.state == SessionState.ask).length;
@@ -165,7 +163,8 @@ class _DeviceRow extends StatelessWidget {
     final n = sessions.length;
     final line = switch (d) {
       Device(isComputer: false) => '${d.via} · ${d.viewOnly ? 'View only' : 'Everything'}',
-      Device(isUp: false) => 'Last seen 3 h ago · trying again',
+      Device(state: DeviceState.old) => 'Its Playdown is too old',
+      Device(isUp: false) => d.seen.isEmpty ? 'Trying again' : 'Last seen ${d.seen.toLowerCase()} · trying again',
       _ when master == d.id => 'Phones and browsers connect to it',
       _ when n == 0 => 'No sessions',
       _ =>

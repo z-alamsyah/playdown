@@ -21,6 +21,7 @@ import '../state/drops.dart';
 import '../state/touch.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
+import '../voice/voice.dart' show chatPressed;
 import 'chat_probe.dart';
 import 'copy_text.dart';
 import 'find.dart';
@@ -168,6 +169,21 @@ class PhoneChatState extends State<PhoneChat> {
     return true;
   }
 
+  /// What was said, in the message.
+  bool _say(String words) {
+    final composer = mounted && _body.currentContext != null ? composerIn(_body.currentContext!) : null;
+    final text = composer?.controller;
+    if (text == null) return false;
+    final now = text.text, put = now.isEmpty || now.trimRight() != now ? words : ' $words';
+    text.value = TextEditingValue(
+      text: '$now$put',
+      selection: TextSelection.collapsed(offset: now.length + put.length),
+    );
+    composer!.onChanged?.call(text.text);
+    composer.focusNode?.requestFocus();
+    return true;
+  }
+
   void _drop(List<String> paths) {
     final composer = composerIn(_body.currentContext!), text = composer?.controller;
     if (text == null) return;
@@ -206,6 +222,7 @@ class PhoneChatState extends State<PhoneChat> {
                       : () => _body.currentContext == null ? const [] : drawnTurn(_body.currentContext!, hit.ix),
                   child: Listener(
                     onPointerDown: (e) {
+                      chatPressed = _say;
                       if (e.buttons != kSecondaryButton) return;
                       // In a text field: its own menu.
                       if (_inField(e.position)) return;

@@ -25,12 +25,18 @@ class _CopyFileState extends State<_CopyFile> {
   (Place, String)? _file;
   Place? _folder;
 
-  void _copy() {
-    final files = context.read<FilesCubit>(), window = context.window;
+  Future<void> _copy() async {
+    final files = context.read<FilesCubit>(), window = context.window, to = _folder!;
     final (place, path) = _file!;
     final name = path.split('/').last;
-    final done = files.create(_folder!, name, text: files.of(place).text(path) ?? '');
     window.closePopup();
+    await files.load(place, path);
+    final text = files.of(place).text(path);
+    // A picture is there as text too, but not as what it is on the disk.
+    if (text == null || text.startsWith('data:') && fileType(path) == FileType.image) {
+      return window.toast('Only text files can be copied', bad: true);
+    }
+    final done = files.create(to, name, text: text);
     window.toast(done ? 'Copied $name to ${widget.to.name}' : '$name is already there', bad: !done);
   }
 

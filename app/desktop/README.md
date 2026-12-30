@@ -33,7 +33,7 @@ Demo mode has made-up projects and agents: no `claude`, none of your files, no p
 
 Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data) and `PLAYDOWN_ENGINE_HOME`. `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
 
-Not there yet with an engine: other computers (groups), and voice in the composer, which needs the microphone. What the contract lacks is hidden: backups of agent setup, removing speech to text, the `playdown` command, settings of the old Playdown.
+Other computers of the group are on the same socket: `lib/engine/nodes.dart` splits its lines, and `Engines` (`lib/engine/group.dart`) has one `Engine` for each computer. A terminal of another computer is called `<node>/t1` in the app. To see them, start the demo with `--scenario group`. What the contract lacks is hidden: backups of agent setup, removing speech to text, the `playdown` command, settings of the old Playdown.
 
 A test of your area goes into `test/<your folder>/`:
 
@@ -116,7 +116,7 @@ A session is known by `SessionRef(node, id)`, a folder by `Place(node, path)`; a
 
 `lib/data/sample/`. `SampleEngine` is the truth for sessions and chats. It speaks the phone's chat protocol, so the phone's chat widget works on it: messages, permissions, questions, stop, model and mode are answered after 2.4 s. A message with the word "choose" gets a question back. Nothing moves by itself, so pictures are the same every time.
 
-The chat is `PhoneChat(session)`. It is the phone's widget, never redrawn, and voice input there is a pretend one without a microphone.
+The chat is `PhoneChat(session)`. It is the phone's widget, never redrawn. Its microphone is ours (`lib/voice/voice.dart`): `macos/Runner/Recorder.swift` records in memory only, and the engine writes it down (`voice_transcribe`). Without an engine it is a pretend one.
 
 ## Popups, dialogs, menus
 

@@ -33,8 +33,12 @@ abstract class SessionSource implements Listenable {
   /// The newest first; replaced, never changed in place.
   List<Session> get sessions;
 
-  /// False until the first list is here: nothing can be called gone before.
-  bool get known;
+  /// False until the first list of that computer is here: nothing on it can be
+  /// called gone before.
+  bool knows(String node);
+
+  /// That computer left the group; its sessions go on there.
+  void forget(String node);
 
   Session? find(SessionRef ref);
 

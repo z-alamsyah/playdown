@@ -2,13 +2,13 @@
 // to (program.dart); everything else is the same.
 
 import 'package:playdown_mobile/app/di/di.dart';
-import 'package:playdown_mobile/features/composer/voice.dart' show VoiceEngine;
 
 import '../dialogs/quit.dart' show QuitSettings;
 import '../state/access.dart';
 import '../state/accounts.dart';
 import '../state/files.dart';
 import '../state/keep.dart';
+import '../state/lost.dart';
 import '../state/settings.dart';
 import '../state/setup.dart';
 import '../state/skills.dart';
@@ -18,10 +18,14 @@ import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
 import '../data/caps.dart';
+import '../data/sample/data.dart' show thisNode;
+import '../voice/voice.dart' show VoiceSettings;
 import 'access.dart';
 import 'files.dart';
+import 'group.dart';
 import 'lists.dart';
 import 'local.dart';
+import 'lost.dart';
 import 'program.dart';
 import 'sessions.dart';
 import 'settings.dart';
@@ -34,42 +38,53 @@ export 'program.dart';
 
 /// For `desktopDeps`: the cubits that ask [program].
 List<Setup> engineSetups(EngineProgram program) => [
-  make<LocalEngine>((d) {
-    final e = LocalEngine(program);
-    d.onClose(e.link.dispose);
-    return e;
+  make<LocalEngine>((_) => LocalEngine(program)),
+  make<Engines>((d) {
+    final all = Engines(d.read<LocalEngine>());
+    d.onClose(all.dispose);
+    return all;
   }),
-  // Groups come after the first engine.
-  make<Caps>((_) => const Caps(group: false, imports: false)),
+  make<Caps>((d) => LiveCaps(d.read<LocalEngine>())),
   make<SettingsCubit>((d) => LiveSettings(d.read<LocalEngine>(), d.read<Keep>())),
-  make<AccessCubit>((d) => LiveAccess(d.read<LocalEngine>(), d.read<DevicesCubit>())),
+  make<AccessCubit>((d) => LiveAccess(d.read<Engines>(), d.read<DevicesCubit>(), d.read<SettingsCubit>().troubles.add)),
   make<AccountsCubit>((d) => LiveAccounts(d.read<LocalEngine>())),
-  make<VoiceCubit>((d) => LiveVoice(d.read<LocalEngine>())),
+  make<VoiceCubit>(
+    (d) => LiveVoice(
+      d.read<LocalEngine>(),
+      () => const [null, 'id', 'en'][d.read<SettingsCubit>().get(VoiceSettings.language)],
+    ),
+  ),
   make<UpdatesCubit>((d) => LiveUpdates(d.read<LocalEngine>(), d.read<EngineCubit>())),
-  make<VoiceEngine>((_) => NoVoice()),
-  make<SkillsCubit>((d) => LiveSkills(d.read<LocalEngine>())),
+  make<LostCubit>((d) => LiveLost(d.read<LocalEngine>())),
+  make<SkillsCubit>((d) => LiveSkills(d.read<Engines>())),
   make<SetupCubit>((d) {
     final windows = d.read<WindowsCubit>(), files = d.read<FilesCubit>(), engine = d.read<LocalEngine>();
-    return LiveSetup(engine, () {
-      final front = windows.frontWork;
-      return front == null ? null : d.read<WindowCubit>(front).state.place;
-    }, (path) => files.state.entries.any((e) => e.value.drafts.keys.any((f) => engine.pathOf(e.key, f) == path)));
+    return LiveSetup(
+      engine,
+      () {
+        final front = windows.frontWork;
+        return front == null ? null : d.read<WindowCubit>(front).state.place;
+      },
+      (path) => files.state.entries.any(
+        (e) => e.key.node == thisNode && e.value.drafts.keys.any((f) => engine.pathOf(e.key, f) == path),
+      ),
+    );
   }),
   make<EngineCubit>((d) {
     final settings = d.read<SettingsCubit>();
     return LiveEngineCubit(d.read<LocalEngine>())..keep = () => settings.get(QuitSettings.background);
   }),
   make<SessionSource>((d) {
-    final s = LiveSessions(d.read<LocalEngine>());
+    final s = LiveSessions(d.read<Engines>());
     d.onClose(s.dispose);
     return s;
   }),
-  make<TerminalsCubit>((d) => LiveTerminals(d.read<LocalEngine>())),
-  make<FilesCubit>((d) => LiveFiles(d.read<LocalEngine>())),
-  make<DevicesCubit>((d) => LiveDevices(d.read<LocalEngine>())),
-  make<PlacesCubit>((d) => LivePlaces(d.read<LocalEngine>())),
-  make<HistoryCubit>((d) => LiveHistory(d.read<LocalEngine>())),
-  make<LoadsCubit>((d) => LiveLoads(d.read<LocalEngine>())),
+  make<TerminalsCubit>((d) => LiveTerminals(d.read<Engines>())),
+  make<FilesCubit>((d) => LiveFiles(d.read<Engines>())),
+  make<DevicesCubit>((d) => LiveDevices(d.read<Engines>())),
+  make<PlacesCubit>((d) => LivePlaces(d.read<Engines>())),
+  make<HistoryCubit>((d) => LiveHistory(d.read<Engines>())),
+  make<LoadsCubit>((d) => LiveLoads(d.read<Engines>())),
   make<LimitsCubit>((d) => LiveLimits(d.read<LocalEngine>(), d.read<AccountsCubit>())),
 ];
 
@@ -88,6 +103,8 @@ void startWithEngine(Deps deps) {
     ..read<HistoryCubit>()
     ..read<LoadsCubit>()
     ..read<LimitsCubit>()
+    ..read<VoiceCubit>()
+    ..read<LostCubit>()
     ..read<AccountsCubit>();
   engine.start();
 }

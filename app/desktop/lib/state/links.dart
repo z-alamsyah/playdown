@@ -33,6 +33,6 @@ Future<void> _onThisMac(
   }
   // The sample files are only in memory.
   if (!await act(deps.read<FilesCubit>().diskPath(place, path))) {
-    window.toast('Sample file: it is not on this disk');
+    window.toast('This file is not on this disk');
   }
 }

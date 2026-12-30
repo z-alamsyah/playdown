@@ -1,27 +1,42 @@
-// What else the engine tells: this computer, its folders, past sessions, the
-// load and the limits.
+// What else the engines tell: the folders, past sessions and load of each
+// computer, and the limits.
 
 import 'dart:async';
 
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
-import '../data/sample/data.dart' show thisNode;
 import '../state/accounts.dart';
 import '../state/work.dart';
+import 'group.dart';
 import 'local.dart';
 
 /// The folders that are open in the engine, and those opened here.
 class LivePlaces extends PlacesCubit {
-  LivePlaces(this._engine) : super.of(const []) {
-    onClose(_engine.link.on('workspaces', (_) => _follow()));
+  LivePlaces(this._engines) : super.of(const []) {
+    final stop = _engines.each(
+      (e) => [
+        e.link.on('workspaces', (_) => _follow()),
+        () {
+          if (isClosed) return;
+          bool there(Place p) => p.node == e.node;
+          _own.removeWhere(there);
+          _forgotten.removeWhere(there);
+          _follow();
+        },
+      ],
+    );
+    onClose(stop);
   }
 
-  final LocalEngine _engine;
+  final Engines _engines;
   final _own = <Place>[], _forgotten = <Place>{};
 
   void _follow() {
-    final there = [for (final w in _engine.link.status.workspaces) _engine.placeOf(w.root)];
+    final there = [
+      for (final e in _engines.all)
+        for (final w in e.link.status.workspaces) e.placeOf(w.root),
+    ];
     final all = {..._own, ...there}.where((p) => !_forgotten.contains(p)).toList();
     if (all.length != state.length || all.indexed.any((x) => state[x.$1] != x.$2)) emit(all);
   }
@@ -31,16 +46,18 @@ class LivePlaces extends PlacesCubit {
     _forgotten.remove(p);
     if (!state.contains(p)) _own.insert(0, p);
     _follow();
-    if (_engine.up) unawaited(_engine.workspace(p).then((_) {}, onError: (_) {}));
+    final on = _engines.of(p.node);
+    if (on.up) unawaited(on.workspace(p).then((_) {}, onError: (_) {}));
   }
 
   @override
   Future<List<String>> inside(String node, String folder) async {
+    final on = _engines.of(node);
     try {
-      final got = await _engine.call<Object?>('list_dir', {'path': _engine.pathOf(Place(node, folder))});
+      final got = await on.call<Object?>('list_dir', {'path': on.pathOf(Place(node, folder))});
       return [
         for (final e in got is List ? got : const [])
-          if (e is Map && e['is_dir'] == true) _engine.placeOf('${e['path']}').path,
+          if (e is Map && e['is_dir'] == true) on.placeOf('${e['path']}').path,
       ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     } on Refused {
       return const [];
@@ -78,11 +95,20 @@ String dayOfTime(DateTime t, [DateTime? now]) {
 }
 
 class LiveHistory extends HistoryCubit {
-  LiveHistory(this._engine) : super.of(const []) {
-    onClose(_engine.link.on('ui_history', _got));
+  LiveHistory(this._engines) : super.of(const []) {
+    final stop = _engines.each(
+      (e) => [
+        e.link.on('ui_history', (x) => _got(e, x)),
+        () {
+          _of.removeWhere((p, _) => p.node == e.node);
+          if (!isClosed) _show();
+        },
+      ],
+    );
+    onClose(stop);
   }
 
-  final LocalEngine _engine;
+  final Engines _engines;
   final _of = <Place, List<HistoryEntry>>{};
 
   @override
@@ -90,14 +116,16 @@ class LiveHistory extends HistoryCubit {
 
   @override
   void look([Place? place]) {
-    for (final root in place != null ? [_engine.pathOf(place)] : _engine.link.status.workspaces.map((w) => w.root)) {
-      _engine.link.send({'op': 'ui_history', 'cwd': root, 'limit': 200});
+    for (final e in place != null ? [_engines.of(place.node)] : _engines.all) {
+      for (final root in place != null ? [e.pathOf(place)] : e.link.status.workspaces.map((w) => w.root)) {
+        e.link.send({'op': 'ui_history', 'cwd': root, 'limit': 200});
+      }
     }
   }
 
-  void _got(Json e) {
+  void _got(Engine on, Json e) {
     if (isClosed || e['sessions'] is! List) return;
-    final place = _engine.placeOf('${e['cwd']}');
+    final place = on.placeOf('${e['cwd']}');
     _of[place] = [
       for (final s in (e['sessions'] as List).whereType<Map<String, dynamic>>())
         HistoryEntry(
@@ -109,8 +137,10 @@ class LiveHistory extends HistoryCubit {
           open: s['rid'] as String?,
         ),
     ];
-    emit([for (final all in _of.values) ...all]);
+    _show();
   }
+
+  void _show() => emit([for (final all in _of.values) ...all]);
 
   /// It runs again; it is in the engine's list as open the next time.
   @override
@@ -123,76 +153,86 @@ class LiveHistory extends HistoryCubit {
 }
 
 class LiveLoads extends LoadsCubit {
-  LiveLoads(this._engine) : super.of(const {}) {
-    onClose(_engine.link.on('usage', _point));
-    onClose(_engine.link.on('hello', (_) => _on ? begin() : null));
+  LiveLoads(this._engines) : super.of(const {}) {
+    final stop = _engines.each((e) {
+      final of = _of[e.node] = _Load(e);
+      return [
+        e.link.on('usage', (x) => _point(of, x)),
+        e.link.on('hello', (_) => of.on ? begin(e.node) : null),
+        () {
+          _of.remove(e.node);
+          if (!isClosed) emit({...state}..remove(e.node));
+        },
+      ];
+    });
+    onClose(stop);
   }
 
-  final LocalEngine _engine;
-  bool _on = false;
-  num _cores = 1, _ram = 1;
-  final _cpu = <double>[], _mem = <double>[];
-  List<Process> _top = const [];
-  List<ProcessRow> _rows = const [];
-  int _points = 0, _looking = 0;
+  final Engines _engines;
+  final _of = <String, _Load>{};
+  int _looking = 0;
 
   /// The line under a ring has this many points at most.
   static const _shown = 60;
 
   @override
-  void begin() {
-    _on = true;
-    if (!_engine.up) return;
-    _engine.tell('usage_watch', {'on': true});
-    unawaited(_hour());
+  void begin(String node) {
+    final of = _of[node];
+    if (of == null) return;
+    of.on = true;
+    if (!of.engine.up) return;
+    of.engine.tell('usage_watch', {'on': true});
+    unawaited(_hour(of));
   }
 
   @override
-  void rest() {
-    _on = false;
-    _engine.tell('usage_watch', {'on': false});
+  void rest(String node) {
+    final of = _of[node];
+    if (of == null) return;
+    of.on = false;
+    of.engine.tell('usage_watch', {'on': false});
   }
 
-  Future<void> _hour() async {
+  Future<void> _hour(_Load of) async {
     try {
-      final got = await _engine.call<Json>('usage_history', {'range': '1h'});
-      _cores = got['cores'] as num;
-      _ram = got['ram'] as num;
+      final got = await of.engine.call<Json>('usage_history', {'range': '1h'});
+      of.cores = got['cores'] as num;
+      of.ram = got['ram'] as num;
       final points = (got['points'] as List).cast<Map<String, dynamic>>();
-      _cpu.clear();
-      _mem.clear();
+      of.cpu.clear();
+      of.mem.clear();
       final step = (points.length / _shown).ceil().clamp(1, 1 << 20);
       for (var i = 0; i < points.length; i += step) {
         final part = points.skip(i).take(step);
-        _cpu.add(part.fold<num>(0, (n, p) => n + (p['cpu'] as num)) / part.length / _cores);
-        _mem.add(part.fold<num>(0, (n, p) => n + (p['mem'] as num)) / part.length / _ram);
+        of.cpu.add(part.fold<num>(0, (n, p) => n + (p['cpu'] as num)) / part.length / of.cores);
+        of.mem.add(part.fold<num>(0, (n, p) => n + (p['mem'] as num)) / part.length / of.ram);
       }
-      await _processes();
-      if (points.isNotEmpty && !isClosed) _show(points.last);
+      await _processes(of);
+      if (points.isNotEmpty) _show(of, points.last);
     } on Refused {
       // No meters in this engine: none are shown.
     }
   }
 
-  Future<void> _processes() async {
+  Future<void> _processes(_Load of) async {
     try {
-      final rows = (await _engine.call<Json>('top_processes', {'by': 'cpu', 'limit': 8}))['rows'];
-      _rows = [
+      final rows = (await of.engine.call<Json>('top_processes', {'by': 'cpu', 'limit': 8}))['rows'];
+      of.rows = [
         for (final p in (rows as List).cast<Map<String, dynamic>>())
           ProcessRow(
             '${p['name']}',
             p['app'] is String && p['app'] != p['name'] ? '${p['app']}' : '',
-            ((p['cpu'] as num? ?? 0) * 100 / _cores).round(),
+            ((p['cpu'] as num? ?? 0) * 100 / of.cores).round(),
             _size(p['mem'] as num? ?? 0),
             own: p['own'] == true,
             pid: p['pid'] as int,
             started: p['started'] as int,
           ),
       ];
-      _top = [for (final p in _rows.take(5)) Process(p.session.isEmpty ? p.name : p.session, p.cpu, p.memory)];
+      of.top = [for (final p in of.rows.take(5)) Process(p.session.isEmpty ? p.name : p.session, p.cpu, p.memory)];
     } on Refused {
-      _rows = const [];
-      _top = const [];
+      of.rows = const [];
+      of.top = const [];
     }
   }
 
@@ -200,7 +240,7 @@ class LiveLoads extends LoadsCubit {
       bytes < 1 << 30 ? '${(bytes / (1 << 20)).round()} MB' : '${(bytes / (1 << 30)).toStringAsFixed(1)} GB';
 
   @override
-  List<ProcessRow> rowsOf(String node) => _rows;
+  List<ProcessRow> rowsOf(String node) => _of[node]?.rows ?? const [];
 
   @override
   void Function() watchRows() {
@@ -210,23 +250,25 @@ class LiveLoads extends LoadsCubit {
 
   @override
   Future<void> endProcess(String node, ProcessRow p) async {
-    await _engine.call<Object?>('kill_process', {'pid': p.pid, 'started': p.started});
-    _rows = [
-      for (final x in _rows)
+    final of = _of[node];
+    if (of == null) return;
+    await of.engine.call<Object?>('kill_process', {'pid': p.pid, 'started': p.started});
+    of.rows = [
+      for (final x in of.rows)
         if (x.pid != p.pid) x,
     ];
     if (!isClosed) emit({...state});
   }
 
   @override
-  Future<void> clearHistory() => _engine.call<Object?>('usage_clear');
+  Future<void> clearHistory() => _engines.local.call<Object?>('usage_clear');
 
   /// Points of the line on the page of a computer.
   static const _wide = 240;
 
   @override
   Future<LoadHistory> history(String node, int range) async {
-    final got = await _engine.call<Json>('usage_history', {
+    final got = await _engines.of(node).call<Json>('usage_history', {
       'range': const ['1h', '24h', '7d'][range],
     });
     final span = const [3600, 86400, 604800][range], end = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -268,33 +310,49 @@ class LiveLoads extends LoadsCubit {
     return range == 2 ? dayOfTime(t) : '${two(t.hour)}:${two(t.minute)}';
   }
 
-  void _point(Json e) {
+  void _point(_Load of, Json e) {
     final p = e['point'];
-    if (e['id'] != null || p is! Map<String, dynamic> || isClosed || !due) return;
+    if (e['id'] != null || p is! Map<String, dynamic> || isClosed || !of.on || !due(of.engine.node)) return;
     // A point of the line stands for a minute.
-    if (++_points % 12 == 0) {
-      _cpu.add((p['cpu'] as num) / _cores);
-      _mem.add((p['mem'] as num) / _ram);
-      if (_cpu.length > _shown) _cpu.removeAt(0);
-      if (_mem.length > _shown) _mem.removeAt(0);
+    if (++of.points % 12 == 0) {
+      of.cpu.add((p['cpu'] as num) / of.cores);
+      of.mem.add((p['mem'] as num) / of.ram);
+      if (of.cpu.length > _shown) of.cpu.removeAt(0);
+      if (of.mem.length > _shown) of.mem.removeAt(0);
     }
     // Often while somebody looks at them.
-    if (_looking > 0 || _points % 12 == 0) {
-      unawaited(_processes().then((_) => isClosed ? null : _show(p)));
+    if (_looking > 0 || of.points % 12 == 0) {
+      unawaited(_processes(of).then((_) => _show(of, p)));
     }
-    _show(p);
+    _show(of, p);
   }
 
-  void _show(Json p) => emit({
-    thisNode: ComputerLoad(
-      cpu: ((p['cpu'] as num) / _cores * 100).round().clamp(0, 100),
-      memUsed: ((p['mem'] as num) / (1 << 30) * 10).round() / 10,
-      memTotal: _ram / (1 << 30),
-      cpuTrend: [..._cpu],
-      memTrend: [..._mem],
-      processes: _top,
-    ),
-  });
+  void _show(_Load of, Json p) {
+    if (isClosed || _of[of.engine.node] != of) return;
+    emit({...state, of.engine.node: of.now(p)});
+  }
+}
+
+/// The meters of one computer.
+class _Load {
+  _Load(this.engine);
+
+  final Engine engine;
+  bool on = false;
+  num cores = 1, ram = 1;
+  final cpu = <double>[], mem = <double>[];
+  List<Process> top = const [];
+  List<ProcessRow> rows = const [];
+  int points = 0;
+
+  ComputerLoad now(Json p) => ComputerLoad(
+    cpu: ((p['cpu'] as num) / cores * 100).round().clamp(0, 100),
+    memUsed: ((p['mem'] as num) / (1 << 30) * 10).round() / 10,
+    memTotal: ram / (1 << 30),
+    cpuTrend: [...cpu],
+    memTrend: [...mem],
+    processes: top,
+  );
 }
 
 class LiveLimits extends LimitsCubit {

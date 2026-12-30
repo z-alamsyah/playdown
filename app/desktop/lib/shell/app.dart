@@ -13,7 +13,6 @@ import '../chat/composer_menus.dart' show DeskNavigator;
 import '../commands/commands.dart';
 import '../data/caps.dart';
 import '../data/sample/engine.dart';
-import '../data/sample/voice.dart';
 import '../kit/kit.dart';
 import '../settings/settings.dart';
 import '../state/access.dart';
@@ -22,6 +21,8 @@ import '../state/commands.dart';
 import '../state/files.dart';
 import '../state/keep.dart';
 import '../state/settings.dart';
+import '../state/dictation.dart';
+import '../state/lost.dart';
 import '../state/setup.dart';
 import '../state/skills.dart';
 import '../state/terminals.dart';
@@ -29,6 +30,7 @@ import '../state/tools.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
+import '../voice/voice.dart';
 import 'notices.dart';
 import 'work_window.dart';
 
@@ -49,7 +51,9 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
         // No store on disk: the engine is on this computer.
         return ChatSyncHub(store: Future<ChatStore>.error('none')..ignore(), linkOf: engine.linkOf);
       })
-      ..lazy<VoiceEngine>((_) => SampleVoice())
+      ..lazy<VoiceEngine>(DictationButton.new)
+      ..lazy<Microphone>((_) => Microphone())
+      ..lazy<DictationCubit>((d) => DictationCubit(d.read<VoiceCubit>(), d.read<Microphone>()))
       ..lazy<SessionsCubit>((d) => SessionsCubit(d.read<SessionSource>()))
       ..lazy<HistoryCubit>((d) => HistoryCubit(group: d.read<Caps>().group))
       ..lazy<DevicesCubit>((d) => DevicesCubit(group: d.read<Caps>().group))
@@ -58,6 +62,7 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
       ..lazy<VoiceCubit>((_) => VoiceCubit())
       ..lazy<UpdatesCubit>((_) => UpdatesCubit())
       ..lazy<SetupCubit>((_) => SetupCubit())
+      ..lazy<LostCubit>((_) => LostCubit())
       ..lazy<SkillsCubit>((_) => SkillsCubit())
       ..lazy<LoadsCubit>((_) => LoadsCubit())
       ..lazy<LimitsCubit>((_) => LimitsCubit())

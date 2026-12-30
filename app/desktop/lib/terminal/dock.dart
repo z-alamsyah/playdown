@@ -151,7 +151,7 @@ class Dock extends StatelessWidget {
       child: TabChip(
         text: t.name,
         icon: icon,
-        mark: info.end == TermEnd.failed ? const _ExitCode() : null,
+        mark: info.end == TermEnd.failed ? _ExitCode(info.code) : null,
         active: t.id == bench.dockActive,
         ground: Ink.terminalBg,
         onTap: () => window.showTerminal(t.id),
@@ -173,16 +173,18 @@ class Dock extends StatelessWidget {
 
 /// x1
 class _ExitCode extends StatelessWidget {
-  const _ExitCode();
+  const _ExitCode(this.code);
+
+  final int code;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Exit code 1',
+    label: 'Exit code $code',
     excludeSemantics: true,
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(color: PdColors.dangerC, borderRadius: BorderRadius.circular(4)),
-      child: Text('x1', style: mono(11, line: 16, color: Ink.bad)),
+      child: Text('x$code', style: mono(11, line: 16, color: Ink.bad)),
     ),
   );
 }

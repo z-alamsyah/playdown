@@ -42,6 +42,12 @@ class WindowCubit extends AppCubit<WindowState> {
     onClose(sessions.close);
     final terms = _deps.listen((TerminalsCubit c) => c.state, _terminalsChanged);
     onClose(terms.close);
+    // And a folder of a computer that left the group.
+    final devices = _deps.listen((DevicesCubit c) => c.state, (_, _) {
+      final node = state.place?.node;
+      if (node != null && !_deps.read<DevicesCubit>().mayOpen(node)) closePlace();
+    });
+    onClose(devices.close);
     follow(files.troubles.stream, (words) => toast(words, bad: true));
     follow(_deps.read<SettingsCubit>().troubles.stream, (words) => toast(words, bad: true));
     if (place != null) openPlace(place);
@@ -50,8 +56,6 @@ class WindowCubit extends AppCubit<WindowState> {
   final Deps _deps;
   final String id;
 
-  /// The engine has said what there is.
-  bool get _known => _deps.read<SessionsCubit>().known;
   Timer? _toast;
 
   /// Filled by [Anchor]; ask with [anchorOf].
@@ -76,11 +80,13 @@ class WindowCubit extends AppCubit<WindowState> {
   void openKept(Map<String, Object?> json) => emit(
     windowOfJson(
       json,
-      hasPlace: (p) => _deps.read<DevicesCubit>().find(p.node) != null,
+      hasPlace: (p) => _deps.read<DevicesCubit>().mayOpen(p.node),
       has: (p, t) => switch (t) {
-        ChatTab(:final session) => !_known || _deps.read<SessionsCubit>().find(session) != null,
+        // Its engine has not said yet what there is.
+        ChatTab() || TerminalTab() when !_deps.read<SessionsCubit>().knows(p.node) => true,
+        ChatTab(:final session) => _deps.read<SessionsCubit>().find(session) != null,
         FileTab(:final path) => _deps.read<FilesCubit>().mayHave(p, path),
-        TerminalTab(:final id) => !_known || _deps.read<TerminalsCubit>().find(id)?.place == p,
+        TerminalTab(:final id) => _deps.read<TerminalsCubit>().find(id)?.place == p,
       },
     ),
   );

@@ -14,6 +14,7 @@ import '../shell/commands.dart';
 import '../state/commands.dart';
 import '../state/window.dart';
 import '../terminal/terminal.dart';
+import '../voice/voice.dart';
 import 'commands.dart';
 import 'window_commands.dart';
 
@@ -22,6 +23,7 @@ Commands allCommands() {
   registerShellCommands(all);
   registerFilesCommands(all);
   registerChatCommands(all);
+  registerVoiceCommands(all);
   registerTerminalCommands(all);
   registerSessionsCommands(all);
   registerActivityCommands(all);

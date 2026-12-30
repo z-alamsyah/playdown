@@ -6,6 +6,8 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../kit/kit.dart';
+import '../state/links.dart';
+import '../state/lost.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 
@@ -71,8 +73,12 @@ class EngineBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final engine = context.watch<EngineCubit>(), s = engine.state;
-    if (s == EngineState.ready || s.covers) return const SizedBox.shrink();
-    void ready() => engine.show(EngineState.ready);
+    if (s == EngineState.ready || engine.coversAt(context.win((w) => w.place))) return const SizedBox.shrink();
+    // LostBand says it, with the sessions.
+    if (s == EngineState.restarted && context.watch<LostCubit>().state.sessions.isNotEmpty) {
+      return const SizedBox.shrink();
+    }
+    void ready() => engine.dismiss();
     final (text, action, run) = switch (s) {
       EngineState.reconnecting => (
         'Not connected to the engine. Reconnecting… What you see may be out of date.',
@@ -85,34 +91,58 @@ class EngineBand extends StatelessWidget {
         'Restart now',
         () => startEngine(context.deps),
       ),
-      EngineState.diskFull => ('Disk full: CPU and memory history stopped. Sessions keep running.', null, ready),
+      EngineState.noAccess => (
+        'Playdown cannot read “${engine.troublePath}”. Allow it under Files and Folders.',
+        'Open System Settings',
+        () => openPrivacy(context.deps, context.window),
+      ),
+      EngineState.diskFull => ('Disk full: nothing can be saved. Sessions keep running.', null, ready),
       _ => (
         'The engine is older than this app. Some things are hidden.',
         'Restart engine',
         () => startEngine(context.deps),
       ),
     };
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        color: PdColors.warnC,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        constraints: const BoxConstraints(minHeight: 34),
-        child: Row(
-          spacing: 10,
-          children: [
-            PdIcon(Ic.warn, size: 16, color: Ink.warn),
-            Expanded(child: Text(text, style: Tx.row)),
-            if (action != null)
-              Btn(action, small: true, onTap: run)
-            else
-              IconBtn(Ic.close, 'Close', size: 13, width: 22, height: 22, onTap: run),
-          ],
-        ),
-      ),
+    return Band(
+      text,
+      children: [
+        if (action != null) Btn(action, small: true, onTap: run),
+        if (action == null || s == EngineState.noAccess)
+          IconBtn(Ic.close, 'Close', size: 13, width: 22, height: 22, onTap: ready),
+      ],
     );
   }
 }
+
+/// Words over the whole width of a window, with what can be done.
+class Band extends StatelessWidget {
+  const Band(this.text, {super.key, this.warns = true, required this.children});
+
+  final String text;
+  final bool warns;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      color: warns ? PdColors.warnC : PdColors.elev,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 34),
+      child: Row(
+        spacing: 10,
+        children: [
+          PdIcon(warns ? Ic.warn : Ic.history, size: 16, color: warns ? Ink.warn : Ink.muted),
+          Expanded(child: Text(text, style: Tx.row)),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+void openPrivacy(Deps deps, WindowCubit window) =>
+    openInBrowser(deps, window, 'x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders');
 
 /// In place of everything between the title bar and the status bar while
 /// EngineState.covers.
@@ -124,7 +154,7 @@ class EngineCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final deps = context.deps, window = context.window, engine = context.read<EngineCubit>();
-    void ready() => engine.show(EngineState.ready);
+    void ready() => engine.dismiss();
     void start() => startEngine(deps);
     final sessions = context.select((SessionsCubit c) => c.state.where((s) => s.ref.node == 'mac').length);
     final place = context.win((w) => w.place?.name) ?? 'the folder';
@@ -157,12 +187,15 @@ class EngineCover extends StatelessWidget {
         Ic.lock,
         'Playdown cannot read “$place”',
         'Allow it under Files and Folders.',
-        [('Open System Settings', ready)],
+        [('Close', ready), ('Open System Settings', () => openPrivacy(deps, window))],
       ),
       EngineState.dataDamaged => (
         Ic.warn,
         'Engine data was damaged',
-        'It started again empty. Pair your devices again.',
+        [
+          'It started again empty. Pair your devices again.',
+          if (engine.troublePath.isNotEmpty) 'The old file: ${engine.troublePath}',
+        ].join('\n'),
         [('OK', ready)],
       ),
       _ => (

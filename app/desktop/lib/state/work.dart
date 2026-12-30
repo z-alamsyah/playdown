@@ -28,7 +28,8 @@ class SessionsCubit extends AppCubit<List<Session>> {
 
   final SessionSource _engine;
 
-  bool get known => _engine.known;
+  bool knows(String node) => _engine.knows(node);
+  void forget(String node) => _engine.forget(node);
   SessionUse useOf(SessionRef ref) => _engine.useOf(ref);
 
   Session? find(SessionRef ref) => _engine.find(ref);
@@ -100,6 +101,15 @@ class DevicesCubit extends AppCubit<List<Device>> {
 
   Device? find(String id) => state.where((d) => d.id == id).firstOrNull;
 
+  /// False until it is known which computers there are.
+  bool get known => true;
+
+  /// The computer this Mac has joined; '' while it is its own master.
+  String get master => state.where((d) => d.isMaster).firstOrNull?.id ?? '';
+
+  /// Whether [node] can be opened from here, as far as it is known.
+  bool mayOpen(String node) => !known || (find(node)?.isOpen ?? false);
+
   /// The name a person reads for a node; the id when it was removed.
   String nameOf(String node) => find(node)?.name ?? node;
 
@@ -121,8 +131,26 @@ class DevicesCubit extends AppCubit<List<Device>> {
   Future<void> rename(String id, String name) async => change(id, (d) => d.copyWith(name: name));
   Future<void> allow(String id, {required bool viewOnly}) async => change(id, (d) => d.copyWith(viewOnly: viewOnly));
 
-  /// It has to be paired again.
+  /// It has to be paired again; a computer leaves the group.
   Future<void> revoke(String id) async => remove(id);
+
+  /// What was paired with this Mac before it joined another one.
+  var _before = const <Device>[];
+
+  /// This Mac has joined Mac mini, which pairs the phones from here on.
+  void joined() {
+    _before = [
+      for (final d in state)
+        if (!d.isComputer) d,
+    ];
+    emit([...state.where((d) => d.isThis), sampleDevices.firstWhere((d) => d.id == 'mini').copyWith(isMaster: true)]);
+  }
+
+  /// Leaves the group of its master.
+  Future<void> leave() async {
+    emit([...state.where((d) => !d.isMaster), ..._before]);
+    _before = const [];
+  }
 }
 
 /// How busy the computers are. Still pictures in this round: nothing moves by
@@ -144,17 +172,21 @@ class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
   final _watched = <String>[];
   Timer? _timer;
   void Function()? _untouch;
-  int _tick = 0, _alone = 0;
+  int _tick = 0;
+
+  /// Values of each computer since the last touch.
+  final _alone = <String, int>{};
 
   /// Keeps the load of [node] fresh until what it returns is called. Nobody
   /// watches: nothing runs.
   void Function() watch(String node) {
+    _untouch ??= onTouch(_alone.clear);
+    if (!_watched.contains(node)) begin(node);
     _watched.add(node);
-    _untouch ??= onTouch(() => _alone = 0);
-    if (_watched.length == 1) begin();
     return () {
-      _watched.remove(node);
-      if (_watched.isEmpty) _stop();
+      if (!_watched.remove(node) || _watched.contains(node)) return;
+      rest(node);
+      if (_watched.isEmpty) _quiet();
     };
   }
 
@@ -212,16 +244,24 @@ class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
 
   /// Whether a value that comes now is worth a frame.
   @protected
-  bool get due => _alone++ < _still || _alone % _still == 0;
+  bool due(String node) {
+    final n = _alone[node] = (_alone[node] ?? 0) + 1;
+    return n <= _still || n % _still == 0;
+  }
 
-  /// Somebody watches, and nobody any more.
+  /// Somebody watches [node], and nobody any more.
   @protected
-  void begin() => _timer = Timer.periodic(every, (_) => due ? _next() : null);
+  void begin(String node) => _timer ??= Timer.periodic(every, (_) => due('') ? _next() : null);
   @protected
-  void rest() {}
+  void rest(String node) {}
 
   void _stop() {
-    if (_untouch != null) rest();
+    _watched.toSet().forEach(rest);
+    _watched.clear();
+    _quiet();
+  }
+
+  void _quiet() {
     _timer?.cancel();
     _timer = null;
     _untouch?.call();
@@ -268,6 +308,12 @@ class PlacesCubit extends AppCubit<List<Place>> {
     for (final x in state)
       if (x != p) x,
   ]);
+
+  /// Those of a computer that left the group.
+  void forgetNode(String node) => emit([
+    for (final x in state)
+      if (x.node != node) x,
+  ]);
 }
 
 /// How the engine is (board O2-Engine). [covers]: nothing can be done until it
@@ -305,6 +351,18 @@ class EngineCubit extends AppCubit<EngineState> {
   String get trouble => 'Port 7423 is in use by another program.';
 
   void show(EngineState s) => emit(s);
+
+  /// The person has read it.
+  void dismiss() => show(EngineState.ready);
+
+  /// The folder that cannot be read, or where the damaged data is.
+  String get troublePath => '';
+
+  /// Whether nothing can be done in a window on [p]. Without access to one
+  /// folder the others go on.
+  bool coversAt(Place? p) => state.covers && (state != EngineState.noAccess || p != null && denies(p));
+  @protected
+  bool denies(Place p) => true;
 
   /// Shows the starting state, and the ready one a moment later.
   void start() {

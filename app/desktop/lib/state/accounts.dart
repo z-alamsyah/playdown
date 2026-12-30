@@ -82,6 +82,7 @@ class Accounts {
 
   Accounts copyWith({
     ClaudeState? claude,
+    String? version,
     String? account,
     String? plan,
     bool? statusLine,
@@ -94,7 +95,7 @@ class Accounts {
     String? busy,
   }) => Accounts(
     claude: claude ?? this.claude,
-    version: version,
+    version: version ?? this.version,
     account: account ?? this.account,
     plan: plan ?? this.plan,
     statusLine: statusLine ?? this.statusLine,

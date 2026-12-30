@@ -10,18 +10,34 @@ import '../data/models.dart';
 import '../data/sample/data.dart' show thisNode;
 import '../state/sources.dart' show Refused;
 import '../state/work.dart' show EngineCubit, EngineState;
+import 'nodes.dart';
 import 'program.dart';
 
-class LocalEngine {
-  LocalEngine(this.program) : link = PdLink(id: thisNode, opener: unixSocket(program.socket));
+/// The engine of one computer. Places and commands are the same on each.
+class Engine {
+  Engine(this.node, this.link) {
+    link.on('hello', (e) => _home = '${e['home'] ?? _home}');
+  }
 
-  final EngineProgram program;
+  /// What a [Place] on it says: [thisNode], or its id in the group.
+  final String node;
   final PdLink link;
+  String _home = '';
 
-  /// The home folder there; '' until it says hello.
-  String get home => '${link.status.hello?['home'] ?? ''}';
+  /// The home folder there, also while it is away; '' until it says hello.
+  String get home => _home;
 
   bool get up => link.online && link.status.hello != null;
+
+  /// Whether it has the group [cap] of commands, for us.
+  bool has(String cap) {
+    final caps = (link.status.hello?['engine'] as Map?)?['caps'];
+    return caps is List && caps.contains(cap);
+  }
+
+  /// Ids are unique on their own computer only. A terminal is known by its id
+  /// alone in the app, so here one of another computer has that before it.
+  String termId(String id) => node == thisNode ? id : '$node/$id';
 
   // ---- places: '~/code/web-app' here, '/Users/dina/code/web-app' there ----
 
@@ -31,9 +47,45 @@ class LocalEngine {
   }
 
   Place placeOf(String root) => Place(
-    thisNode,
+    node,
     home.isNotEmpty && (root == home || root.startsWith('$home/')) ? '~${root.substring(home.length)}' : root,
   );
+
+  Workspace? workspaceAt(Place p) {
+    final root = pathOf(p);
+    return link.status.workspaces.where((w) => w.root == root).firstOrNull;
+  }
+
+  /// The id of the workspace on [p]; opened when it is not.
+  Future<String> workspace(Place p) async {
+    final there = workspaceAt(p);
+    if (there != null) return there.ws;
+    final got = await call<Json>('workspace_open', {'path': pathOf(p)});
+    return '${got['ws']}';
+  }
+
+  /// A command; [Refused] with the engine's own words when it says no.
+  Future<T> call<T>(String cmd, [Json args = const {}, Duration timeout = const Duration(seconds: 30)]) async {
+    try {
+      return await link.rpc<T>(cmd, args, timeout);
+    } on LinkError catch (e) {
+      final m = e.message;
+      throw Refused(m.isEmpty ? 'The engine refused' : m[0].toUpperCase() + m.substring(1));
+    }
+  }
+
+  /// Like [call], for what nobody waits for.
+  void tell(String cmd, [Json args = const {}]) => unawaited(call<Object?>(cmd, args).then((_) {}, onError: (_) {}));
+}
+
+/// Of this computer.
+class LocalEngine extends Engine {
+  LocalEngine(EngineProgram program) : this._(program, Nodes());
+  LocalEngine._(this.program, this.nodes)
+    : super(thisNode, PdLink(id: thisNode, opener: nodes.over(unixSocket(program.socket))));
+
+  final EngineProgram program;
+  final Nodes nodes;
 
   // ---- remote access: how it is now, then every change ----
 
@@ -68,32 +120,6 @@ class LocalEngine {
       // An engine without remote access.
     }
   }
-
-  Workspace? workspaceAt(Place p) {
-    final root = pathOf(p);
-    return link.status.workspaces.where((w) => w.root == root).firstOrNull;
-  }
-
-  /// The id of the workspace on [p]; opened when it is not.
-  Future<String> workspace(Place p) async {
-    final there = workspaceAt(p);
-    if (there != null) return there.ws;
-    final got = await call<Json>('workspace_open', {'path': pathOf(p)});
-    return '${got['ws']}';
-  }
-
-  /// A command; [Refused] with the engine's own words when it says no.
-  Future<T> call<T>(String cmd, [Json args = const {}, Duration timeout = const Duration(seconds: 30)]) async {
-    try {
-      return await link.rpc<T>(cmd, args, timeout);
-    } on LinkError catch (e) {
-      final m = e.message;
-      throw Refused(m.isEmpty ? 'The engine refused' : m[0].toUpperCase() + m.substring(1));
-    }
-  }
-
-  /// Like [call], for what nobody waits for.
-  void tell(String cmd, [Json args = const {}]) => unawaited(call<Object?>(cmd, args).then((_) {}, onError: (_) {}));
 }
 
 class LiveEngineCubit extends EngineCubit {
@@ -102,6 +128,7 @@ class LiveEngineCubit extends EngineCubit {
     onClose(_engine.link.on('open', (_) => _opened()));
     onClose(_engine.link.on('close', (_) => _closed()));
     onClose(_engine.link.on('offline', (_) => _missing()));
+    onClose(_engine.link.on('trouble', _troubled));
     onClose(_engine.link.on('engine', (e) => e['stops'] == true ? _ended() : null));
   }
 
@@ -123,6 +150,52 @@ class LiveEngineCubit extends EngineCubit {
   String get version => _version;
   @override
   String get trouble => _trouble;
+
+  // ---- what is wrong with it: told again after each connection ----
+
+  final _wrong = <(EngineState, String)>{}, _read = <(EngineState, String)>{};
+
+  void _troubled(Json e) {
+    final kind = switch (e['kind']) {
+      'disk_full' => EngineState.diskFull,
+      'no_access' => EngineState.noAccess,
+      'data_reset' => EngineState.dataDamaged,
+      _ => null,
+    };
+    if (kind == null) return;
+    final it = (kind, '${e['path'] ?? ''}');
+    if (e['over'] == true) {
+      _wrong.remove(it);
+      _read.remove(it);
+    } else {
+      _wrong.add(it);
+    }
+    if (state == EngineState.ready || _isTrouble(state)) _calm();
+  }
+
+  static bool _isTrouble(EngineState s) =>
+      s == EngineState.diskFull || s == EngineState.noAccess || s == EngineState.dataDamaged;
+
+  /// The first thing that was not read yet.
+  (EngineState, String)? get _first => _wrong.where((t) => !_read.contains(t)).firstOrNull;
+
+  void _calm() => isClosed ? null : show(_first?.$1 ?? EngineState.ready);
+
+  @override
+  String get troublePath => _engine.placeOf(_first?.$2 ?? '').path;
+
+  @override
+  bool denies(Place p) {
+    if (p.node != thisNode) return false;
+    final at = _engine.pathOf(p);
+    return _wrong.any((t) => t.$1 == EngineState.noAccess && (at == t.$2 || at.startsWith('${t.$2}/')));
+  }
+
+  @override
+  void dismiss() {
+    if (_isTrouble(state)) _read.add(_first!);
+    _calm();
+  }
 
   @override
   Future<void> start() async {
@@ -170,10 +243,11 @@ class LiveEngineCubit extends EngineCubit {
       // An engine without `engine_status`.
     }
     if (isClosed || !_engine.link.online) return;
-    show(again ? EngineState.restarted : EngineState.ready);
+    again ? show(EngineState.restarted) : _calm();
   }
 
   void _closed() {
+    _wrong.clear();
     if (_wanted && !isClosed) show(EngineState.reconnecting);
   }
 

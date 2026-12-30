@@ -168,7 +168,8 @@ class HistoryEntry {
 
 enum DeviceKind { laptop, desktop, phone, tablet, browser }
 
-enum DeviceState { on, connected, away, unreachable }
+/// [old]: a computer whose Playdown has to be updated first.
+enum DeviceState { on, connected, away, unreachable, old }
 
 @immutable
 class Device {

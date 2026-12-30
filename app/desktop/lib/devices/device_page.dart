@@ -5,7 +5,6 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../kit/kit.dart';
-import '../state/settings.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
 import 'computer_page.dart';
@@ -73,8 +72,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final master = context.select((SettingsCubit s) => s.get(DeviceSettings.master));
-    final devices = context.watch<DevicesCubit>(), m = devices.machineOf(d.id);
+    final devices = context.watch<DevicesCubit>(), master = devices.master, m = devices.machineOf(d.id);
     final computers = devices.state.where((x) => x.isComputer).length, others = computers - 1;
     final about = switch (d) {
       Device(isComputer: false) => [
@@ -90,12 +88,13 @@ class _Header extends StatelessWidget {
       ],
       Device(isMaster: true) => ['Master of this Mac'],
       Device(isUp: true) when m != null => [
-        m.direct,
-        m.address,
+        if (m.direct.isNotEmpty) m.direct,
+        if (m.address.isNotEmpty) m.address,
         'Engine ${m.engine}',
         '${m.cores} cores · ${m.memory} GB',
       ],
-      _ => ['Last seen 3 h ago'],
+      Device(state: DeviceState.old) => ['Its Playdown is too old'],
+      _ => [if (d.seen.isNotEmpty) 'Last seen ${d.seen.toLowerCase()}'],
     };
     // In a narrow window the buttons say less and the name stays readable.
     final narrow = MediaQuery.sizeOf(context).width < 1000;

@@ -7,12 +7,8 @@ import '../kit/kit.dart';
 import '../state/settings.dart';
 import '../state/tools.dart';
 import '../state/window.dart';
+import '../voice/voice.dart' show VoiceSettings;
 import 'parts.dart';
-
-abstract final class VoiceSettings {
-  static const on = Setting<bool>('voice.on', true, keep: true);
-  static const language = Setting<int>('voice.language', 0, keep: true);
-}
 
 class VoiceSection extends StatefulWidget {
   const VoiceSection({super.key});
@@ -35,7 +31,7 @@ class _VoiceSectionState extends State<VoiceSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SetSwitch('Hold right Option to talk', VoiceSettings.on),
+        const SetSwitch('Hold right Option to talk', VoiceSettings.on, note: 'Or tap it, and tap again to stop'),
         SetRow(
           'Speech engine (whisper.cpp)',
           value: now.installing ? 'Installing…' : (now.engine ? 'Installed' : null),

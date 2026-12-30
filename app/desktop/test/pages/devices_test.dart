@@ -119,7 +119,7 @@ void main() {
       await tester.tap(find.text('Join'));
       await seconds(tester, app, 3);
       expect(find.text(said), findsOneWidget);
-      expect(app.read<SettingsCubit>().get(DeviceSettings.master), '');
+      expect(app.read<DevicesCubit>().master, '');
       if (code == 'FAKEFAKE') await app.shot('devices-join-ended');
       if (code != 'PASTPAST') await tester.tap(find.text('Try again'));
       await app.settle();
@@ -135,7 +135,7 @@ void main() {
     await app.settle();
     expect(find.text('Approve on Mac mini'), findsOneWidget);
     await seconds(tester, app, 3);
-    expect(app.read<SettingsCubit>().get(DeviceSettings.master), 'mini');
+    expect(app.read<DevicesCubit>().master, 'mini');
     expect(find.text('Pair a device'), findsNothing);
     expect(app.read<DevicesCubit>().find('iphone'), isNull);
     // The master is shown in Devices, and nothing on it opens from here.

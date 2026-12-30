@@ -18,6 +18,7 @@ class Term {
     this.running = false,
     this.agent = false,
     this.usedOn,
+    this.exit,
   });
 
   final String id, name;
@@ -32,6 +33,9 @@ class Term {
   /// The device that uses it now.
   final String? usedOn;
 
+  /// Its shell has ended with this code; null while it runs.
+  final int? exit;
+
   Term copyWith({String? name, bool? running}) => Term(
     id: id,
     name: name ?? this.name,
@@ -39,6 +43,7 @@ class Term {
     running: running ?? this.running,
     agent: agent,
     usedOn: usedOn,
+    exit: exit,
   );
 }
 
@@ -100,6 +105,16 @@ class TerminalsCubit extends AppCubit<List<Term>> {
       for (final t in state)
         if (t.id != id) t,
     ]);
+  }
+
+  /// Those of a computer that left the group; they go on there.
+  void forget(String node) {
+    for (final t in [
+      for (final t in state)
+        if (t.place.node == node) t,
+    ]) {
+      end(t.id);
+    }
   }
 
   void _change(String id, Term Function(Term t) how) => emit([for (final t in state) t.id == id ? how(t) : t]);

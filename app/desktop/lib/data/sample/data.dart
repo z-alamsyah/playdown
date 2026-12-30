@@ -133,14 +133,22 @@ const sampleHistory = [
 
 const sampleDevices = [
   Device(id: 'mac', name: 'MacBook', kind: DeviceKind.laptop, state: DeviceState.on, status: 'On', isThis: true),
-  Device(id: 'mini', name: 'Mac mini', kind: DeviceKind.desktop, state: DeviceState.connected, status: 'Connected'),
+  Device(
+    id: 'mini',
+    name: 'Mac mini',
+    kind: DeviceKind.desktop,
+    state: DeviceState.connected,
+    status: 'Connected',
+    paired: '12 Nov',
+  ),
   Device(
     id: 'studio',
     name: 'Studio',
     kind: DeviceKind.desktop,
     state: DeviceState.unreachable,
     status: 'Not reachable',
-    seen: '3 hours ago',
+    paired: '12 Nov',
+    seen: '3 h ago',
   ),
   Device(
     id: 'iphone',

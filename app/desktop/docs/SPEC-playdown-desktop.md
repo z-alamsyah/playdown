@@ -298,7 +298,7 @@ UI memakai data contoh di dalam aplikasi (`lib/data/sample/`). Penyambungannya b
 | Paket 1 (E1-1 sampai E1-3) | Mode demo, lewat unix socket | Menjalankan engine, status, mode Engine, Settings, popup pairing, log |
 | Paket 2 (E1-4) | Mode demo | Komputer lain, Session Detail, grafik, dan kelompok K6 lainnya |
 
-**Keadaan 30 Desember 2026:** terminal, chat, file, riwayat, meter, limit, Devices, pairing, dan Settings sudah tersambung ke mode demo lewat unix socket (`lib/engine/`), diuji dengan `test/engine/`. Belum: komputer lain (group) dan merekam suara di chat. Yang kurang di kontrak ada di `docs/COCOK-kontrak-engine.md`.
+**Keadaan 30 Desember 2026:** terminal, chat, file, riwayat, meter, limit, Devices, pairing, Settings, komputer lain (group), dan suara di chat sudah tersambung ke mode demo lewat unix socket (`lib/engine/`), diuji dengan `test/engine/`. Mikrofon asli dan group antara dua komputer sungguhan belum dicoba.Yang kurang di kontrak ada di `docs/COCOK-kontrak-engine.md`.
 
 **Bila engine tidak bisa menyala,** Desktop menampilkan log lewat `playdown-engine logs --lines <n>`, bukan membaca filenya. Selama engine hidup, log diminta lewat `engine_log`.
 

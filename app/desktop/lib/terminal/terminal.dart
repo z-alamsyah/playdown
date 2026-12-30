@@ -122,29 +122,27 @@ class TerminalPane extends StatelessWidget {
   Widget? _band(BuildContext context, TermExtras extras, Term t) {
     final i = extras.info(id), window = context.window;
     void close() => closeTerminal(context, id);
+    final another = Btn(
+      'New terminal',
+      small: true,
+      onTap: () {
+        window.newTerminal();
+        context.read<TerminalsCubit>().end(id);
+      },
+    );
     final (words, buttons) = switch (i.end) {
       _ when !extras.online(id) => ('Not connected', const <Widget>[]),
       _ when i.usedOn != null => (
         'In use on ${i.usedOn}',
         [Btn('Take over here', small: true, onTap: () => extras.takeOver(id))],
       ),
-      TermEnd.exited => (
-        'Process exited',
+      TermEnd.exited => ('Process exited', [another, Btn('Close', small: true, onTap: close)]),
+      TermEnd.failed => (
+        'Exit code ${i.code}',
         [
-          Btn(
-            'New terminal',
-            small: true,
-            onTap: () {
-              window.newTerminal();
-              context.read<TerminalsCubit>().end(id);
-            },
-          ),
+          if (extras.canRunAgain) Btn('Run again', small: true, onTap: () => extras.runAgain(id)) else another,
           Btn('Close', small: true, onTap: close),
         ],
-      ),
-      TermEnd.failed => (
-        'Exit code 1',
-        [Btn('Run again', small: true, onTap: () => extras.runAgain(id)), Btn('Close', small: true, onTap: close)],
       ),
       TermEnd.noStart => ('Could not start', [Btn('Try again', small: true, onTap: () => extras.runAgain(id))]),
       TermEnd.none when i.agent => (

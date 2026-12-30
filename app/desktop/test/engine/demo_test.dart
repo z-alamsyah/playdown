@@ -3,6 +3,7 @@
 // (cargo build --features demo).
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart' hide Process;
@@ -11,7 +12,6 @@ import 'package:playdown_desktop/engine/engine.dart';
 import 'package:playdown_desktop/files/desk.dart';
 import 'package:playdown_desktop/settings/general.dart' show GeneralSettings;
 import 'package:playdown_desktop/settings/tools.dart' show ToolSettings;
-import 'package:playdown_desktop/shell/app.dart';
 import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
@@ -23,20 +23,18 @@ import 'package:playdown_desktop/state/tools.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
-final _bin = Platform.environment['PLAYDOWN_DEMO_ENGINE'];
+import 'demo.dart';
 
-/// Waits for [so]; the engine answers when it wants.
-Future<void> until(bool Function() so, String what) async {
-  for (var i = 0; i < 200; i++) {
-    if (so()) return;
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  }
-  fail('never: $what');
-}
+/// 16 kHz, mono, 16 bits, 32,000 bytes.
+const _wavHead = [
+  0x52, 0x49, 0x46, 0x46, 0x24, 0x7d, 0, 0, 0x57, 0x41, 0x56, 0x45, 0x66, 0x6d, 0x74, 0x20, 16, 0, 0, 0, 1, 0, //
+  1, 0, 0x80, 0x3e, 0, 0, 0, 0x7d, 0, 0, 2, 0, 16, 0, 0x64, 0x61, 0x74, 0x61, 0, 0x7d, 0, 0,
+];
 
 void main() {
-  if (_bin == null) return test('the demo engine', () {}, skip: 'PLAYDOWN_DEMO_ENGINE is not set');
+  if (demoEngine == null) return test('the demo engine', () {}, skip: 'PLAYDOWN_DEMO_ENGINE is not set');
 
+  late Demo demo;
   late Directory home;
   late Deps deps;
   late SessionsCubit sessions;
@@ -46,31 +44,17 @@ void main() {
   const proj = Place('mac', '~/proj');
 
   setUpAll(() async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    HttpOverrides.global = null;
-    // Short: a socket's path has 104 characters at most.
-    home = Directory('/tmp').createTempSync('pd-t');
-    final start = File(
-      '${home.path}/start.sh',
-    )..writeAsStringSync('#!/bin/zsh\nif [[ \$1 == start ]]; then exec "$_bin" "\$@" --demo; fi\nexec "$_bin" "\$@"\n');
-    Process.runSync('chmod', ['+x', start.path]);
-    deps = desktopDeps(engineSetups(EngineProgram(start.path, home.path)));
-    startWithEngine(deps);
+    demo = await Demo.start();
+    home = demo.home;
+    deps = demo.deps;
     sessions = deps.read<SessionsCubit>();
     terms = deps.read<TerminalsCubit>();
     files = deps.read<FilesCubit>();
     engine = deps.read<EngineCubit>();
-    await until(() => engine.state == EngineState.ready, 'ready, but ${engine.state}: ${engine.trouble}');
     await until(() => sessions.state.isNotEmpty, 'sessions');
   });
 
-  tearDownAll(() async {
-    await engine.goodbye(keep: false);
-    final sock = File('${home.path}/engine.sock');
-    await until(() => FileSystemEntity.typeSync(sock.path) == FileSystemEntityType.notFound, 'the engine gone');
-    await deps.close();
-    home.deleteSync(recursive: true);
-  });
+  tearDownAll(() => demo.end());
 
   String text(String id) =>
       terms.screen(id)!.buffer.lines.toList().map((l) => l.getText().trimRight()).join('\n').trimRight();
@@ -82,7 +66,7 @@ void main() {
     expect(c1.state, SessionState.ask);
     expect(c1.ask!.detail, 'cargo test --lib cart');
     await until(() => sessions.find(c1.ref)!.model.isNotEmpty, 'the model');
-    expect(sessions.useOf(c1.ref).parts, isNotEmpty);
+    await until(() => sessions.useOf(c1.ref).parts.isNotEmpty, 'what it uses');
     final places = deps.read<PlacesCubit>();
     expect(places.state, contains(proj));
     expect(await places.inside('mac', '~'), containsAll(['~/proj', '~/proj2']));
@@ -158,6 +142,7 @@ void main() {
     await accounts.check();
     var a = accounts.state;
     expect((a.claude, a.account, a.plan), (ClaudeState.ready, 'dev@example.com', 'Max plan'));
+    expect(a.version, isNotEmpty);
     expect(limits.plan, 'Max plan');
     expect((a.reader, a.needsNode), (false, false));
     expect(a.found, ['~/.claude-work']);
@@ -193,6 +178,15 @@ void main() {
     await voice.download();
     final v = voice.state;
     expect((v.engine, v.installing, v.model, v.loading), (true, false, 'large-v3-turbo', false));
+    expect(voice.isReady, isTrue);
+    // A second, as the microphone gives it: first of silence, then of sound.
+    final wav = Uint8List(44 + 32000)..setAll(0, _wavHead);
+    expect(await voice.write(wav), isEmpty);
+    for (var i = 45; i < wav.length; i += 2) {
+      wav[i] = i % 8 < 4 ? 0x20 : 0xe0;
+    }
+    expect(await voice.write(wav), isNotEmpty);
+    await expectLater(voice.write(Uint8List(5)), throwsA(isA<Refused>()));
     await updates.check();
     expect((updates.state.step, updates.state.latest, updates.state.byHand), (UpdateStep.found, '9.9.9', false));
     await updates.install();
@@ -370,6 +364,36 @@ void main() {
     File('${files.diskPath(proj)}/taken').writeAsStringSync('');
     files.create(proj, 'taken');
     expect(await said, contains('exists'));
+  });
+
+  test('what is wrong with the engine', () async {
+    demo.happens('trouble disk_full');
+    await until(() => engine.state == EngineState.diskFull, 'the full disk');
+    engine.dismiss();
+    expect(engine.state, EngineState.ready);
+    final folder = deps.read<LocalEngine>().pathOf(proj);
+    demo.happens('trouble no_access $folder');
+    await until(() => engine.state == EngineState.noAccess, 'no access');
+    expect(engine.troublePath, proj.path);
+    expect(engine.coversAt(proj), isTrue);
+    expect(engine.coversAt(const Place('mac', '~/proj2')), isFalse);
+    demo.happens('trouble off no_access $folder');
+    await until(() => engine.state == EngineState.ready, 'access again');
+    demo.happens('trouble off disk_full');
+  });
+
+  test('a session that failed, and a shell that ended', () async {
+    const c2 = SessionRef('mac', 'c2');
+    demo.happens('fail c2 on');
+    await until(() => sessions.find(c2)!.state == SessionState.err, 'the failure');
+    expect((sessions.find(c2)!.model, sessions.find(c2)!.contextLeft), ('Sonnet 5.5', 79));
+    demo.happens('fail c2 off');
+    await until(() => sessions.find(c2)!.state != SessionState.err, 'its end');
+    demo.happens('long c1 10');
+    await until(() => sessions.state.any((s) => s.now.startsWith('Ran step')), 'the step');
+    expect(terms.find('t1')!.exit, isNull);
+    demo.happens('end t1 3');
+    await until(() => terms.find('t1')!.exit == 3, 'the exit code');
   });
 
   test('it crashes: started again, and the terminals too', () async {

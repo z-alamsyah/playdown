@@ -68,7 +68,8 @@ class Notices {
       final before = was[t.id], now = _ran[t.id]!;
       if (before == null || before == now) continue;
       final title = switch (now.$2) {
-        TermEnd.failed when before.$2 != TermEnd.failed => 'Command failed (exit 1)',
+        TermEnd.failed when before.$2 != TermEnd.failed =>
+          _extras.canRunAgain ? 'Command failed (exit 1)' : 'Terminal ended (exit ${t.exit})',
         TermEnd.none when before.$1 && !now.$1 => 'Command finished',
         _ => null,
       };

@@ -38,7 +38,14 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
   List<Session> sessions;
 
   @override
-  bool get known => true;
+  bool knows(String node) => true;
+
+  @override
+  void forget(String node) {
+    for (final s in [...sessions]) {
+      if (s.ref.node == node) end(s.ref);
+    }
+  }
 
   final Map<SessionRef, _Chat> _chats = {};
   final Map<String, SampleLink> _links = {};

@@ -22,6 +22,9 @@ class TermInfo {
   final finding = ValueNotifier(false);
   final focus = FocusNode(debugLabel: 'Terminal');
   TermEnd end = TermEnd.none;
+
+  /// The exit code of [TermEnd.failed].
+  int code = 1;
   bool agent = false;
 
   /// The device that uses it now: 'iPhone'.
@@ -34,6 +37,12 @@ class TermInfo {
   void _tell(Term? t) {
     agent = t?.agent ?? false;
     usedOn = t?.usedOn;
+    code = t?.exit ?? 1;
+    end = switch (t?.exit) {
+      null => TermEnd.none,
+      0 => TermEnd.exited,
+      _ => TermEnd.failed,
+    };
   }
 
   void _dispose() {
@@ -65,7 +74,7 @@ class TermExtras extends ChangeNotifier {
   static const _red = '\x1b[31m', _green = '\x1b[32m', _grey = '\x1b[90m', _blue = '\x1b[94m', _off = '\x1b[0m';
 
   /// How it ended, without starting to follow it.
-  TermEnd endOf(String id) => _info[id]?.end ?? TermEnd.none;
+  TermEnd endOf(String id) => _terms.pretend ? _info[id]?.end ?? TermEnd.none : info(id).end;
 
   TermInfo info(String id) => _info[id] ??= _take(id);
 
@@ -164,6 +173,9 @@ class TermExtras extends ChangeNotifier {
   }
 
   // ---- what the band under a terminal offers ----
+
+  /// A real shell that ended is gone, with what ran in it.
+  bool get canRunAgain => _terms.pretend;
 
   /// The same command again on an empty screen.
   void runAgain(String id) {

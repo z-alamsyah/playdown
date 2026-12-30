@@ -3,6 +3,7 @@
 // agent.
 
 export 'commands.dart';
+export 'lost.dart' show LostBand;
 export 'engine_views.dart';
 export 'folder_dialog.dart' show openFolderDialog;
 export 'open_place.dart';

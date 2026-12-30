@@ -52,6 +52,12 @@ class VoiceCubit extends AppCubit<Voice> {
 
   Timer? _installing, _loading;
 
+  /// Speech can be written down.
+  bool get isReady => state.engine && state.model.isNotEmpty;
+
+  /// The words of [wav], in the language of the settings.
+  Future<String> write(Uint8List wav) async => 'Also add a loading row at the end of the table';
+
   /// Whether it can be taken away again from here.
   bool get removes => true;
 

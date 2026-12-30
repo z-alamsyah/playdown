@@ -242,7 +242,7 @@ class _RuleFormState extends State<_RuleForm> {
                 runSpacing: 4,
                 children: [
                   for (final a in _agents)
-                    _Check(
+                    CheckLine(
                       a.name,
                       _for.contains(a.id),
                       () => setState(() => _for.contains(a.id) ? _for.remove(a.id) : _for.add(a.id)),
@@ -251,35 +251,6 @@ class _RuleFormState extends State<_RuleForm> {
               ),
             ],
           ),
-  );
-}
-
-class _Check extends StatelessWidget {
-  const _Check(this.text, this.on, this.onTap, {this.note = ''});
-
-  final String text, note;
-  final bool on;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    checked: on,
-    child: Tap(
-      onTap: onTap,
-      radius: 4,
-      builder: (_, s) => SizedBox(
-        height: 26,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            PdIcon(on ? Ic.checkbox : Ic.checkoff, size: 16, color: on ? PdColors.primary : Ink.muted),
-            Text(text, style: s.enabled ? Tx.row : Tx.rowMuted),
-            if (note.isNotEmpty) Text(note, style: ui(12, color: Ink.muted)),
-          ],
-        ),
-      ),
-    ),
   );
 }
 
@@ -401,7 +372,7 @@ class _InstallFormState extends State<_InstallForm> {
                   for (final s in skills) ...[
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: _Check(
+                      child: CheckLine(
                         s.name,
                         _picked.contains(s.name),
                         s.blocked.isEmpty

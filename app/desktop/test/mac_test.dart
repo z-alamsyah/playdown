@@ -70,10 +70,10 @@ void main() {
 
     await reveal();
     expect(mac.shown, ['~/code/web-app/docs/plan.md']);
-    expect(find.textContaining('Sample file'), findsNothing);
+    expect(find.textContaining('not on this disk'), findsNothing);
     mac.onDisk = false;
     await reveal();
-    expect(find.textContaining('Sample file'), findsOneWidget);
+    expect(find.textContaining('not on this disk'), findsOneWidget);
   });
 
   testWindow('files that cannot be shown', (t) async {

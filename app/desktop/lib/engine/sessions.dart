@@ -7,8 +7,8 @@ import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
-import '../data/sample/data.dart' show thisNode;
 import '../state/sources.dart';
+import 'group.dart';
 import 'local.dart';
 
 /// '2 m', '1 h', 'now'
@@ -26,41 +26,40 @@ String ageOf(int since, [DateTime? now]) {
 String bytesOf(num bytes) =>
     bytes >= 1 << 30 ? '${(bytes / (1 << 30)).toStringAsFixed(1)} GB' : '${(bytes / (1 << 20)).round()} MB';
 
-class LiveSessions extends ChangeNotifier implements SessionSource {
-  LiveSessions(this._engine) {
-    _offs = [
-      _engine.link.on('sessions', (_) => _follow()),
-      _engine.link.on('workspaces', (_) {
-        _listed = true;
-        _follow();
-      }),
-    ];
-    _minute = Timer.periodic(const Duration(minutes: 1), (_) => _follow());
-  }
+/// The sessions of one computer.
+class _Sessions {
+  _Sessions(this._engine, this._changed);
 
-  final LocalEngine _engine;
-  late final List<void Function()> _offs;
-  late final Timer _minute;
+  final Engine _engine;
+  final void Function() _changed;
   final _details = <String, Json>{};
+
+  /// Whole every time, and all of it again after each connection.
+  final _info = <String, Json>{};
   final _detailOf = <String, String>{};
-  bool _listed = false;
-  String _was = '';
-  PdLink get _link => _engine.link;
+  bool listed = false;
 
-  @override
-  List<Session> sessions = const [];
-  @override
-  bool get known => _listed;
-  @override
-  PdLink linkOf(String node) => _link;
-  @override
-  Session? find(SessionRef ref) => sessions.where((s) => s.ref == ref).firstOrNull;
+  /// Each with the time it is sorted by.
+  List<(int, Session)> all = const [];
 
-  void _follow() {
-    if (!_listed) return;
-    final roots = {for (final w in _link.status.workspaces) w.ws: _engine.placeOf(w.root)};
+  List<void Function()> follow() => [
+    _engine.link.on('sessions', (_) => update()),
+    _engine.link.on('workspaces', (_) {
+      listed = true;
+      update();
+    }),
+    _engine.link.on('session_info', (e) {
+      _info['${e['id']}'] = e;
+      update();
+    }),
+    _engine.link.on('close', (_) => _info.clear()),
+  ];
+
+  void update() {
+    if (!listed) return;
+    final status = _engine.link.status, roots = {for (final w in status.workspaces) w.ws: _engine.placeOf(w.root)};
     final rows = [
-      for (final r in _link.status.sessions)
+      for (final r in status.sessions)
         if (roots[r['ws']] case final place?)
           // A terminal is a session when an agent runs in it.
           if (r['kind'] == 'claude-ui' || r['agent'] == true) (r, place),
@@ -68,26 +67,16 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     for (final (r, _) in rows) {
       _look(r);
     }
-    final all = [for (final (r, place) in rows) (r['since'] as int? ?? 0, _session(r, place))]
-      ..sort((a, b) => b.$1.compareTo(a.$1));
-    // The engine says it more often than there is something new to see.
-    final now = [
-      for (final (_, s) in all)
-        [
-          s.ref.id, s.name, s.place, s.state.name, s.age, s.now, //
-          s.ask?.req, s.model, s.mode, s.contextLeft, s.tokens, s.cost,
-        ].join('\u0001'),
-    ].join('\u0002');
-    if (now == _was && sessions.length == all.length) return;
-    _was = now;
-    sessions = [for (final (_, s) in all) s];
-    notifyListeners();
+    all = [for (final (r, place) in rows) (r['since'] as int? ?? 0, _session(r, place))];
+    _changed();
   }
 
   Session _session(Json r, Place place) {
     final id = '${r['id']}', chat = r['kind'] == 'claude-ui', claude = _details[id]?['claude'];
     final pv = r['pv'], c = claude is Map ? claude : const <String, Object?>{};
+    final info = _info[id] ?? const <String, Object?>{}, step = info['now'], left = info['context_left'];
     final state = switch (r['status']) {
+      _ when info['failed'] == true => SessionState.err,
       'working' => SessionState.work,
       'blocked' => SessionState.ask,
       'done' => SessionState.done,
@@ -95,18 +84,23 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     };
     final size = c['context_size'] as num? ?? 0, used = c['context_used'] as num? ?? 0;
     return Session(
-      ref: SessionRef(thisNode, id),
+      ref: SessionRef(_engine.node, id),
       name: '${r['custom'] ?? r['title'] ?? r['label']}',
       place: place,
       state: state,
       age: ageOf(r['since'] as int? ?? 0),
       kind: chat ? SessionKind.chat : SessionKind.terminal,
-      terminal: chat ? null : id,
+      terminal: chat ? null : _engine.termId(id),
       ask: state != SessionState.ask || pv is! Map ? null : _ask(pv),
-      model: '${c['model'] ?? ''}',
+      now: step is! Map ? '' : '${step['v'] ?? step['n'] ?? ''} ${step['d'] ?? ''}'.trim().split('\n').first,
+      model: '${info['model'] ?? c['model'] ?? ''}',
       effort: '',
       mode: '${c['mode'] ?? 'default'}',
-      contextLeft: size == 0 ? 100 : (100 - used / size * 100).round().clamp(0, 100),
+      contextLeft: left is num
+          ? (left * 100).round().clamp(0, 100)
+          : size == 0
+          ? 100
+          : (100 - used / size * 100).round().clamp(0, 100),
       tokens: used.toInt(),
       cost: (c['cost_usd'] as num? ?? 0).toDouble(),
     );
@@ -132,15 +126,14 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
   Future<void> _detail(String id) async {
     try {
       _details[id] = await _engine.call<Json>('session_detail', {'id': id});
-      _follow();
+      update();
     } on Refused {
       // It ended meanwhile, or the engine has no details.
     }
   }
 
-  @override
-  SessionUse useOf(SessionRef ref) {
-    final now = _details[ref.id]?['now'], top = _details[ref.id]?['top'];
+  SessionUse useOf(String id) {
+    final now = _details[id]?['now'], top = _details[id]?['top'];
     if (now is! Map) return const SessionUse();
     String words(Object? cpu, Object? mem) => '${((cpu as num) * 100).round()}% · ${bytesOf(mem as num)}';
     final tools = now['tool_mem'] as num? ?? 0;
@@ -155,13 +148,72 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
       ],
     );
   }
+}
+
+class LiveSessions extends ChangeNotifier implements SessionSource {
+  LiveSessions(this._engines) {
+    _off = _engines.each((e) {
+      final of = _of[e.node] = _Sessions(e, _update);
+      return [
+        ...of.follow(),
+        () {
+          _of.remove(e.node);
+          _update();
+        },
+      ];
+    });
+    _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+      for (final of in _of.values) {
+        of.update();
+      }
+    });
+  }
+
+  final Engines _engines;
+  final _of = <String, _Sessions>{};
+  late final void Function() _off;
+  late final Timer _minute;
+  String _was = '';
+  bool _closed = false;
+
+  @override
+  List<Session> sessions = const [];
+  @override
+  bool knows(String node) => _of[node]?.listed ?? false;
+  @override
+  PdLink linkOf(String node) => _engines.of(node).link;
+  @override
+  Session? find(SessionRef ref) => sessions.where((s) => s.ref == ref).firstOrNull;
+  @override
+  SessionUse useOf(SessionRef ref) => _of[ref.node]?.useOf(ref.id) ?? const SessionUse();
+
+  /// It is gone from the list with its engine.
+  @override
+  void forget(String node) {}
+
+  void _update() {
+    if (_closed) return;
+    final all = [for (final of in _of.values) ...of.all]..sort((a, b) => b.$1.compareTo(a.$1));
+    // The engine says it more often than there is something new to see.
+    final now = [
+      for (final (_, s) in all)
+        [
+          s.ref, s.name, s.place, s.state.name, s.age, s.now, //
+          s.ask?.req, s.model, s.mode, s.contextLeft, s.tokens, s.cost,
+        ].join('\u0001'),
+    ].join('\u0002');
+    if (now == _was && sessions.length == all.length) return;
+    _was = now;
+    sessions = [for (final (_, s) in all) s];
+    notifyListeners();
+  }
 
   // ---- what a person does ----
 
   @override
   void answer(SessionRef ref, {required bool allow}) {
     final req = find(ref)?.ask?.req;
-    if (req != null) _link.send({'op': allow ? 'ui_allow' : 'ui_deny', 'id': ref.id, 'req': req});
+    if (req != null) linkOf(ref.node).send({'op': allow ? 'ui_allow' : 'ui_deny', 'id': ref.id, 'req': req});
   }
 
   int _cid = 0;
@@ -169,7 +221,7 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
   @override
   bool send(SessionRef ref, String text) =>
       find(ref)?.state != SessionState.ask &&
-      _link.send({
+      linkOf(ref.node).send({
         'op': 'ui_send',
         'id': ref.id,
         'text': text,
@@ -178,20 +230,19 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
 
   @override
   void stop(SessionRef ref) =>
-      _link.send({'op': find(ref)?.kind == SessionKind.terminal ? 'interrupt' : 'ui_interrupt', 'id': ref.id});
+      linkOf(ref.node)
+          .send({'op': find(ref)?.kind == SessionKind.terminal ? 'interrupt' : 'ui_interrupt', 'id': ref.id});
 
   @override
-  void rename(SessionRef ref, String name) => _link.send({'op': 'rename', 'id': ref.id, 'name': name});
+  void rename(SessionRef ref, String name) => linkOf(ref.node).send({'op': 'rename', 'id': ref.id, 'name': name});
 
   /// One in a terminal ends with its terminal.
   @override
   void end(SessionRef ref) {
-    if (find(ref)?.kind == SessionKind.chat) _link.send({'op': 'close', 'id': ref.id});
+    if (find(ref)?.kind == SessionKind.chat) linkOf(ref.node).send({'op': 'close', 'id': ref.id});
   }
 
   // ---- what makes a session ----
-
-  Future<void> _turn = Future.value();
 
   @override
   Future<SessionRef> start({
@@ -202,74 +253,62 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     SessionKind kind = SessionKind.chat,
     String? terminal,
   }) async {
-    if (terminal != null) return _there(terminal);
-    final ref = await _open(place, {'title': ?name});
-    if (mode != 'default') _link.send({'op': 'ui_mode', 'id': ref.id, 'mode': mode});
+    if (terminal != null) {
+      final (engine, id) = _engines.term(terminal);
+      return _there(engine, id);
+    }
+    final ref = await _open(place, {'title': ?name, if (mode != 'default') 'mode': mode});
     if (prompt.isNotEmpty) send(ref, prompt);
     return ref;
   }
 
   @override
   Future<SessionRef> resume(HistoryEntry entry, {bool fork = false}) async {
-    if (fork) return _made(_engine.call('session_fork', {'id': entry.id}));
-    final open = entry.open;
-    if (open != null && find(SessionRef(thisNode, open)) != null) return SessionRef(thisNode, open);
+    final engine = _engines.of(entry.place.node), open = entry.open;
+    if (fork) return _made(engine, engine.call('session_fork', {'id': entry.id}));
+    if (open != null && find(SessionRef(engine.node, open)) != null) return SessionRef(engine.node, open);
     return _open(entry.place, {'resume': entry.id});
   }
 
   @override
   Future<SessionRef> fork(SessionRef ref, {required int ix, required String key, required List<Json> before}) =>
-      _made(_engine.call('session_fork', {'id': ref.id, 'k': key}));
+      _made(_engines.of(ref.node), _engines.of(ref.node).call('session_fork', {'id': ref.id, 'k': key}));
 
   @override
-  Future<SessionRef> asChat(String terminal, Place place) => _made(_engine.call('term_claude_take', {'id': terminal}));
+  Future<SessionRef> asChat(String terminal, Place place) {
+    final (engine, id) = _engines.term(terminal);
+    return _made(engine, engine.call('term_claude_take', {'id': id}));
+  }
 
   @override
-  Future<String?> asTerminal(SessionRef ref) async =>
-      (await _made(_engine.call('chat_as_terminal', {'id': ref.id}))).id;
+  Future<String?> asTerminal(SessionRef ref) async {
+    final engine = _engines.of(ref.node);
+    return engine.termId((await _made(engine, engine.call('chat_as_terminal', {'id': ref.id}))).id);
+  }
 
-  Future<SessionRef> _made(Future<Json> answer) async => _there('${(await answer)['id']}');
+  Future<SessionRef> _made(Engine on, Future<Json> answer) async => _there(on, '${(await answer)['id']}');
 
   /// [id], once it is in the list.
-  Future<SessionRef> _there(String id) async {
-    final ref = SessionRef(thisNode, id);
-    await _until(() => find(ref) != null, 'The session did not appear');
+  Future<SessionRef> _there(Engine on, String id) async {
+    final ref = SessionRef(on.node, id);
+    await _until(on.link, () => find(ref) != null, 'The session did not appear');
     return ref;
   }
 
-  /// `ui_open` does not say the id: it is the new chat of that workspace. So
-  /// one after the other.
-  Future<SessionRef> _open(Place place, Json how) {
-    final mine = _turn.then((_) async {
-      final ws = await _engine.workspace(place);
-      Iterable<String> chats() => [
-        for (final r in _link.status.sessions)
-          if (r['ws'] == ws && r['kind'] == 'claude-ui') '${r['id']}',
-      ];
-      final before = chats().toSet();
-      var why = 'The agent did not start';
-      final off = _link.on('error', (e) => why = '${e['msg'] ?? why}');
-      try {
-        if (!_link.send({'op': 'ui_open', 'ws': ws, ...how})) throw const Refused('Not connected to the engine');
-        await _until(() => chats().any((id) => !before.contains(id)), why, words: () => why);
-      } finally {
-        off();
-      }
-      return _there(chats().firstWhere((id) => !before.contains(id)));
-    });
-    _turn = mine.then((_) {}, onError: (_) {});
-    return mine;
+  Future<SessionRef> _open(Place place, Json how) async {
+    final on = _engines.of(place.node);
+    return _made(on, on.call('chat_open', {'ws': await on.workspace(place), 'cwd': on.pathOf(place), ...how}));
   }
 
-  Future<void> _until(bool Function() so, String why, {String Function()? words}) async {
+  Future<void> _until(PdLink link, bool Function() so, String why) async {
     if (so()) return;
     final done = Completer<void>();
     void look() => so() && !done.isCompleted ? done.complete() : null;
-    final offs = [_link.on('sessions', (_) => look()), _link.on('workspaces', (_) => look())];
+    final offs = [link.on('sessions', (_) => look()), link.on('workspaces', (_) => look())];
     try {
       await done.future.timeout(const Duration(seconds: 10));
     } on TimeoutException {
-      throw Refused(words?.call() ?? why);
+      throw Refused(why);
     } finally {
       for (final off in offs) {
         off();
@@ -280,9 +319,8 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
   @override
   void dispose() {
     _minute.cancel();
-    for (final off in _offs) {
-      off();
-    }
+    _closed = true;
+    _off();
     super.dispose();
   }
 }

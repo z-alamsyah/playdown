@@ -1,5 +1,6 @@
 // Who may come in, from the engine: remote access, pairing and the devices
-// that were let in ("remote" and "settings" in the contract, K6.6).
+// that were let in ("remote" and "settings" in the contract, K6.6); the
+// computers of the group ("group").
 
 import 'dart:async';
 
@@ -10,6 +11,7 @@ import '../data/sample/data.dart' show thisNode;
 import '../state/access.dart';
 import '../state/work.dart';
 import 'lists.dart' show agoOf, dayOfTime;
+import 'group.dart';
 import 'local.dart';
 
 /// Rows of '#' and '.' of a code that is written in half blocks, without its
@@ -38,11 +40,16 @@ List<String> qrOf(String text) {
 }
 
 class LiveAccess extends AccessCubit {
-  LiveAccess(this._engine, DevicesCubit devices) : super.of(devices) {
+  LiveAccess(this._engines, DevicesCubit devices, this._say) : _engine = _engines.local, super.of(devices) {
     onClose(_engine.onRemote(_line));
+    onClose(_engines.onGroup(_group));
   }
 
+  final Engines _engines;
   final LocalEngine _engine;
+
+  /// Tells the person what happened from elsewhere.
+  final void Function(String words) _say;
   bool _wanted = false;
 
   static String _bare(Object? url) => '${url ?? ''}'.replaceFirst(RegExp(r'/+$'), '');
@@ -66,17 +73,16 @@ class LiveAccess extends AccessCubit {
       case 'pairing':
         emit(now.copyWith(code: () => _codeOf(l), asking: l['open'] == true ? null : () => null));
       case 'request' when l['end'] != null:
-        if (now.asking?.id == l['pid']) emit(now.copyWith(asking: () => null));
+        if (now.asking?.id == l['pid'] && !now.asking!.isComputer) emit(now.copyWith(asking: () => null));
       case 'request':
         emit(
           now.copyWith(
             asking: () {
-              final n = '${l['confirm']}';
               return Asking(
                 l['pid'] as int,
                 '${l['name']}',
                 '${l['platform'] ?? 'Playdown app'}',
-                n.length == 6 ? '${n.substring(0, 3)} ${n.substring(3)}' : n,
+                _spaced(l['confirm']),
               );
             },
           ),
@@ -84,17 +90,60 @@ class LiveAccess extends AccessCubit {
     }
   }
 
+  static String _spaced(Object? digits) {
+    final n = '${digits ?? ''}';
+    return n.length == 6 ? '${n.substring(0, 3)} ${n.substring(3)}' : n;
+  }
+
+  void _group(Json e) {
+    if (isClosed) return;
+    if (e['request'] case {'req': final int req, 'name': final Object name}) {
+      final r = e['request'] as Json;
+      emit(
+        state.copyWith(
+          asking: () => Asking(
+            req,
+            '$name',
+            'Computer · ${platformName('${r['platform']}')}',
+            _spaced(r['confirm']),
+            isComputer: true,
+          ),
+        ),
+      );
+    }
+    if (e['request_end'] case {'req': final int req}) {
+      final now = state.asking;
+      if (now != null && now.isComputer && now.id == req) emit(state.copyWith(asking: () => null));
+    }
+    if (e['join'] case {'state': final String how}) {
+      final j = e['join'] as Json;
+      if (how == 'removed') return _say('This Mac was removed from its group');
+      if (state.joining == null) return;
+      emit(
+        state.copyWith(
+          joining: () => switch (how) {
+            'cancelled' => null,
+            'connecting' ||
+            'waiting' => Joining(name: '${j['name'] ?? state.joining!.name}', confirm: _spaced(j['confirm'])),
+            'approved' => Joining(name: state.joining!.name, done: true),
+            _ => Joining(name: state.joining!.name, end: JoinEnd.values.asNameMap()[how] ?? JoinEnd.unreachable),
+          },
+        ),
+      );
+    }
+  }
+
   PairCode? _codeOf(Json l) {
     final app = l['app'];
     if (l['open'] != true || app is! Map) return null;
-    final digits = '${l['code'] ?? ''}', ends = l['expires'];
+    final ends = l['expires'];
     // Seconds or milliseconds, whichever it is.
     final left = ends is num ? (ends > 1e11 ? ends / 1000 : ends) - DateTime.now().millisecondsSinceEpoch / 1000 : 600;
     return PairCode(
       code: '${app['code']}',
       qr: qrOf('${app['qr']}'),
       computerLink: '${(l['computer'] as Map?)?['link'] ?? app['link']}',
-      browserCode: digits.length == 6 ? '${digits.substring(0, 3)} ${digits.substring(3)}' : digits,
+      browserCode: _spaced(l['code']),
       browserLink: '${l['url'] ?? ''}',
       seconds: left.round().clamp(0, 3600),
     );
@@ -121,61 +170,142 @@ class LiveAccess extends AccessCubit {
   }
 
   @override
-  void joining() {}
-  @override
   void linkCopied() {}
 
   @override
-  Future<void> answer(Asking a, {required bool yes, bool viewOnly = false}) =>
-      _engine.call<Object?>('remote_decide', {'pid': a.id, 'approve': yes, 'access': viewOnly ? 'view' : 'full'});
+  String whoAt(String link) => Uri.tryParse(link.trim())?.queryParameters['n'] ?? '';
+
+  @override
+  Future<void> join(String link, String code) async {
+    final uri = Uri.tryParse(link.trim()), isLink = uri?.scheme == 'playdown';
+    emit(state.copyWith(joining: () => Joining(name: whoAt(link))));
+    // The port is only said when it is another one.
+    final at = link.trim(), addr = RegExp(r':\d+$').hasMatch(at) ? at : '$at:7423';
+    try {
+      await _engine.call<Object?>(
+        'group_join',
+        isLink && code == uri!.queryParameters['c']
+            ? {'link': at}
+            : {'addr': isLink ? uri!.queryParameters['a'] : addr, 'code': code},
+      );
+    } on Refused {
+      if (!isClosed) emit(state.copyWith(joining: () => null));
+      rethrow;
+    }
+  }
+
+  @override
+  void unjoin() {
+    final j = state.joining;
+    if (j != null && !j.done && j.end == null) _engine.tell('group_join_cancel');
+    super.unjoin();
+  }
+
+  @override
+  Future<void> answer(Asking a, {required bool yes, bool viewOnly = false}) => a.isComputer
+      ? _engine.call<Object?>('group_decide', {'req': a.id, 'approve': yes})
+      : _engine.call<Object?>('remote_decide', {'pid': a.id, 'approve': yes, 'access': viewOnly ? 'view' : 'full'});
 }
 
-/// This computer and the devices that were let in.
+/// 'macOS', 'Linux'
+String platformName(String p) => switch (p) {
+  'macos' => 'macOS',
+  'linux' => 'Linux',
+  _ => p,
+};
+
+/// This computer, those of its group, and the devices that were let in.
 class LiveDevices extends DevicesCubit {
-  LiveDevices(this._engine)
-    : super.of(const [
-        Device(
-          id: thisNode,
-          name: 'This Mac',
-          kind: DeviceKind.laptop,
-          state: DeviceState.on,
-          status: 'On',
-          isThis: true,
-        ),
-      ]) {
-    onClose(_engine.link.on('hello', (_) => unawaited(_ask())));
+  LiveDevices(this._engines) : _engine = _engines.local, super.of(const [_me]) {
+    onClose(_engines.onGroup((e) => e['state'] is Map<String, dynamic> ? _group(e['state'] as Json) : null));
     onClose(_engine.onRemote(_line));
   }
 
+  static const _me = Device(
+    id: thisNode,
+    name: 'This Mac',
+    kind: DeviceKind.laptop,
+    state: DeviceState.on,
+    status: 'On',
+    isThis: true,
+  );
+
+  final Engines _engines;
   final LocalEngine _engine;
-  Machine? _machine;
+  final _machines = <String, Machine>{};
+  var _computers = const <Device>[_me], _others = const <Device>[];
+
+  /// What this computer is called in the group.
+  String _id = '';
+  bool _known = false;
 
   @override
-  Machine? machineOf(String node) => node == thisNode ? _machine : null;
+  bool get known => _known;
 
-  Future<void> _ask() async {
-    try {
-      final all = (await _engine.call<Json>('group_state'))['computers'];
-      final me = all is List ? all.whereType<Map<String, dynamic>>().where((c) => c['self'] == true).firstOrNull : null;
-      if (me == null || isClosed) return;
-      _machine = Machine(
-        engine: '${me['version']}',
-        cores: me['cores'] as int? ?? 0,
-        memory: ((me['ram'] as num? ?? 0) / (1 << 30)).round(),
+  @override
+  Machine? machineOf(String node) => _machines[node];
+
+  /// One that has joined takes no devices of its own; they are kept for when
+  /// it leaves.
+  void _show() {
+    final joined = _computers.any((d) => d.isMaster);
+    emit([..._computers, if (!joined) ..._others]);
+  }
+
+  void _group(Json state) {
+    if (isClosed) return;
+    _known = true;
+    final all = state['computers'];
+    final rows = all is List ? all.whereType<Map<String, dynamic>>().toList() : const <Json>[];
+    // An engine without groups has no name for this one.
+    if (rows.isEmpty) return _show();
+    _machines.clear();
+    _computers = [for (final c in rows) _computerOf(c)];
+    _show();
+  }
+
+  Device _computerOf(Json c) {
+    final me = c['self'] == true, node = me ? thisNode : '${c['node']}', latency = c['latency_ms'];
+    if (me) _id = '${c['node']}';
+    if (c['cores'] is int) {
+      _machines[node] = Machine(
+        direct: latency is num ? '$latency ms' : '',
+        engine: '${c['version']}',
+        cores: c['cores'] as int,
+        memory: ((c['ram'] as num? ?? 0) / (1 << 30)).round(),
       );
-      change(thisNode, (d) => d.copyWith(name: '${me['name']}'));
-    } on Refused {
-      // An engine without groups has no name for it.
     }
+    DateTime? at(Object? t) => t is num ? DateTime.fromMillisecondsSinceEpoch(t.toInt() * 1000) : null;
+    final seen = at(c['last_seen']), joined = at(c['joined']);
+    return Device(
+      id: node,
+      name: '${c['name']}',
+      kind: me ? DeviceKind.laptop : DeviceKind.desktop,
+      state: switch (c['status']) {
+        _ when me => DeviceState.on,
+        'online' => DeviceState.connected,
+        'update' => DeviceState.old,
+        _ => DeviceState.unreachable,
+      },
+      status: switch (c['status']) {
+        _ when me => 'On',
+        'online' => 'Connected',
+        'update' => 'Update needed',
+        _ => 'Not reachable',
+      },
+      isThis: me,
+      isMaster: !me && c['master'] == true,
+      about: c['platform'] is String ? 'Computer · ${platformName('${c['platform']}')}' : 'Computer',
+      viewOnly: c['access'] == 'view',
+      paired: joined == null ? '' : dayOfTime(joined),
+      seen: seen == null ? '' : agoOf(seen),
+    );
   }
 
   void _line(Json l) {
     if (isClosed || l['event'] != 'devices' || l['devices'] is! List) return;
-    emit([
-      for (final d in state)
-        if (d.isThis) d,
-      for (final d in (l['devices'] as List).whereType<Map<String, dynamic>>()) _deviceOf(d),
-    ]);
+    _others = [for (final d in (l['devices'] as List).whereType<Map<String, dynamic>>()) _deviceOf(d)];
+    _show();
   }
 
   static Device _deviceOf(Json d) {
@@ -206,11 +336,24 @@ class LiveDevices extends DevicesCubit {
 
   // The list comes again with what changed.
 
+  bool _isComputer(String id) => _computers.any((d) => d.id == id);
+
   @override
-  Future<void> rename(String id, String name) => _engine.call<Object?>('remote_rename', {'id': id, 'name': name});
+  Future<void> rename(String id, String name) => _isComputer(id)
+      ? _engine.call<Object?>('group_rename', {'node': id == thisNode ? _id : id, 'name': name})
+      : _engine.call<Object?>('remote_rename', {'id': id, 'name': name});
+
+  /// Of this computer: what its master may do here.
   @override
-  Future<void> allow(String id, {required bool viewOnly}) =>
-      _engine.call<Object?>('remote_access', {'id': id, 'access': viewOnly ? 'view' : 'full'});
+  Future<void> allow(String id, {required bool viewOnly}) => id == thisNode
+      ? _engine.call<Object?>('group_access', {'view': viewOnly})
+      : _engine.call<Object?>('remote_access', {'id': id, 'access': viewOnly ? 'view' : 'full'});
   @override
-  Future<void> revoke(String id) => _engine.call<Object?>('remote_revoke', {'id': id});
+  Future<void> revoke(String id) => _isComputer(id)
+      ? _engine.call<Object?>('group_remove', {'node': id})
+      : _engine.call<Object?>('remote_revoke', {'id': id});
+  @override
+  void joined() {}
+  @override
+  Future<void> leave() => _engine.call<Object?>('group_leave');
 }

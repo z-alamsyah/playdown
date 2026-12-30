@@ -27,7 +27,7 @@ void openPairing(WindowCubit window) {
   window.open(Popup(_id, anchor: at, dim: at == null, stays: true, (_) => const PairDialog()));
 }
 
-enum _Step { code, https, join, waiting, ended }
+enum _Step { code, https, join }
 
 class PairDialog extends StatefulWidget {
   const PairDialog({super.key});
@@ -39,11 +39,10 @@ class PairDialog extends StatefulWidget {
 class _PairDialogState extends State<PairDialog> {
   late final AccessCubit _access;
   Timer? _tick;
-  int _left = 0, _waits = 0;
+  int _left = 0;
   PairCode? _shown;
   Set<String> _known = {};
   String _trouble = '';
-  JoinEnd? _end;
   _Step _step = _Step.code;
   bool _viewOnly = false, _wrong = false, _answering = false;
   final _address = TextEditingController(), _code = TextEditingController();
@@ -54,7 +53,6 @@ class _PairDialogState extends State<PairDialog> {
     _access = context.read<AccessCubit>();
     _known = {for (final d in context.read<DevicesCubit>().state) d.id};
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_step == _Step.waiting && --_waits == 0) return _answered();
       if (_left > 0) setState(() => _left--);
     });
     scheduleMicrotask(_open);
@@ -66,7 +64,11 @@ class _PairDialogState extends State<PairDialog> {
     _address.dispose();
     _code.dispose();
     // Not now: who watches it cannot be drawn while this goes away.
-    scheduleMicrotask(_access.shut);
+    scheduleMicrotask(() {
+      _access
+        ..unjoin()
+        ..shut();
+    });
     super.dispose();
   }
 
@@ -74,7 +76,7 @@ class _PairDialogState extends State<PairDialog> {
   Future<void> _open() async {
     if (!mounted) return;
     final settings = context.read<SettingsCubit>();
-    if (!settings.get(DeviceSettings.remote) || settings.get(DeviceSettings.master).isNotEmpty) return;
+    if (!settings.get(DeviceSettings.remote) || context.read<DevicesCubit>().master.isNotEmpty) return;
     var trouble = '';
     try {
       await _access.open();
@@ -121,24 +123,22 @@ class _PairDialogState extends State<PairDialog> {
     });
   }
 
-  void _ask() => setState(() {
-    _access.joining();
-    _waits = 3;
-    _step = _Step.waiting;
-  });
+  void _ask() {
+    setState(() => _step = _Step.code);
+    unawaited(context.window.did(_access.join(_address.text, _given)));
+  }
 
-  /// The sample: what Mac mini says after three seconds.
-  void _answered() {
-    final end = sampleJoinEnds[_given];
-    if (end == null) {
-      final deps = context.deps, window = context.window;
-      _close();
-      return joinMaster(deps, window);
-    }
-    setState(() {
-      _end = end;
-      _wrong = end == JoinEnd.code;
-      _step = _wrong ? _Step.code : _Step.ended;
+  /// How asking the other computer goes on.
+  void _joining(Joining? j) {
+    if (j == null || !j.done && j.end != JoinEnd.code) return;
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      if (j.done) {
+        context.window.toast(j.name.isEmpty ? 'Joined' : 'Joined ${j.name}');
+        return _close();
+      }
+      setState(() => _wrong = true);
+      _access.unjoin();
     });
   }
 
@@ -155,11 +155,13 @@ class _PairDialogState extends State<PairDialog> {
   @override
   Widget build(BuildContext context) {
     final access = context.watch<AccessCubit>().state;
+    _joining(access.joining);
     _welcome(context.watch<DevicesCubit>().state);
     if (access.code != _shown) {
       _shown = access.code;
       _left = _shown?.seconds ?? 0;
     }
+    if (access.joining case final j? when j.end != JoinEnd.code) return _joiningStep(j);
     if (_step == _Step.code && access.asking != null) return _requestStep(access.asking!);
     return _stepOf(context, access);
   }
@@ -183,45 +185,53 @@ class _PairDialogState extends State<PairDialog> {
       child: Text(httpsNote, style: Tx.row),
     ),
     _Step.join => _joinStep(context),
-    _Step.waiting => DialogFrame(
-      title: 'Approve on Mac mini',
-      actions: [Btn('Cancel', small: true, onTap: _close)],
-      child: const _Number('071 936', 'Mac mini shows the same number.'),
-    ),
-    _Step.ended => DialogFrame(
-      title: switch (_end) {
-        JoinEnd.denied => 'Mac mini said no',
-        JoinEnd.timeout => 'Nobody answered on Mac mini',
-        _ => 'This is another computer',
+  };
+
+  Widget _joiningStep(Joining j) {
+    final who = j.name.isEmpty ? 'the other computer' : j.name, starts = j.name.isEmpty ? 'The other computer' : who;
+    if (j.end == null) {
+      return DialogFrame(
+        title: j.confirm.isEmpty ? 'Connecting to $who…' : 'Approve on $who',
+        actions: [Btn('Cancel', small: true, onTap: _close)],
+        child: j.confirm.isEmpty
+            ? Text('It has to be on, with remote access.', style: Tx.row)
+            : _Number(j.confirm, '$starts shows the same number.'),
+      );
+    }
+    return DialogFrame(
+      title: switch (j.end!) {
+        JoinEnd.denied => '$starts said no',
+        JoinEnd.timeout => 'Nobody answered on $who',
+        JoinEnd.full => '$starts is full',
+        JoinEnd.unreachable => '$starts did not answer',
+        JoinEnd.fingerprint || JoinEnd.code => 'This is another computer',
       },
       actions: [
         Btn('Close', small: true, onTap: _close),
-        Btn('Try again', small: true, kind: BtnKind.primary, onTap: () => setState(() => _step = _Step.code)),
+        Btn('Try again', small: true, kind: BtnKind.primary, onTap: _access.unjoin),
       ],
-      child: Text(
-        _end == JoinEnd.fingerprint
-            ? 'It is not the one the link was made on. Copy a new link there. The code was not sent.'
-            : 'This Mac has not joined, and nothing changed.',
-        style: Tx.row,
-      ),
-    ),
-  };
+      child: Text(switch (j.end!) {
+        JoinEnd.fingerprint => 'It is not the one the link was made on. Copy a new link there. The code was not sent.',
+        JoinEnd.full => 'A master has 8 computers at most.',
+        JoinEnd.unreachable => 'Check the address, and that remote access is on there.',
+        _ => 'This Mac has not joined, and nothing changed.',
+      }, style: Tx.row),
+    );
+  }
 
   Widget _codeStep(BuildContext context, Access access) {
     final devices = context.watch<DevicesCubit>().state;
     final settings = context.watch<SettingsCubit>();
     final group = context.read<Caps>().group;
     final code = access.code, live = settings.get(DeviceSettings.remote) && code != null && _left > 0;
-    final alone = settings.get(DeviceSettings.master).isEmpty && devices.where((d) => d.isComputer).length == 1;
+    final master = devices.where((d) => d.isMaster).firstOrNull;
+    final alone = devices.where((d) => d.isComputer).length == 1;
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (settings.get(DeviceSettings.master).isNotEmpty)
-          Text(
-            'This Mac has joined ${context.read<DevicesCubit>().nameOf(settings.get(DeviceSettings.master))}. Pair devices there.',
-            style: Tx.row,
-          )
+        if (master != null)
+          Text('This Mac has joined ${master.name}. Pair devices there.', style: Tx.row)
         else if (!settings.get(DeviceSettings.remote))
           Row(
             children: [
@@ -277,7 +287,7 @@ class _PairDialogState extends State<PairDialog> {
               ),
             ],
           ),
-        if (live && settings.get(DeviceSettings.master).isEmpty) ...[
+        if (live && master == null) ...[
           const SizedBox(height: 10),
           Text('For the Playdown app: scan it, or type the address and code.', style: Tx.small),
           ..._line(),
@@ -400,9 +410,9 @@ class _PairDialogState extends State<PairDialog> {
       for (final d in context.read<DevicesCubit>().state)
         if (!d.isComputer) d.name,
     ];
-    final one = names.length == 1;
+    final one = names.length == 1, who = _access.whoAt(_address.text), it = who.isEmpty ? 'that computer' : who;
     return DialogFrame(
-      title: 'Join “Mac mini”?',
+      title: who.isEmpty ? 'Join this computer?' : 'Join “$who”?',
       actions: [
         Btn('Cancel', small: true, onTap: _close),
         Btn('Join', small: true, kind: BtnKind.primary, onTap: _ask),
@@ -412,14 +422,14 @@ class _PairDialogState extends State<PairDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          const Text(
-            'Mac mini becomes the master. It and its devices can open this Mac. '
+          Text(
+            '${who.isEmpty ? 'It' : who} becomes the master. It and its devices can open this Mac. '
             'Playdown on this Mac can no longer open other computers.',
           ),
           if (names.isNotEmpty)
             Text(
               '${one ? names.first : '${names.take(names.length - 1).join(', ')} and ${names.last}'} '
-              '${one ? 'loses' : 'lose'} access to this Mac. Pair ${one ? 'it' : 'them'} with Mac mini.',
+              '${one ? 'loses' : 'lose'} access to this Mac. Pair ${one ? 'it' : 'them'} with $it.',
               style: ui(12.5, color: Ink.warn),
             ),
         ],

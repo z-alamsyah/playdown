@@ -20,6 +20,7 @@ import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 import '../terminal/terminal.dart';
+import '../voice/voice.dart';
 import 'panes_view.dart';
 import 'status_bar.dart';
 import 'title_bar.dart';
@@ -29,7 +30,7 @@ class WorkWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final engine = context.watch<EngineCubit>().state;
+    final health = context.watch<EngineCubit>(), engine = health.state;
     return CommandKeys(
       child: Focus(
         autofocus: true,
@@ -43,8 +44,9 @@ class WorkWindow extends StatelessWidget {
                   children: [
                     const TitleBar(),
                     const EngineBand(),
+                    const LostBand(),
                     Expanded(
-                      child: engine.covers
+                      child: health.coversAt(context.win((w) => w.place))
                           ? EngineCover(state: engine)
                           : switch (context.win((w) => w.view)) {
                               MainView.work => const _Work(),
@@ -57,6 +59,7 @@ class WorkWindow extends StatelessWidget {
                 ),
               ),
               const Positioned.fill(child: PopupLayer()),
+              const Positioned(left: 40, right: 40, bottom: 44, child: DictationPill()),
               const Positioned(left: 40, right: 40, bottom: 44, child: _ToastLayer()),
             ],
           ),

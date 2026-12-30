@@ -5,9 +5,11 @@ import 'dart:async';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart' show Place;
+import '../data/sample/data.dart' show thisNode;
 import '../state/setup.dart';
 import '../state/skills.dart';
 import '../state/sources.dart' show Refused;
+import 'group.dart';
 import 'local.dart';
 
 const _long = Duration(minutes: 10);
@@ -31,7 +33,9 @@ class LiveSetup extends SetupCubit {
 
   @override
   Future<void> refresh() async {
-    _project = _place();
+    final front = _place();
+    // Of this computer only: the page is about what is installed here.
+    _project = front?.node == thisNode ? front : null;
     if (_project == null) _inProject = false;
     _show(await _engine.call<Json>('agentcfg_scan', _root));
   }
@@ -226,13 +230,14 @@ class LiveSetup extends SetupCubit {
 }
 
 class LiveSkills extends SkillsCubit {
-  LiveSkills(this._engine) : super.of(const []);
+  LiveSkills(this._engines) : super.of(const []);
 
-  final LocalEngine _engine;
+  final Engines _engines;
 
   @override
   Future<void> look(Place? place) async {
-    final all = await _engine.call<List<dynamic>>('list_skills', {if (place != null) 'root': _engine.pathOf(place)});
+    final on = _engines.of(place?.node ?? thisNode);
+    final all = await on.call<List<dynamic>>('list_skills', {if (place != null) 'root': on.pathOf(place)});
     if (isClosed) return;
     emit([
       for (final s in all.whereType<Map<String, dynamic>>())
@@ -245,7 +250,7 @@ class LiveSkills extends SkillsCubit {
           name: s['kind'] == 'command' ? '/${'${s['name']}'.replaceFirst('/', '')}' : '${s['name']}',
           text: '${s['description'] ?? ''}',
           scope: '${s['scope']}'.replaceFirst('plugin:', ''),
-          path: _engine.placeOf('${s['path']}').path,
+          path: on.placeOf('${s['path']}').path,
         ),
     ]);
   }

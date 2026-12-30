@@ -1,4 +1,4 @@
-// The files on the disk of this computer, through the engine: the tree of a
+// The files on the disks of the computers, through their engines: the tree of a
 // folder is listed when it is first looked at, a text is read when it is
 // opened, and a save says which version it replaces.
 
@@ -10,19 +10,23 @@ import '../data/models.dart';
 import '../kit/file_icon.dart' show FileType, fileType;
 import '../state/files.dart';
 import '../state/sources.dart' show Refused;
+import 'group.dart';
 import 'local.dart';
 
 class LiveFiles extends FilesCubit {
-  LiveFiles(this._engine) : super.of(const {}) {
-    onClose(_engine.link.on('fs_change', _changed));
-    onClose(
-      _engine.link.on('hello', (_) {
-        // Another connection knows none of our watches, and we missed changes.
-        for (final p in [..._looked]) {
-          unawaited(_list(p, again: true));
-        }
-      }),
+  LiveFiles(this._engines) : super.of(const {}) {
+    final stop = _engines.each(
+      (e) => [
+        e.link.on('fs_change', (x) => _changed(e, x)),
+        e.link.on('hello', (_) {
+          // Another connection knows none of our watches, and we missed changes.
+          for (final p in [..._looked]) {
+            if (p.node == e.node) unawaited(_list(p, again: true));
+          }
+        }),
+      ],
     );
+    onClose(stop);
     onClose(() {
       for (final t in _soon.values) {
         t.cancel();
@@ -33,7 +37,8 @@ class LiveFiles extends FilesCubit {
   /// The engine watches 8 folders for one connection.
   static const _mostWatched = 8;
 
-  final LocalEngine _engine;
+  final Engines _engines;
+  Engine _on(Place p) => _engines.of(p.node);
 
   /// Folders that were asked for, the one looked at last at the end.
   final _looked = <Place>[];
@@ -47,7 +52,7 @@ class LiveFiles extends FilesCubit {
   bool get onDisk => true;
 
   @override
-  String diskPath(Place p, [String path = '']) => _engine.pathOf(p, path);
+  String diskPath(Place p, [String path = '']) => _on(p).pathOf(p, path);
 
   /// The first who asks for a folder makes it be listed.
   @override
@@ -55,12 +60,12 @@ class LiveFiles extends FilesCubit {
     if (p == null) return super.of(p);
     if (!_looked.contains(p)) {
       _looked.add(p);
-      if (_engine.up) scheduleMicrotask(() => _list(p, again: true));
+      if (_on(p).up) scheduleMicrotask(() => _list(p, again: true));
     }
     return state[p] ?? _unknown;
   }
 
-  String _within(Place p, String path) => path.substring(_engine.pathOf(p).length + 1);
+  String _within(Place p, String path) => path.substring(_on(p).pathOf(p).length + 1);
 
   // ---- the tree ----
 
@@ -69,7 +74,7 @@ class LiveFiles extends FilesCubit {
     if (again) _watch(p);
     final Json got;
     try {
-      got = await _engine.call<Json>('list_dir_tree', {'path': _engine.pathOf(p)});
+      got = await _on(p).call<Json>('list_dir_tree', {'path': _on(p).pathOf(p)});
     } on Refused catch (e) {
       if (again) _say('${p.name}: ${e.words}');
       return;
@@ -114,17 +119,18 @@ class LiveFiles extends FilesCubit {
   void _watch(Place p) {
     _watched.remove(p);
     if (_watched.length >= _mostWatched) {
-      _engine.tell('fs_unwatch', {'path': _engine.pathOf(_watched.removeAt(0))});
+      final last = _watched.removeAt(0);
+      _on(last).tell('fs_unwatch', {'path': _on(last).pathOf(last)});
     }
     _watched.add(p);
-    _engine.tell('fs_watch', {'path': _engine.pathOf(p), 'keep': true});
+    _on(p).tell('fs_watch', {'path': _on(p).pathOf(p), 'keep': true});
   }
 
-  void _changed(Json e) {
-    final p = _looked.where((p) => _engine.pathOf(p) == e['root']).firstOrNull;
+  void _changed(Engine on, Json e) {
+    final p = _looked.where((p) => p.node == on.node && on.pathOf(p) == e['root']).firstOrNull;
     if (p == null) return;
     for (final path in e['paths'] is List ? e['paths'] as List : const []) {
-      if (!'$path'.startsWith('${_engine.pathOf(p)}/')) continue;
+      if (!'$path'.startsWith('${_on(p).pathOf(p)}/')) continue;
       final rel = _within(p, '$path');
       if (_stamps.containsKey((p, rel))) unawaited(_check(p, rel));
     }
@@ -165,12 +171,12 @@ class LiveFiles extends FilesCubit {
   }
 
   Future<(String, String)> _get(Place p, String path) async {
-    final at = {'path': _engine.pathOf(p, path)};
+    final at = {'path': _on(p).pathOf(p, path)};
     if (fileType(path) == FileType.image && !path.endsWith('.svg')) {
-      final stat = await _engine.call<Json>('stat', at);
-      return (await _engine.call<String>('read_image_data_url', at), '${stat['mtime']}-${stat['size']}');
+      final stat = await _on(p).call<Json>('stat', at);
+      return (await _on(p).call<String>('read_image_data_url', at), '${stat['mtime']}-${stat['size']}');
     }
-    final got = await _engine.call<Json>('fs_read_stamped', at);
+    final got = await _on(p).call<Json>('fs_read_stamped', at);
     return ('${got['text']}', '${got['stamp']}');
   }
 
@@ -197,8 +203,8 @@ class LiveFiles extends FilesCubit {
     if (text == null) return SaveResult.nothing;
     final Json got;
     try {
-      got = await _engine.call<Json>('fs_write_stamped', {
-        'path': _engine.pathOf(p, path),
+      got = await _on(p).call<Json>('fs_write_stamped', {
+        'path': _on(p).pathOf(p, path),
         'contents': text,
         'expect': ?_stamps[(p, path)],
       });
@@ -229,9 +235,9 @@ class LiveFiles extends FilesCubit {
   bool create(Place p, String path, {String text = ''}) {
     if (!super.create(p, path, text: text)) return false;
     _do(p, () async {
-      final at = _engine.pathOf(p, path);
-      await _engine.call<Object?>('create_file', {'path': at});
-      if (text.isNotEmpty) await _engine.call<Object?>('write_file', {'path': at, 'contents': text});
+      final at = _on(p).pathOf(p, path);
+      await _on(p).call<Object?>('create_file', {'path': at});
+      if (text.isNotEmpty) await _on(p).call<Object?>('write_file', {'path': at, 'contents': text});
       final (_, stamp) = await _get(p, path);
       _stamps[(p, path)] = stamp;
       return null;
@@ -242,7 +248,7 @@ class LiveFiles extends FilesCubit {
   @override
   bool createFolder(Place p, String path) {
     if (!super.createFolder(p, path)) return false;
-    _do(p, () => _engine.call<Object?>('create_dir', {'path': _engine.pathOf(p, path)}));
+    _do(p, () => _on(p).call<Object?>('create_dir', {'path': _on(p).pathOf(p, path)}));
     return true;
   }
 
@@ -254,7 +260,7 @@ class LiveFiles extends FilesCubit {
       final now = at(key.$2);
       if (now != null && now != key.$2) _stamps[(p, now)] = _stamps.remove(key)!;
     }
-    _do(p, () => _engine.call<Object?>('rename_path', {'from': _engine.pathOf(p, from), 'to': _engine.pathOf(p, to)}));
+    _do(p, () => _on(p).call<Object?>('rename_path', {'from': _on(p).pathOf(p, from), 'to': _on(p).pathOf(p, to)}));
     return true;
   }
 
@@ -263,7 +269,7 @@ class LiveFiles extends FilesCubit {
     final there = of(p).saved.containsKey(path) || of(p).folders.contains(path);
     _stamps.removeWhere((k, _) => k.$1 == p && (k.$2 == path || k.$2.startsWith('$path/')));
     super.delete(p, path);
-    if (there) _do(p, () => _engine.call<Object?>('delete_path', {'path': _engine.pathOf(p, path)}));
+    if (there) _do(p, () => _on(p).call<Object?>('delete_path', {'path': _on(p).pathOf(p, path)}));
   }
 
   void _do(Place p, Future<Object?> Function() what) => unawaited(() async {
@@ -279,7 +285,7 @@ class LiveFiles extends FilesCubit {
 
   @override
   Future<List<FoundLine>> linesWith(Place p, String words) async {
-    final got = await _engine.call<List<dynamic>>('search_in_files', {'root': _engine.pathOf(p), 'query': words});
+    final got = await _on(p).call<List<dynamic>>('search_in_files', {'root': _on(p).pathOf(p), 'query': words});
     return [
       for (final l in got)
         if (l is Map) (path: _within(p, '${l['path']}'), line: (l['line'] as int) + 1, text: '${l['text']}'),

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../kit/kit.dart';
 import '../state/accounts.dart';
 import '../state/panes.dart';
@@ -140,6 +141,7 @@ Future<void> signIn(BuildContext context, [ExtraAccount? a]) async {
   if (work == null || place == null) {
     return here.toast('Open a folder first: the sign-in runs in a terminal', bad: true);
   }
+  if (place.node != thisNode) return here.toast('Open a folder of this Mac first', bad: true);
   final terms = deps.read<TerminalsCubit>(), id = await here.orSay(terms.open(place, name: 'Log in'));
   if (id == null) return;
   work.showTerminal(id);

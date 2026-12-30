@@ -3,12 +3,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/commands/commands.dart';
 import 'package:playdown_desktop/commands/run_at.dart';
+import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/dialogs/dialogs.dart';
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/windows.dart';
+import 'package:playdown_desktop/state/lost.dart';
 import 'package:playdown_desktop/state/work.dart';
 
 import '../support/harness.dart';
@@ -201,6 +203,44 @@ void main() {
     await app.settle();
     await tester.tap(find.text('Try again'));
     await app.settle(const Duration(seconds: 2));
+    expect(app.read<EngineCubit>().state, EngineState.ready);
+  });
+
+  testWindow('sessions of before a crash are offered', (tester) async {
+    final app = await pumpWindow(tester), lost = app.read<LostCubit>();
+    app.read<EngineCubit>().show(EngineState.restarted);
+    lost.pretend(
+      const Lost(
+        crashed: true,
+        sessions: [
+          LostSession('c1', 'Paging', webApp, SessionKind.chat),
+          LostSession('t9', 'build', apiMac, SessionKind.terminal),
+        ],
+      ),
+    );
+    await app.settle();
+    // One band, not two.
+    expect(find.textContaining('stopped unexpectedly'), findsOneWidget);
+    await app.shot('lost-band');
+    await tester.tap(find.text('Open again…'));
+    await app.settle();
+    expect(find.text('Open 2'), findsOneWidget);
+    await tester.tap(find.text('build'));
+    await app.settle();
+    await app.shot('lost');
+    await tester.tap(find.text('Open 1'));
+    await app.settle(const Duration(seconds: 4));
+    expect(lost.state.sessions, isEmpty);
+    expect(find.text('Open again…'), findsNothing);
+  });
+
+  testWindow('no access to a folder covers only its windows', (tester) async {
+    final app = await pumpWindow(tester);
+    app.read<EngineCubit>().show(EngineState.noAccess);
+    await app.settle();
+    expect(find.textContaining('cannot read'), findsOneWidget);
+    await tester.tap(find.text('Close').last);
+    await app.settle();
     expect(app.read<EngineCubit>().state, EngineState.ready);
   });
 }

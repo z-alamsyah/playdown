@@ -70,10 +70,13 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
   Widget build(BuildContext context) {
     final load = loadOf(context, widget.device);
     if (load == null) {
-      return DeviceLine(
-        widget.device.isThis ? 'Reading the load…' : 'Trying again',
-        note: widget.device.isThis ? null : 'Its sessions keep running there',
-      );
+      final d = widget.device;
+      return d.state == DeviceState.old
+          ? const DeviceLine('Update Playdown there', note: 'It cannot be opened until then')
+          : DeviceLine(
+              d.isUp ? 'Reading the load…' : 'Trying again',
+              note: d.isUp ? null : 'Its sessions keep running there',
+            );
     }
     final settings = context.watch<SettingsCubit>(), range = settings.get(DeviceSettings.range);
     _ask(range);
@@ -167,11 +170,11 @@ class OtherComputerSide extends StatelessWidget {
           ),
         DeviceBlock(
           'Access',
-          button: d.isUp && places.isNotEmpty ? 'Copy a file there' : null,
+          button: d.isUp && !d.viewOnly && places.isNotEmpty ? 'Copy a file there' : null,
           onLink: () => copyFileTo(context, d),
           children: [
-            DeviceLine('This Mac on ${d.name}', value: 'Everything'),
-            DeviceLine('Joined', value: d.paired.isEmpty ? '12 Nov' : 'Today'),
+            DeviceLine('This Mac on ${d.name}', value: d.viewOnly ? 'View only' : 'Everything'),
+            DeviceLine('Joined', value: d.paired),
           ],
         ),
         if (d.isUp) TopProcesses(node: d.id),
@@ -233,7 +236,7 @@ class ThisComputerSide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsCubit>(), window = context.window;
-    final master = settings.get(DeviceSettings.master), masterName = context.read<DevicesCubit>().nameOf(master);
+    final devices = context.watch<DevicesCubit>(), master = devices.find(devices.master);
     final remote = settings.get(DeviceSettings.remote), https = settings.get(DeviceSettings.https);
     final telegram = settings.get(DeviceSettings.telegram), access = context.watch<AccessCubit>().state;
     void copy(String text) {
@@ -244,28 +247,28 @@ class ThisComputerSide extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (master.isNotEmpty)
+        if (master != null)
           DeviceBlock(
             'Master',
             children: [
-              DeviceLine(masterName, value: 'Connected'),
+              DeviceLine(master.name, value: master.status),
               DeviceLine(
                 'Access to this Mac',
-                note: 'For $masterName and every device paired with it',
+                note: 'For ${master.name} and every device paired with it',
                 children: [
                   Seg(
                     small: true,
                     name: 'Access to this Mac',
                     items: const [SegItem('Everything'), SegItem('View only')],
                     index: device.viewOnly ? 1 : 0,
-                    onPick: (i) => context.read<DevicesCubit>().change(device.id, (d) => d.copyWith(viewOnly: i == 1)),
+                    onPick: (i) => allowDevice(context, device, viewOnly: i == 1),
                   ),
                 ],
               ),
             ],
           ),
         // One that has joined takes no devices of its own: they come through the master.
-        if (master.isEmpty)
+        if (master == null)
           DeviceBlock(
             'Remote access',
             children: [

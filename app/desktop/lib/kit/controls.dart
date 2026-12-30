@@ -477,3 +477,33 @@ class Tag extends StatelessWidget {
     child: Text(text, style: ui(10.5, line: 15, color: Ink.muted)),
   );
 }
+
+/// A box to tick, with its words.
+class CheckLine extends StatelessWidget {
+  const CheckLine(this.text, this.on, this.onTap, {super.key, this.note = ''});
+
+  final String text, note;
+  final bool on;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: on,
+    child: Tap(
+      onTap: onTap,
+      radius: 4,
+      builder: (_, s) => SizedBox(
+        height: 26,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            PdIcon(on ? Ic.checkbox : Ic.checkoff, size: 16, color: on ? PdColors.primary : Ink.muted),
+            Text(text, style: s.enabled ? Tx.row : Tx.rowMuted),
+            if (note.isNotEmpty) Text(note, style: ui(12, color: Ink.muted)),
+          ],
+        ),
+      ),
+    ),
+  );
+}

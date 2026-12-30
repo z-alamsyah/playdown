@@ -79,14 +79,17 @@ SocketOpener unixSocket(String path) => (target, addr, {required timeout, requir
     client.close(force: true);
     throw LinkError('$e');
   }
-  ws.listen(
+  final sub = ws.listen(
     (m) => m is String ? onText(m) : null,
     onError: (_) {},
     onDone: () {
       client.close(force: true);
       onClosed();
     },
-  );
+  )..pause();
+  // The hello can be here already. Who hears it asks something back, and that
+  // needs the socket: it has it after this turn.
+  Timer.run(sub.resume);
   return _Unix(ws);
 };
 

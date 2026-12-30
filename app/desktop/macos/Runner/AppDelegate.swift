@@ -15,6 +15,7 @@ class AppDelegate: FlutterAppDelegate {
   private var channel: FlutterMethodChannel?
   private var styles: [WindowStyle] = []
   private let services = Services()
+  private var recorder: Recorder?
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
@@ -38,6 +39,7 @@ class AppDelegate: FlutterAppDelegate {
     channel = ch
     services.onNotified = { [weak self] id in self?.channel?.invokeMethod("notified", arguments: ["id": id]) }
     services.start()
+    recorder = Recorder(e.binaryMessenger)
     e.run(withEntrypoint: nil)
   }
 
@@ -89,6 +91,7 @@ class AppDelegate: FlutterAppDelegate {
       // Only web addresses: the text comes from chats and terminals.
       guard let text = args["url"] as? String, let url = URL(string: text),
         ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "")
+          || text == "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
       else { return result(false) }
       return result(NSWorkspace.shared.open(url))
     }
