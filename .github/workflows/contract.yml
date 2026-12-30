@@ -1,0 +1,59 @@
+name: Contract
+
+# The messages between Playdown and its clients (contract/) are what they were.
+# This runs on every pull request, so it can be required for a merge; when
+# nothing it depends on has changed, it ends after the first check.
+on:
+  push:
+    branches: [main, feat/playdown_2.0]
+  pull_request:
+
+# Build scripts and dependencies run in this job; read-only is enough.
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runners are often all taken: there only what was merged is tested.
+        os: ${{ fromJSON(github.ref == 'refs/heads/main' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # cargo build.rs scripts and proc macros run in this job.
+          persist-credentials: false
+          # The frozen examples are held against main and against their first version.
+          fetch-depth: 0
+          filter: blob:none
+      - run: contract/check.py frozen
+      - id: changed
+        name: Is there anything to check?
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git diff --quiet "$BEFORE" HEAD -- contract engine .github/workflows/contract.yml; then
+            echo "Nothing in contract/ or engine/ has changed."
+          else
+            echo "yes=1" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.yes
+        run: python3 contract/check_test.py
+      - if: steps.changed.outputs.yes
+        run: contract/check.py remote "$(contract/reference.sh "$RUNNER_TEMP/reference")"
+      # Pinned on master, not on the action's `stable` branch: see server.yml.
+      - if: steps.changed.outputs.yes
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - if: steps.changed.outputs.yes
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "./engine -> target"
+      - if: steps.changed.outputs.yes
+        working-directory: engine
+        run: cargo build --locked --features demo
+      - if: steps.changed.outputs.yes
+        run: contract/check.py engine engine/target/debug/playdown-engine

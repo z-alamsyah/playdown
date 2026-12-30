@@ -1,0 +1,52 @@
+# A file to keep on the phone.
+# needs: port
+# file: papers/hello.txt "Hello there\n"
+
+phone → GET /file?dt=${full}&path=${home}/papers/hello.txt
+phone ← 200
+    content-type: application/octet-stream
+    cache-control: no-store
+    etag: "${tag:text}"
+    accept-ranges: bytes
+    "Hello there\n"
+
+# It broke off after 6 bytes: the rest, as long as the file is the same.
+phone → GET /file?dt=${full}&path=${home}/papers/hello.txt
+    Range: bytes=6-
+    If-Range: "${tag}"
+phone ← 206
+    content-type: application/octet-stream
+    cache-control: no-store
+    etag: "${tag}"
+    accept-ranges: bytes
+    content-range: bytes 6-11/12
+    "there\n"
+phone → GET /file?dt=${full}&path=${home}/papers/hello.txt
+    Range: bytes=6-
+    If-Range: "another-version"
+phone ← 200
+    content-type: application/octet-stream
+    cache-control: no-store
+    etag: "${tag}"
+    accept-ranges: bytes
+    "Hello there\n"
+phone → GET /file?dt=${full}&path=${home}/papers/hello.txt
+    Range: bytes=99-
+phone ← 416
+    content-range: bytes */12
+
+phone → GET /file?dt=${full}&path=${home}/papers/none.txt
+phone ← 404 "no such file"
+phone → GET /file?dt=${full}&path=${home}/papers
+phone ← 400 "not a file"
+phone → GET /file?dt=${full}&path=papers/hello.txt
+phone ← 400 "not a full path"
+phone → GET /file?path=${home}/papers/hello.txt
+phone ← 401 "not paired"
+
+# Who may look only gets the folders that are open, and is told the same of a
+# file that is not there.
+tablet → GET /file?dt=${view}&path=${home}/papers/hello.txt
+tablet ← 403 "outside the folders open in Playdown"
+tablet → GET /file?dt=${view}&path=${home}/papers/none.txt
+tablet ← 403 "outside the folders open in Playdown"

@@ -1,0 +1,94 @@
+# What a device may do is changed on the computer, and then it is removed. It
+# is told why its connection closes.
+# needs: port
+
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "${link:text}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "expires": "${expires:time}",
+      "open": true
+    }
+phone → POST /pair
+    {"code":"${code}","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+computer ← {
+      "event": "request",
+      "confirm": "${confirm}",
+      "encrypted": false,
+      "name": "Phone",
+      "pid": "${pid:int}",
+      "platform": "Android 14",
+      "via": "lan"
+    }
+computer → {"cmd":"decide","pid":"${pid}","approve":true,"access":"full"}
+phone ← 200
+    {
+      "access": "full",
+      "addrs": "${addrs:addrs}",
+      "computerName": "${computer}",
+      "deviceId": "${id:id}",
+      "token": "${token:key}"
+    }
+phone → WS /ws?dt=${token}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs}",
+      "device": "Phone",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+computer → {"cmd":"access","id":"${id}","access":"view"}
+phone ← {"ev": "bye", "access": "view", "why": "access"}
+phone ← closed
+
+# It comes back in the new mode, and under its new name.
+computer → {"cmd":"rename","id":"${id}","name":"Old phone"}
+computer ← {
+      "event": "devices",
+      "devices": [
+        {
+          "access": "view",
+          "created": "${created:time}",
+          "id": "${id}",
+          "kind": "app",
+          "name": "Old phone",
+          "online": false,
+          "platform": "Android 14",
+          "seen": "${seen:time}",
+          "via": "lan"
+        }
+      ],
+      "saved": true
+    }
+phone → WS /ws?dt=${token}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs}",
+      "device": "Old phone",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale}",
+      "version": "${version}",
+      "view_only": true,
+      "web": "view-only"
+    }
+computer → {"cmd":"revoke","id":"${id}"}
+phone ← {"ev": "bye", "why": "revoked"}
+phone ← closed
+phone → WS /ws?dt=${token}
+phone ← 401 "not paired"
+computer ← {"event": "devices", "devices": [], "saved": true}

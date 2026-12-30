@@ -1,0 +1,84 @@
+# contract
+
+[`CONTRACT.md`](CONTRACT.md) says which messages go between Playdown and its clients. The conversations beside it are the same thing in a form that can be run.
+
+| Folder | What it has |
+|---|---|
+| `frozen/connection/` | Connecting, asking whether anyone is there, what is refused |
+| `frozen/http/` | The addresses besides `/ws` |
+| `frozen/pairing/` | Letting an app or a browser in, and out again |
+| `socket/` | What only the engine's own socket has |
+
+`frozen/` was recorded from `playdown-remote` 0.12.1 and is **not changed**: the phone app and the browser page that people have rely on it. When the check fails, the program is wrong, not the example.
+
+## Checking
+
+```bash
+contract/reference.sh /tmp/reference                        # playdown-remote 0.12.1, checksum included
+contract/check.py remote /tmp/reference/playdown-remote     # the examples are right
+cargo build --features demo --manifest-path engine/Cargo.toml
+contract/check.py engine engine/target/debug/playdown-engine    # the demo mode does the same
+contract/check.py frozen                                    # no frozen example was changed (what is committed)
+python3 contract/check_test.py                              # the checker itself
+```
+
+Add the path of an example to run just that one. All it needs is Python 3.9. Every example gets a program and a temporary folder of its own; `~/.playdown`, Tailscale and a running Playdown are not touched. When one fails, its folder stays, with the logs.
+
+`SKIP` says what the program lacks. The demo mode opens no port, so it passes over everything about pairing and HTTP: those are checked once the engine has a port.
+
+## Reading an example
+
+```
+# An app forgets the computer.
+# needs: port
+
+phone → POST /unpair {"dt":"${full}"}
+phone ← 204
+phone ← {"ev": "bye", "why": "unpaired"}
+phone ← closed
+```
+
+One line is one message: who, `→` sent or `←` answered, and what. A line that begins with four spaces goes on with the message before it: headers first, then the body.
+
+| Sent | |
+|---|---|
+| `GET /info`, `POST /pair {...}` | A request over HTTP |
+| `WS /ws` | Opens a WebSocket; `← 101` says that it is open |
+| `{...}` | A message on it |
+| `text "..."`, `bytes "..."` | Text as it is, or a binary message |
+| `close` | Closes it |
+
+| Answered | |
+|---|---|
+| `200 {...}` | Status, and a JSON body that no cache keeps |
+| `404 "..."` | Status, and a plain text |
+| `200` with `(any)` | There is a body, and it may change |
+| `{...}` | The next message. `sessions`, `workspaces`, `output`, `ui` and `fs_change` come by themselves and are passed over, except right after `101`; any other one is a failure |
+| `nothing` | Nothing comes for a second |
+| `closed` | The connection is closed |
+
+- **Who:** any name is a client. `browser` comes over the HTTPS address: what a browser and Tailscale add (`Host`, `Origin`, the cookie, `X-Forwarded-Proto`) is added. `computer` is the computer's side, in the lines of the "Supervisor protocol"; what it says may have more fields than the example.
+- **Fields** have to be exactly those of the example. Of the headers, only `content-type`, `cache-control`, `set-cookie`, `etag`, `accept-ranges` and `content-range` are looked at.
+- **`${name:kind}`** stands for a value that changes. The first time it takes any value of that kind, after that `${name}` is the same value again. A `?` after the kind allows `null`.
+
+| Kind | |
+|---|---|
+| `text`, `int`, `list` | Any text that is not empty, whole number, list |
+| `time` | Unix seconds, about now |
+| `id`, `key` | The ID of a device; its token or cookie |
+| `code`, `digits` | A code for an app; 6 digits |
+| `version` | `1.2.3` |
+| `addrs` | A list of `{"addr", "kind"}` |
+
+Known from the start: `${home}` (the home folder), `${computer}` (its name), `${full}` and `${view}` (the tokens of two apps that are paired already, one of them look-only), `${run}` (the token of the link), `${site}` (the HTTPS address), `${echo}` (a program that sends back what it gets), and after `POST /pair` `${confirm}` (the 6 digits, made as an app makes them).
+
+- **`# needs:`** `port`, `https` or `socket`.
+- **`# file: <name> <text>`** puts a file in the home folder first.
+
+## Adding one
+
+1. Write down what is sent. For an answer, what it is waited for by is enough: `phone ← {"ev":"hello"}`, `phone ← 200`. Give the values that change a `${name:kind}`.
+2. For something that is released, have the answers filled in: `contract/check.py remote <program> --record <example>`. Read what was written: this repository is public, so no real name, address or folder may be in it.
+3. For something new, write the answers by hand, outside `frozen/`.
+
+Not in the examples, as it would take too long or needs a crowd: being cut off after 45 seconds, the 13th device (409 `full`), pairing that runs out. The engine's unit tests have the rules for these. A pairing request that nobody answers for 2 minutes (408) is tested nowhere yet.

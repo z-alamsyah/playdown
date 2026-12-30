@@ -1,0 +1,18 @@
+# A connection made by the computer, for the app's own browser. Bytes both
+# ways; here to a program that sends back what it gets.
+# needs: port
+
+phone → WS /tunnel?dt=${full}&to=${echo}
+phone ← 101
+phone → bytes "Hello"
+phone ← bytes "Hello"
+phone → close
+
+phone → WS /tunnel?dt=${full}&to=nowhere
+phone ← 400 "bad address"
+phone → WS /tunnel?dt=${full}&to=127.0.0.1:1
+phone ← 502 "could not connect"
+phone → WS /tunnel?to=${echo}
+phone ← 401 "not paired"
+tablet → WS /tunnel?dt=${view}&to=${echo}
+tablet ← 403 "this device is view-only"

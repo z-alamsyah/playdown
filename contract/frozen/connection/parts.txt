@@ -1,0 +1,35 @@
+# A request in pieces of its own text. With the last one it is as if it had
+# come at once.
+
+phone → WS /ws?dt=${full}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "${device:text?}",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+phone → {"op":"part","k":"a","i":0,"n":2,"d":"{\"op\":"}
+phone ← {"ev": "part", "i": 0, "k": "a"}
+
+# Other requests go between the pieces.
+phone → {"op":"ping"}
+phone ← {"ev": "pong"}
+phone → {"op":"part","k":"a","i":1,"n":2,"d":"\"ping\"}"}
+phone ← {"ev": "part", "i": 1, "k": "a"}
+phone ← {"ev": "pong"}
+
+# One is missing: all of it is dropped, and it may start again at 0.
+phone → {"op":"part","k":"b","i":0,"n":3,"d":"{"}
+phone ← {"ev": "part", "i": 0, "k": "b"}
+phone → {"op":"part","k":"b","i":2,"n":3,"d":"}"}
+phone ← {"ev": "part", "k": "b", "ok": false}
+phone → {"op":"part","k":"b","i":0,"n":1,"d":"{\"op\":\"ping\"}"}
+phone ← {"ev": "part", "i": 0, "k": "b"}
+phone ← {"ev": "pong"}

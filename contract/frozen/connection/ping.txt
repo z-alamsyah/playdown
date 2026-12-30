@@ -1,0 +1,28 @@
+# "Still there?" A client that says nothing for 45 seconds is cut off.
+
+phone → WS /ws?dt=${full}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "${device:text?}",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+phone → {"op":"ping"}
+phone ← {"ev": "pong"}
+
+# It asks every 120 seconds from now on, so it may be silent for longer.
+phone → {"op":"ping","every":120}
+phone ← {"ev": "pong"}
+
+# Off screen: only alerts from here on, until a ping without `quiet`.
+phone → {"op":"ping","every":120,"quiet":true}
+phone ← {"ev": "pong"}
+phone → {"op":"ping"}
+phone ← {"ev": "pong"}

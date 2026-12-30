@@ -1,0 +1,95 @@
+# An app is let in: the code from the QR, and a yes on the computer.
+# needs: port
+
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "playdown://pair?c=${code}&a=${ways:text}&n=${computer}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "expires": "${expires:time}",
+      "open": true
+    }
+phone → GET /info
+phone ← 200 {"name": "${computer}", "pairing": true, "proto": 12, "version": "${version:version}"}
+phone → POST /pair
+    {"code":"${code}","deviceName":"Pixel 8","platform":"Android 14","nonce":"0123456789abcdef0123456789abcdef"}
+
+# Both show the same 6 digits, made from the code and the nonce.
+computer ← {
+      "event": "request",
+      "confirm": "${confirm}",
+      "encrypted": false,
+      "name": "Pixel 8",
+      "pid": "${pid:int}",
+      "platform": "Android 14",
+      "via": "lan"
+    }
+computer → {"cmd":"decide","pid":"${pid}","approve":true,"access":"full"}
+phone ← 200
+    {
+      "access": "full",
+      "addrs": "${addrs:addrs}",
+      "computerName": "${computer}",
+      "deviceId": "${id:id}",
+      "token": "${token:key}"
+    }
+computer ← {"event": "request", "end": "approved", "pid": "${pid}"}
+computer ← {
+      "event": "devices",
+      "devices": [
+        {
+          "access": "full",
+          "created": "${created:time}",
+          "id": "${id}",
+          "kind": "app",
+          "name": "Pixel 8",
+          "online": false,
+          "platform": "Android 14",
+          "seen": "${seen:time}",
+          "via": ""
+        }
+      ],
+      "saved": true
+    }
+
+# The token is the key from now on.
+phone → GET /auth?dt=${token}
+phone ← 204
+phone → GET /info?dt=${token}
+phone ← 200 {"addrs": "${addrs}", "name": "${computer}", "pairing": true, "proto": 12, "version": "${version}"}
+phone → WS /ws?dt=${token}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs}",
+      "device": "Pixel 8",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version}",
+      "view_only": false,
+      "web": null
+    }
+computer ← {
+      "event": "devices",
+      "devices": [
+        {
+          "access": "full",
+          "created": "${created}",
+          "id": "${id}",
+          "kind": "app",
+          "name": "Pixel 8",
+          "online": true,
+          "platform": "Android 14",
+          "seen": "${seen_now:time}",
+          "via": "lan"
+        }
+      ],
+      "saved": true
+    }

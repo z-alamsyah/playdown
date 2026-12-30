@@ -1,0 +1,79 @@
+# A browser is let in with the 6 digits, on the HTTPS address alone. No one is
+# asked on the computer, and it may do everything until that is changed there.
+# needs: port https
+
+browser → GET /api/session
+browser ← 401 {"error": "not_paired"}
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "${link:text}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "code": "${digits:digits}",
+      "expires": "${expires:time}",
+      "open": true,
+      "qr": "${page_qr:text}",
+      "url": "https://${site}/#pair=${digits}"
+    }
+browser → POST /api/pair {"code":"no digits","name":"Safari"}
+browser ← 403 {"error": "wrong_code", "left": 4}
+browser → POST /api/pair {"code":"${digits}","name":"Safari"}
+browser ← 200
+    set-cookie: __Host-playdown_device=${cookie:key}; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Strict
+    {"device": {"id": "${id:id}", "name": "Safari"}}
+computer ← {
+      "event": "devices",
+      "devices": [
+        {
+          "access": "full",
+          "created": "${created:time}",
+          "id": "${id}",
+          "kind": "browser",
+          "name": "Safari",
+          "online": false,
+          "platform": "",
+          "seen": "${seen:time}",
+          "via": ""
+        }
+      ],
+      "saved": true
+    }
+
+# The cookie is its key; every answer keeps it alive.
+browser → GET /api/session
+browser ← 200
+    set-cookie: __Host-playdown_device=${cookie}; Path=/; Max-Age=34560000; Secure; HttpOnly; SameSite=Strict
+    {"device": {"id": "${id}", "name": "Safari"}, "version": "${version:version}", "view_only": false}
+browser → WS /ws
+browser ← 101
+browser ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "Safari",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version}",
+      "view_only": false,
+      "web": null
+    }
+
+# A page of another site, open in the same browser, is not ours.
+browser → WS /ws
+    Origin: https://evil.example
+browser ← 401 "bad token"
+
+# It forgets the computer.
+browser → POST /api/unpair
+browser ← 204
+    set-cookie: __Host-playdown_device=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict
+browser → GET /api/session
+browser ← 401 {"error": "not_paired"}
+browser → POST /api/unpair
+browser ← 401 {"error": "not_paired"}

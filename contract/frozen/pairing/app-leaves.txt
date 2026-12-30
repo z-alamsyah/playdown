@@ -1,0 +1,50 @@
+# An app forgets the computer: its place is free and its token of no use.
+# needs: port
+
+phone → WS /ws?dt=${full}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "Phone",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+phone → POST /unpair {"dt":"${full}"}
+phone ← 204
+phone ← {"ev": "bye", "why": "unpaired"}
+phone ← closed
+phone → POST /unpair {"dt":"${full}"}
+phone ← 401 {"error": "not_paired"}
+phone → POST /unpair {}
+phone ← 400 {"error": "bad_request"}
+phone → GET /auth?dt=${full}
+phone ← 401
+phone → WS /ws?dt=${full}
+phone ← 401 "not paired"
+
+# Or on its connection. A device that may look only may do it too.
+tablet → WS /ws?dt=${view}
+tablet ← 101
+tablet ← {
+      "ev": "hello",
+      "addrs": "${addrs}",
+      "device": "Tablet",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale}",
+      "version": "${version}",
+      "view_only": true,
+      "web": "view-only"
+    }
+tablet → {"op":"unpair"}
+tablet ← {"ev": "bye", "why": "unpaired"}
+tablet ← closed
+tablet → GET /auth?dt=${view}
+tablet ← 401

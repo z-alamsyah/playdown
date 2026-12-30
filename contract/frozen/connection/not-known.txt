@@ -1,0 +1,31 @@
+# What nobody knows is passed over, and the connection stays.
+
+phone → WS /ws?dt=${full}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "${device:text?}",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+phone → {"op":"no-such-op"}
+phone → {"id":"t1"}
+phone → text "not JSON"
+phone ← nothing
+
+# A command does get an answer. The last two are commands of the engine (K6):
+# without `engine=1` they are as unknown as the first.
+phone → {"op":"rpc","rid":1,"cmd":"no_such_command","args":{}}
+phone ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": 1}
+phone → {"op":"rpc","rid":2,"cmd":"engine_status","args":{}}
+phone ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": 2}
+phone → {"op":"rpc","rid":"three","cmd":"term_open","args":{}}
+phone ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": "three"}
+phone → {"op":"ping"}
+phone ← {"ev": "pong"}

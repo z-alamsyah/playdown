@@ -1,0 +1,37 @@
+# Five wrong codes close pairing: the right one is of no use after that.
+# needs: port
+
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "${link:text}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "expires": "${expires:time}",
+      "open": true
+    }
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+computer ← {"event": "pairing", "open": false, "reason": "locked"}
+phone → POST /pair
+    {"code":"${code}","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+phone → GET /info
+phone ← 200 {"name": "${computer}", "pairing": false, "proto": 12, "version": "${version:version}"}

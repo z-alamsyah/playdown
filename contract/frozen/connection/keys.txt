@@ -1,0 +1,42 @@
+# What opens a connection: an app's token, or the link of this run.
+# needs: port
+
+phone → WS /ws
+phone ← 401 "bad token"
+phone → WS /ws?dt=0123456789abcdef.junk
+phone ← 401 "not paired"
+phone → WS /ws?token=junk
+phone ← 401 "bad token"
+
+# The same question without opening anything.
+phone → GET /auth?dt=${full}
+phone ← 204
+phone → GET /auth?dt=0123456789abcdef.junk
+phone ← 401
+phone → GET /auth?token=${run}
+phone ← 204
+phone → GET /auth
+phone ← 401
+
+# Whoever has the link is no device: no name, and nothing to forget.
+page → WS /ws?token=${run}
+page ← 101
+page ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": null,
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+page → {"op":"unpair"}
+page → {"op":"ping"}
+page ← {"ev": "pong"}
+
+# The browser page only reads files, whatever else it may do.
+page → {"op":"rpc","rid":1,"cmd":"write_file","args":{"path":"${home}/proj/README.md","contents":"x"}}
+page ← {"ev": "rpc_result", "error": "not available in a browser", "ok": false, "rid": 1}

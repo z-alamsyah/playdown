@@ -1,0 +1,57 @@
+# The browser page and what belongs to it. The page itself may change; that it
+# is there, and is never kept past an update, may not.
+# needs: port
+
+page → GET /
+page ← 200
+    content-type: text/html; charset=utf-8
+    cache-control: no-cache
+    (any)
+page → GET /assets/xterm.js
+page ← 200
+    content-type: application/javascript
+    (any)
+page → GET /assets/addon-fit.js
+page ← 200
+    content-type: application/javascript
+    (any)
+page → GET /assets/addon-webgl.js
+page ← 200
+    content-type: application/javascript
+    (any)
+page → GET /assets/xterm.css
+page ← 200
+    content-type: text/css
+    (any)
+page → GET /manifest.webmanifest
+page ← 200
+    content-type: application/manifest+json
+    cache-control: no-cache
+    (any)
+page → GET /sw.js
+page ← 200
+    content-type: application/javascript
+    cache-control: no-cache
+    (any)
+page → GET /icons/icon-192.png
+page ← 200
+    content-type: image/png
+    (any)
+page → GET /icons/icon-512.png
+page ← 200
+    content-type: image/png
+    (any)
+page → GET /icons/icon-maskable-512.png
+page ← 200
+    content-type: image/png
+    (any)
+page → GET /apple-touch-icon.png
+page ← 200
+    content-type: image/png
+    (any)
+page → GET /apple-touch-icon-precomposed.png
+page ← 200
+    content-type: image/png
+    (any)
+page → GET /no-such-page
+page ← 404

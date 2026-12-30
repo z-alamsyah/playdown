@@ -1,0 +1,336 @@
+# The messages between Playdown and its clients
+
+What Playdown Desktop, the phone app and the browser page say to `playdown-engine`, and what it answers. This is the only copy: the specs refer to it by chapter (K1 to K9) and do not repeat it.
+
+- **K3 to K5 are frozen.** They are what the phone app 1.2.1 (`playdown-apps`, commit `00a20c7`), the browser page and `playdown-remote` 0.12.1 (`proto` 12) speak today.
+- **K6 grows.** It holds what is new for Playdown Desktop.
+
+| Term | Meaning |
+|---|---|
+| Client | Playdown Desktop, the phone app, the browser page, the menu bar, the command line |
+| Device | A phone, tablet or browser that was let in by pairing |
+| Look-only | A device that may see, not change (`view`). The others have `full` access |
+| Group, Master, Member | Several computers seen through one of them, the Master. A Member is reached through its Master only |
+
+## K1. Rules
+
+1. **The format is what app 1.2.1 uses now.** No new format, no new `proto`, no translator.
+2. App 1.2.1 **and the browser page**, unchanged, work fully with the engine. Both get exactly the messages they get today, without one more field or event.
+3. Desktop uses the same messages as the phone. Its way is always the unix socket of the engine on its own computer.
+4. What is needed besides is a **new `rpc` command** or a **new event** (K6), and only for a client that connects with `engine=1`. Fields, ops and events that exist keep their meaning and are not removed.
+5. A client ignores fields and events it does not know. App 1.2.1 does.
+6. Where this text differs from what the released versions do, **what they do is right**, and this text is corrected. For connections, pairing and the HTTP addresses that is `playdown-remote` 0.12.1; for the content of a chat (`src/lib/claude-ui/remote.ts`, `sync.ts`) and for `rpc` (`src-tauri/src/rpc.rs`) it is Playdown v0.41.1.
+
+The details of each field are not repeated here, so there are no two versions of them:
+
+| Source | What it has |
+|---|---|
+| [`BRIDGE_PROTOCOL.md`](https://github.com/z-alamsyah/playdown/blob/v0.41.1/BRIDGE_PROTOCOL.md), tag `v0.41.1` | Sessions, terminals, chats (`ui_*`), chat sync v2, `rpc` |
+| [`README.md` of `playdown-remote`](https://github.com/z-alamsyah/playdown-remote/blob/v0.12.1/README.md), tag `v0.12.1`, "For apps" | `/info`, `/pair`, `/ws`, `/file`, `/files`, `/tunnel`, and what proto 4 to 12 added |
+| The same file, "Supervisor protocol" | The messages about pairing and devices on the computer's side |
+| `docs/CHAT_SYNC.md` of `playdown-apps`, commit `00a20c7` | The client's side: keeping, merging, sending again |
+
+## K2. Ways in
+
+| Client | Way | Comes in with |
+|---|---|---|
+| Desktop on this computer, menu bar, command line | HTTP and WebSocket on the unix socket `engine.sock` | Being the same user; no token |
+| Phone, tablet | `http://` and `ws://` over Tailscale, port 7423 | `?dt=<token>` |
+| Browser | The HTTPS address of Tailscale, or `http://100.x` | The device's cookie, or the token of a link |
+
+- One text frame is one JSON object. Terminal data is the raw bytes in base64.
+- On the unix socket the URL is `ws://localhost/ws`. The host name is ignored.
+- The path of a unix socket has 103 bytes at most on macOS.
+- On the unix socket only `/info` and `/ws` have to be there.
+
+Dart opens both through the unix socket with `HttpClient.connectionFactory`; it was tried with the engine's own server. `PdLink` in the phone app takes a way to connect from outside (`SocketOpener`), so its code can be used unchanged.
+
+## K3. HTTP addresses
+
+| Address | What it does | Used by app 1.2.1 |
+|---|---|---|
+| `GET /info` | Name, `proto`, version, whether pairing is open | Yes |
+| `GET /auth?dt=` | The token still counts (204) or was taken away (401) | Yes |
+| `POST /pair`, `POST /unpair` | Pairing, and leaving | Yes |
+| `GET /ws` | The connection | Yes |
+| `GET /file`, `GET /files` | A file to keep, the list of a project's files | Yes |
+| `GET /tunnel` | A connection through the computer's network | Yes |
+| `GET /`, `/assets/*`, `/api/session`, `/api/pair`, `/api/unpair`, `/web` | The browser page and its Web tab | No, for the browser |
+| `/manifest.webmanifest`, `/sw.js`, `/icons/*`, `/apple-touch-icon.png`, `/apple-touch-icon-precomposed.png` | The page as an app on the home screen | No, for the browser |
+
+Examples: `frozen/http/`, `frozen/pairing/`.
+
+**Pairing** differs by kind of device:
+
+| | App | Browser |
+|---|---|---|
+| Code | 8 characters, in the QR | 6 digits |
+| Where | Any address, `POST /pair` | The HTTPS address only, `POST /api/pair`; elsewhere 404 |
+| Asked on the computer | Yes. Both show the same 6 digits, and the answer is waited for up to 2 minutes | No: whoever types the digits is in |
+| Access | As chosen on the computer; look-only unless `full` is said | `full`, until it is changed on the computer |
+| Key | `token`, shown once | Cookie `__Host-playdown_device` |
+
+Pairing stays open for 10 minutes. Five wrong codes, of either kind, close it. 12 devices at most.
+
+## K4. Messages on `/ws`
+
+### K4.1 From the client
+
+| Group | `op` |
+|---|---|
+| Connection | `ping` (`every`, `quiet`), `part`, `unpair` |
+| Lists | `sessions` |
+| Terminals | `attach` (`redraw`), `detach`, `input`, `resize`, `open`, `close`, `rename`, `interrupt` |
+| Chats | `ui_attach` (`v`, `have`, `first`), `ui_detach`, `ui_page`, `ui_send` (`cid`, `files`), `ui_interrupt`, `ui_allow`, `ui_deny`, `ui_mode`, `ui_model`, `ui_effort`, `ui_open` (`resume`, `title`, `fork`, `cid`), `ui_history`, `ui_pic`, `ui_steps` |
+| Commands | `rpc` (`rid`, `cmd`, `args`) |
+
+An `op` that is not known, and text that is not JSON, gets no answer; the connection stays.
+
+### K4.2 From the engine
+
+| Group | `ev` |
+|---|---|
+| Connection | `hello`, `playdown`, `pong`, `part`, `bye`, `error` |
+| Lists | `sessions`, `workspaces` |
+| Terminals | `scrollback`, `output` |
+| Chats | `ui`, `ui_page`, `ui_ack`, `ui_answer`, `ui_history`, `ui_pic`, `ui_steps` |
+| Commands | `rpc_result`, `fs_change` |
+
+In short:
+
+```json
+← { "ev": "hello", "proto": 12, "version": "1.0.0", "device": "Pixel 8", "view_only": false, "playdown": true, "home": "/Users/me", "tailscale": null, "addrs": [], "web": null }
+← { "ev": "sessions", "sessions": [ { "id": "s1", "label": "claude", "status": "working", "kind": "claude-ui", "ws": "main" } ] }
+→ { "op": "ui_attach", "id": "s1", "v": 2, "first": 10, "have": [[41, "1x9f"]] }
+← { "ev": "ui", "id": "s1", "part": true, "n": 43, "win": [[42, "k2p0"]], "turns": [ { "ix": 42, "h": "k2p0", "rows": [ { "t": "text", "x": "Hello" } ] } ], "meta": { "busy": false } }
+```
+
+### K4.3 The order when a client connects
+
+1. `hello`, always the very first
+2. The newest `sessions`, then the newest `workspaces`
+3. Terminal output and chats only after `attach` or `ui_attach`
+4. After a connection is lost: connect again, then attach again
+
+A client that says nothing for 45 seconds is cut off (later if it gave `every`). Before the connection of a device is closed on purpose it gets `bye` with `why`: `revoked`, `unpaired` or `access`.
+
+Examples: `frozen/connection/`.
+
+### K4.4 The content of a chat
+
+`turns` with `rows`, exactly as Playdown sends them now (`text`, `think`, `note`, `compact`, `tool`, `tl`). These have to be the same: `ix`, `h`, `n`, `win` (50 turns at most), `meta`, `pending`, `cmds`, and the parts of proto 10 (`part`, `cut`, `p`, `mp`).
+
+A client never computes `h`, it only compares. The engine may make it in any way, as long as the same turn has the same `h` while the engine lives.
+
+### K4.5 Length of texts
+
+One format for all clients. Every connection begins with the **short limits**, which are those of today. A client with a large screen asks for the long ones with `client_limits` (K6.1), before its first `ui_attach`.
+
+| What | Short (as today) | Long |
+|---|---|---|
+| Text of an answer | 8,000 characters | 200,000 |
+| The person's message, a plan | 6,000 | 64,000 |
+| Report of a subagent | 3,000 | 64,000 |
+| Output of a command | 2,500 | 16,000 |
+| Result of another tool | 1,500 | 16,000 |
+| Command | 1,200 | 16,000 |
+| Diff | 60 lines, 300 characters a line | 2,000 lines, 2,000 characters a line |
+
+- The long limits are a design, not measured yet. What is beyond them is asked for with `ui_row` (K6.1).
+- A turn whose content differs between the two limits has a different `h` in each, so a client that changes its limits asks for that turn again.
+
+## K5. The `rpc` commands of today
+
+| Group | `cmd` |
+|---|---|
+| Reading files | `list_dir`, `list_dir_tree`, `is_dir`, `stat`, `read_file`, `fs_read_stamped`, `read_image_data_url`, `search_in_files`, `fs_watch`, `fs_unwatch` |
+| Writing files | `write_file`, `fs_write_stamped`, `create_file`, `create_dir`, `rename_path`, `delete_path`, `import_file` |
+| Git (only for the clients there are) | `is_git_repo`, `git_status`, `git_head_content` |
+| Meters | `sys_sample`, `top_processes`, `kill_process`, `agent_meters`, `agent_usage`, `agent_providers`, `limits` |
+| Others | `workspace_open`, `agent_login`, `default_shell` |
+
+App 1.2.1 uses all of them except `agent_usage` and `default_shell`.
+
+| Asked for | Answer: `ok: false` with `error` |
+|---|---|
+| A command that is not known | `not available remotely`. Playdown itself says `not available remotely: <cmd>`; a client takes either |
+| A command that changes something, from a look-only device | `this device is view-only` |
+| A folder that is not open, from a look-only device | `outside the folders open in Playdown` |
+| Anything but reading, from the browser page | `not available in a browser` |
+
+The browser page has `list_dir`, `stat`, `read_file`, `read_image_data_url`, `sys_sample`, `limits`, `top_processes` and `agent_meters`.
+
+## K6. What is new
+
+Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never get it.**
+
+**A client asks for it with `engine=1` in the address of `/ws`:** `ws://localhost/ws?engine=1` for Desktop, or `ws://100.x.y.z:7423/ws?dt=<token>&engine=1` for a later phone app. Only that connection gets `engine` in `hello`, and the events of K6:
+
+```json
+{ "ev": "hello", "proto": 12, "engine": { "version": "0.3.0", "api": 1, "node": "k3v9", "caps": ["terminal", "hold"] } }
+```
+
+- `caps` names the groups that are there **and that this connection may use**. Desktop **hides** what belongs to a group that is not named. That way the demo mode, and an engine that is not finished, can be used.
+- `api` goes up only for a change that is not compatible. Desktop supports the current number and the one before it.
+- `node` is the ID of the computer connected to (K6.5).
+- `playdown-remote` 0.12.1 ignores `engine=1` and answers `hello` without `engine`. Desktop takes it for an engine without any group. That is for development only.
+- Without `engine=1` a command of K6 is answered like one that is not known (K5).
+
+### K6.1 For every client, look-only too
+
+| Group | `cmd` | Answer |
+|---|---|---|
+| `limits` | `client_limits` `{size}`; `size`: `short`, `long` | The length of texts on this connection (K4.5) |
+| `nodes` | `nodes_watch` `{on}` | Asks for what Members have. Of use on a Master only (K6.5) |
+| `detail` | `session_detail` `{id}` | What Session Detail shows, without the graph |
+| `usage` | `usage_history` `{id?, range}`; `range`: `1h`, `24h`, `7d` | Points with average and peak. Without `id`: the whole computer. Gaps are not filled |
+| `usage` | `usage_watch` `{id?, on}` | While it is on, a `usage` event every 5 seconds |
+| `row` | `ui_row` `{id, ix, path, from}` | One row of a chat in full, 64 KB at a time. `path` is the row's place in `rows`, `kids` included |
+
+`ui_row` answers `{ "text", "from", "total", "partial" }`. `partial: true` says that the tool is still running.
+
+### K6.2 For clients with full access
+
+Through the unix socket, or from a device with full access over Tailscale. A look-only device is refused. A Master may pass these on to a Member.
+
+| Group | `cmd` | What it does |
+|---|---|---|
+| `engine` | `engine_status` | Version, memory, number of sessions, mode |
+| `terminal` | `term_open` `{ws, cwd, agent}` → `{id}` | Opens a terminal in a folder and says its ID |
+| `terminal` | `session_move` `{id, position}`, `workspace_close` `{ws}` | Order of the tabs, closing a workspace |
+| `chat` | `term_claude`, `term_claude_take`, `claude_subagents`, `claude_subagent_read`, `claude_workflow_read`, `list_skills` | A terminal that becomes a chat, what subagents wrote, the skills for the slash menu. As the Tauri commands |
+| `chat` | `session_fork` `{id, k?}` → `{id}` | A fork of an open session or of a past one. With `k` (the key of a turn) it has the conversation **before** that message, as `fork` in `ui_open`. Without `k`, all of it |
+| `settings` | `settings_get`, `settings_set` `{key, value}` | The settings of sessions, which the engine keeps. A secret is never sent |
+| `files` | `path_info` | Name and content as the Tauri command |
+| `awake` | `keep_awake_get`, `keep_awake_set`, `keep_awake_agents` | The same |
+| `quota` | The Tauri commands that begin with `quota_` | Installs, connects and reads the quota of accounts through **quota-axi**, as now |
+| `setup`, `preview` | The Tauri commands that begin with `agentcfg_`, `html_preview_` | The same |
+
+### K6.3 From the unix socket only
+
+Commands that change who may come in, or whether the engine runs. Never passed on to another computer.
+
+| Group | `cmd` | What it does |
+|---|---|---|
+| `hold` | `engine_hold` | Desktop becomes a holder of the engine (K7) |
+| `hold` | `engine_quit` `{force}` | Says goodbye. In the default mode the engine stops too. When something is at work and `force` is not given, the answer is `{busy: [id]}` and it does not stop |
+| `engine` | `engine_log` `{lines}` → `{text}` | The last lines of the engine's log, as `logs` on the command line |
+| `usage` | `usage_clear` | Removes the CPU and RAM history of this computer |
+| `engine` | `engine_mode` `{keep, login}`, `engine_stop` `{force}` | Engine mode and start at login; stopping |
+| `settings` | `settings_set` for remote, HTTPS and Telegram | The settings of access |
+| `remote` | `remote_state`, `remote_pair`, `remote_decide`, `remote_access`, `remote_revoke`, `remote_rename` | `args` are those of the "Supervisor protocol" |
+| `files` | `copy_into` | Copies files of this computer |
+| `voice`, `update` | The Tauri commands that begin with `voice_`, `app_update_` | The same |
+| `group` | The table below | The group of computers |
+
+**Messages of the group:**
+
+| `cmd` | What it does | Used on |
+|---|---|---|
+| `group_state` | The role, and the list of computers. On a Member just itself and its Master | All |
+| `group_join` `{link}` or `{addr, code}`, `group_join_cancel` | Joins, or stops waiting | The computer that joins |
+| `group_decide` `{req, approve}` | Answers a computer that asks to join | Master |
+| `group_rename` `{node, name}`, `group_remove` `{node}` | Another name, or out of the group | Master |
+| `group_access` `{view}` | Look-only for this computer | Member |
+| `group_leave` | Leaves the group | Member |
+
+- **For each computer:** `node`, `name`, `platform`, `master`, `status` (`online`, `offline`, `update` = has to be updated), `last_seen`, `version`, `latency_ms`, `caps`, `access`, `joined`, `cores`, `ram`. On a Member the row of the Master has only `node`, `name`, `addr` and `status`.
+- **Pairing is opened** with `remote_pair`, for devices and computers alike.
+- `group_join` on a computer that is a Member already is answered `ok: false` with the name of its Master.
+
+### K6.4 New events
+
+| `ev` | What it has | Sent to |
+|---|---|---|
+| `usage` | A new CPU and RAM sample | Clients that use `usage_watch` |
+| `nodes` | The computers: `{node, name, platform, status, self}`. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
+| `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device" | Clients with full access |
+| `settings` | A setting changed, without secrets | Clients with full access |
+| `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol". `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
+| `group` | `{state}`: the list changed. `{request: {req, name, platform, confirm}}` and `{request_end}`: a computer asks to join. `{join: {state, confirm}}`: how it went, on the computer that joins | The unix socket only |
+
+- `join.state`: `waiting`, `approved`, `denied`, `timeout`, `code` (wrong or expired), `fingerprint` (not the Master that was meant), `removed`.
+- **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
+
+The exact content of a command is settled **before** its group is built, by adding examples to `contract/` and answers to the demo mode (K8). `limits`, `hold`, `engine`, `terminal`, `settings` and `remote` come first.
+
+### K6.5 Other computers of the group
+
+`node` is the ID of a computer. Without it, the computer connected to is meant.
+
+1. The client sends `nodes_watch` with `on: true`.
+2. The engine sends `nodes`, and again whenever the list changes. On a Member and on a computer without a group it has just this computer.
+3. On a Master the list of sessions now has those of its Members too, each with its `node`.
+4. To reach a Member the client adds `node` to messages of K4, K5, K6.1 and K6.2. Answers and events carry the `node` they come from. For `GET /file` and `GET /files` it goes in the address.
+5. A computer that cannot be reached is answered at once, `ok: false` with `why`: `offline`, `update` or `unknown`. No request is ever left hanging: when the connection breaks on the way, what was not answered ends with `offline`. HTTP answers 503. On a Member the `node` of another computer is always answered `ok: false`.
+
+Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of today never see one.
+
+## K7. Running the engine
+
+Desktop knows one program and one socket. The demo mode and the real engine are the same program:
+
+| Command | What it does |
+|---|---|
+| `playdown-engine start --hold` | **What Desktop uses.** Starts the engine in its default mode if it is not running, and ends when the socket is ready, with exit code 0. Without `engine_hold` within 60 seconds the engine stops |
+| `playdown-engine start` | For a person at a terminal. The same, but in Engine mode |
+| `playdown-engine start --demo` | The demo mode. In development builds only |
+| `playdown-engine start --demo --shell` | The demo mode with a real shell in its terminals |
+| `playdown-engine start --demo --scenario <name>` | The demo mode in trouble (below) |
+| `playdown-engine logs --lines <n>` | The last lines of the log, read from the file. Works while the engine is not running |
+| `playdown-engine status --json` | `{running, pid, version, sock, mode}`; `mode`: `default`, `engine`, `demo` |
+| `playdown-engine stop` | Stops cleanly |
+| `playdown-engine --version` | The version |
+
+`start` does not change the mode of an engine that runs already; `playdown-engine mode on` and `engine_mode` do. `engine/README.md` says which of these are there today.
+
+| Variable | Meaning |
+|---|---|
+| `PLAYDOWN_ENGINE_BIN` | The program Desktop starts. Otherwise the one inside Playdown.app |
+| `PLAYDOWN_ENGINE_HOME` | The folder of its data; the socket is `<folder>/engine.sock` |
+
+| Used by | Folder | Port |
+|---|---|---|
+| Demo mode | `~/.playdown-demo/` | None |
+| The engine beside the Tauri version | `~/.playdown-next/` | 7424 |
+| The engine after the Tauri version, and on Linux without a screen | `~/.playdown/engine/` | 7423 |
+
+**The demo mode** has made-up projects, terminals and chats. It does not run `claude`, reads none of the person's files and opens no port. It is held against the same examples as the engine, so what Desktop is built on is what is checked.
+
+- **`--shell`** is an exception that has to be asked for: its terminals are the person's own shell, so they can run programs and read files. There is still no port.
+- **`--scenario`:** `drop` (the connection breaks now and then), `crash` (the engine dies in the middle of a turn), `slow` (late answers), `busy` (`engine_quit` is answered with `busy`), `few-caps`, `empty` (no session yet), `long` (a chat of thousands of turns).
+
+**When the engine does not start,** Desktop runs `playdown-engine logs --lines <n>`. It does not read the file itself, whose place may change.
+
+**Holding the engine.** Once connected, Desktop sends `engine_hold`:
+
+- It leaves with `engine_quit`: the default mode stops, Engine mode goes on.
+- The holder's connection breaks without a goodbye: Desktop is taken to have crashed. The default mode waits 60 seconds, then stops.
+
+## K8. Checking it
+
+`contract/` has conversations (`→` sent, `←` answered) and one program that holds an engine against them, `check.py`. It is run against:
+
+| What | Why |
+|---|---|
+| `playdown-remote` 0.12.1 with `engine/tests/fake_bridge.py` | That the examples are right: this is what is released |
+| The demo mode | That Desktop is built on the right behaviour |
+| `playdown-engine` | That going from the demo to the engine changes nothing |
+
+- The examples of K3 to K5 are **recorded**, not written from memory: connections, pairing and HTTP from `playdown-remote` 0.12.1, chats and `rpc` from Playdown v0.41.1. Only made-up projects are recorded, as this repository is public.
+- They are **frozen** in `contract/frozen/`. The check refuses a change to one.
+- On a connection without `engine=1` the fields have to be **exactly the same**. One more is a failure.
+- The examples of K6 are written by hand, as there is nothing yet to record. The demo mode and the engine both have to pass them.
+- What changes with every run (IDs, times, `h`, versions) is held against its shape, not its value.
+- An example that a program cannot have is left out, and said so.
+- Besides this, the real app 1.2.1 and the real browser page are tried with the engine at every joint point.
+
+How to run it, and how to read and write an example: [`README.md`](README.md).
+
+## K9. Changing it
+
+1. Only by adding. Nothing is removed and nothing changes its meaning.
+2. One change has all of it: this text, the examples, and the answers of the demo mode.
+3. Whoever works on Desktop and whoever works on the engine both agree before it goes in.
+4. K3 to K5 are not changed. The only exception is a decision of the repository's owner, since the phone app and the browser page that people have are affected.
+5. Desktop may ask for a new command at any time, with its examples in `contract/`. The engine follows.

@@ -1,0 +1,54 @@
+# Every way a browser is turned away.
+# needs: port https
+
+# Pairing is not open.
+browser → POST /api/pair {"code":"123456","name":"Safari"}
+browser ← 409 {"error": "closed"}
+browser → POST /api/pair "not JSON"
+browser ← 400 {"error": "bad_request"}
+browser → POST /api/pair
+    Origin: https://evil.example
+    {"code":"123456","name":"Safari"}
+browser ← 403 {"error": "origin"}
+browser → POST /api/unpair
+    Origin: https://evil.example
+browser ← 403 {"error": "origin"}
+
+# Off the HTTPS address there is nothing there.
+page → GET /api/session
+page ← 404
+page → POST /api/pair {"code":"123456","name":"Safari"}
+page ← 404
+page → POST /api/unpair
+page ← 404
+
+# Five wrong codes close pairing.
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "${link:text}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "code": "${digits:digits}",
+      "expires": "${expires:time}",
+      "open": true,
+      "qr": "${page_qr:text}",
+      "url": "${url:text}"
+    }
+browser → POST /api/pair {"code":"wrong","name":"Safari"}
+browser ← 403 {"error": "wrong_code", "left": 4}
+browser → POST /api/pair {"code":"wrong","name":"Safari"}
+browser ← 403 {"error": "wrong_code", "left": 3}
+browser → POST /api/pair {"code":"wrong","name":"Safari"}
+browser ← 403 {"error": "wrong_code", "left": 2}
+browser → POST /api/pair {"code":"wrong","name":"Safari"}
+browser ← 403 {"error": "wrong_code", "left": 1}
+browser → POST /api/pair {"code":"wrong","name":"Safari"}
+browser ← 403 {"error": "wrong_code", "left": 0}
+computer ← {"event": "pairing", "open": false, "reason": "locked"}
+browser → POST /api/pair {"code":"${digits}","name":"Safari"}
+browser ← 409 {"error": "closed"}

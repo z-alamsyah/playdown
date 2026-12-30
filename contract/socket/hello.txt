@@ -1,0 +1,28 @@
+# Playdown Desktop, through the engine's own socket: the computer's owner, who
+# has no token and no name in the list of devices. Written by hand, as 0.12.1
+# has no such socket.
+# needs: socket
+
+desktop → GET /info
+desktop ← 200 {"name": "${computer}", "pairing": false, "proto": 12, "version": "${version:version}"}
+desktop → WS /ws
+desktop ← 101
+desktop ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": null,
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version}",
+      "view_only": false,
+      "web": null
+    }
+desktop ← {"ev": "sessions", "sessions": "${sessions:list}"}
+desktop ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+
+# It is no device, so there is nothing to forget.
+desktop → {"op":"unpair"}
+desktop → {"op":"ping"}
+desktop ← {"ev": "pong"}

@@ -1,0 +1,72 @@
+# Every way an app is turned away while someone is at the computer.
+# needs: port
+
+# Pairing is not open.
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "${link:text}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "expires": "${expires:time}",
+      "open": true
+    }
+
+# Not a request: no JSON, no nonce, or one that is too short or has odd signs.
+phone → POST /pair "not JSON"
+phone ← 400 {"error": "bad_request"}
+phone → POST /pair {"code":"${code}","deviceName":"Phone","platform":"Android 14"}
+phone ← 400 {"error": "bad_request"}
+phone → POST /pair {"code":"${code}","deviceName":"Phone","platform":"Android 14","nonce":"1234567"}
+phone ← 400 {"error": "bad_request"}
+phone → POST /pair {"code":"${code}","deviceName":"Phone","platform":"Android 14","nonce":"0123 4567"}
+phone ← 400 {"error": "bad_request"}
+
+# The wrong code.
+phone → POST /pair
+    {"code":"AAAA-AAAA","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+phone ← 403 {"error": "invalid_or_expired"}
+
+# The person says no. Until then another app has to wait.
+phone → POST /pair
+    {"code":"${code}","deviceName":"Phone","platform":"Android 14","nonce":"0123456789abcdef"}
+computer ← {
+      "event": "request",
+      "confirm": "${confirm}",
+      "encrypted": false,
+      "name": "Phone",
+      "pid": "${pid:int}",
+      "platform": "Android 14",
+      "via": "lan"
+    }
+tablet → POST /pair
+    {"code":"${code}","deviceName":"Tablet","platform":"iPadOS 17","nonce":"fedcba9876543210"}
+tablet ← 429 {"error": "busy"}
+computer → {"cmd":"decide","pid":"${pid}","approve":false}
+phone ← 403 {"error": "declined"}
+computer ← {"event": "request", "end": "denied", "pid": "${pid}"}
+
+# Pairing is closed while the app waits.
+tablet → POST /pair
+    {"code":"${code}","deviceName":"Tablet","platform":"iPadOS 17","nonce":"fedcba9876543210"}
+computer ← {
+      "event": "request",
+      "confirm": "${confirm}",
+      "encrypted": false,
+      "name": "Tablet",
+      "pid": "${pid_two:int}",
+      "platform": "iPadOS 17",
+      "via": "lan"
+    }
+computer → {"cmd":"pair","open":false}
+tablet ← 409 {"error": "cancelled"}
+computer ← {"event": "request", "end": "cancelled", "pid": "${pid_two}"}
+computer ← {"event": "pairing", "open": false, "reason": "closed"}

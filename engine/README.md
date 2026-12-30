@@ -38,7 +38,8 @@ cargo run --manifest-path engine/Cargo.toml --features demo -- start --demo
 
 Then connect to `ws://localhost/ws` over the unix socket
 `~/.playdown-demo/engine.sock`; `GET /info` answers there too. No token. The
-messages are those of the phone app (proto 12).
+messages are those of the phone app (proto 12): [`contract/`](../contract/) says
+which, with examples that the demo is checked against.
 
 - Three projects, four terminals and two chats, one of them streaming. Files can
   be edited, sessions opened and closed. Restarting the demo resets the sessions;
@@ -60,6 +61,7 @@ pairing, `--scenario` and `--shell`.
 ```bash
 cargo test --features demo        # unit tests, and the real program in temporary folders
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
+../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 cargo clippy --all-targets --features demo -- -D warnings
 ```
 
