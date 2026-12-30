@@ -1,4 +1,6 @@
-// The thin bar of a limit and the small line of a load.
+// The thin bar of a limit, the ring of a load now and its small line over time.
+
+import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
@@ -19,13 +21,84 @@ class Bar extends StatelessWidget {
       height: 4,
       color: PdColors.highest,
       alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: value.clamp(0, 1),
-        heightFactor: 1,
-        child: ColoredBox(color: color ?? (low ? Ink.warn : PdColors.primary)),
+      child: _Slide(
+        value,
+        (shown) => FractionallySizedBox(
+          widthFactor: shown,
+          heightFactor: 1,
+          child: ColoredBox(color: color ?? (low ? Ink.warn : PdColors.primary)),
+        ),
       ),
     ),
   );
+}
+
+/// Slides to a new [value], at the pace of the screen.
+class _Slide extends StatelessWidget {
+  const _Slide(this.value, this.builder);
+
+  final double value;
+  final Widget Function(double shown) builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween(end: value.clamp(0.0, 1.0)),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
+    curve: Curves.easeInOutCubic,
+    builder: (_, shown, _) => builder(shown),
+  );
+}
+
+/// How full something is now, 0 to 1, with [words] in the middle.
+class Ring extends StatelessWidget {
+  const Ring(this.value, {super.key, required this.words, required this.color, required this.name, this.size = 54});
+
+  final double value, size;
+  final String words;
+  final Color color;
+
+  /// 'CPU now', for screen readers.
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: name,
+    value: words,
+    excludeSemantics: true,
+    child: _Slide(
+      value,
+      (shown) => CustomPaint(
+        painter: _RingPainter(shown, value >= .9 ? Ink.bad : color, PdColors.highest),
+        child: SizedBox.square(
+          dimension: size,
+          child: Center(
+            child: Text(words, style: ui(13, w: FontWeight.w600)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter(this.value, this.color, this.ground);
+
+  final double value;
+  final Color color, ground;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    final box = (Offset.zero & size).deflate(2.5);
+    canvas.drawArc(box, 0, 2 * pi, false, pen..color = ground);
+    if (value > 0) canvas.drawArc(box, -pi / 2, 2 * pi * value, false, pen..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.value != value || old.color != color || old.ground != ground;
 }
 
 /// Points 0 to 1, oldest first.

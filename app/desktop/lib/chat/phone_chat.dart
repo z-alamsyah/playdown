@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show SelectionArea;
 import 'package:playdown_mobile/app/di/di.dart';
-import 'package:playdown_mobile/features/composer/attachments.dart' show PickedMedia, addAttachments;
+import 'package:playdown_mobile/features/composer/attachments.dart' show AttachLimits, PickedMedia, addAttachments;
 import 'package:playdown_mobile/features/composer/drafts.dart' show draftKey;
 import 'package:playdown_mobile/features/composer/project_files.dart' show insertMention;
 import 'package:playdown_mobile/features/composer/unsent_files.dart' show UnsentFiles;
@@ -18,6 +18,7 @@ import '../files/path_drag.dart';
 import '../files/text_marks.dart';
 import '../kit/kit.dart';
 import '../state/drops.dart';
+import '../state/touch.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import 'chat_probe.dart';
@@ -35,10 +36,10 @@ class PhoneChat extends StatefulWidget {
   final ChatHit? hit;
 
   @override
-  State<PhoneChat> createState() => _PhoneChatState();
+  State<PhoneChat> createState() => PhoneChatState();
 }
 
-class _PhoneChatState extends State<PhoneChat> {
+class PhoneChatState extends State<PhoneChat> {
   /// Its message field needs this much; in a narrower pane the chat is cut off
   /// at the right.
   static const _least = 260.0;
@@ -55,8 +56,9 @@ class _PhoneChatState extends State<PhoneChat> {
   }
 
   @override
-  void didUpdateWidget(PhoneChat old) {
-    super.didUpdateWidget(old);
+  void didUpdateWidget(PhoneChat oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final old = oldWidget;
     final hit = widget.hit;
     if (hit == null || hit == old.hit && widget.pattern == old.pattern) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,7 +91,7 @@ class _PhoneChatState extends State<PhoneChat> {
       return KeyEventResult.ignored;
     }
     final at = FocusManager.instance.primaryFocus?.context, composer = at?.findAncestorWidgetOfExactType<Composer>();
-    if (composer == null || at!.findAncestorStateOfType<_PhoneChatState>() != this) return KeyEventResult.ignored;
+    if (composer == null || at!.findAncestorStateOfType<PhoneChatState>() != this) return KeyEventResult.ignored;
     final text = composer.controller, keys = HardwareKeyboard.instance;
     // Enter picks a word of a Japanese or Chinese keyboard.
     if (text == null || text.value.composing.isValid && !text.value.composing.isCollapsed) {
@@ -142,12 +144,17 @@ class _PhoneChatState extends State<PhoneChat> {
 
   late final _paste = _PasteAction(_pasted);
 
-  /// Pictures go with the message, other files as their paths; false: text.
-  Future<bool> _pasted() async {
+  Future<bool> _pasted() => _add((mac) => mac.pasted());
+
+  /// Files picked in the Mac's own window.
+  Future<void> pickFiles() => _add((mac) => mac.pickFiles(AttachLimits.maxFiles));
+
+  /// Pictures go with the message, other files as their paths; false: nothing.
+  Future<bool> _add(Future<Pasted?> Function(NativeWindows mac) from) async {
     final composer = _body.currentContext == null ? null : composerIn(_body.currentContext!);
     if (composer == null || !composer.enabled) return false;
     final unsent = context.read<UnsentFiles>(), window = context.window, key = draftKey(widget.session.chat);
-    final got = await context.read<NativeWindows>().pasted();
+    final got = await from(context.read<NativeWindows>());
     if (got == null) return false;
     if (got.pictures.isNotEmpty) {
       final (files, problem) = addAttachments(await unsent.read(key), [
@@ -176,66 +183,75 @@ class _PhoneChatState extends State<PhoneChat> {
     builder: (context, box) {
       final width = box.maxWidth < _least ? _least : box.maxWidth, hit = widget.hit;
       return ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: width,
-          maxWidth: width,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              MarkedWords(
-                pattern: widget.pattern,
-                covered: true,
-                current: hit?.nth ?? -1,
-                currentIn: hit == null
-                    ? null
-                    : () => _body.currentContext == null ? const [] : drawnTurn(_body.currentContext!, hit.ix),
-                child: Listener(
-                  onPointerDown: (e) {
-                    if (e.buttons != kSecondaryButton) return;
-                    // In a text field: its own menu.
-                    if (_inField(e.position)) return;
-                    // The word under the mouse is selected first.
-                    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _menu(e.position) : null);
-                    WidgetsBinding.instance.scheduleFrame();
-                  },
-                  child: RawGestureDetector(
-                    gestures: {
-                      LinkTaps: GestureRecognizerFactoryWithHandlers<LinkTaps>(
-                        () => LinkTaps(
-                          isLink: (at) => _body.currentContext != null && linkUnder(_body.currentContext!, at) != null,
-                          onTap: (at) {
-                            final link = linkUnder(_body.currentContext!, at);
-                            if (link == null) return;
-                            openLink(
-                              this.context,
-                              widget.session,
-                              link,
-                              reveal: HardwareKeyboard.instance.isMetaPressed,
-                            );
-                          },
-                        ),
-                        (_) {},
-                      ),
+        // The phone's status mark rests with the others.
+        child: ValueListenableBuilder(
+          valueListenable: awake,
+          builder: (context, on, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: on ? null : true),
+            child: child!,
+          ),
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                MarkedWords(
+                  pattern: widget.pattern,
+                  covered: true,
+                  current: hit?.nth ?? -1,
+                  currentIn: hit == null
+                      ? null
+                      : () => _body.currentContext == null ? const [] : drawnTurn(_body.currentContext!, hit.ix),
+                  child: Listener(
+                    onPointerDown: (e) {
+                      if (e.buttons != kSecondaryButton) return;
+                      // In a text field: its own menu.
+                      if (_inField(e.position)) return;
+                      // The word under the mouse is selected first.
+                      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _menu(e.position) : null);
+                      WidgetsBinding.instance.scheduleFrame();
                     },
-                    child: SelectionArea(
-                      contextMenuBuilder: (_, _) => const SizedBox.shrink(),
-                      child: SelectionContainer(
-                        delegate: _lines,
-                        child: KeyedSubtree(
-                          key: _body,
-                          // The phone's message field takes the keyboard from
-                          // whatever has it when a tap ends outside the field.
-                          // With a surface of its own it hears only of the chat,
-                          // not of a click in the editor or the terminal.
-                          child: TapRegionSurface(
-                            child: Actions(
-                              actions: {PasteTextIntent: _paste},
-                              child: LiveChatBody(
-                                key: ValueKey(widget.session),
-                                chat: widget.session.chat,
-                                // The phone's own rule: a centred column once there is room.
-                                centeredWidth: width > 780 ? 740 : null,
+                    child: RawGestureDetector(
+                      gestures: {
+                        LinkTaps: GestureRecognizerFactoryWithHandlers<LinkTaps>(
+                          () => LinkTaps(
+                            isLink: (at) =>
+                                _body.currentContext != null && linkUnder(_body.currentContext!, at) != null,
+                            onTap: (at) {
+                              final link = linkUnder(_body.currentContext!, at);
+                              if (link == null) return;
+                              openLink(
+                                this.context,
+                                widget.session,
+                                link,
+                                reveal: HardwareKeyboard.instance.isMetaPressed,
+                              );
+                            },
+                          ),
+                          (_) {},
+                        ),
+                      },
+                      child: SelectionArea(
+                        contextMenuBuilder: (_, _) => const SizedBox.shrink(),
+                        child: SelectionContainer(
+                          delegate: _lines,
+                          child: KeyedSubtree(
+                            key: _body,
+                            // The phone's message field takes the keyboard from
+                            // whatever has it when a tap ends outside the field.
+                            // With a surface of its own it hears only of the chat,
+                            // not of a click in the editor or the terminal.
+                            child: TapRegionSurface(
+                              child: Actions(
+                                actions: {PasteTextIntent: _paste},
+                                child: LiveChatBody(
+                                  key: ValueKey(widget.session),
+                                  chat: widget.session.chat,
+                                  // The phone's own rule: a centred column once there is room.
+                                  centeredWidth: width > 780 ? 740 : null,
+                                ),
                               ),
                             ),
                           ),
@@ -244,9 +260,9 @@ class _PhoneChatState extends State<PhoneChat> {
                     ),
                   ),
                 ),
-              ),
-              Positioned(left: 0, right: 0, bottom: 0, height: 118, child: _DropHere(onDrop: _drop)),
-            ],
+                Positioned(left: 0, right: 0, bottom: 0, height: 118, child: _DropHere(onDrop: _drop)),
+              ],
+            ),
           ),
         ),
       );

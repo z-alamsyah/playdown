@@ -2,13 +2,14 @@
 // with every cubit, and what is inside one window. Tests start here.
 
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show Material, MaterialApp, MaterialType;
+import 'package:material_ui/material_ui.dart' show Material, MaterialApp, MaterialPageRoute, MaterialType;
 import 'package:playdown_mobile/app/di/app_deps.dart' show appDeps;
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatSyncHub;
 import 'package:playdown_mobile/data/sync/store.dart' show ChatStore;
 import 'package:playdown_mobile/features/composer/voice.dart' show VoiceEngine;
 
+import '../chat/composer_menus.dart' show DeskNavigator;
 import '../commands/commands.dart';
 import '../data/caps.dart';
 import '../data/sample/engine.dart';
@@ -76,19 +77,24 @@ class WindowContent extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: PaletteHost.themeOf(context),
     // WindowScope above the Navigator, so that menus and dialogs have it too.
-    builder: (context, child) => WindowScope(
+    builder: (context, _) => WindowScope(
       id: info.id,
-      child: _Zoomed(child: child!),
-    ),
-    home: Material(
-      type: MaterialType.transparency,
-      child: DefaultTextStyle(
-        style: Tx.body,
-        child: switch (info.kind) {
-          WindowKind.work => const WorkWindow(),
-          WindowKind.settings => const _Settings(),
-        },
+      child: _Zoomed(
+        child: DeskNavigator(
+          onGenerateRoute: (to) => MaterialPageRoute(settings: to, builder: _page),
+        ),
       ),
+    ),
+  );
+
+  Widget _page(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: DefaultTextStyle(
+      style: Tx.body,
+      child: switch (info.kind) {
+        WindowKind.work => const WorkWindow(),
+        WindowKind.settings => const _Settings(),
+      },
     ),
   );
 }

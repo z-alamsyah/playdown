@@ -150,7 +150,7 @@ String keysLabel(SingleActivator? a) {
     LogicalKeyboardKey.arrowRight => '→',
     LogicalKeyboardKey.arrowUp => '↑',
     LogicalKeyboardKey.arrowDown => '↓',
-    LogicalKeyboardKey.enter => '↩',
+    LogicalKeyboardKey.enter => '↵',
     LogicalKeyboardKey.backspace => '⌫',
     LogicalKeyboardKey.escape => 'esc',
     LogicalKeyboardKey.space => 'Space',

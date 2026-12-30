@@ -3,6 +3,7 @@
 // experiments/e3_desk/lib/preview.dart).
 
 import 'dart:convert';
+import 'dart:io' show gzip;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -108,8 +109,11 @@ class MermaidView extends StatefulWidget {
 
   /// Large, so it is read once.
   static final Future<String?> _library = rootBundle
-      .loadString('lib/files/assets/mermaid.min.js', cache: false)
-      .then<String?>((s) => s.replaceAll('</script', r'<\/script'), onError: (Object _) => null);
+      .load('lib/files/assets/mermaid.min.js.gz')
+      .then<String?>(
+        (b) => utf8.decode(gzip.decode(Uint8List.sublistView(b))).replaceAll('</script', r'<\/script'),
+        onError: (Object _) => null,
+      );
 
   @override
   State<MermaidView> createState() => _MermaidViewState();

@@ -1,6 +1,9 @@
 // The files area: tree, search, editor, preview and notes (O2-Tree, O2-Files,
 // O2-FileViews, O2-Search; proto 03 to 06).
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +45,15 @@ Finder field(String name) => find.descendant(
 FolderFiles files(TestApp app) => app.read<FilesCubit>().of(webApp);
 
 void main() {
+  testWidgets('the drawing library is there, packed', (t) async {
+    final js = await t.runAsync(() async {
+      final b = await rootBundle.load('lib/files/assets/mermaid.min.js.gz');
+      return utf8.decode(gzip.decode(Uint8List.sublistView(b)));
+    });
+    expect(js, contains('mermaid'));
+    expect(js!.length, greaterThan(3000000));
+  });
+
   test('whole words, case and expressions', () {
     int n(FindOptions o, String q) => o.pattern(q)?.allMatches('Cursor cursor cursors a.b').length ?? -1;
     expect(n(const FindOptions(), 'cursor'), 3);

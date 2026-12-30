@@ -4,7 +4,6 @@ const double _kDefaultTextSize = 13.0;
 const double _kDefaultFontHeight = 1.4;
 const double _kDefaultCaretWidth = 2;
 const EdgeInsetsGeometry _kDefaultPadding = EdgeInsets.all(5);
-const Duration _kCursorBlinkHalfPeriod = Duration(milliseconds: 500);
 
 class _CodeEditable extends StatefulWidget {
 
@@ -448,15 +447,10 @@ class _CodeEditableState extends State<_CodeEditable> with AutomaticKeepAliveCli
 
 class _CodeCursorBlinkController extends ValueNotifier<bool> {
 
-  Timer? _timer;
-
   _CodeCursorBlinkController() : super(false);
 
   void startBlink() {
-    if (_timer != null) {
-      _timer!.cancel();
-    }
-    _timer = Timer.periodic(_kCursorBlinkHalfPeriod, _cursorTick);
+    // Playdown: no blinking, a still window draws nothing.
     if (kIsAndroid || kIsIOS) {
       // Wait selection position to update
       Future.delayed(const Duration(milliseconds: 100), () {
@@ -468,16 +462,7 @@ class _CodeCursorBlinkController extends ValueNotifier<bool> {
   }
 
   void stopBlink() {
-    if (_timer == null) {
-      return;
-    }
-    _timer?.cancel();
-    _timer = null;
     value = false;
-  }
-
-  void _cursorTick(Timer timer) {
-    value = !value;
   }
 
   @override

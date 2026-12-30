@@ -48,6 +48,21 @@ class Machine {
   final int cores, memory;
 }
 
+/// Asked before HTTPS goes on, on the page of this Mac and while pairing.
+const httpsQuestion = 'Turn on HTTPS?';
+const httpsNote = 'The computer’s Tailscale name goes into the public certificate log.';
+
+/// How asking to join ends without the master saying yes.
+enum JoinEnd { denied, timeout, code, fingerprint }
+
+/// The sample: these codes end that way, any other is approved.
+const sampleJoinEnds = {
+  'DENYDENY': JoinEnd.denied,
+  'WAITWAIT': JoinEnd.timeout,
+  'PASTPAST': JoinEnd.code,
+  'FAKEFAKE': JoinEnd.fingerprint,
+};
+
 const engineVersion = '0.9.2';
 
 Machine machineOf(String node) => switch (node) {

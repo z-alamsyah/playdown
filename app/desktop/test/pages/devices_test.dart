@@ -31,7 +31,7 @@ void main() {
     await tester.tap(find.text('Pair a device'));
     await app.settle();
     expect(find.text(samplePairCode), findsOneWidget);
-    expect(find.text('Open for 5:00'), findsOneWidget);
+    expect(find.text('Open for 10:00'), findsOneWidget);
     await seconds(tester, app, 5);
     expect(find.text('Let “Galaxy Tab” connect?'), findsOneWidget);
     await tester.tap(find.text('View only').last);
@@ -46,11 +46,41 @@ void main() {
     final app = await page(tester, 'mac');
     app.read<DevicesCubit>().add(sampleNewDevice);
     app.run('devices.pair');
-    await seconds(tester, app, 301);
+    await seconds(tester, app, 601);
     expect(find.text('The code expired.'), findsOneWidget);
     await tester.tap(find.text('New code'));
     await app.settle();
     expect(find.text('M4TR-8HWP'), findsOneWidget);
+  });
+
+  testWindow('a browser has a code of its own, and comes in without a question', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    final app = await page(tester, 'mac');
+    app.read<DevicesCubit>().add(sampleNewDevice);
+    app.run('devices.pair');
+    await app.settle();
+    expect(find.text(sampleBrowserCode), findsNothing, reason: 'only with HTTPS');
+    await tester.tap(find.text('Turn on…'));
+    await app.settle();
+    await tester.tap(find.text('Turn on'));
+    await app.settle();
+    expect(app.read<SettingsCubit>().get(DeviceSettings.https), isTrue);
+    expect(find.text(sampleBrowserCode), findsOneWidget);
+    await app.shot('devices-pair');
+    await tester.tap(find.text('Copy link').last);
+    await app.settle();
+    expect(Uri.parse(copied!).queryParameters, containsPair('c', 'K7Q29XMF'));
+    expect(Uri.parse(copied!).queryParameters['f'], isNotEmpty);
+    await tester.tap(find.text('Copy link').first);
+    await seconds(tester, app, 4);
+    expect(copied, contains('481207'));
+    expect(app.read<DevicesCubit>().find('safari'), isNotNull);
+    expect(find.text(samplePairCode), findsOneWidget, reason: 'still open for the next one');
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWindow('without computers this Mac can join one, and leave it', (tester) async {
@@ -74,11 +104,33 @@ void main() {
     await tester.enterText(fields.last, '12');
     await tester.tap(find.text('Join'));
     await app.settle();
-    expect(find.text('That code is not right. Check it on the other computer.'), findsOneWidget);
+    expect(find.text('That code is wrong or has expired. Check it on the other computer.'), findsOneWidget);
     await app.shot('devices-join');
-    await tester.enterText(fields.last, 'k7q2-9xmf');
+    // How it can end without a yes; this Mac stays as it is.
+    for (final (code, said) in [
+      ('DENYDENY', 'Mac mini said no'),
+      ('WAITWAIT', 'Nobody answered on Mac mini'),
+      ('FAKEFAKE', 'This is another computer'),
+      ('PASTPAST', 'That code is wrong or has expired. Check it on the other computer.'),
+    ]) {
+      await tester.enterText(fields.last, code);
+      await tester.tap(find.text('Join'));
+      await app.settle();
+      await tester.tap(find.text('Join'));
+      await seconds(tester, app, 3);
+      expect(find.text(said), findsOneWidget);
+      expect(app.read<SettingsCubit>().get(DeviceSettings.master), '');
+      if (code == 'FAKEFAKE') await app.shot('devices-join-ended');
+      if (code != 'PASTPAST') await tester.tap(find.text('Try again'));
+      await app.settle();
+    }
+    // A link has the code in it.
+    await tester.enterText(fields.last, '');
+    await tester.enterText(fields.first, 'playdown://pair?c=K7Q29XMF&a=mini.tail1234.ts.net&n=Mac%20mini&f=3b9c');
     await tester.tap(find.text('Join'));
     await app.settle();
+    expect(find.textContaining('Dina’s iPhone, Work tablet and Office PC lose access'), findsOneWidget);
+    await app.shot('devices-join-ask');
     await tester.tap(find.text('Join'));
     await app.settle();
     expect(find.text('Approve on Mac mini'), findsOneWidget);
@@ -105,6 +157,12 @@ void main() {
     await app.settle();
     expect(find.text('Remote access'), findsNothing);
     await app.shot('devices-joined');
+    app.run('devices.pair');
+    await app.settle();
+    expect(find.text('This Mac has joined Mac mini. Pair devices there.'), findsOneWidget);
+    expect(find.text(samplePairCode), findsNothing);
+    app.window.closePopup();
+    await app.settle();
     await tester.tap(find.text('Leave'));
     await app.settle();
     await tester.tap(find.text('Leave').last);

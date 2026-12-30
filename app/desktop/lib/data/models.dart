@@ -255,6 +255,15 @@ class ComputerLoad {
   final List<Process> processes;
 
   int get memPercent => (memUsed / memTotal * 100).round();
+
+  ComputerLoad now({required int cpu, required double memUsed}) => ComputerLoad(
+    cpu: cpu,
+    memUsed: (memUsed * 10).round() / 10,
+    memTotal: memTotal,
+    cpuTrend: cpuTrend,
+    memTrend: memTrend,
+    processes: processes,
+  );
 }
 
 @immutable

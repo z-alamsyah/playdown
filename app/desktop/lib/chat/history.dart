@@ -137,8 +137,8 @@ class _HistoryPopoverState extends State<HistoryPopover> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('↩ open in chat', style: Tx.small),
-                Text('⌘↩ open in terminal', style: Tx.small),
+                Text('↵ open in chat', style: Tx.small),
+                Text('⌘↵ open in terminal', style: Tx.small),
               ],
             ),
           ],

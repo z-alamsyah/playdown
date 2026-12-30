@@ -60,36 +60,60 @@ class _Others extends StatelessWidget {
   }
 }
 
-class _Load extends StatelessWidget {
+/// Now in a ring, the last hour in a line under it.
+class _Load extends StatefulWidget {
   const _Load();
+
+  @override
+  State<_Load> createState() => _LoadState();
+}
+
+class _LoadState extends State<_Load> {
+  String? _node;
+  void Function()? _stop;
+
+  /// Fresh values only while this is on the screen.
+  void _watch(String node) {
+    if (node == _node) return;
+    _stop?.call();
+    _node = node;
+    _stop = context.read<LoadsCubit>().watch(node);
+  }
+
+  @override
+  void dispose() {
+    _stop?.call();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final devices = context.watch<DevicesCubit>();
     final node = context.win((w) => w.place?.node) ?? devices.state.first.id;
+    _watch(node);
     final load = context.select((LoadsCubit c) => c.state[node]);
     if (load == null) return const SizedBox.shrink();
     final busiest = load.processes.firstOrNull, grey = ui(12, color: Ink.muted), text = ui(12);
-    Widget half(String name, String big, String small, List<double> trend, Color color) => Expanded(
+    Widget half(String name, int percent, String more, List<double> trend, Color color) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(name, style: Tx.small),
-          Text.rich(
-            TextSpan(
-              text: big,
-              children: [
-                if (small.isNotEmpty)
-                  TextSpan(
-                    text: ' $small',
-                    style: ui(12, line: 26, color: Ink.muted),
-                  ),
-              ],
-            ),
-            style: Tx.number,
-            maxLines: 1,
+          Row(
+            spacing: 9,
+            children: [
+              Ring(percent / 100, words: '$percent%', color: color, name: '$name now'),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: Tx.strong),
+                    if (more.isNotEmpty) Text(more, style: Tx.small, maxLines: 2),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Sparkline(trend, name: '$name in the last hour', color: color),
         ],
       ),
@@ -107,8 +131,14 @@ class _Load extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 14,
             children: [
-              half('CPU', '${load.cpu}%', '', load.cpuTrend, PdColors.primary),
-              half('Memory', '${load.memUsed}', 'of ${load.memTotal.round()} GB', load.memTrend, PdColors.codeFunction),
+              half('CPU', load.cpu, '', load.cpuTrend, PdColors.primary),
+              half(
+                'RAM',
+                load.memPercent,
+                '${load.memUsed} of\n${load.memTotal.round()} GB',
+                load.memTrend,
+                PdColors.codeFunction,
+              ),
             ],
           ),
           if (busiest != null) ...[

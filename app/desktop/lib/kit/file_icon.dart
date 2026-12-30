@@ -2,6 +2,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'file_icon_shapes.dart';
 import 'icon.dart';
 
 /// The icon of a file: `FileIcon('paging.ts')`. A path works too.
@@ -13,10 +14,11 @@ class FileIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.square(size), painter: _FilePainter(fileType(name))),
+    child: CustomPaint(size: Size.square(size), painter: FileIconPainter(fileIcon(name))),
   );
 }
 
+/// What the app can do with a file; its icon is [fileIcon].
 enum FileType { ts, md, json, yaml, html, git, image, svg, sheet, shell, page }
 
 FileType fileType(String path) {
@@ -37,92 +39,248 @@ FileType fileType(String path) {
   };
 }
 
-class _FilePainter extends CustomPainter {
-  const _FilePainter(this.type);
+/// The name of its shape in [fileIconShapes].
+String fileIcon(String path) {
+  final name = path.substring(path.lastIndexOf('/') + 1).toLowerCase();
+  final whole = _names[name];
+  if (whole != null) return whole;
+  if (name.startsWith('.git')) return 'git';
+  if (name.startsWith('.env')) return 'settings';
+  if (name.startsWith('dockerfile') || name.startsWith('docker-compose') || name.startsWith('compose.y')) {
+    return 'docker';
+  }
+  if (path.contains('.github/workflows/')) return 'github-actions-workflow';
+  if (RegExp(r'^(readme|license|licence)\b').firstMatch(name)?[1] case final start?) {
+    return start == 'readme' ? 'readme' : 'license';
+  }
+  final parts = name.split('.');
+  if (parts.length > 2) {
+    final kind = parts[parts.length - 2], end = parts.last;
+    if (kind == 'config' || kind == 'workspace') {
+      final tool = _tools[parts.first];
+      if (tool != null) return tool;
+    }
+    if (kind == 'd' && end == 'ts') return 'typescript-def';
+    if (kind == 'test' || kind == 'spec') {
+      if (end.startsWith('ts') || end == 'mts') return 'test-ts';
+      if (end.startsWith('js') || end == 'mjs') return 'test-js';
+    }
+  }
+  if (name.startsWith('tsconfig') && parts.last == 'json') return 'tsconfig';
+  return _ends[parts.last] ?? 'file';
+}
 
-  final FileType type;
+const _names = {
+  'package.json': 'nodejs',
+  '.nvmrc': 'nodejs',
+  '.node-version': 'nodejs',
+  'package-lock.json': 'npm',
+  '.npmrc': 'npm',
+  'pnpm-lock.yaml': 'pnpm',
+  'pnpm-workspace.yaml': 'pnpm',
+  'yarn.lock': 'yarn',
+  '.yarnrc.yml': 'yarn',
+  'bun.lock': 'bun',
+  'bun.lockb': 'bun',
+  'bunfig.toml': 'bun',
+  'claude.md': 'claude',
+  'claude.local.md': 'claude',
+  'makefile': 'makefile',
+  'cmakelists.txt': 'cmake',
+  'go.mod': 'go',
+  'go.sum': 'go',
+  'go.work': 'go',
+  '.dockerignore': 'docker',
+  '.gitlab-ci.yml': 'gitlab',
+  '.prettierrc': 'prettier',
+  '.prettierignore': 'prettier',
+  '.eslintrc': 'eslint',
+  '.eslintrc.json': 'eslint',
+  '.eslintignore': 'eslint',
+  '.editorconfig': 'settings',
+  'nginx.conf': 'nginx',
+  'gemfile': 'ruby',
+  'rakefile': 'ruby',
+  'podfile': 'ruby',
+  'copying': 'license',
+  'androidmanifest.xml': 'android',
+};
 
-  static const _dark = Color(0xFF1C2733), _white = Color(0xFFFFFFFF);
+/// 'vite.config.ts'
+const _tools = {
+  'vite': 'vite',
+  'vitest': 'vitest',
+  'webpack': 'webpack',
+  'tailwind': 'tailwindcss',
+  'eslint': 'eslint',
+  'prettier': 'prettier',
+  'next': 'next',
+  'svelte': 'svelte',
+  'astro': 'astro',
+  'jest': 'jest',
+  'playwright': 'playwright',
+};
 
-  static final _page = svgPath('M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5l-5-5z');
-  static final _fold = svgPath('M14 3.5V8.5H19');
-  static final _angles = svgPath('m9.8 9-3 3 3 3M14.2 9l3 3-3 3');
-  static final _hill = svgPath('m5.8 16.6 3.7-3.7 2.7 2.7 2.3-2.3 3.7 3.3');
-  static final _prompt = svgPath('m7.5 9 3 3-3 3M12.5 15.5H17');
-  static final _ticks = svgPath(
-    'M12 6.6v2M12 15.4v2M6.6 12h2M15.4 12h2M8.2 8.2l1.4 1.4M14.4 14.4l1.4 1.4M15.8 8.2l-1.4 1.4M9.6 14.4l-1.4 1.4',
-  );
+const _ends = {
+  'ts': 'typescript',
+  'mts': 'typescript',
+  'cts': 'typescript',
+  'tsx': 'react_ts',
+  'jsx': 'react',
+  'js': 'javascript',
+  'mjs': 'javascript',
+  'cjs': 'javascript',
+  'json': 'json',
+  'jsonc': 'json',
+  'jsonl': 'json',
+  'md': 'markdown',
+  'markdown': 'markdown',
+  'mdx': 'markdown',
+  'yaml': 'yaml',
+  'yml': 'yaml',
+  'toml': 'toml',
+  'xml': 'xml',
+  'plist': 'xml',
+  'html': 'html',
+  'htm': 'html',
+  'css': 'css',
+  'scss': 'sass',
+  'sass': 'sass',
+  'less': 'less',
+  'vue': 'vue',
+  'svelte': 'svelte',
+  'astro': 'astro',
+  'go': 'go',
+  'dart': 'dart',
+  'py': 'python',
+  'pyi': 'python',
+  'ipynb': 'jupyter',
+  'rs': 'rust',
+  'swift': 'swift',
+  'kt': 'kotlin',
+  'kts': 'kotlin',
+  'java': 'java',
+  'class': 'java',
+  'jar': 'java',
+  'gradle': 'gradle',
+  'c': 'c',
+  'h': 'h',
+  'cc': 'cpp',
+  'cpp': 'cpp',
+  'cxx': 'cpp',
+  'hpp': 'hpp',
+  'hh': 'hpp',
+  'm': 'objective-c',
+  'mm': 'objective-c',
+  'cs': 'csharp',
+  'php': 'php',
+  'rb': 'ruby',
+  'lua': 'lua',
+  'pl': 'perl',
+  'r': 'r',
+  'scala': 'scala',
+  'ex': 'elixir',
+  'exs': 'elixir',
+  'zig': 'zig',
+  'sol': 'solidity',
+  'cmake': 'cmake',
+  'mk': 'makefile',
+  'tf': 'terraform',
+  'tfvars': 'terraform',
+  'proto': 'proto',
+  'graphql': 'graphql',
+  'gql': 'graphql',
+  'prisma': 'prisma',
+  'http': 'http',
+  'sh': 'console',
+  'zsh': 'console',
+  'bash': 'console',
+  'fish': 'console',
+  'bat': 'console',
+  'cmd': 'console',
+  'ps1': 'powershell',
+  'sql': 'database',
+  'db': 'database',
+  'sqlite': 'database',
+  'sqlite3': 'database',
+  'png': 'image',
+  'jpg': 'image',
+  'jpeg': 'image',
+  'gif': 'image',
+  'webp': 'image',
+  'avif': 'image',
+  'heic': 'image',
+  'ico': 'image',
+  'icns': 'image',
+  'svg': 'svg',
+  'mp3': 'audio',
+  'wav': 'audio',
+  'm4a': 'audio',
+  'flac': 'audio',
+  'ogg': 'audio',
+  'mp4': 'video',
+  'mov': 'video',
+  'mkv': 'video',
+  'webm': 'video',
+  'ttf': 'font',
+  'otf': 'font',
+  'woff': 'font',
+  'woff2': 'font',
+  'pdf': 'pdf',
+  'doc': 'word',
+  'docx': 'word',
+  'ppt': 'powerpoint',
+  'pptx': 'powerpoint',
+  'csv': 'table',
+  'tsv': 'table',
+  'xls': 'table',
+  'xlsx': 'table',
+  'txt': 'document',
+  'rtf': 'document',
+  'log': 'log',
+  'diff': 'diff',
+  'patch': 'diff',
+  'zip': 'zip',
+  'gz': 'zip',
+  'tgz': 'zip',
+  'tar': 'zip',
+  '7z': 'zip',
+  'rar': 'zip',
+  'dmg': 'zip',
+  'exe': 'exe',
+  'bin': 'exe',
+  'apk': 'android',
+  'ini': 'settings',
+  'conf': 'settings',
+  'cfg': 'settings',
+  'env': 'settings',
+  'properties': 'settings',
+  'lock': 'lock',
+  'key': 'key',
+  'pem': 'certificate',
+  'crt': 'certificate',
+  'cer': 'certificate',
+  'p12': 'certificate',
+};
+
+/// All that [fileIcon] can answer, for the test.
+Iterable<String> get fileIconNames => {..._names.values, ..._tools.values, ..._ends.values};
+
+class FileIconPainter extends CustomPainter {
+  const FileIconPainter(this.icon);
+
+  final String icon;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24);
-    Paint line(Color c, double w) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    void box(int color) => canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(3, 3.5, 18, 17), const Radius.circular(3.5)),
-      Paint()..color = Color(color),
-    );
-    void word(String s, Color c, [double size = 8.5]) {
-      final t = TextPainter(
-        text: TextSpan(
-          text: s,
-          style: TextStyle(fontFamily: 'CupertinoSystemText', fontSize: size, fontWeight: FontWeight.w800, color: c),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final base = t.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-      t.paint(canvas, Offset(12 - t.width / 2, 15.3 - base));
-      t.dispose();
-    }
-
-    switch (type) {
-      case FileType.ts:
-        box(0xFF0288D1);
-        word('TS', _white);
-      case FileType.md:
-        box(0xFF42A5F5);
-        word('M↓', _white);
-      case FileType.json:
-        box(0xFFFBC02D);
-        word('{}', _dark);
-      case FileType.yaml:
-        box(0xFFFF5252);
-        word('Y', _white);
-      case FileType.html:
-        box(0xFFE44D26);
-        canvas.drawPath(_angles, line(_white, 1.7));
-      case FileType.git:
-        box(0xFF78909C);
-        canvas
-          ..drawCircle(const Offset(12, 12), 2.2, line(_white, 1.5))
-          ..drawPath(_ticks, line(_white, 1.5));
-      case FileType.image:
-        box(0xFF26A69A);
-        canvas
-          ..drawCircle(const Offset(9.2, 9.6), 1.5, Paint()..color = _white)
-          ..drawPath(_hill, line(_white, 1.6));
-      case FileType.svg:
-        box(0xFFFFB300);
-        word('SVG', _dark, 6.5);
-      case FileType.sheet:
-        box(0xFF43A047);
-        word('X', _white);
-      case FileType.shell:
-        box(0xFF4CAF50);
-        canvas.drawPath(_prompt, line(_white, 1.7));
-      case FileType.page:
-        canvas
-          ..drawPath(_page, Paint()..color = const Color(0xFF8B98A5))
-          ..drawPath(_fold, line(const Color(0x8CFFFFFF), 1.4));
+    for (final (color, path) in fileIconShapes[icon]!) {
+      canvas.drawPath(svgPath(path), Paint()..color = Color(color));
     }
   }
 
   @override
-  bool shouldRepaint(_FilePainter old) => old.type != type;
+  bool shouldRepaint(FileIconPainter old) => old.icon != icon;
 }
 
 /// A folder in the tree, coloured by its name as in the design.

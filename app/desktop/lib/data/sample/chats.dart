@@ -295,12 +295,19 @@ const sampleBackground = [
   _ => (row: tool('Bash', cmd, trail: '4.2s', cmd: cmd), text: 'Done.', now: 'Finished'),
 };
 
-const sampleModels = [('opus', 'Opus 5.5', true), ('sonnet', 'Sonnet 5.5', true), ('haiku', 'Haiku 5.5', false)];
+/// The last: an earlier version.
+const sampleModels = [
+  ('opus', 'Opus 5.5', false),
+  ('sonnet', 'Sonnet 5.5', false),
+  ('haiku', 'Haiku 5.5', false),
+  ('claude-opus-4-6', 'Opus 4.6', true),
+];
 const sampleEfforts = [('low', 'Low'), ('medium', 'Medium'), ('high', 'High'), ('max', 'Max')];
 const sampleModes = [
   ('default', 'Ask first', 'Asks before it edits or runs'),
   ('acceptEdits', 'Accept edits', 'Edits files without asking'),
   ('plan', 'Plan', 'Reads only, then shows a plan'),
+  ('bypassPermissions', 'Bypass permissions', 'Never asks'),
 ];
 
 /// What "/" offers in the message field.

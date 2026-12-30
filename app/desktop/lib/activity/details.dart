@@ -67,7 +67,14 @@ class SessionDetails extends StatelessWidget {
             _Pair('Changed', s.age == 'now' ? 'Now' : '${s.age} ago'),
             if (chat) ...[
               _Pair('Model', s.modelLabel),
-              _Pair('Mode', agentModes.where((m) => m.$1 == s.mode).firstOrNull?.$2 ?? s.mode),
+              _Pair(
+                'Mode',
+                const [
+                      ...agentModes,
+                      ('bypassPermissions', 'Bypass permissions'),
+                    ].where((m) => m.$1 == s.mode).firstOrNull?.$2 ??
+                    s.mode,
+              ),
               _Pair('Context', '${s.contextLeft}% left'),
               _Pair('Tokens', _thousands(s.tokens)),
               _Pair('Cost', '\$${s.cost.toStringAsFixed(2)}'),

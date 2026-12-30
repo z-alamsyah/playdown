@@ -262,20 +262,14 @@ class ThisComputerSide extends StatelessWidget {
                 ),
                 DeviceLine(
                   'HTTPS through Tailscale',
-                  note: https ? 'https://$samplePairAddress' : 'Browsers need it for the microphone',
+                  note: https ? 'https://$samplePairAddress' : 'Browsers need it to pair',
                   children: [
                     if (https) Btn('Copy', small: true, onTap: () => copy('https://$samplePairAddress')),
                     Switcher(
                       name: 'HTTPS through Tailscale',
                       on: https,
                       onChanged: (on) async {
-                        if (on &&
-                            !await askFirst(
-                              window,
-                              title: 'Turn on HTTPS?',
-                              text: 'The computer’s Tailscale name goes into the public certificate log.',
-                              yes: 'Turn on',
-                            )) {
+                        if (on && !await askFirst(window, title: httpsQuestion, text: httpsNote, yes: 'Turn on')) {
                           return;
                         }
                         settings.set(DeviceSettings.https, on);

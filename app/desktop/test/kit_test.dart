@@ -4,11 +4,64 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart';
+import 'package:playdown_desktop/kit/file_icon_shapes.dart';
 import 'package:playdown_desktop/kit/kit.dart';
 
 import 'support/harness.dart';
 
 void main() {
+  test('every file has an icon that is there', () {
+    for (final (name, icon) in [
+      ('src/api/paging.ts', 'typescript'),
+      ('paging.test.ts', 'test-ts'),
+      ('types.d.ts', 'typescript-def'),
+      ('App.tsx', 'react_ts'),
+      ('tsconfig.app.json', 'tsconfig'),
+      ('vite.config.ts', 'vite'),
+      ('app.config.ts', 'typescript'),
+      ('package.json', 'nodejs'),
+      ('pnpm-lock.yaml', 'pnpm'),
+      ('.github/workflows/ci.yml', 'github-actions-workflow'),
+      ('.gitignore', 'git'),
+      ('.env.example', 'settings'),
+      ('Dockerfile', 'docker'),
+      ('README.md', 'readme'),
+      ('LICENSE', 'license'),
+      ('licenses.ts', 'typescript'),
+      ('CLAUDE.md', 'claude'),
+      ('main.go', 'go'),
+      ('no-ending', 'file'),
+      ('', 'file'),
+    ]) {
+      expect(fileIcon(name), icon, reason: name);
+    }
+    expect(fileIconNames.where((n) => !fileIconShapes.containsKey(n)), isEmpty);
+  });
+
+  testWindow('all file icons', (t) async {
+    final app = await pumpPiece(
+      t,
+      size: const Size(900, 560),
+      Wrap(
+        spacing: 14,
+        runSpacing: 14,
+        children: [
+          for (final name in fileIconShapes.keys)
+            SizedBox(
+              width: 76,
+              child: Column(
+                children: [
+                  CustomPaint(size: const Size.square(28), painter: FileIconPainter(name)),
+                  Text(name, style: Tx.tiny, maxLines: 1),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    await app.shot('file-icons', scale: 1.5);
+  });
+
   for (final t in [ThemePick.dark, ThemePick.dimmed, ThemePick.light]) {
     testWindow('the kit, ${t.name}', (tester) async {
       final app = await pumpPiece(tester, const Gallery(), size: const Size(900, 720), theme: t, fill: true);
@@ -139,20 +192,7 @@ class Gallery extends StatelessWidget {
               Row(
                 spacing: 8,
                 children: [
-                  for (final f in [
-                    'a.ts',
-                    'a.md',
-                    'a.json',
-                    'a.yaml',
-                    'a.html',
-                    '.gitignore',
-                    'a.png',
-                    'a.svg',
-                    'a.csv',
-                    'a.sh',
-                    '.env', //
-                  ])
-                    FileIcon(f),
+                  for (final f in ['a.ts', 'a.md', 'a.json', '.gitignore', 'a.png', '.env', 'a']) FileIcon(f),
                 ],
               ),
               Row(

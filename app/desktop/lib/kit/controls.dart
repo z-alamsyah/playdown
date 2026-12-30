@@ -318,7 +318,8 @@ class Switcher extends StatelessWidget {
         label: name,
         radius: 10,
         builder: (context, s) => AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeInOut,
           width: 34,
           height: 20,
           padding: const EdgeInsets.all(2),

@@ -50,10 +50,19 @@ import '../kit/kit.dart';
   };
 }
 
+/// Longer files stay without colours: a run through more would take a second
+/// and tens of MB.
+const _coloured = 1024 * 1024;
+
 /// Null: plain text.
 CodeHighlightTheme? codeTheme(String path) {
   final l = _language(path);
-  return l == null ? null : CodeHighlightTheme(languages: {l.$1: l.$2.themeMode}, theme: _styles());
+  return l == null
+      ? null
+      : CodeHighlightTheme(
+          languages: {l.$1: CodeHighlightThemeMode(mode: l.$2, maxSize: _coloured)},
+          theme: _styles(),
+        );
 }
 
 Map<String, TextStyle> _styles() {

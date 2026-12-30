@@ -196,6 +196,22 @@ const sampleNewDevice = Device(
 const samplePairCode = 'K7Q2-9XMF';
 const samplePairAddress = 'mac.tail1234.ts.net';
 
+/// What a browser asks for instead: six digits, only while HTTPS is on.
+const sampleBrowserCode = '481 207';
+
+/// A browser with the right code is in at once; nobody is asked.
+const sampleNewBrowser = Device(
+  id: 'safari',
+  name: 'Safari on iPad',
+  kind: DeviceKind.browser,
+  state: DeviceState.connected,
+  status: 'Connected',
+  about: 'iPad · Safari',
+  via: 'Safari on iPad',
+  paired: '30 Dec 2026',
+  seen: 'Now',
+);
+
 // Heights of the design's lines, 0 to 38 downwards.
 double _up(num y) => 1 - y / 38;
 

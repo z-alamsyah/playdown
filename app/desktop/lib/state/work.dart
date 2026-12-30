@@ -1,10 +1,13 @@
 // Sessions, history, devices, meters and the engine: the same for all windows.
 
+import 'dart:async';
+
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../data/sample/data.dart';
 import '../data/sample/engine.dart';
+import 'touch.dart';
 
 /// Every session on every computer, the newest first. What a person does goes
 /// through here, and comes back as a new state.
@@ -100,7 +103,55 @@ class DevicesCubit extends AppCubit<List<Device>> {
 /// How busy the computers are. Still pictures in this round: nothing moves by
 /// itself, so tests and screenshots are the same every time.
 class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
-  LoadsCubit() : super(sampleLoads);
+  LoadsCubit() : super(sampleLoads) {
+    onClose(_stop);
+  }
+
+  /// As often as the engine says it (`usage_watch`).
+  static const every = Duration(seconds: 5);
+
+  /// Every sixth only, after half a minute without the mouse or a key: each new
+  /// value draws the window, and between them the graphics driver lets go of its
+  /// 50 MB.
+  static const _still = 6;
+
+  final _watched = <String>[];
+  Timer? _timer;
+  void Function()? _untouch;
+  int _tick = 0, _alone = 0;
+
+  /// Keeps the load of [node] fresh until what it returns is called. Nobody
+  /// watches: nothing runs.
+  void Function() watch(String node) {
+    _watched.add(node);
+    _untouch ??= onTouch(() => _alone = 0);
+    _timer ??= Timer.periodic(every, (_) {
+      if (_alone++ < _still || _alone % _still == 0) _next();
+    });
+    return () {
+      _watched.remove(node);
+      if (_watched.isEmpty) _stop();
+    };
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+    _untouch?.call();
+    _untouch = null;
+  }
+
+  /// The sample goes up and down around where it began.
+  void _next() {
+    const steps = [7, -5, 12, 3, -9, 0];
+    final by = steps[_tick++ % steps.length];
+    emit({
+      for (final MapEntry(key: node, value: load) in state.entries)
+        node: !_watched.contains(node)
+            ? load
+            : load.now(cpu: sampleLoads[node]!.cpu + by, memUsed: sampleLoads[node]!.memUsed + by / 20),
+    });
+  }
 }
 
 class LimitsCubit extends AppCubit<List<Limit>> {

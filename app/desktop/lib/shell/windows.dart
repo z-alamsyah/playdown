@@ -28,11 +28,15 @@ import '../state/windows.dart';
 import '../state/work.dart';
 import 'app.dart';
 import 'notices.dart';
+import 'pace.dart';
 
 /// Starts the app with the windows of last time, or one on the sample folder.
 void runPlaydown() {
   features.isWindowingEnabled = true;
-  WidgetsFlutterBinding.ensureInitialized();
+  PacedBinding();
+  // Carets stand still, here and in the editor (third_party/re_editor). Each
+  // blink draws the whole window, for as long as a field has the focus.
+  EditableText.debugDeterministicCursor = true;
   final deps = desktopDeps([make<NativeWindows>(_MacWindows.new), make<Keep>((_) => Keep(Keep.place()))]);
   final windows = deps.read<WindowsCubit>();
   if (!windows.openKept()) windows.openWork(webApp);
@@ -74,8 +78,12 @@ class _MacWindows extends NativeWindows {
   @override
   Future<bool> openFile(String path) async => await _channel.invokeMethod<bool>('openFile', {'path': path}) ?? false;
   @override
-  Future<Pasted?> pasted() async {
-    final got = await _channel.invokeMapMethod<String, Object?>('pasted');
+  Future<Pasted?> pasted() => _files('pasted');
+  @override
+  Future<Pasted?> pickFiles(int limit) => _files('pickFiles', {'limit': limit});
+
+  Future<Pasted?> _files(String how, [Map<String, Object>? more]) async {
+    final got = await _channel.invokeMapMethod<String, Object?>(how, more);
     if (got == null) return null;
     return Pasted(
       pictures: [

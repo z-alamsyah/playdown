@@ -418,7 +418,7 @@ class _Chat {
       'busy': busy,
       'mode': s.mode,
       'modes': [
-        for (final (id, label, hint) in sampleModes) [id, label, hint, false],
+        for (final (id, label, hint) in sampleModes) [id, label, hint, id == 'bypassPermissions'],
       ],
       'model':
           [

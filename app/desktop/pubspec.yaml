@@ -26,7 +26,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - lib/files/assets/mermaid.min.js
+    - lib/files/assets/mermaid.min.js.gz
+    - lib/kit/assets/material-icon-theme.LICENSE
 
 # Patched copies; what is patched is in docs/HASIL-desktop-0.md.
 dependency_overrides:

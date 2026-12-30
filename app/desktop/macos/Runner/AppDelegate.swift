@@ -1,6 +1,13 @@
 import Cocoa
 import FlutterMacOS
 
+/// Windows of 4 bytes a pixel. Flutter takes 8 on Apple silicon, for colours
+/// this app has none of, and keeps up to three pictures of each window. There is
+/// no setting for it (3.50.4): this answers in the place of the engine's own.
+private class PlainColours: FlutterDartProject {
+  @objc func enableWideGamut() -> Bool { false }
+}
+
 /// One Flutter engine; Dart makes the windows (lib/shell/windows.dart).
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -15,6 +22,7 @@ class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
   override func applicationWillFinishLaunching(_ notification: Notification) {
+    unsetenv("MallocSpaceEfficient")
     // macOS adds these to the Edit menu again each time the menus are rebuilt.
     UserDefaults.standard.register(defaults: [
       "NSDisabledDictationMenuItem": true, "NSDisabledCharacterPaletteMenuItem": true,
@@ -22,7 +30,7 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
-    let e = FlutterEngine(name: "project", project: nil)
+    let e = FlutterEngine(name: "project", project: PlainColours())
     engine = e
     RegisterGeneratedPlugins(registry: e)
     let ch = FlutterMethodChannel(name: "playdown/window", binaryMessenger: e.binaryMessenger)
@@ -33,12 +41,40 @@ class AppDelegate: FlutterAppDelegate {
     e.run(withEntrypoint: nil)
   }
 
+  // A click on the Dock icon brings back a window that is not on the screen.
+  override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    if !hasVisibleWindows { styles.compactMap { $0.window }.forEach { $0.makeKeyAndOrderFront(nil) } }
+    return true
+  }
+
+  /// A window without a place of its own: in the middle of the screen in use,
+  /// and never larger than that. Flutter's own place can be above the screen.
+  private func center(_ window: NSWindow) {
+    guard let screen = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame else { return }
+    let size = NSSize(width: min(window.frame.width, screen.width), height: min(window.frame.height, screen.height))
+    var at = NSPoint(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2)
+    // Not exactly over another one.
+    while at.y - 24 >= screen.minY, at.x + 24 + size.width <= screen.maxX,
+      styles.contains(where: { $0.window !== window && $0.window?.frame.origin == at })
+    { at = NSPoint(x: at.x + 24, y: at.y - 24) }
+    window.setFrame(NSRect(origin: at, size: size), display: false)
+  }
+
+  /// Flutter shows a window after its first frame, and that can fail to come.
+  private func show(_ window: NSWindow) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak window] in
+      guard let window = window, !window.isVisible, !window.isMiniaturized else { return }
+      window.makeKeyAndOrderFront(nil)
+    }
+  }
+
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
     case "reveal": return result(services.reveal(args["path"] as? String ?? ""))
     case "openFile": return result(services.open(args["path"] as? String ?? ""))
     case "pasted": return result(services.pasted())
+    case "pickFiles": return services.pickFiles(limit: args["limit"] as? Int ?? 1) { result($0) }
     case "notify":
       services.notify(
         id: args["id"] as? String ?? "", title: args["title"] as? String ?? "", body: args["body"] as? String ?? "",
@@ -69,9 +105,12 @@ class AppDelegate: FlutterAppDelegate {
       }
       // macOS keeps the size and the place of a window under this name.
       if let name = args["name"] as? String {
-        window.setFrameUsingName(name)
+        if !window.setFrameUsingName(name) { center(window) }
         window.setFrameAutosaveName(name)
+      } else {
+        center(window)
       }
+      show(window)
       result(nil)
     case "drag":
       if let event = NSApp.currentEvent { window.performDrag(with: event) }

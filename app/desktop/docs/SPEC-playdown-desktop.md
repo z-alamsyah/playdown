@@ -1,6 +1,6 @@
 # playdown-desktop: spesifikasi
 
-Status: diusulkan, 30 Des 2026, sudah mengikuti review kedua, kecuali A1 dan A2 yang diganti konsep Master (R8.3), dan sudah disesuaikan dengan spek engine final (R8.4). Disusun dari Playdown v0.41.1, `playdown-remote` v0.12.1, dan `playdown-mobile` 1.2.1.
+Status: diusulkan, 30 Des 2026, sudah mengikuti review kedua, kecuali A1 dan A2 yang diganti konsep Master (R8.3), dan sudah disesuaikan dengan spek engine final (R8.4) dan revisi 5-nya (R8.5). Disusun dari Playdown v0.41.1, `playdown-remote` v0.12.1, dan `playdown-mobile` 1.2.1.
 
 Untuk yang mengerjakan **desktop**: aplikasi Flutter. Semua yang dibutuhkan ada di file ini.
 
@@ -34,7 +34,7 @@ Rujukan di teks: **bab 4** = Bagian A, **R4** = Bagian B, **K4** = Bagian C.
 - [R7. Pertanyaan terbuka](#r7-pertanyaan-terbuka)
 - [R8. Tanggapan review](#r8-tanggapan-review)
 
-**Bagian C: Kontrak pesan** (sama persis di kedua file)
+**Bagian C: Kontrak pesan** (salinan lama; acuannya spek engine revisi 5)
 
 - [K1. Aturan](#k1-aturan)
 - [K2. Jalur](#k2-jalur)
@@ -109,10 +109,12 @@ app/
 - **Akses satu arah.** Master membuka Member; Member tidak bisa membuka Master atau Member lain: tidak ada sesi, file, terminal, atau meters-nya. Tidak ada saklar untuk mengubahnya. Komputer yang dipakai untuk membuka komputer lain harus menjadi Master.
 - Komputer yang **menampilkan kode** menjadi Master. Komputer yang **memasukkan kode** itu bergabung ke sana.
 - HP, tablet, dan browser cukup di-pair sekali, ke Master, lalu bisa membuka semua komputer.
+- **Browser adalah perangkat, seperti HP.** Ia di-pair dari perangkat ke Master, bukan dari engine ke engine. Jadi browser yang kebetulan dibuka di komputer Member juga boleh, dengan kode dari Master. Aplikasi Desktop di komputer itu tetap tidak bisa membuka komputer lain.
 - Satu komputer hanya punya satu Master. Master tidak bisa bergabung ke Master lain sebelum semua komputernya dilepas.
-- Saat sebuah komputer bergabung, perangkat yang pernah di-pair ke sana kehilangan akses. Desktop memberi tahu jumlahnya sebelum bergabung. Setelah komputer itu keluar, remote mati; begitu dinyalakan, perangkat lama bisa masuk lagi tanpa pairing ulang.
+- Saat sebuah komputer bergabung, perangkat yang pernah di-pair ke sana kehilangan akses. Sebelum bergabung, Desktop menyebut nama perangkat itu dan menjelaskan bahwa komputer ini tidak bisa lagi membuka komputer lain. Setelah komputer itu keluar, remote mati; begitu dinyalakan, perangkat lama bisa masuk lagi tanpa pairing ulang.
 - **Bila Master mati atau tidur,** HP dan browser kehilangan akses ke semua komputer. Sesi di komputer lain tetap jalan dan tetap bisa dipakai di komputernya sendiri. Karena itu Master sebaiknya komputer yang selalu menyala.
-- App HP 1.2.1 hanya melihat sesi di Master. Untuk melihat semua komputer dibutuhkan versi baru.
+- App HP 1.2.1 dan halaman browser sekarang hanya melihat sesi di Master. Versi baru yang melihat semua komputer **selesai bersama titik D**. App iOS 12 tetap 1.2.1, jadi hanya melihat Master.
+- Selama menjadi Member, remote dan pairing tidak bisa dinyalakan. Popup pairing menyebut nama Master-nya.
 
 ## 3. Fitur
 
@@ -150,7 +152,7 @@ Kolom "Tahap" merujuk ke R4. Kolom "Butuh" menyebut `caps` di K6; tanda - berart
 | D-27 | Menjalankan engine bila belum hidup, menyambung ulang bila putus | `hold` | 1 |
 | D-28 | Status engine: hidup/mati, versi, memory, jumlah sesi, tombol Stop, mode Engine | `engine` | 1 |
 | D-29 | Session Detail dan grafik 1 jam, 24 jam, 7 hari | `detail`, `usage` | 3 |
-| D-22 | Panel Meters, dan halaman Devices: satu daftar untuk komputer, HP, tablet, dan browser, dengan satu cara pairing: QR, atau alamat dan kode 8 karakter, lalu angka konfirmasi 6 digit yang sama di kedua layar | `remote`, `quota` | 4 |
+| D-22 | Panel Meters, dan halaman Devices: satu daftar untuk komputer, HP, tablet, dan browser, dengan satu popup pairing (3.5) | `remote`, `quota` | 4 |
 | D-23 | Notifikasi macOS saat desktop terbuka | - | 4 |
 | D-24 | Voice input: mikrofon di desktop, transkripsi di engine | `voice` | 4 |
 | D-25 | Agent setup dan skill browser | `setup` | 4 |
@@ -162,7 +164,7 @@ Kolom "Tahap" merujuk ke R4. Kolom "Butuh" menyebut `caps` di K6; tanda - berart
 
 | ID | Fitur | Butuh | Tahap |
 |---|---|---|---|
-| D-30 | Bergabung ke Master: tempel link, atau isi alamat dan kode, di popup **Pair a device** yang sama. Ada peringatan sebelum bergabung, dan angka konfirmasi untuk dicocokkan di Master | `group` | 5 |
+| D-30 | Bergabung ke Master dari popup **Pair a device** yang sama: tempel link, atau isi alamat dan kode (3.5) | `group` | 5 |
 | D-34 | Di Master: menyetujui komputer yang bergabung, mengganti nama, dan mengeluarkannya | `group` | 5 |
 | D-35 | Di komputer yang bergabung: melihat Master-nya di Devices (nama dan status saja), mengatur akses ke komputer ini (penuh atau look-only), dan keluar (Leave) | `group` | 5 |
 | D-31 | Daftar komputer: label Master, tersambung atau tidak, terakhir terlihat, dan versi engine | `group` | 5 |
@@ -171,7 +173,33 @@ Kolom "Tahap" merujuk ke R4. Kolom "Butuh" menyebut `caps` di K6; tanda - berart
 
 - Yang **hanya untuk komputer ini**: mode Engine, tombol Stop, update, pairing, Telegram, dan transkripsi suara. Pembagiannya ada di K6.3.
 - Bila sebuah komputer hanya memberi akses look-only, tombol yang menulis disembunyikan.
-- Pesan untuk grup belum ada di kontrak (Bagian C). Kebutuhannya sudah ditulis untuk PIC engine di `CATATAN-untuk-engine.md`.
+- Pesan untuk grup ada di spek engine revisi 5 (K6.3 sampai K6.5). Untuk mendapat isi dari Member, desktop mengirim `nodes_watch` `{on: true}`.
+- "Add computer via SSH" menyusul setelah titik D. Sebelum itu server bergabung lewat CLI.
+
+### 3.5 Popup "Pair a device"
+
+Satu popup di halaman Devices untuk semua jenis.
+
+| Yang masuk | Yang ditampilkan | Cara masuk |
+|---|---|---|
+| App HP dan tablet | QR, atau alamat dan kode 8 karakter | Disetujui di sini, setelah angka konfirmasi 6 digit dicocokkan. Penuh atau look-only |
+| Browser | Alamat HTTPS dan kode 6 angka, atau link yang sudah membawa kodenya | Langsung masuk dengan izin penuh, tanpa pertanyaan. Look-only diatur setelahnya di halaman perangkat |
+| Komputer lain | Kode 8 karakter yang sama, atau link khusus komputer (`computer.link`, membawa `f` = sidik jari Master) | Disetujui di sini, setelah angka konfirmasi dicocokkan |
+
+- **Kode browser hanya ada saat HTTPS menyala.** Bila mati, barisnya berisi tombol untuk menyalakannya, dengan peringatan soal log sertifikat publik.
+- **Sisa waktu dibaca dari `expires`** (sekarang 10 menit), bukan angka tetap. Kode bisa dipakai beberapa perangkat selama popup terbuka. Lima kode salah menutupnya; tampil sama seperti kode yang habis waktunya, dengan tombol **New code**.
+- Bila engine tidak mengumumkan `group`, baris komputer tidak ada dan "Join another computer" bertuliskan Coming soon.
+
+**Hasil bergabung** (`join.state`), di komputer yang bergabung:
+
+| `state` | Yang tampil |
+|---|---|
+| `waiting` | "Approve on <Master>", dan angka konfirmasi |
+| `approved` | Halaman Devices, dengan Master-nya |
+| `denied`, `timeout` | Ditolak, atau tidak ada yang menjawab. Tombol coba lagi |
+| `code` | Kembali ke isian, dengan pesan kode salah atau kedaluwarsa |
+| `fingerprint` | Itu bukan komputer yang membuat link. Kode tidak dikirim |
+| `removed` | Komputer ini berdiri sendiri lagi (4.2) |
 
 ## 4. Sambungan ke engine
 
@@ -241,7 +269,7 @@ Satu kelompok fitur boleh pindah bila uji kontraknya lolos di mode demo dan di e
 
 ### 5.1 Yang diminta dari mode demo
 
-Sudah ditulis di `CATATAN-untuk-engine.md`, menunggu jawaban tim engine:
+Keduanya diterima tim engine (`--shell` di E1-8, `--scenario` di E1-9). Nama skenario mereka: `drop`, `crash`, `slow`, `busy`, `few-caps`, `empty`, `long`. Di tabel ini `flaky` = `drop`, `old` = `few-caps`, dan sebagian `heavy` = `long`. Untuk grup, demo bisa jalan sebagai Master dengan satu Member buatan, atau sebagai Member.
 
 - **Terminal dengan shell sungguhan,** untuk menguji `vim`, `claude`, output deras, dan IME.
 - **Skenario sulit:**
@@ -262,7 +290,15 @@ Bila skenario tidak tersedia, desktop mengujinya dengan jawaban tiruan di dalam 
 
 ### 5.2 Sebelum mode demo ada
 
-UI memakai data contoh di dalam aplikasi (`lib/data/sample/`), seperti sekarang.
+UI memakai data contoh di dalam aplikasi (`lib/data/sample/`). Penyambungannya bisa mulai tanpa menunggu:
+
+| Kapan | Disambungkan ke | Yang bisa dikerjakan |
+|---|---|---|
+| Sekarang | `playdown-remote` 0.12.1 dengan Playdown tiruan, lewat TCP dan token pengembangan | Terminal, chat, file, meters, persetujuan pairing |
+| Paket 1 (E1-1 sampai E1-3) | Mode demo, lewat unix socket | Menjalankan engine, status, mode Engine, Settings, popup pairing, log |
+| Paket 2 (E1-4) | Mode demo | Komputer lain, Session Detail, grafik, dan kelompok K6 lainnya |
+
+**Bila engine tidak bisa menyala,** Desktop menampilkan log lewat `playdown-engine logs --lines <n>`, bukan membaca filenya. Selama engine hidup, log diminta lewat `engine_log`.
 
 ## 6. Aturan tampilan
 
@@ -294,8 +330,8 @@ UI memakai data contoh di dalam aplikasi (`lib/data/sample/`), seperti sekarang.
 
 | ID | Syarat |
 |---|---|
-| N-03 | 1 window dengan 6 chat panjang, terminal, dan editor terbuka: total semua proses desktop ≤ 400 MB, di luar engine dan webview preview. Tidak naik terus selama 24 jam, dan tidak bertambah karena chat yang tidak terlihat |
-| N-11 | Ukuran Playdown.app ≤ 60 MB dengan engine dan ikon (sekarang 9 MB; aplikasi uji Flutter 37 MB). Dicek di setiap rilis |
+| N-03 | 1 window dengan 6 chat panjang, terminal, dan editor terbuka: total semua proses ≤ 400 MB **termasuk engine** (di luar webview preview). Target aplikasi desktop saja (nov, 30 Des 2026): di bawah 70 MB, dan CPU paling tinggi 50% dari satu core saat dipakai (100% = satu core). Terukur dengan data contoh: istirahat 70–87 MB dan 0–0,3% CPU, animasi 60–100 fps (`lib/shell/pace.dart`) ±15% CPU di layar 120 Hz (60 fps) dan ±41% di layar 180 Hz (90 fps), berhenti 10 detik setelah sentuhan terakhir; 135–245 MB saat bergerak, puncak ±260 MB. Tidak naik terus selama 24 jam, dan tidak bertambah karena chat yang tidak terlihat |
+| N-11 | Ukuran Playdown.app ≤ 60 MB dengan engine dan ikon (sekarang 9 MB; aplikasi uji Flutter 37 MB). Dicek di setiap rilis. Aplikasi desktop saja, 30 Des 2026: 28,7 MB, khusus Apple silicon (`tool/build_app.sh`) |
 | N-20 | Tidak ada telemetry. Desktop hanya menyambung ke `engine.sock`. Komputer lain dan akses internet lewat engine, kecuali yang dibuka user di preview |
 | N-21 | Tidak ada proses yang tersisa di komputer ini setelah desktop dan engine berhenti |
 | N-22 | Semua fitur bisa dipakai dengan keyboard, dan shortcut versi Tauri dipertahankan kecuali yang sengaja diganti |
@@ -399,7 +435,9 @@ Tiap tahap selesai dan diuji **dengan mode demo**.
 
 Desktop 2 dan 3 tidak saling bergantung dan boleh ditukar atau dikerjakan bersamaan. Desktop 5 dimulai setelah Desktop 1, begitu pesan grup disepakati. Layarnya sudah dibuat dengan data contoh.
 
-**Syarat mulai:** Desktop 0 bisa mulai sekarang. Desktop 1 menunggu K2, K4.5, K6, dan K7 disepakati kedua jalur; persetujuan di R7 nomor 1 sudah ada. UI dengan data contoh dikerjakan lebih dulu. Pesan grup disepakati dengan PIC engine (R7 nomor 5).
+**App HP versi baru** ikut syarat titik D: menampilkan semua komputer di grup lewat Master, termasuk yang offline. Dikerjakan di `playdown-mobile` cabang `main`, setelah contoh pesan grup ada di `contract/`.
+
+**Syarat mulai:** Desktop 0 bisa mulai sekarang. Desktop 1 menunggu K2, K4.5, K6, dan K7 disepakati kedua jalur; persetujuan di R7 nomor 1 sudah ada. UI dengan data contoh dikerjakan lebih dulu. Pesan grup sudah ada di spek engine revisi 5.
 
 ### Percobaan di Desktop 0
 
@@ -421,9 +459,9 @@ Percobaan pertama dikerjakan duluan, karena hasilnya menentukan susunan kode. Te
 | A | Desktop 1 | Engine 2 | Terminal; mode Engine; HP dan desktop melihat terminal yang sama |
 | B | Desktop 3 | Engine 3 | File, grafik |
 | C | Desktop 2 | Engine 4 | Chat dimulai di HP, dilanjutkan di desktop, tanpa turn yang hilang |
-| D | Desktop 4 dan 5 | Engine 5, dan grup (Engine 6 di spek engine, kami minta dimajukan) | Pengganti Tauri di macOS |
+| D | Desktop 4 dan 5, dan app HP versi baru | Engine 5, Grup 3, dan halaman browser versi baru | Pengganti Tauri di macOS |
 
-**Komputer lain wajib sebelum titik D.** Desktop baru tidak membawa fitur SSH, jadi tanpa grup ia tidak bisa membuka server sama sekali. Spek engine menaruh grup setelah macOS stabil; jalur desktop meminta grup langsung dikerjakan setelah Engine 2 (`CATATAN-untuk-engine.md`).
+**Komputer lain wajib sebelum titik D.** Desktop baru tidak membawa fitur SSH, jadi tanpa grup ia tidak bisa membuka server sama sekali. Spek engine revisi 5 mengerjakannya bertahap: Grup 1 (bergabung, terminal) setelah Engine 2, Grup 2 (file, meters) setelah Engine 3, Grup 3 (chat) setelah Engine 4.
 
 **Di titik gabung A, source Flutter pindah** dari `playdown-apps` ke `app/` di repo `playdown`. Perbedaan cabang `main` dan `ios12` disatukan dulu, riwayat commit dibawa, dan file IPA dibuang dari riwayatnya.
 
@@ -432,6 +470,7 @@ Jalur yang lebih cepat **tidak menunggu**. Desktop terus memakai mode demo untuk
 **Titik D, pengganti Tauri, tercapai bila:**
 - semua fitur di bab 3 ada atau sengaja dihapus;
 - semua syarat di kedua SPEC terpenuhi;
+- app HP dan halaman browser versi baru bisa membuka semua komputer di grup;
 - sudah dipakai sehari-hari minimal dua minggu;
 - penghapusan akses Wi-Fi diumumkan di catatan rilis satu versi sebelumnya. Di sana juga ditulis bahwa server tanpa Tailscale tidak bisa dibuka lagi;
 - update dari versi Tauri terakhir ke desktop baru sudah dicoba lewat updater dan `install.sh`;
@@ -458,7 +497,7 @@ Sampai titik D, versi Tauri tetap dipakai untuk kerja sehari-hari dan hanya mene
 3. **Perbaikan terbagi.** Perubahan di kode bersama `playdown-mobile` bisa memengaruhi app HP. Tes app HP wajib lolos untuk setiap perubahan di sana, dan app 1.2.1 yang sudah rilis tidak berubah.
 4. **Terminal dan editor belum setara** versi Tauri. Dijawab di Desktop 0, sebelum layar lain dibuat.
 5. **Satu salinan kode untuk dua versi Flutter.** Cabang `ios12` sekarang berbeda dari `main`, termasuk di `link.dart` dan `chat_sync.dart` (penulisan constructor). Bila tidak bisa disatukan, app iOS 12 tertahan di kode lama.
-6. **Grup belum dimajukan di spek engine.** Bila tim engine tidak setuju, titik D mundur, karena desktop baru tidak bisa membuka komputer lain.
+6. **Titik D menunggu lebih banyak hal:** grup, app HP, dan halaman browser versi baru. Yang paling lambat menentukan tanggal rilisnya.
 7. **Master adalah satu titik gagal dan titik paling sensitif.** Bila mati, HP dan browser terputus dari semua komputer. Siapa pun yang menguasainya bisa menjalankan perintah di semua komputer yang memberi akses penuh.
 
 ## R7. Pertanyaan terbuka
@@ -469,8 +508,9 @@ Sampai titik D, versi Tauri tetap dipakai untuk kerja sehari-hari dan hanya mene
 | 2 | Fitur Tauri mana yang sengaja tidak dibawa? | Fitur SSH, serta semua fitur git dan worktree (termasuk daftar PR), sudah diputuskan tidak dibawa. Sisanya setelah Desktop 0 |
 | 3 | Lisensi MIT untuk source Flutter. `playdown-apps` belum punya lisensi | nov memutuskan sebelum titik gabung A |
 | 4 | Cara menyatukan cabang `main` dan `ios12` | Dijawab dari hasil percobaan pertama Desktop 0 |
-| 5 | Jadwal grup, pesan grup di kontrak, dan satu kode pairing untuk semua perangkat | PIC engine menjawab `CATATAN-untuk-engine.md` sebelum Engine 2 selesai |
-| 6 | Versi app HP yang bisa melihat semua komputer | Dijadwalkan setelah pesan grup disepakati |
+| 5 | Jadwal grup, pesan grup di kontrak, dan satu kode pairing untuk semua perangkat | **Dijawab** di revisi 5 (R8.5) |
+| 6 | Versi app HP dan halaman browser yang bisa melihat semua komputer | **Diputuskan nov:** bersama titik D |
+| 7 | Siapa yang mengerjakan halaman browser versi baru? | Ditanyakan ke tim engine |
 
 **Sudah dijawab pemilik repo (30 Des 2026):** satu repo `playdown`; akses Wi-Fi dihapus; Linux dan Windows tetap di versi Tauri sampai desktop barunya siap; setelah `feat/slim-chat` versi Tauri hanya menerima perbaikan bug; iPad iOS 12 sudah dipakai lewat Tailscale.
 
@@ -525,9 +565,27 @@ Keputusan nov, setelah review kedua. Poin A1 dan A2 di atas sudah disetujui pemi
 | Kode pairing | 8 karakter seperti app HP 1.2.1, bukan 6 angka. Satu kode untuk perangkat dan komputer diusulkan ke tim engine | 3.3 |
 | Desktop di Member | Diputuskan nov: tidak bisa membuka Master atau Member lain, hanya melihat Master-nya di Devices | 2.2 |
 
+### R8.5 Menyesuaikan dengan revisi 5 spek engine, 30 Desember 2026
+
+Tim engine menjawab `CATATAN-untuk-engine.md`. Yang di R8.4 masih "menunggu" atau "diusulkan" digantikan tabel ini.
+
+| Hal | Jawaban mereka | Di spek ini | Bagian |
+|---|---|---|---|
+| Grup dimajukan, bertahap | Diterima | Diikuti | R4 |
+| Akses satu arah, Desktop di Member tidak membuka komputer lain | Diterima, ditegakkan di Master | Tetap | 2.2 |
+| Browser di komputer Member | Boleh di-pair ke Master | **Disetujui nov.** Browser itu perangkat, seperti HP | 2.2 |
+| Satu kode untuk semua | Sebagian: browser tetap 6 angka | Diikuti, dua kode di satu popup | 3.5 |
+| Masa berlaku 5 menit | 10 menit, dari `expires` | Diikuti | 3.5 |
+| `f` di link | Hanya di link untuk komputer | Diikuti, link terpisah | 3.5 |
+| `session_fork` dengan `ix` | Memakai `k` (kunci turn). Yang ikut adalah percakapan **sebelum** pesan itu | Diikuti; layarnya memang sudah begitu | 3.1 |
+| `group_decide` dengan `ok` | Memakai `approve` | Diikuti | 3.4 |
+| App HP dan halaman browser versi baru | Disarankan bersama titik D | **Disetujui nov** | R4 |
+
 # Bagian C: Kontrak pesan
 
-> Salinan tanpa perubahan dari `SPEC-playdown-engine-final.md`, 30 Des 2026. Rujukan ke "bab" dan "R" di bagian ini menunjuk ke spek engine. Setelah folder `contract/` ada, salinan ini dihapus dan diganti rujukan ke sana.
+> **Salinan ini tertinggal dari revisi 5.** Acuannya sekarang K1 sampai K9 di spek engine revisi 5, terutama untuk K2 (Desktop hanya lewat unix socket; baris "Desktop di komputer lain" sudah tidak berlaku), K6 (`engine=1`, pesan grup, `session_fork`), dan K7 (`--shell`, `--scenario`, `logs`). Isinya sengaja tidak diubah di sini supaya tidak ada dua versi.
+>
+> Salinan dari `SPEC-playdown-engine-final.md`, 30 Des 2026. Rujukan ke "bab" dan "R" di bagian ini menunjuk ke spek engine. Setelah folder `contract/` ada, salinan ini dihapus dan diganti rujukan ke sana.
 
 Status: **beku untuk K3 sampai K5**, bertambah untuk K6. Acuannya app HP 1.2.1 (`playdown-apps` `main`, commit `00a20c7`) dan `playdown-remote` 0.12.1, `proto` 12.
 

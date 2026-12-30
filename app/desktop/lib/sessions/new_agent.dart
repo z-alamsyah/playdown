@@ -11,7 +11,7 @@ import '../state/terminals.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 
-/// What to do, folder, model, mode. It starts the agent with
+/// Folder, mode, chat or terminal. The rest is said in the chat. It starts the agent with
 /// SessionsCubit.start and opens it with WindowCubit.openSession.
 class NewAgentPopover extends StatefulWidget {
   const NewAgentPopover({super.key, this.inTerminal = false});
@@ -27,29 +27,17 @@ class NewAgentPopover extends StatefulWidget {
 const agentModes = [('default', 'Ask first'), ('acceptEdits', 'Accept edits'), ('plan', 'Plan')];
 
 class _NewAgentPopoverState extends State<NewAgentPopover> {
-  final _prompt = TextEditingController();
   late bool _terminal = widget.inTerminal;
   late Place? _place = context.window.state.place;
-  String _model = 'Opus 5.5', _mode = 'default';
-
-  @override
-  void dispose() {
-    _prompt.dispose();
-    super.dispose();
-  }
+  String _mode = 'default';
 
   void _start() {
     final place = _place, window = context.window;
     if (place == null) return;
-    final prompt = _prompt.text.trim(), sessions = context.read<SessionsCubit>();
     final term = _terminal ? context.read<TerminalsCubit>().open(place, name: 'claude') : null;
-    final ref = sessions.start(
+    final ref = context.read<SessionsCubit>().start(
       place: place,
-      // A terminal session has no chat to send the prompt to.
-      prompt: _terminal ? '' : prompt,
-      name: _terminal ? (prompt.isEmpty ? 'claude' : prompt.split('\n').first) : null,
-      model: _model,
-      effort: _model.startsWith('Haiku') ? '' : 'High',
+      name: _terminal ? 'claude' : null,
       mode: _mode,
       kind: _terminal ? SessionKind.terminal : SessionKind.chat,
       terminal: term,
@@ -71,7 +59,9 @@ class _NewAgentPopoverState extends State<NewAgentPopover> {
       child: Text(text, style: ui(12, color: Ink.muted)),
     );
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.enter, meta: true): _start},
+      bindings: {
+        for (final meta in [false, true]) SingleActivator(LogicalKeyboardKey.enter, meta: meta): _start,
+      },
       child: PointedBox(
         side: onPage ? PointSide.above : PointSide.below,
         width: onPage ? 264 : 300,
@@ -89,45 +79,15 @@ class _NewAgentPopoverState extends State<NewAgentPopover> {
               onPick: (p) => setState(() => _place = p),
             ),
             const SizedBox(height: 10),
-            Row(
-              spacing: 8,
-              children: [
-                for (final field in [
-                  (
-                    'Model',
-                    _model,
-                    const [('Opus 5.5', 'Opus'), ('Sonnet 5.5', 'Sonnet'), ('Haiku 5.5', 'Haiku')],
-                    (String v) => _model = v,
-                  ),
-                  ('Mode', _mode, agentModes, (String v) => _mode = v),
-                ])
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        label(field.$1),
-                        SelectField<String>(
-                          name: field.$1,
-                          width: double.infinity,
-                          value: field.$2,
-                          choices: field.$3,
-                          onPick: (v) => setState(() => field.$4(v)),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+            label('Mode'),
+            SelectField<String>(
+              name: 'Mode',
+              width: double.infinity,
+              value: _mode,
+              choices: agentModes,
+              onPick: (v) => setState(() => _mode = v),
             ),
-            const SizedBox(height: 10),
-            label('First message'),
-            Field(
-              controller: _prompt,
-              hint: 'What should Claude do?',
-              name: 'First message',
-              lines: 3,
-              autofocus: true,
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Text('Open as', style: ui(12, color: Ink.muted)),
@@ -147,7 +107,7 @@ class _NewAgentPopoverState extends State<NewAgentPopover> {
               spacing: 8,
               children: [
                 Btn('Cancel', onTap: context.window.closePopup),
-                Btn('Start', keys: '⌘↩', kind: BtnKind.primary, onTap: _place == null ? null : _start),
+                Btn('Start', keys: '↵', kind: BtnKind.primary, autofocus: true, onTap: _place == null ? null : _start),
               ],
             ),
           ],

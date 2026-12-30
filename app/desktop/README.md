@@ -170,7 +170,7 @@ There now:
 | Meters | `Bar(.62)`, `Sparkline(points)` |
 | Rest | `DragLine` (resize), `Tap` (the base of every control: hover, focus ring, Enter and Space, right click, double click), `Tip` |
 
-Icons: all 200 of the design are in `kit/icon_paths.dart` by the names of the design.
+Icons: all 200 of the design are in `kit/icon_paths.dart` by the names of the design. File icons are 96 shapes of Material Icon Theme (MIT) in `kit/file_icon_shapes.dart`, made by `tool/file_icons.py`; which file gets which is in `kit/file_icon.dart`.
 
 ## Colours, sizes, text
 
@@ -196,6 +196,6 @@ Not there yet: "Start at login" and "Opening…" (both need the engine).
 
 Web links open in the browser (`openInBrowser`, `lib/state/links.dart`). Files dropped from Finder go to whoever registered with `FinderDrops` (`lib/state/drops.dart`); now only the chat.
 
-`dist/Playdown.app` is the last release build: `flutter build macos --release`, then copy the app out of `build/` and delete that folder (1.4 GB).
+`dist/Playdown.app` is the last release build, made by `tool/build_app.sh`: Apple silicon only, without debug names (some 29 MB; the script fails above 40). `dist/symbols` holds the names of that build: `flutter symbolize -d dist/symbols/app.darwin-arm64.symbols -i <trace>` reads a crash of it. `lib/files/assets/mermaid.min.js.gz`: `gzip -9n` of the library.
 
 Format with `dart format` (120 columns, set in `analysis_options.yaml`), only your own files.

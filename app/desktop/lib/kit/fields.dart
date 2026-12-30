@@ -185,7 +185,7 @@ class SelectField<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tap(
-    onTap: () => showMenuUnder(context, width: width, [
+    onTap: () => showMenuUnder(context, [
       for (final (v, words) in choices)
         MenuItem(words, onTap: () => onPick(v), checked: v == value, leading: leading?.call(v)),
     ]),

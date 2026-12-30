@@ -126,8 +126,11 @@ class _OpenFileState extends State<_OpenFile> {
   Note? _typing;
   int? _showLine;
 
-  /// The caret as last told to the window; another value there is a wish.
-  late (int, int) _told = _caret;
+  /// The caret now, what was last told to the window, and what was last seen
+  /// there. The window hears of it a frame later, so an old value there is only
+  /// late; a value that is new and was not told from here is a wish.
+  late (int, int) _told = _caret, _sent = _caret;
+  (int, int)? _seen;
 
   (int, int) get _caret => (_doc.text.selection.extentIndex + 1, _doc.text.selection.extentOffset + 1);
   FileView get _view => _window.state.fileView(widget.path);
@@ -162,15 +165,19 @@ class _OpenFileState extends State<_OpenFile> {
     _told = at;
     // Typing changes the text first; the window hears about it after.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _window.changeFile(widget.path, (v) => v.copyWith(line: _told.$1, column: _told.$2));
+      if (!mounted) return;
+      _sent = _told;
+      _window.changeFile(widget.path, (v) => v.copyWith(line: _sent.$1, column: _sent.$2));
     });
     WidgetsBinding.instance.scheduleFrame();
   }
 
   void _follow(FileView v) {
     final wish = (v.line, v.column);
-    if (wish == _told) return;
-    _told = wish;
+    if (wish == _seen) return;
+    _seen = wish;
+    if (wish == _told || wish == _sent) return;
+    _told = _sent = wish;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _doc.goTo(wish.$1, wish.$2);

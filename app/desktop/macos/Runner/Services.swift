@@ -44,19 +44,7 @@ class Services: NSObject, UNUserNotificationCenterDelegate {
   func pasted(_ board: NSPasteboard = .general) -> [String: Any]? {
     let files =
       board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-    if !files.isEmpty {
-      var pictures: [[String: Any]] = [], paths: [String] = []
-      for file in files {
-        if UTType(filenameExtension: file.pathExtension)?.conforms(to: .image) ?? false,
-          let image = NSImage(contentsOf: file), let picture = Self.picture(image, file.lastPathComponent)
-        {
-          pictures.append(picture)
-        } else {
-          paths.append(file.path)
-        }
-      }
-      return ["pictures": pictures, "paths": paths]
-    }
+    if !files.isEmpty { return Self.sorted(files) }
     // Copied from a page or a document it is text, also when a picture of it lies there.
     let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let onlyAddress = !text.contains(where: { $0.isWhitespace }) && URL(string: text)?.scheme?.hasPrefix("http") ?? false
@@ -64,6 +52,38 @@ class Services: NSObject, UNUserNotificationCenterDelegate {
       let image = NSImage(pasteboard: board), let picture = Self.picture(image, "picture.png")
     else { return nil }
     return ["pictures": [picture], "paths": [String]()]
+  }
+
+  /// Pictures with their content, the others as paths.
+  private static func sorted(_ files: [URL]) -> [String: Any] {
+    var pictures: [[String: Any]] = [], paths: [String] = []
+    for file in files {
+      if UTType(filenameExtension: file.pathExtension)?.conforms(to: .image) ?? false,
+        let image = NSImage(contentsOf: file), let picture = picture(image, file.lastPathComponent)
+      {
+        pictures.append(picture)
+      } else {
+        paths.append(file.path)
+      }
+    }
+    return ["pictures": pictures, "paths": paths]
+  }
+
+  /// The Mac's own window to pick files; nil when it was cancelled.
+  func pickFiles(limit: Int, _ done: @escaping ([String: Any]?) -> Void) {
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.allowsMultipleSelection = limit > 1
+    panel.prompt = "Add"
+    let picked = { (answer: NSApplication.ModalResponse) in
+      done(answer == .OK ? Self.sorted(Array(panel.urls.prefix(limit))) : nil)
+    }
+    if let window = NSApp.keyWindow {
+      panel.beginSheetModal(for: window, completionHandler: picked)
+    } else {
+      panel.begin(completionHandler: picked)
+    }
   }
 
   /// At most 1600 pixels a side, as the phone sends them.

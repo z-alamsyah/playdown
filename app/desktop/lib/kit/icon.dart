@@ -2,9 +2,12 @@
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
 
 import '../data/models.dart';
+import '../state/touch.dart';
 import '../theme/colors.dart';
 import 'icon_paths.dart';
 
@@ -116,9 +119,48 @@ class StateGlyph extends StatefulWidget {
   State<StateGlyph> createState() => _StateGlyphState();
 }
 
-class _StateGlyphState extends State<StateGlyph> with TickerProviderStateMixin {
-  AnimationController? _turn;
+/// Turns all working marks together, a little with every picture, while the app
+/// is [awake]. Nothing runs while nobody listens.
+class _Turn extends ChangeNotifier implements ValueListenable<double> {
+  static const _round = Duration(milliseconds: 1600);
 
+  late final _ticker = Ticker((t) {
+    value = (_from + t.inMicroseconds / _round.inMicroseconds) % 1;
+    notifyListeners();
+  });
+  double _from = 0;
+
+  @override
+  double value = 0;
+
+  @override
+  void addListener(VoidCallback listener) {
+    final first = !hasListeners;
+    super.addListener(listener);
+    if (!first) return;
+    awake.addListener(_set);
+    _set();
+  }
+
+  void _set() {
+    if (awake.value == _ticker.isActive) return;
+    if (!awake.value) return _ticker.stop();
+    _from = value;
+    _ticker.start();
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (hasListeners) return;
+    awake.removeListener(_set);
+    _ticker.stop();
+  }
+}
+
+final _turn = _Turn();
+
+class _StateGlyphState extends State<StateGlyph> {
   static const _words = {
     SessionState.ask: 'Needs you',
     SessionState.work: 'Working',
@@ -128,36 +170,19 @@ class _StateGlyphState extends State<StateGlyph> with TickerProviderStateMixin {
     SessionState.off: 'Off',
   };
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _follow();
-  }
-
-  @override
-  void didUpdateWidget(StateGlyph old) {
-    super.didUpdateWidget(old);
-    _follow();
-  }
-
-  void _follow() {
-    final turns = widget.state == SessionState.work && !MediaQuery.disableAnimationsOf(context);
-    if (turns == (_turn != null)) return;
-    _turn?.dispose();
-    _turn = turns ? (AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat()) : null;
-  }
-
-  @override
-  void dispose() {
-    _turn?.dispose();
-    super.dispose();
-  }
+  bool _turns(BuildContext context) =>
+      widget.state == SessionState.work &&
+      !MediaQuery.disableAnimationsOf(context) &&
+      TickerMode.valuesOf(context).enabled;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: widget.state == null ? 'Connected' : _words[widget.state],
     child: RepaintBoundary(
-      child: CustomPaint(size: Size.square(widget.size), painter: _GlyphPainter(widget.state, _turn, Ink.theme)),
+      child: CustomPaint(
+        size: Size.square(widget.size),
+        painter: _GlyphPainter(widget.state, _turns(context) ? _turn : null, Ink.theme),
+      ),
     ),
   );
 }
@@ -166,7 +191,7 @@ class _GlyphPainter extends CustomPainter {
   _GlyphPainter(this.state, this.turn, this.theme) : super(repaint: turn);
 
   final SessionState? state;
-  final Animation<double>? turn;
+  final ValueListenable<double>? turn;
   final Object theme;
 
   static final _ask = svgPath('M6 .6 11.4 6 6 11.4.6 6Z');

@@ -1,5 +1,8 @@
 part of re_editor;
 
+const int _kLinesAtOnce = 300;
+const Duration _kPause = Duration(milliseconds: 300);
+
 class _CodeHighlighter extends ValueNotifier<List<_HighlightResult>> {
 
   final BuildContext _context;
@@ -64,6 +67,7 @@ class _CodeHighlighter extends ValueNotifier<List<_HighlightResult>> {
 
   @override
   void dispose() {
+    _soon?.cancel();
     _controller.removeListener(_onCodesChanged);
     _engine.dispose();
     super.dispose();
@@ -163,8 +167,18 @@ class _CodeHighlighter extends ValueNotifier<List<_HighlightResult>> {
     if (_controller.preValue?.codeLines == _controller.codeLines) {
       return;
     }
-    _processHighlight();
+    _soon?.cancel();
+    // Playdown: every run goes through the whole text. In a long one that waits
+    // for a pause in the typing; until then new letters take the colour of
+    // those around them.
+    if (_controller.codeLines.length > _kLinesAtOnce) {
+      _soon = Timer(_kPause, _processHighlight);
+    } else {
+      _processHighlight();
+    }
   }
+
+  Timer? _soon;
 
   void _processHighlight() {
     _engine.run(_controller.codeLines, (result) => value = result);

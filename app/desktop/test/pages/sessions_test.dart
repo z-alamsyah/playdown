@@ -89,10 +89,9 @@ void main() {
     final before = app.read<SessionsCubit>().state.length;
     app.run('agent.new');
     await app.settle();
-    await tester.enterText(find.byType(EditableText).last, 'Write the tests');
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    expect(find.text('Model'), findsNothing);
+    expect(find.text('First message'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
     await app.settle();
     expect(app.window.state.popup, isNull);
     expect(app.read<SessionsCubit>().state, hasLength(before + 1));

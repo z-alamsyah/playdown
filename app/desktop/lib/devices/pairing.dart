@@ -1,5 +1,6 @@
-// The one pairing flow, for every kind of device: a code that runs out, the
-// request that comes in, and joining another computer by its code.
+// The one pairing flow, for every kind of device: a code for apps and
+// computers, one for browsers, the request that comes in, and joining another
+// computer by its code or link.
 
 import 'dart:async';
 
@@ -27,7 +28,7 @@ void openPairing(WindowCubit window) {
   window.open(Popup(_id, anchor: at, dim: at == null, stays: true, (_) => const PairDialog()));
 }
 
-enum _Step { code, request, join, waiting }
+enum _Step { code, https, request, join, waiting, ended }
 
 class PairDialog extends StatefulWidget {
   const PairDialog({super.key});
@@ -37,9 +38,11 @@ class PairDialog extends StatefulWidget {
 }
 
 class _PairDialogState extends State<PairDialog> {
-  static const _open = 300;
+  /// The sample; the engine says when the codes end (`expires`).
+  static const _open = 600;
   Timer? _tick;
-  int _left = _open, _codes = 0, _waits = 3;
+  int _left = _open, _codes = 0, _waits = 0, _browserIn = 0;
+  JoinEnd? _end;
   _Step _step = _Step.code;
   bool _viewOnly = false, _wrong = false;
   final _address = TextEditingController(), _code = TextEditingController();
@@ -48,17 +51,18 @@ class _PairDialogState extends State<PairDialog> {
   void initState() {
     super.initState();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      // The sample: Mac mini says yes after three seconds.
-      if (_step == _Step.waiting && --_waits == 0) {
-        final deps = context.deps, window = context.window;
-        _close();
-        return joinMaster(deps, window);
-      }
-      if (_left == 0 || _step == _Step.request || _step == _Step.waiting) return;
+      if (_step == _Step.waiting && --_waits == 0) return _answered();
+      if (_left == 0) return;
       setState(() {
         _left--;
-        // The sample: somebody scans the code after five seconds.
-        if (_step == _Step.code && _codes == 0 && _left == _open - 5 && _asking != null) _step = _Step.request;
+        if (_step != _Step.code) return;
+        // The sample: the browser that got the link comes in after three
+        // seconds, and an app scans the code after five.
+        if (_browserIn > 0 && --_browserIn == 0) {
+          context.read<DevicesCubit>().add(sampleNewBrowser);
+          context.window.toast('Paired ${sampleNewBrowser.name}');
+        }
+        if (_browserIn == 0 && _codes == 0 && _left == _open - 5 && _asking != null) _step = _Step.request;
       });
     });
   }
@@ -101,17 +105,77 @@ class _PairDialogState extends State<PairDialog> {
     window.toast(yes ? 'Paired ${d.name}' : '${d.name} was turned away.', bad: !yes);
   }
 
+  String get _appCode => _codes.isEven ? samplePairCode : 'M4TR-8HWP';
+  String get _browserCode => _codes.isEven ? sampleBrowserCode : '093 615';
+
+  void _copy(String text, String said) {
+    Clipboard.setData(ClipboardData(text: text));
+    context.window.toast(said);
+  }
+
+  /// As the link for phones, with `f`: how the other computer knows this one.
+  void _copyComputerLink() => _copy(
+    '${Uri(scheme: 'playdown', host: 'pair', queryParameters: {'c': _bare(_appCode), 'a': '$samplePairAddress:7423', 'n': 'MacBook', 'f': '3b9c51e07a42'})}',
+    'Link copied',
+  );
+
+  static String _bare(String code) => code.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
+
+  /// The code that was typed, or the one in a link.
+  String get _given => _bare(_code.text.isEmpty ? _linkCode(_address.text) : _code.text);
+
+  static String _linkCode(String text) {
+    final link = Uri.tryParse(text.trim());
+    return link?.scheme == 'playdown' ? link!.queryParameters['c'] ?? '' : '';
+  }
+
   void _join() {
-    final ok = _code.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length == 8 && _address.text.trim().isNotEmpty;
+    final ok = _given.length == 8 && _address.text.trim().isNotEmpty;
     setState(() {
       _wrong = !ok;
       if (ok) _step = _Step.join;
     });
   }
 
+  void _ask() => setState(() {
+    _waits = 3;
+    _step = _Step.waiting;
+  });
+
+  /// The sample: what Mac mini says after three seconds.
+  void _answered() {
+    final end = sampleJoinEnds[_given];
+    if (end == null) {
+      final deps = context.deps, window = context.window;
+      _close();
+      return joinMaster(deps, window);
+    }
+    setState(() {
+      _end = end;
+      _wrong = end == JoinEnd.code;
+      _step = _wrong ? _Step.code : _Step.ended;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => switch (_step) {
     _Step.code => _codeStep(context),
+    _Step.https => DialogFrame(
+      title: httpsQuestion,
+      actions: [
+        Btn('Cancel', small: true, onTap: () => setState(() => _step = _Step.code)),
+        Btn(
+          'Turn on',
+          small: true,
+          kind: BtnKind.primary,
+          onTap: () {
+            context.read<SettingsCubit>().set(DeviceSettings.https, true);
+            setState(() => _step = _Step.code);
+          },
+        ),
+      ],
+      child: Text(httpsNote, style: Tx.row),
+    ),
     _Step.request => _requestStep(_asking!),
     _Step.join => _joinStep(context),
     _Step.waiting => DialogFrame(
@@ -119,18 +183,41 @@ class _PairDialogState extends State<PairDialog> {
       actions: [Btn('Cancel', small: true, onTap: _close)],
       child: const _Number('071 936', 'Mac mini shows the same number.'),
     ),
+    _Step.ended => DialogFrame(
+      title: switch (_end) {
+        JoinEnd.denied => 'Mac mini said no',
+        JoinEnd.timeout => 'Nobody answered on Mac mini',
+        _ => 'This is another computer',
+      },
+      actions: [
+        Btn('Close', small: true, onTap: _close),
+        Btn('Try again', small: true, kind: BtnKind.primary, onTap: () => setState(() => _step = _Step.code)),
+      ],
+      child: Text(
+        _end == JoinEnd.fingerprint
+            ? 'It is not the one the link was made on. Copy a new link there. The code was not sent.'
+            : 'This Mac has not joined, and nothing changed.',
+        style: Tx.row,
+      ),
+    ),
   };
 
   Widget _codeStep(BuildContext context) {
     final devices = context.watch<DevicesCubit>().state;
     final settings = context.watch<SettingsCubit>();
     final group = context.read<Caps>().group;
+    final live = settings.get(DeviceSettings.remote) && _left > 0;
     final alone = settings.get(DeviceSettings.master).isEmpty && devices.where((d) => d.isComputer).length == 1;
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!settings.get(DeviceSettings.remote))
+        if (settings.get(DeviceSettings.master).isNotEmpty)
+          Text(
+            'This Mac has joined ${context.read<DevicesCubit>().nameOf(settings.get(DeviceSettings.master))}. Pair devices there.',
+            style: Tx.row,
+          )
+        else if (!settings.get(DeviceSettings.remote))
           Row(
             children: [
               Expanded(child: Text('Remote access is off, so there is no code.', style: Tx.row)),
@@ -163,10 +250,7 @@ class _PairDialogState extends State<PairDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Pairing code of this Mac', style: Tx.small),
-                    Text(
-                      _codes.isEven ? samplePairCode : 'M4TR-8HWP',
-                      style: mono(28, w: FontWeight.w500, line: 38, spacing: 1),
-                    ),
+                    Text(_appCode, style: mono(28, w: FontWeight.w500, line: 38, spacing: 1)),
                     const SizedBox(height: 6),
                     Text('Address', style: Tx.small),
                     Row(
@@ -174,14 +258,7 @@ class _PairDialogState extends State<PairDialog> {
                         Expanded(
                           child: Text(samplePairAddress, style: mono(12), maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
-                        Btn(
-                          'Copy',
-                          small: true,
-                          onTap: () {
-                            Clipboard.setData(const ClipboardData(text: samplePairAddress));
-                            context.window.toast('Address copied');
-                          },
-                        ),
+                        Btn('Copy', small: true, onTap: () => _copy(samplePairAddress, 'Address copied')),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -191,17 +268,39 @@ class _PairDialogState extends State<PairDialog> {
               ),
             ],
           ),
-        const SizedBox(height: 10),
-        Text(
-          'Scan it, or type the address and code.'
-          '${group ? ' A computer that joins gets this Mac as its master.' : ''}',
-          style: Tx.small,
-        ),
+        if (live && settings.get(DeviceSettings.master).isEmpty) ...[
+          const SizedBox(height: 10),
+          Text('For the Playdown app: scan it, or type the address and code.', style: Tx.small),
+          ..._line(),
+          _Way(
+            'Browser',
+            note: settings.get(DeviceSettings.https) ? 'https://$samplePairAddress' : 'Needs HTTPS through Tailscale',
+            children: settings.get(DeviceSettings.https)
+                ? [
+                    Text(_browserCode, style: mono(17, w: FontWeight.w500)),
+                    Btn(
+                      'Copy link',
+                      small: true,
+                      onTap: () {
+                        _copy('https://$samplePairAddress/#pair=${_bare(_browserCode)}', 'Link copied');
+                        if (context.read<DevicesCubit>().find(sampleNewBrowser.id) == null) _browserIn = 3;
+                      },
+                    ),
+                  ]
+                : [Btn('Turn on…', small: true, onTap: () => setState(() => _step = _Step.https))],
+          ),
+          if (group) ...[
+            const SizedBox(height: 10),
+            _Way(
+              'Computer',
+              note: 'Joins with the code above. This Mac becomes its master',
+              children: [Btn('Copy link', small: true, onTap: _copyComputerLink)],
+            ),
+          ],
+        ],
         // A Mac that has computers of its own cannot join another one.
         if (alone) ...[
-          const SizedBox(height: 14),
-          Container(height: 1, color: PdColors.border),
-          const SizedBox(height: 12),
+          ..._line(),
           Row(
             children: [
               Expanded(child: Text('Join another computer', style: group ? Tx.strong : Tx.rowMuted)),
@@ -226,7 +325,7 @@ class _PairDialogState extends State<PairDialog> {
           ),
           if (_wrong) ...[
             const SizedBox(height: 6),
-            Text('That code is not right. Check it on the other computer.', style: ui(12, color: Ink.bad)),
+            Text('That code is wrong or has expired. Check it on the other computer.', style: ui(12, color: Ink.bad)),
           ],
         ],
         const SizedBox(height: 12),
@@ -238,6 +337,12 @@ class _PairDialogState extends State<PairDialog> {
     );
     return PointedBox(side: PointSide.right, width: 456, title: 'Pair a device', child: body);
   }
+
+  static List<Widget> _line() => [
+    const SizedBox(height: 12),
+    Container(height: 1, color: PdColors.border),
+    const SizedBox(height: 12),
+  ];
 
   Widget _requestStep(Device d) => DialogFrame(
     title: d.isComputer ? 'Let “${d.name}” join?' : 'Let “${d.name}” connect?',
@@ -274,12 +379,16 @@ class _PairDialogState extends State<PairDialog> {
   );
 
   Widget _joinStep(BuildContext context) {
-    final viewers = context.read<DevicesCubit>().state.where((d) => !d.isComputer).length;
+    final names = [
+      for (final d in context.read<DevicesCubit>().state)
+        if (!d.isComputer) d.name,
+    ];
+    final one = names.length == 1;
     return DialogFrame(
       title: 'Join “Mac mini”?',
       actions: [
         Btn('Cancel', small: true, onTap: _close),
-        Btn('Join', small: true, kind: BtnKind.primary, onTap: () => setState(() => _step = _Step.waiting)),
+        Btn('Join', small: true, kind: BtnKind.primary, onTap: _ask),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -287,18 +396,44 @@ class _PairDialogState extends State<PairDialog> {
         spacing: 6,
         children: [
           const Text(
-            'Mac mini becomes the master. It and its devices can open this Mac. This Mac cannot open Mac mini.',
+            'Mac mini becomes the master. It and its devices can open this Mac. '
+            'Playdown on this Mac can no longer open other computers.',
           ),
-          if (viewers > 0)
+          if (names.isNotEmpty)
             Text(
-              '$viewers ${viewers == 1 ? 'device' : 'devices'} paired with this Mac '
-              '${viewers == 1 ? 'loses' : 'lose'} access. Pair ${viewers == 1 ? 'it' : 'them'} with Mac mini.',
+              '${one ? names.first : '${names.take(names.length - 1).join(', ')} and ${names.last}'} '
+              '${one ? 'loses' : 'lose'} access to this Mac. Pair ${one ? 'it' : 'them'} with Mac mini.',
               style: ui(12.5, color: Ink.warn),
             ),
         ],
       ),
     );
   }
+}
+
+/// Another way in, on one line under the code.
+class _Way extends StatelessWidget {
+  const _Way(this.title, {required this.note, required this.children});
+
+  final String title, note;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 10,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Tx.strong),
+            Text(note, style: Tx.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        ),
+      ),
+      ...children,
+    ],
+  );
 }
 
 class _Number extends StatelessWidget {
