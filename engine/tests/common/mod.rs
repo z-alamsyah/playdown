@@ -4,11 +4,13 @@
 // Each test program takes what it needs of this.
 #![allow(dead_code)]
 
-use std::io::{Read, Write};
-use std::net::TcpStream;
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 /// An engine folder of the test's own. The engine in it is stopped, and the
@@ -30,7 +32,7 @@ impl Place {
         self.0.with_extension("person")
     }
 
-    /// What it takes for Tailscale (`tests/remote.rs`).
+    /// What it takes for Tailscale ([`Net`]).
     pub fn tailnet(&self) -> PathBuf {
         self.0.with_extension("tailnet")
     }
@@ -90,6 +92,144 @@ impl Drop for Place {
         let _ = std::fs::remove_dir_all(&self.0);
         let _ = std::fs::remove_dir_all(self.person());
         let _ = std::fs::remove_dir_all(self.tailnet());
+    }
+}
+
+/// Knows what it is asked here: where the computer is, and one HTTPS address.
+const TAILSCALE: &str = r#"#!/bin/sh
+cd "$(dirname "$0")"
+echo "$*" >> asked
+case "$*" in
+'status --json')
+  printf '{"BackendState":"Running","CertDomains":["mac.example.ts.net"],"TailscaleIPs":[""'
+  while read -r ip; do printf ',"%s"' "$ip"; done < addresses
+  echo ']}' ;;
+'serve status --json') cat serve ;;
+'serve --bg --https=443 '*)
+  printf '{"TCP":{"443":{"HTTPS":true}},"Web":{"mac.example.ts.net:443":{"Handlers":{"/":{"Proxy":"%s"}}}}}' "$4" > serve ;;
+'serve --https=443 --set-path=/ off') echo '{}' > serve ;;
+*) echo "not known here: $*" >&2; exit 1 ;;
+esac
+"#;
+
+/// An engine on a made-up tailnet, with a port of its own.
+pub struct Net {
+    pub place: Place,
+    pub port: u16,
+}
+
+impl Net {
+    pub fn new(name: &str, addresses: &str) -> Net {
+        let place = Place::new(name);
+        let dir = place.tailnet();
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("tailscale"), TAILSCALE).unwrap();
+        let may_run = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(dir.join("tailscale"), may_run).unwrap();
+        std::fs::write(dir.join("serve"), "{}").unwrap();
+        let port = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = port.local_addr().unwrap().port();
+        let net = Net { place, port };
+        net.is_at(addresses);
+        net
+    }
+
+    /// Tailscale gives this computer these addresses from now on.
+    pub fn is_at(&self, addresses: &str) {
+        let file = self.place.tailnet().join("addresses");
+        std::fs::write(file, format!("{addresses}\n").trim_start()).unwrap();
+    }
+
+    pub fn command(&self, line: &str) -> Command {
+        let mut command = self.place.command(line);
+        command.env("PLAYDOWN_ENGINE_PORT", self.port.to_string());
+        command
+    }
+
+    /// A command that asks the person something.
+    pub fn at_a_terminal(&self, line: &str) -> Terminal {
+        let mut command = self.command(line);
+        let command = command.stdin(Stdio::piped()).stdout(Stdio::piped());
+        let mut runs = command.stderr(Stdio::null()).spawn().unwrap();
+        Terminal {
+            keys: runs.stdin.take().unwrap(),
+            screen: BufReader::new(runs.stdout.take().unwrap()),
+            runs,
+        }
+    }
+
+    pub fn ok(&self, line: &str) -> String {
+        let out = self.command(line).output().unwrap();
+        let said = String::from_utf8_lossy(&out.stdout).into_owned();
+        assert!(out.status.success(), "{line}: {said}{out:?}");
+        said
+    }
+
+    pub fn connect(&self) -> std::io::Result<TcpStream> {
+        let stream = TcpStream::connect(("127.0.0.1", self.port))?;
+        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
+        Ok(stream)
+    }
+
+    pub fn post(&self, path: &str, body: Value) -> TcpStream {
+        let mut stream = self.connect().unwrap();
+        let body = body.to_string();
+        let size = body.len();
+        write!(stream, "POST {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: {size}\r\n\r\n{body}").unwrap();
+        stream
+    }
+
+    /// A phone's connection, with its token.
+    pub fn phone(&self, token: &str) -> Result<Phone, String> {
+        Phone::come_in(self.connect().unwrap(), token)
+    }
+}
+
+pub struct Terminal {
+    runs: Child,
+    keys: ChildStdin,
+    screen: BufReader<ChildStdout>,
+}
+
+impl Terminal {
+    /// The next line with this in it.
+    pub fn line(&mut self, with: &str) -> String {
+        loop {
+            let mut line = String::new();
+            let read = self.screen.read_line(&mut line).unwrap();
+            assert!(read > 0, "no line with {with}");
+            if line.contains(with) {
+                return line;
+            }
+        }
+    }
+
+    pub fn types(&mut self, text: &str) {
+        self.keys.write_all(text.as_bytes()).unwrap();
+    }
+
+    /// It ends, and all went well.
+    pub fn worked(mut self) -> bool {
+        self.runs.wait().unwrap().success()
+    }
+}
+
+pub fn until(what: &str, mut done: impl FnMut() -> bool) {
+    let end = Instant::now() + Duration::from_secs(15);
+    while !done() {
+        assert!(Instant::now() < end, "waited in vain: {what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// The next `network` line that is like this.
+pub fn network(desktop: &mut Desktop, state: &str) -> Value {
+    loop {
+        let line = desktop.event("remote").unwrap()["line"].clone();
+        if line["event"] == "network" && line["state"] == state {
+            return line;
+        }
     }
 }
 
@@ -164,7 +304,7 @@ impl Desktop {
         let hello = desktop.event("hello").unwrap();
         assert_eq!(
             hello["engine"]["caps"],
-            serde_json::json!(["engine", "hold", "lost", "remote", "settings", "terminal"])
+            json!(["engine", "group", "hold", "lost", "nodes", "remote", "settings", "terminal"])
         );
         desktop
     }

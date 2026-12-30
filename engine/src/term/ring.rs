@@ -7,6 +7,18 @@ use std::collections::{BTreeMap, VecDeque};
 /// What is kept of a terminal.
 pub const KEPT: usize = 512 * 1024;
 
+/// What a client gets to begin with, where it is: there can be much of it.
+pub struct Replay<'a> {
+    last: [&'a [u8]; 2],
+    modes: Vec<u8>,
+}
+
+impl Replay<'_> {
+    pub fn parts(&self) -> [&[u8]; 3] {
+        [self.last[0], self.last[1], &self.modes]
+    }
+}
+
 #[derive(Default)]
 pub struct Ring {
     buf: VecDeque<u8>,
@@ -48,21 +60,22 @@ impl Ring {
     pub fn after(&self, at: u64, most: usize) -> Option<Vec<u8>> {
         let missing = (self.end - at) as usize;
         let from = self.buf.len().checked_sub(missing)?;
-        Some(self.copy(from, missing.min(most)))
+        Some(self.parts(from, missing.min(most)).concat())
     }
 
     /// The last `most` bytes, and what restores the modes that the program has
     /// set. When older output is left out it begins on a new line, not inside an
     /// escape sequence or a character.
-    pub fn replay(&self, most: usize) -> Vec<u8> {
+    pub fn replay(&self, most: usize) -> Replay<'_> {
         let mut from = self.buf.len().saturating_sub(most);
         if self.end > (self.buf.len() - from) as u64 {
             let line = self.buf.range(from..).take(8192).position(|&b| b == b'\n');
             from += line.map_or(0, |at| at + 1);
         }
-        let mut out = self.copy(from, self.buf.len() - from);
-        out.extend(mode_restore(&self.modes));
-        out
+        Replay {
+            last: self.parts(from, self.buf.len() - from),
+            modes: mode_restore(&self.modes),
+        }
     }
 
     /// Does a full-screen program (vim, less, htop) have the screen?
@@ -72,16 +85,13 @@ impl Ring {
             .any(|mode| self.modes.get(mode) == Some(&true))
     }
 
-    fn copy(&self, from: usize, len: usize) -> Vec<u8> {
+    fn parts(&self, from: usize, len: usize) -> [&[u8]; 2] {
         let (a, b) = self.buf.as_slices();
-        let mut out = Vec::with_capacity(len + 64);
-        if from < a.len() {
-            out.extend_from_slice(&a[from..a.len().min(from + len)]);
-        }
-        let more = len - out.len();
-        let from = from.saturating_sub(a.len());
-        out.extend_from_slice(&b[from..from + more]);
-        out
+        let (end, cut) = (from + len, a.len());
+        [
+            &a[from.min(cut)..end.min(cut)],
+            &b[from.saturating_sub(cut)..end.saturating_sub(cut)],
+        ]
     }
 }
 
@@ -131,10 +141,14 @@ mod tests {
         ring
     }
 
+    fn replay(ring: &Ring, most: usize) -> Vec<u8> {
+        ring.replay(most).parts().concat()
+    }
+
     #[test]
     fn everyone_reads_on_from_their_own_place() {
         let mut ring = with(&[b"abc\n", b"def"]);
-        assert_eq!(ring.replay(KEPT), b"abc\ndef");
+        assert_eq!(replay(&ring, KEPT), b"abc\ndef");
         let at = ring.end();
         assert_eq!(ring.after(at, 10).unwrap(), b"");
         ring.push(b"ghi");
@@ -159,15 +173,15 @@ mod tests {
         assert_eq!(ring.after(oldest - 1, 10), None);
         // More at once than is kept.
         ring.push(&vec![b'x'; KEPT + 10]);
-        assert_eq!(ring.replay(KEPT).len(), KEPT, "no new line: as it is");
+        assert_eq!(replay(&ring, KEPT).len(), KEPT, "no new line: as it is");
     }
 
     #[test]
     fn a_replay_that_leaves_something_out_begins_on_a_new_line() {
         let ring = with(&[b"\x1b[31mred\n", b"blue\nlast"]);
-        assert_eq!(ring.replay(12), b"blue\nlast");
-        assert_eq!(ring.replay(KEPT), b"\x1b[31mred\nblue\nlast");
-        assert_eq!(ring.replay(4), b"last", "no new line in it");
+        assert_eq!(replay(&ring, 12), b"blue\nlast");
+        assert_eq!(replay(&ring, KEPT), b"\x1b[31mred\nblue\nlast");
+        assert_eq!(replay(&ring, 4), b"last", "no new line in it");
     }
 
     #[test]
@@ -176,7 +190,7 @@ mod tests {
         for n in 0..(KEPT / 7 + 100_000) {
             ring.push(format!("{n:06}\n").as_bytes());
         }
-        let all = String::from_utf8(ring.replay(KEPT)).unwrap();
+        let all = String::from_utf8(replay(&ring, KEPT)).unwrap();
         let numbers: Vec<usize> = all.lines().map(|line| line.parse().unwrap()).collect();
         assert!(numbers.windows(2).all(|pair| pair[1] == pair[0] + 1));
         assert_eq!(numbers.last(), Some(&(KEPT / 7 + 99_999)));
@@ -190,9 +204,7 @@ mod tests {
         assert!(ring.on_alternate_screen());
         ring.push(&vec![b'.'; KEPT]);
         ring.push(b"\nnow");
-        assert!(ring
-            .replay(100)
-            .ends_with(b"now\x1b[?25l\x1b[?1049h\x1b[?2004h"));
+        assert!(replay(&ring, 100).ends_with(b"now\x1b[?25l\x1b[?1049h\x1b[?2004h"));
         ring.push(b"\x1b[?1049l");
         assert!(!ring.on_alternate_screen());
     }

@@ -1,5 +1,5 @@
 //! `remote`, `pair` and `devices`: who may come in, at a terminal. For a
-//! computer without a screen this is all there is.
+//! computer without a screen this and `group_cli.rs` is all there is.
 
 use crate::client::{ask, Talk};
 use crate::home::Home;
@@ -7,6 +7,7 @@ use crate::remote::devices::{Access, DeviceInfo, Devices};
 use crate::settings::Settings;
 use crate::{complain, is_on, say, turn};
 use serde_json::{json, Value};
+use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -77,7 +78,7 @@ fn settled(
     }
 }
 
-fn lines(talk: &mut Talk) -> Result<Vec<Value>, String> {
+pub fn lines(talk: &mut Talk) -> Result<Vec<Value>, String> {
     let mut state = talk.ask("remote_state", json!({}))?;
     Ok(state["lines"]
         .as_array_mut()
@@ -85,7 +86,7 @@ fn lines(talk: &mut Talk) -> Result<Vec<Value>, String> {
         .unwrap_or_default())
 }
 
-fn text<'a>(line: &'a Value, key: &str) -> &'a str {
+pub fn text<'a>(line: &'a Value, key: &str) -> &'a str {
     line[key].as_str().unwrap_or_default()
 }
 
@@ -98,14 +99,20 @@ fn in_words(line: &Value) -> String {
 }
 
 /// Ctrl+C was pressed.
-static ENOUGH: AtomicBool = AtomicBool::new(false);
+pub static ENOUGH: AtomicBool = AtomicBool::new(false);
 
 extern "C" fn enough(_: libc::c_int) {
     ENOUGH.store(true, Ordering::Relaxed);
 }
 
+/// From here on that ends nothing by itself, but is told by `ENOUGH`.
+pub fn listen_for_ctrl_c() {
+    // SAFETY: the handler only sets a flag.
+    unsafe { libc::signal(libc::SIGINT, enough as *const () as libc::sighandler_t) };
+}
+
 /// `pair`: open pairing, show the codes, and ask the person here about whoever
-/// comes. Ends with the first one that was let in.
+/// comes, a device or a computer. Ends with the first one that was let in.
 pub fn pair(home: &Home) -> Result<(), String> {
     if !is_on(home) {
         return Err("playdown-engine is not running: playdown-engine start".into());
@@ -114,8 +121,7 @@ pub fn pair(home: &Home) -> Result<(), String> {
     let known = ids(&lines(&mut talk)?);
     talk.ask("remote_pair", json!({ "open": true }))?;
     // From here on pairing is closed again, however this ends.
-    // SAFETY: the handler only sets a flag.
-    unsafe { libc::signal(libc::SIGINT, enough as *const () as libc::sighandler_t) };
+    listen_for_ctrl_c();
     let done = wait_for_one(&mut talk, &known);
     let _ = talk.ask("remote_pair", json!({ "open": false }));
     done
@@ -128,54 +134,124 @@ fn ids(lines: &[Value]) -> Vec<String> {
     ids.collect()
 }
 
+/// Someone who asks to be let in, by number.
+#[derive(Debug, PartialEq)]
+enum Who {
+    Device(u64),
+    Computer(u64),
+}
+
+struct Asks {
+    who: Who,
+    in_words: String,
+}
+
+impl Asks {
+    fn read(who: Who, line: &Value) -> Asks {
+        let on = match text(line, "platform") {
+            "" => String::new(),
+            platform => format!(" ({platform})"),
+        };
+        let wants = match who {
+            Who::Device(_) => "asks to be let in",
+            Who::Computer(_) => "asks to join the group of this computer",
+        };
+        let in_words = format!(
+            "\n\"{}\"{on} {wants}. It has to show the same number: {}",
+            text(line, "name"),
+            digits(line)
+        );
+        Asks { who, in_words }
+    }
+
+    fn question(&self) {
+        let _ = write!(
+            std::io::stdout(),
+            "{}",
+            match self.who {
+                Who::Device(_) => "Let it in? y = yes, v = yes, but it may look only, n = no: ",
+                Who::Computer(_) => "Let it in? y = yes, n = no: ",
+            }
+        );
+        let _ = std::io::stdout().flush();
+    }
+
+    fn show(&self) {
+        say(&self.in_words);
+        self.question();
+    }
+
+    /// `false`: that is no answer.
+    fn answer(&self, talk: &mut Talk, typed: &str) -> bool {
+        let (approve, access) = match (typed.trim().to_lowercase().as_str(), &self.who) {
+            ("y" | "yes", _) => (true, "full"),
+            ("v" | "view", Who::Device(_)) => (true, "view"),
+            ("n" | "no", _) => (false, "view"),
+            _ => return false,
+        };
+        let said = match self.who {
+            Who::Device(pid) => {
+                let args = json!({ "pid": pid, "approve": approve, "access": access });
+                talk.ask("remote_decide", args)
+            }
+            Who::Computer(req) => {
+                talk.ask("group_decide", json!({ "req": req, "approve": approve }))
+            }
+        };
+        if let Err(why) = said {
+            complain(&why);
+        }
+        true
+    }
+}
+
+/// The number that both sides show, easier to read.
+pub fn digits(line: &Value) -> String {
+    let digits = text(line, "confirm");
+    let (one, two) = digits.split_at_checked(3).unwrap_or((digits, ""));
+    format!("{one} {two}")
+}
+
 fn wait_for_one(talk: &mut Talk, known: &[String]) -> Result<(), String> {
     let answers = typed();
-    // Who asks to be let in, by number.
-    let mut asking: Option<u64> = None;
+    // The person is asked about the first one.
+    let mut asking: VecDeque<Asks> = VecDeque::new();
     let mut shown = false;
     loop {
         if ENOUGH.load(Ordering::Relaxed) {
             return Err("\nPairing closed.".into());
         }
-        if let Some(pid) = asking {
+        if let Some(first) = asking.front() {
             match answers.recv_timeout(Duration::from_millis(100)) {
-                Ok(answer) => {
-                    let (approve, access) = match answer.trim().to_lowercase().as_str() {
-                        "y" | "yes" => (true, "full"),
-                        "v" | "view" => (true, "view"),
-                        "n" | "no" => (false, "view"),
-                        _ => {
-                            question();
-                            continue;
-                        }
-                    };
-                    let args = json!({ "pid": pid, "approve": approve, "access": access });
-                    if let Err(why) = talk.ask("remote_decide", args) {
-                        complain(&why);
+                Ok(typed) if first.answer(talk, &typed) => {
+                    asking.pop_front();
+                    if let Some(next) = asking.front() {
+                        next.show();
                     }
-                    asking = None;
                 }
+                Ok(_) => first.question(),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err("Nobody is here to answer. Pairing closed.".into());
                 }
             }
         }
-        let wait = Duration::from_millis(if asking.is_some() { 1 } else { 200 });
+        let wait = Duration::from_millis(if asking.is_empty() { 200 } else { 1 });
         let Some(mut event) = talk.next(wait)? else {
             continue;
         };
-        if event["ev"] == "engine" && event["stops"] == true {
-            return Err("The engine stopped.".into());
-        }
-        if event["ev"] != "remote" {
-            continue;
-        }
-        let line = event["line"].take();
-        match text(&line, "event") {
+        let line = match text(&event, "ev") {
+            "engine" if event["stops"] == true => return Err("The engine stopped.".into()),
+            "remote" => event["line"].take(),
+            "group" => event,
+            _ => continue,
+        };
+        let number = |line: &Value, key: &str| line[key].as_u64().unwrap_or_default();
+        let (asks, ended) = match text(&line, "event") {
             "pairing" if line["open"] == true => {
                 show(&line, shown);
                 shown = true;
+                continue;
             }
             // Before it was opened anew, it was closed.
             "pairing" if shown => {
@@ -187,55 +263,62 @@ fn wait_for_one(talk: &mut Talk, known: &[String]) -> Result<(), String> {
                 .into())
             }
             "request" => {
-                let pid = line["pid"].as_u64().unwrap_or_default();
-                if let Some(end) = line["end"].as_str() {
-                    asking = asking.filter(|asked| *asked != pid);
-                    if let Some(why) = turned_away(end) {
-                        say(why);
-                    }
-                    continue;
+                let who = Who::Device(number(&line, "pid"));
+                match line["end"].as_str() {
+                    Some(end) => (None, Some((who, end))),
+                    None => (Some(Asks::read(who, &line)), None),
                 }
-                let on = match text(&line, "platform") {
-                    "" => String::new(),
-                    platform => format!(" ({platform})"),
-                };
-                let digits = text(&line, "confirm");
-                let (one, two) = digits.split_at_checked(3).unwrap_or((digits, ""));
-                say(&format!(
-                    "\n\"{}\"{on} asks to be let in. It has to show the same number: {one} {two}",
-                    text(&line, "name")
-                ));
-                asking = Some(pid);
-                question();
             }
             "devices" => {
                 let devices = line["devices"].as_array().cloned().unwrap_or_default();
                 let new = devices
                     .iter()
                     .find(|d| !known.contains(&text(d, "id").to_string()));
-                if let Some(new) = new {
-                    let may = match text(new, "access") {
-                        "view" => "It may look only.",
-                        _ => "It may do everything.",
-                    };
-                    say(&format!("\"{}\" is paired. {may}", text(new, "name")));
-                    if line["saved"] == false {
-                        complain(&format!("The list is not saved: {}", text(&line, "error")));
-                    }
+                let Some(new) = new else { continue };
+                let may = match text(new, "access") {
+                    "view" => "It may look only.",
+                    _ => "It may do everything.",
+                };
+                say(&format!("\"{}\" is paired. {may}", text(new, "name")));
+                if line["saved"] == false {
+                    complain(&format!("The list is not saved: {}", text(&line, "error")));
+                }
+                return Ok(());
+            }
+            // Of the group.
+            _ => {
+                let (new, end) = (&line["request"], &line["request_end"]);
+                if text(end, "end") == "approved" {
+                    say("It is a Member of this computer's group now: playdown-engine group");
                     return Ok(());
                 }
+                let asks = new
+                    .is_object()
+                    .then(|| Asks::read(Who::Computer(number(new, "req")), new));
+                let ended = end["end"].as_str();
+                (
+                    asks,
+                    ended.map(|how| (Who::Computer(number(end, "req")), how)),
+                )
             }
-            _ => {}
+        };
+        if let Some(asks) = asks {
+            if asking.is_empty() {
+                asks.show();
+            }
+            asking.push_back(asks);
+        }
+        if let Some((who, end)) = ended {
+            let was_first = asking.front().is_some_and(|first| first.who == who);
+            asking.retain(|asks| asks.who != who);
+            if let Some(why) = turned_away(end) {
+                say(why);
+            }
+            if let Some(next) = asking.front().filter(|_| was_first) {
+                next.show();
+            }
         }
     }
-}
-
-fn question() {
-    let _ = write!(
-        std::io::stdout(),
-        "Let it in? y = yes, v = yes, but it may look only, n = no: "
-    );
-    let _ = std::io::stdout().flush();
 }
 
 fn turned_away(end: &str) -> Option<&'static str> {
@@ -256,7 +339,7 @@ fn show(line: &Value, again: bool) {
     let minutes = minutes.saturating_sub(now()).div_ceil(60);
     if !again {
         say(&format!(
-            "Pairing is open for {minutes} minutes, for one device. Ctrl+C closes it."
+            "Pairing is open for {minutes} minutes, for one device or computer. Ctrl+C closes it."
         ));
     }
     if let Some(code) = line["code"].as_str() {
@@ -278,18 +361,23 @@ fn show(line: &Value, again: bool) {
         text(app, "link"),
         text(app, "qr")
     ));
+    if let Some(link) = line["computer"]["link"].as_str() {
+        say(&format!(
+            "ON ANOTHER COMPUTER, to open it from here. You are asked here first.\nplaydown-engine group join '{link}'\n"
+        ));
+    }
     if line["code"].is_null() {
         say("For a browser: playdown-engine remote https on");
     }
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     now.map_or(0, |d| d.as_secs())
 }
 
 /// Lines from the keyboard. Reading blocks, so it is done beside the rest.
-fn typed() -> Receiver<String> {
+pub fn typed() -> Receiver<String> {
     let (tell, told) = mpsc::channel();
     std::thread::spawn(move || {
         for line in std::io::stdin().lines().map_while(Result::ok) {
@@ -399,7 +487,7 @@ fn in_a_line(device: &Value) -> String {
     )
 }
 
-fn ago(seconds: u64) -> String {
+pub fn ago(seconds: u64) -> String {
     let of = |n: u64, what: &str| format!("{n} {what}{} ago", if n == 1 { "" } else { "s" });
     match seconds {
         0..60 => "just now".into(),

@@ -708,8 +708,11 @@ dependencies = [
  "reqwest",
  "ring",
  "rusqlite",
+ "serde",
  "serde_json",
  "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
  "tungstenite",
  "vt100",
 ]

@@ -10,6 +10,7 @@ use crate::demo::{Content, Demo};
 use crate::engine::{state, Mode};
 use crate::group::{About, Group, Master, Online, Through, Wanted};
 use crate::home::Home;
+use crate::key::{node_of, Key};
 use crate::life::Life;
 use crate::lock::Lock;
 use crate::log;
@@ -33,8 +34,19 @@ const SERVER_GROUPS: &[&str] = &[
     "terminal", "usage",
 ];
 
-/// The Master there is to join.
+/// The Master there is to join: its name, ID and address.
 const MASTER: (&str, &str, &str) = ("Mac mini", "00000000000000aa", "100.64.0.9:7424");
+
+/// A fingerprint that goes with the made-up ID.
+fn key_of_master() -> String {
+    format!("{:0<64}", MASTER.1)
+}
+
+/// The fingerprint of the server.
+fn key_of(server: &Home) -> Result<String, String> {
+    let key = Key::of(server).map_err(|e| format!("cannot keep the server's key: {e}"))?;
+    Ok(key.fingerprint)
+}
 
 /// How long the other computer and the person at it take.
 const REACHED_AFTER: Duration = Duration::from_millis(500);
@@ -53,16 +65,15 @@ pub fn set(home: &Home, scenario: Scenario) -> Result<Home, String> {
         Scenario::Group | Scenario::View => {
             let server = home.inside("server");
             server.create()?;
-            let node = server.node().map_err(|e| e.to_string())?;
-            let mut member =
-                json!({ "node": node, "name": SERVER, "joined": now(), "seen": now() });
+            let key = key_of(&server)?;
+            let mut member = json!({ "key": key, "name": SERVER, "joined": now(), "seen": now() });
             about().put_in(&mut member);
             group["members"] = json!([member]);
             settings["remoteAccess"] = json!(true);
         }
         Scenario::Member | Scenario::MasterOff | Scenario::Removed => {
             group["master"] = json!({
-                "node": MASTER.1, "name": MASTER.0, "addr": MASTER.2, "joined": now(),
+                "key": key_of_master(), "name": MASTER.0, "addrs": [MASTER.2], "joined": now(),
             });
         }
         _ => return Ok(home),
@@ -84,7 +95,7 @@ async fn remove(api: Arc<Api>, group: Arc<Group>) {
 }
 
 pub struct Others {
-    /// The server's ID.
+    /// The server's fingerprint.
     pub server: String,
     stop: oneshot::Sender<bool>,
     task: JoinHandle<()>,
@@ -100,14 +111,12 @@ impl Others {
     ) -> Result<Others, String> {
         let place = home.inside("server");
         place.create()?;
-        let node = place
-            .node()
-            .map_err(|e| format!("cannot keep the server's ID: {e}"))?;
+        let key = key_of(&place)?;
         let (stop, stopped) = oneshot::channel();
-        let place = (home.clone(), node.clone());
+        let place = (home.clone(), key.clone());
         let run = run(api, group.clone(), wants, place, scenario, stopped);
         let others = Others {
-            server: node,
+            server: key,
             stop,
             task: tokio::spawn(run),
         };
@@ -115,7 +124,8 @@ impl Others {
             // Whoever comes finds the Member there.
             let mut changed = group.watch();
             let there = async {
-                while !group.is_online(&others.server) && changed.changed().await.is_ok() {}
+                let node = node_of(&others.server);
+                while !group.is_online(&node) && changed.changed().await.is_ok() {}
             };
             let _ = tokio::time::timeout(Duration::from_secs(10), there).await;
         }
@@ -132,7 +142,7 @@ async fn run(
     api: Arc<Api>,
     group: Arc<Group>,
     mut wants: mpsc::UnboundedReceiver<Wanted>,
-    (home, node): (Home, String),
+    (home, key): (Home, String),
     scenario: Option<Scenario>,
     mut stopped: oneshot::Receiver<bool>,
 ) {
@@ -154,7 +164,7 @@ async fn run(
             Ok(()) = changed.changed() => {
                 let is_member = !group.members().is_empty();
                 match server.take() {
-                    None if is_member => match Server::start(&home, &node).await {
+                    None if is_member => match Server::start(&home, &node_of(&key)).await {
                         Ok(mut there) => {
                             there.view = scenario == Some(Scenario::View);
                             group.connected(&there.node, there.online());
@@ -168,7 +178,7 @@ async fn run(
             }
             _ = look.tick() => {
                 if let Some(line) = command(&home) {
-                    act(&line, &api, &group, &node, server.as_mut(), &mut tasks);
+                    act(&line, &api, &group, &key, server.as_mut(), &mut tasks);
                 }
             }
         }
@@ -191,17 +201,19 @@ fn act(
     line: &str,
     api: &Arc<Api>,
     group: &Arc<Group>,
-    node: &str,
+    key: &str,
     server: Option<&mut Server>,
     tasks: &mut JoinSet<()>,
 ) {
     match (line, server) {
         ("ask", _) => {
-            tasks.spawn(ask(api.control.clone(), group.clone(), node.into()));
+            tasks.spawn(ask(api.control.clone(), group.clone(), key.into()));
         }
-        ("offline", Some(server)) => group.lost(&server.node, false),
-        ("update", Some(server)) => group.lost(&server.node, true),
-        ("online", Some(server)) => group.connected(&server.node, server.online()),
+        ("offline", Some(server)) => group.lost(&server.node, None, false),
+        ("update", Some(server)) => group.lost(&server.node, None, true),
+        ("online", Some(server)) => {
+            group.connected(&server.node, server.online());
+        }
         ("view on" | "view off", Some(server)) => {
             server.view = line == "view on";
             group.connected(&server.node, server.online());
@@ -219,11 +231,11 @@ pub fn is_next(control: &Control, group: &Group) -> bool {
 }
 
 /// The server asks to join, with the code of the window that is open.
-pub async fn ask(control: Arc<Control>, group: Arc<Group>, node: String) {
+pub async fn ask(control: Arc<Control>, group: Arc<Group>, key: String) {
     let Some(open) = control.pairing.status(now()) else {
         return log::line(&format!("[demo] {SERVER} has no code to join with"));
     };
-    let Some((req, answer)) = group.asks(SERVER, "linux", &digits()) else {
+    let Ok((req, answer)) = group.asks(&key, SERVER, "linux", &digits()) else {
         return;
     };
     let closed = async {
@@ -238,7 +250,7 @@ pub async fn ask(control: Arc<Control>, group: Arc<Group>, node: String) {
     };
     group.finish(req, end);
     if end == "approved" {
-        group.add(&node, SERVER, about());
+        group.add(&key, SERVER, about());
     }
 }
 
@@ -261,8 +273,8 @@ async fn join(api: Arc<Api>, group: Arc<Group>, wanted: Wanted) {
         _ => {
             let to = Master {
                 name: MASTER.0.into(),
-                node: MASTER.1.into(),
-                addr: wanted.addrs[0].clone(),
+                key: key_of_master(),
+                addrs: vec![wanted.addrs[0].clone()],
             };
             if group.joined(serial, to) {
                 api.close_to_devices();

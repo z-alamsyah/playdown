@@ -2,20 +2,23 @@
 //! `nodes_watch` that client has a connection of its own to each Member that is
 //! online. What it sends with a `node` goes there, what comes from there gets
 //! the `node`, and nothing in between looks inside.
-#![cfg_attr(not(feature = "demo"), allow(dead_code))]
 
 use crate::api::{For, Guest};
 use crate::group::{Group, Through, Way, Why};
 use axum::extract::ws::Message;
 use serde_json::{json, Value};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
+use tokio::time::{sleep_until, Instant};
 
 /// Lines of Members that wait for the client. When it reads slowly, they do not
 /// read on either.
-const WAITING: usize = 64;
+const WAITING: usize = 4;
+/// How long it takes to connect again to a Member that is still online.
+const AGAIN_AFTER: Duration = Duration::from_secs(2);
 
 /// A line from the connection to a Member; `None`: it ended.
 type Heard = (String, u64, Option<String>);
@@ -44,6 +47,10 @@ pub struct Nodes {
     /// What the client was last told of the computers.
     told: Vec<Value>,
     links: HashMap<String, Link>,
+    /// Members whose connection broke, though they are online, and until when
+    /// they are left alone. For this client they are offline.
+    broken: HashSet<String>,
+    again: Instant,
     heard: (mpsc::Sender<Heard>, mpsc::Receiver<Heard>),
     /// What the client is still to get.
     ready: VecDeque<String>,
@@ -59,6 +66,8 @@ impl Nodes {
             on: false,
             told: Vec::new(),
             links: HashMap::new(),
+            broken: HashSet::new(),
+            again: Instant::now(),
             heard: mpsc::channel(WAITING),
             ready: VecDeque::new(),
         }
@@ -74,6 +83,7 @@ impl Nodes {
             self.look();
         } else {
             self.links.clear();
+            self.broken.clear();
             self.ready.clear();
         }
     }
@@ -87,6 +97,10 @@ impl Nodes {
             tokio::select! {
                 Ok(()) = self.changed.changed(), if self.on => self.look(),
                 Some(heard) = self.heard.1.recv() => self.take(heard),
+                () = sleep_until(self.again), if !self.broken.is_empty() => {
+                    self.broken.clear();
+                    self.look();
+                }
             }
         }
     }
@@ -105,14 +119,23 @@ impl Nodes {
         for node in gone {
             self.end(&node);
         }
-        let nodes = self.group.nodes(self.rights);
+        let mut nodes = self.group.nodes(self.rights);
+        for row in &mut nodes {
+            if row["node"]
+                .as_str()
+                .is_some_and(|node| self.broken.contains(node))
+            {
+                row["status"] = json!(Why::Offline.word());
+                (row["home"], row["caps"]) = (Value::Null, json!([]));
+            }
+        }
         if nodes != self.told {
             let event = json!({ "ev": "nodes", "nodes": nodes });
             self.ready.push_back(event.to_string());
             self.told = nodes;
         }
         for (node, way) in ways {
-            if !self.links.contains_key(&node) {
+            if !self.links.contains_key(&node) && !self.broken.contains(&node) {
                 let link = self.open(&node, &way);
                 self.links.insert(node, link);
             }
@@ -120,7 +143,7 @@ impl Nodes {
     }
 
     fn open(&self, node: &str, way: &Way) -> Link {
-        let (to, mut from) = (way.open)(self.through);
+        let (to, mut from) = (way.open)(self.through.clone());
         let (heard, node, serial) = (self.heard.0.clone(), node.to_string(), way.serial);
         let reads = tokio::spawn(async move {
             let mut hello = true;
@@ -132,7 +155,10 @@ impl Nodes {
                 if std::mem::take(&mut hello) || Guest::is_goodbye(&line) {
                     continue;
                 }
-                let line = with_node(&line, &node);
+                // Another computer is not trusted to say only what it should.
+                let Some(line) = with_node(&line, &node) else {
+                    break;
+                };
                 if heard
                     .send((node.clone(), serial, Some(line)))
                     .await
@@ -158,7 +184,10 @@ impl Nodes {
             return;
         };
         let Some(line) = line else {
-            return self.end(&node);
+            self.end(&node);
+            self.broken.insert(node);
+            self.again = Instant::now() + AGAIN_AFTER;
+            return self.look();
         };
         if !link.asked.is_empty() {
             if let Some(rid) = answered(&line) {
@@ -213,12 +242,15 @@ fn answered(line: &str) -> Option<Value> {
     (event["ev"] == "rpc_result").then(|| event["rid"].clone())
 }
 
-/// A message, which is always an object with something in it, with `node` added.
-fn with_node(line: &str, node: &str) -> String {
-    match line.trim_end().strip_suffix('}') {
-        Some(open) => format!("{open},\"node\":{}}}", json!(node)),
-        None => line.to_string(),
+/// A message with `node` added, which counts also when there is one already.
+/// `None`: it is no message, that is no object with something in it.
+fn with_node(line: &str, node: &str) -> Option<String> {
+    let inside = line.trim().strip_prefix('{')?.strip_suffix('}')?;
+    let said = !inside.trim().is_empty();
+    if !said || serde_json::from_str::<serde::de::IgnoredAny>(line).is_err() {
+        return None;
     }
+    Some(format!("{{{inside},\"node\":{}}}", json!(node)))
 }
 
 fn no_rpc(node: &str, rid: &Value, why: Why) -> String {
@@ -263,10 +295,12 @@ mod tests {
     fn start(name: &str) -> (Arc<Group>, Nodes, Arc<Mutex<Vec<Far>>>) {
         let path = crate::home::of_a_test(&format!("nodes-{name}")).join("group.json");
         let (group, _) = Group::load("00".into(), &["nodes"], path, bridge::without_sessions());
-        group.add(THERE, "Server", About::this_computer());
+        group.add(&format!("{THERE:0<64}"), "Server", About::this_computer());
         let through = Through {
             page: false,
             view_only: false,
+            desktop: false,
+            by: "Phone".into(),
         };
         let mut nodes = Nodes::new(group.clone(), For::Full, through);
         let made = Arc::new(Mutex::new(Vec::new()));
@@ -346,7 +380,7 @@ mod tests {
         }
         say(&far, json!({ "ev": "rpc_result", "rid": 1, "ok": true })).await;
         assert_eq!(next(&mut nodes).await["rid"], 1);
-        group.lost(THERE, false);
+        group.lost(THERE, None, false);
         let no = next(&mut nodes).await;
         assert_eq!((&no["rid"], &no["why"]), (&json!(2), &json!("offline")));
         assert_eq!(next(&mut nodes).await["nodes"][1]["status"], "offline");
@@ -361,6 +395,48 @@ mod tests {
         let nothing = tokio::time::timeout(Duration::from_millis(50), nodes.next());
         assert!(nothing.await.is_err());
         assert!(nodes.pass_on(THERE, &rpc(4)).await.is_err());
+    }
+
+    #[test]
+    fn what_is_no_message_is_not_passed_on() {
+        let with = |line| with_node(line, "ab");
+        assert_eq!(
+            with(" {\"ev\":\"x\"}\n").unwrap(),
+            "{\"ev\":\"x\",\"node\":\"ab\"}"
+        );
+        let twice: Value = serde_json::from_str(&with("{\"node\":\"cd\"}").unwrap()).unwrap();
+        assert_eq!(twice["node"], "ab", "it cannot speak for another one");
+        for bad in [
+            "",
+            "{}",
+            "[1]",
+            "7",
+            "{\"ev\":}",
+            "{\"a\":1}{\"b\":2}",
+            "{\"a\":1",
+        ] {
+            assert_eq!(with(bad), None, "{bad}");
+        }
+    }
+
+    /// Only this client's connection to it breaks: it cannot go on where it was.
+    #[tokio::test]
+    async fn a_connection_that_breaks_is_made_again() {
+        let (_group, mut nodes, made) = start("breaks");
+        next(&mut nodes).await;
+        drop(made.lock().unwrap().pop());
+        let row = next(&mut nodes).await["nodes"][1].clone();
+        assert_eq!(
+            (&row["status"], &row["caps"]),
+            (&json!("offline"), &json!([]))
+        );
+        assert!(nodes.pass_on(THERE, &rpc(1)).await.is_err());
+        assert!(made.lock().unwrap().is_empty());
+        assert_eq!(next(&mut nodes).await["nodes"][1]["status"], "online");
+        let far = made.lock().unwrap().pop().unwrap();
+        say(&far, json!({ "ev": "hello" })).await;
+        say(&far, json!({ "ev": "pong" })).await;
+        assert_eq!(next(&mut nodes).await["ev"], "pong");
     }
 
     /// A client that sends a lot before it reads, to a Member that answers each:

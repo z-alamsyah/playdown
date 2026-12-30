@@ -12,6 +12,7 @@ use crate::launch;
 use crate::life::{Life, Quit};
 use crate::lock::{Lock, Running};
 use crate::nodes::{self, Nodes};
+use crate::outbox::Outbox;
 use crate::remote::bridge::Hub;
 use crate::remote::control::{self, Control};
 use crate::remote::devices::now;
@@ -131,6 +132,23 @@ pub fn caps(groups: &[&'static str], rights: For) -> Vec<&'static str> {
             .any(|(of, _, needs)| *of == group && rights >= *needs)
     };
     groups.iter().copied().filter(|group| may(group)).collect()
+}
+
+/// The groups that another engine says it has, as far as they are known here.
+pub fn known(said: &Value) -> Vec<&'static str> {
+    let said: Vec<&str> = said
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let mut known: Vec<&str> = COMMANDS
+        .iter()
+        .map(|(of, ..)| *of)
+        .filter(|of| said.contains(of))
+        .collect();
+    known.dedup();
+    known
 }
 
 /// Whose CPU and memory: a session's, or without one the whole computer's.
@@ -277,6 +295,10 @@ impl Api {
         None
     }
 
+    pub fn groups(&self) -> &'static [&'static str] {
+        self.groups
+    }
+
     pub fn mode(&self) -> Mode {
         match self.mode {
             Mode::Demo => Mode::Demo,
@@ -370,13 +392,17 @@ impl Api {
         Ok(())
     }
 
+    #[cfg(test)]
+    pub fn group(&self) -> Option<Arc<Group>> {
+        self.group.clone()
+    }
+
     /// The Master of this computer, when it is a Member: devices come in there.
-    fn master(&self) -> Option<String> {
+    pub fn master(&self) -> Option<String> {
         self.group.as_ref().and_then(|group| group.master())
     }
 
     /// This computer became a Member: no device comes in here any more.
-    #[cfg(feature = "demo")]
     pub fn close_to_devices(&self) {
         if let Err(why) = self.change("remoteAccess", &json!(false)) {
             crate::log::line(&format!("[group] {why}"));
@@ -510,8 +536,9 @@ impl Guest {
     }
 
     /// The next event for this connection. `None`: some went by unseen, and it
-    /// has to start over.
-    pub async fn news(&mut self) -> Option<String> {
+    /// has to start over. What Members have for it waits until it has read most
+    /// of what is on its way to it (`out`).
+    pub async fn news(&mut self, out: &Outbox) -> Option<String> {
         loop {
             tokio::select! {
                 // In the order it happened: what this computer says of a change
@@ -524,7 +551,10 @@ impl Guest {
                         return Some(news.line);
                     }
                 }
-                line = of_members(&mut self.nodes) => return Some(line),
+                line = async {
+                    out.little_waits().await;
+                    of_members(&mut self.nodes).await
+                } => return Some(line),
             }
         }
     }
@@ -677,12 +707,13 @@ async fn of_members(nodes: &mut Option<Nodes>) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+    use crate::outbox::outbox;
     use crate::remote::bridge;
     use crate::remote::devices::Devices;
 
-    fn api(name: &str, groups: &'static [&'static str]) -> Arc<Api> {
+    pub fn api(name: &str, groups: &'static [&'static str]) -> Arc<Api> {
         let dir = crate::home::of_a_test(&format!("api-{name}"));
         let devices = Devices::load(dir.join("devices.json"));
         let hub = bridge::without_sessions();
@@ -699,8 +730,8 @@ mod tests {
             settings: Arc::new(Settings::load(dir.join("settings.json"))),
             life: Life::new(false, false),
             group: groups.contains(&"group").then(|| {
-                let node = "0123456789abcdef".into();
-                Group::load(node, groups, dir.join("group.json"), hub).0
+                let key = format!("{:0<64}", "0123456789abcdef");
+                Group::load(key, groups, dir.join("group.json"), hub).0
             }),
         })
     }
@@ -709,6 +740,8 @@ mod tests {
         let through = Through {
             page: false,
             view_only: rights == For::All,
+            desktop: rights == For::Socket,
+            by: "Phone".into(),
         };
         api.guest(rights, through)
     }
@@ -787,11 +820,11 @@ mod tests {
         let ev = |line: Option<String>| {
             serde_json::from_str::<Value>(&line.unwrap()).unwrap()["ev"].clone()
         };
-        assert_eq!(ev(all.news().await), "engine");
-        assert_eq!(ev(full.news().await), "settings");
-        assert_eq!(ev(full.news().await), "engine");
+        assert_eq!(ev(all.news(&outbox().0).await), "engine");
+        assert_eq!(ev(full.news(&outbox().0).await), "settings");
+        assert_eq!(ev(full.news(&outbox().0).await), "engine");
         for want in ["remote", "remote", "settings", "engine"] {
-            assert_eq!(ev(socket.news().await), want);
+            assert_eq!(ev(socket.news(&outbox().0).await), want);
         }
     }
 
@@ -829,15 +862,15 @@ mod tests {
         say(Some(None), "whole");
         say(Some(Some("t1".into())), "t1");
         say(None, "all");
-        assert_eq!(none.news().await.unwrap(), "all");
+        assert_eq!(none.news(&outbox().0).await.unwrap(), "all");
         for (guest, watched) in [(&mut whole, "whole"), (&mut one, "t1")] {
-            assert_eq!(guest.news().await.unwrap(), watched);
-            assert_eq!(guest.news().await.unwrap(), "all");
+            assert_eq!(guest.news(&outbox().0).await.unwrap(), watched);
+            assert_eq!(guest.news(&outbox().0).await.unwrap(), "all");
         }
         assert_eq!(one.ask("usage_watch", &t1(false)), done);
         say(Some(Some("t1".into())), "t1");
         say(None, "all");
-        assert_eq!(one.news().await.unwrap(), "all");
+        assert_eq!(one.news(&outbox().0).await.unwrap(), "all");
     }
 
     #[tokio::test]
@@ -918,14 +951,14 @@ mod tests {
         let link = pairing["computer"]["link"].as_str().unwrap();
         assert!(link.starts_with(pairing["app"]["link"].as_str().unwrap()));
         assert!(link.ends_with(&format!("&f={}", group.fingerprint())));
-        assert!(!pairing["app"].to_string().contains(&group.fingerprint()));
+        assert!(!pairing["app"].to_string().contains(group.fingerprint()));
 
         let args = json!({ "link": format!("{link}&a=100.64.0.9%3A7424") });
         assert_eq!(guest.ask("group_join", &args), Reply::Is(Ok(Value::Null)));
         let to = group::Master {
-            node: "fedcba9876543210".into(),
+            key: format!("{:0<64}", "fedcba9876543210"),
             name: "Mac mini".into(),
-            addr: "100.64.0.9:7424".into(),
+            addrs: vec!["100.64.0.9:7424".into()],
         };
         assert!(group.joined(1, to));
         let no = refused("this computer is a Member of Mac mini");

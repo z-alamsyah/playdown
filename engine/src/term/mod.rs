@@ -174,10 +174,11 @@ impl Terminal {
 
     /// The last output, up to where that is, and whether a full-screen program
     /// has the screen.
-    fn replay(&self, most: usize) -> (Vec<u8>, u64, bool) {
+    fn replay<T>(&self, most: usize, take: impl FnOnce([&[u8]; 3]) -> T) -> (T, u64, bool) {
         let inner = self.inner.lock().unwrap();
         let ring = &inner.ring;
-        (ring.replay(most), ring.end(), ring.on_alternate_screen())
+        let taken = take(ring.replay(most).parts());
+        (taken, ring.end(), ring.on_alternate_screen())
     }
 
     fn output(&self, data: &[u8]) {

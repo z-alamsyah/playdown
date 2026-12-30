@@ -1,0 +1,296 @@
+//! The Member's end: joining a group, and then calling the Master for as long as
+//! this computer belongs to it.
+
+use super::*;
+use crate::api::Api;
+use crate::group::{About, Group, Master, Through, Wanted};
+use crate::key::Key;
+use crate::remote::devices::clean_name;
+use crate::remote::web::{client, inside, AppState, Who, ANSWER_WITHIN};
+use std::sync::Arc;
+use std::time::Instant;
+use tokio::net::TcpStream;
+use tokio::task::{JoinHandle, JoinSet};
+
+/// How long an address may take to answer.
+const REACHED_WITHIN: Duration = Duration::from_secs(8);
+/// How long it waits before it calls again, and how long at most.
+const AGAIN_AFTER: Duration = Duration::from_secs(1);
+const AGAIN_AT_MOST: Duration = Duration::from_secs(30);
+/// Clients of the Master at once.
+const LINES: usize = 64;
+
+#[derive(Clone)]
+pub struct Caller {
+    pub key: Arc<Key>,
+    pub api: Arc<Api>,
+    pub group: Arc<Group>,
+    /// What a client of the Master gets here.
+    pub state: AppState,
+}
+
+/// Why a call to a Master came to nothing.
+enum No {
+    Unreachable,
+    /// Someone else is there, or this very computer.
+    Other(&'static str),
+}
+
+/// How a connection to the Master ended.
+enum End {
+    /// It is called again. `true`: it was there before.
+    Lost(bool),
+    /// This computer is no Member any more.
+    Over,
+}
+
+impl Caller {
+    /// Join when someone asks for it, and be a Member while this computer is
+    /// one, until the task is aborted.
+    pub fn keep(self, mut wants: mpsc::UnboundedReceiver<Wanted>) -> JoinHandle<()> {
+        tokio::spawn(async move {
+            let mut changed = self.group.watch();
+            let (mut joining, mut calls) = (JoinSet::new(), JoinSet::new());
+            loop {
+                if calls.is_empty() && self.group.belongs_to().is_some() {
+                    calls.spawn(self.clone().call());
+                }
+                tokio::select! {
+                    Some(wanted) = wants.recv() => {
+                        joining.shutdown().await;
+                        joining.spawn(self.clone().join(wanted));
+                    }
+                    Ok(()) = changed.changed() => {}
+                    Some(_) = calls.join_next() => {}
+                    Some(_) = joining.join_next() => {}
+                }
+            }
+        })
+    }
+
+    /// The first of these addresses where the right one answers. `key`: its
+    /// fingerprint, if that is known.
+    async fn reach(
+        &self,
+        addrs: &[String],
+        key: Option<&str>,
+        most: usize,
+    ) -> Result<(Wire, String, String), No> {
+        let mut no = No::Unreachable;
+        for addr in addrs {
+            let reach = async {
+                let stream = TcpStream::connect(crate::port::with_port(addr)).await?;
+                stream.set_nodelay(true)?;
+                self.key.connect(stream).await
+            };
+            let Ok(Ok((tls, its))) = tokio::time::timeout(REACHED_WITHIN, reach).await else {
+                continue;
+            };
+            if its == self.key.fingerprint {
+                no = No::Other("self");
+            } else if key.is_some_and(|key| key != its) {
+                no = No::Other("fingerprint");
+            } else {
+                return Ok((wire(tls, Role::Client, most).await, its, addr.clone()));
+            }
+        }
+        Err(no)
+    }
+
+    async fn join(self, wanted: Wanted) {
+        let serial = wanted.serial;
+        let mut changed = self.group.watch();
+        let given_up =
+            async { while !self.group.gave_up(serial) && changed.changed().await.is_ok() {} };
+        let failed = tokio::select! {
+            how = self.ask_to_join(&wanted) => how.err(),
+            // The connection is dropped: the Master sees that.
+            () = given_up => None,
+        };
+        if let Some(why) = failed {
+            self.group.join_failed(serial, &why);
+        }
+    }
+
+    async fn ask_to_join(&self, wanted: &Wanted) -> Result<(), String> {
+        const GONE: &str = "unreachable";
+        let key = wanted.fingerprint.as_deref();
+        let (mut wire, its, addr) = match self.reach(&wanted.addrs, key, SMALL).await {
+            Ok(there) => there,
+            Err(No::Unreachable) => return Err(GONE.into()),
+            Err(No::Other(why)) => return Err(why.into()),
+        };
+        let mut about = json!({});
+        About::this_computer().put_in(&mut about);
+        let ours = secret();
+        let join = json!({ "join": {
+            "v": VERSION,
+            "code": wanted.code,
+            "name": crate::remote::computer_name(),
+            "about": about,
+            "seal": sealed("joins", &ours),
+        }});
+        say(&mut wire, join).await.map_err(|()| GONE)?;
+        let us = answer(hear_soon(&mut wire).await)?;
+        say(&mut wire, json!({ "secret": ours }))
+            .await
+            .map_err(|()| GONE)?;
+        let secret = answer(hear_soon(&mut wire).await)?;
+        let secret = text(&secret, "secret");
+        if sealed("master", secret) != text(&us, "seal") {
+            return Err("fingerprint".into());
+        }
+        let keys = [its.as_str(), &self.key.fingerprint];
+        let confirm = digits(&wanted.code, keys, [secret, &ours]);
+        self.group.waits(wanted.serial, text(&us, "name"), &confirm);
+        let within = ANSWER_WITHIN + ANSWERS_WITHIN;
+        let said = tokio::time::timeout(within, hear(&mut wire)).await;
+        let said = answer(said.map_err(|_| "timeout")?)?;
+        let mut to = Master {
+            name: text(&us, "name").into(),
+            key: its,
+            addrs: Vec::new(),
+        };
+        to.learn(&addr, &said["yes"]);
+        if self.group.joined(wanted.serial, to) {
+            self.api.close_to_devices();
+            let _ = say(&mut wire, json!({ "done": true })).await;
+        }
+        Ok(())
+    }
+
+    /// Be there for the Master, until this computer leaves the group.
+    async fn call(self) {
+        let mut changed = self.group.watch();
+        let mut wait = AGAIN_AFTER;
+        while let Some(to) = self.group.belongs_to() {
+            match self.be_there(&to).await {
+                End::Over => return,
+                End::Lost(true) => wait = AGAIN_AFTER,
+                End::Lost(false) => {}
+            }
+            self.group.master_is(false);
+            let end = tokio::time::Instant::now() + wait;
+            while self.group.belongs_to().is_some() {
+                tokio::select! {
+                    () = tokio::time::sleep_until(end) => break,
+                    _ = changed.changed() => {}
+                }
+            }
+            wait = (2 * wait).min(AGAIN_AT_MOST);
+        }
+    }
+
+    /// What this computer says of itself.
+    fn hello(&self, view: bool) -> Value {
+        let mut about = json!({});
+        About::this_computer().put_in(&mut about);
+        // The other computers are the Master's to show.
+        let groups = self.api.groups().iter().filter(|group| **group != "nodes");
+        json!({ "member": {
+            "v": VERSION,
+            "about": about,
+            "home": self.state.home,
+            "groups": groups.collect::<Vec<_>>(),
+            "view": view,
+        }})
+    }
+
+    async fn be_there(&self, to: &Master) -> End {
+        let Ok((mut wire, _, addr)) = self.reach(&to.addrs, Some(&to.key), SMALL).await else {
+            return End::Lost(false);
+        };
+        let Some(mut view) = self.group.lets_only_look(&to.key) else {
+            return End::Over;
+        };
+        if say(&mut wire, self.hello(view)).await.is_err() {
+            return End::Lost(false);
+        }
+        let said = hear_soon(&mut wire).await.unwrap_or_default();
+        if said["no"] == "removed" {
+            self.group.removed();
+            return End::Over;
+        }
+        let Value::Object(_) = &said["welcome"] else {
+            return End::Lost(false);
+        };
+        self.group.welcome(&addr, &said["welcome"]);
+        // With this function every client of the Master is gone, too.
+        let mut lines = JoinSet::new();
+        let mut changed = self.group.watch();
+        let mut look = tokio::time::interval(Awake::LOOK_EVERY);
+        let (mut heard, mut awake) = (Instant::now(), Awake::new());
+        loop {
+            tokio::select! {
+                message = wire.next() => {
+                    heard = Instant::now();
+                    let said: Value = match message {
+                        Some(Ok(Message::Text(text))) => serde_json::from_str(&text).unwrap_or_default(),
+                        // The answer goes out while the next one is waited for.
+                        Some(Ok(Message::Ping(_) | Message::Pong(_))) => continue,
+                        _ => return End::Lost(true),
+                    };
+                    if said["bye"] == "removed" {
+                        self.group.removed();
+                        return End::Over;
+                    }
+                    if let (Value::Object(_), true) = (&said["open"], lines.len() < LINES) {
+                        let open = &said["open"];
+                        let through = Through {
+                            page: open["page"] == true,
+                            view_only: open["view_only"] == true || view,
+                            desktop: open["desktop"] == true,
+                            by: clean_name(text(open, "by")),
+                        };
+                        let to = Master { addrs: vec![addr.clone()], ..to.clone() };
+                        lines.spawn(self.clone().line(to, text(open, "line").into(), through));
+                    }
+                }
+                Ok(()) = changed.changed() => {
+                    let Some(now) = self.group.lets_only_look(&to.key) else {
+                        let _ = tokio::time::timeout(ANSWERS_WITHIN, end(wire, json!({ "bye": "left" }))).await;
+                        return End::Over;
+                    };
+                    if now != view {
+                        view = now;
+                        lines.shutdown().await;
+                        if say(&mut wire, self.hello(view)).await.is_err() {
+                            return End::Lost(true);
+                        }
+                    }
+                }
+                Some(_) = lines.join_next() => {}
+                _ = look.tick() => {
+                    if awake.has_slept() || heard.elapsed() > GONE_AFTER {
+                        return End::Lost(true);
+                    }
+                }
+            }
+        }
+    }
+
+    /// A client of the Master.
+    async fn line(self, to: Master, id: String, through: Through) {
+        let Ok((mut wire, ..)) = self.reach(&to.addrs, Some(&to.key), LARGE).await else {
+            return;
+        };
+        if say(&mut wire, json!({ "line": id })).await.is_err() {
+            return;
+        }
+        let ((to, from), its) = inside();
+        tokio::join!(
+            client(its, self.state, Who::Through(through), "", true, true),
+            carry(wire, from, to),
+        );
+    }
+}
+
+/// What the Master said, or why it does not go on.
+fn answer(said: Option<Value>) -> Result<Value, String> {
+    let said = said.ok_or("unreachable")?;
+    match said["no"].as_str() {
+        Some(why @ ("code" | "denied" | "timeout" | "full" | "busy" | "update")) => Err(why.into()),
+        Some(_) => Err("denied".into()),
+        None => Ok(said),
+    }
+}

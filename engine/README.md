@@ -4,9 +4,10 @@ The part of Playdown 2.0 that keeps running without a window. It owns the
 sessions (terminals, chats, folders, meters); Playdown Desktop, phones and
 browsers only show them.
 
-**Now:** terminals, and remote access over Tailscale: a phone or a browser opens a
-terminal without Playdown Desktop. Chats, files and meters come next. For building
-Playdown Desktop there is a demo mode with made-up content, which has all of it.
+**Now:** terminals, remote access over Tailscale (a phone or a browser opens a
+terminal without Playdown Desktop), and groups of computers. Chats, files and
+meters come next. For building Playdown Desktop there is a demo mode with made-up
+content, which has all of it.
 
 One binary, no telemetry. macOS and Linux.
 
@@ -21,6 +22,7 @@ playdown-engine remote on         # phones and browsers can come in, over Tailsc
 playdown-engine remote https on   # and an https address for browsers
 playdown-engine pair              # let one in: shows the codes, and asks you
 playdown-engine devices           # who was let in; revoke, rename, access
+playdown-engine group             # the computers of the group, see below
 ```
 
 Started with `start` it runs until it is stopped (Engine mode). Started with
@@ -56,6 +58,31 @@ is, `loginctl disable-linger` takes it back). After a crash systemd starts it ag
   `stop` and `start` it.
 - Fedora and others with SELinux were not tried out yet.
 
+## Several computers
+
+One computer, the Master, can open what is on the others, its Members. Whoever is
+paired with the Master sees all of them, and a Member takes in no phone or browser
+of its own. It goes one way: a Member never opens its Master or another Member.
+
+```bash
+playdown-engine pair                        # on the Master: shows a code, and asks you
+playdown-engine group join 100.64.0.7 K7Q29XMF   # on the other computer, with that code
+playdown-engine group                       # who is there
+playdown-engine group access view           # on a Member: its Master may only look
+playdown-engine group leave                 # on a Member
+playdown-engine group remove <id>           # on the Master
+```
+
+- Both show the same six digits before you say yes. Other digits: someone is in
+  between.
+- The Master is best a computer that is always on, and needs `remote on`. A Member
+  calls it, so a Member needs Tailscale and no open port.
+- Both know each other by a key of their own (`key` in the folder below), whatever
+  their address is. An engine that is started with another folder is another
+  computer.
+- A client that opens a terminal of a Member has a connection of its own to it,
+  through the Master. One that is slow is in nobody's way.
+
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
 `PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
 the Playdown you use now.
@@ -67,9 +94,9 @@ the Playdown you use now.
 | `engine.log` | What went wrong, 1 MB at most. Never chat, terminal text, tokens or codes |
 | `state.db` | Which folders and sessions are open, for after a restart (`0600`). No text of a chat or a terminal. `state.db-wal` and `-shm` belong to it |
 | `settings.json` | The settings that someone changed (`0600`: it can have the Telegram token) |
-| `node` | The ID of this computer |
+| `key` | What this computer proves with who it is in a group (`0600`). Its ID comes from it |
 | `launchd.plist`, `start.lock` | How `launchd` started it; one `start` at a time |
-| `group.json` | The group it is in (demo only, for now) |
+| `group.json` | The group it is in, with the keys of the others |
 | `devices.json` | Paired devices, once there are any |
 | `web-profile/` | The browser of the page's Web tab, once it was used |
 | `state.db.bad-<time>`, `....json.unreadable` | A file that could not be read, put aside. Safe to delete |
@@ -207,6 +234,8 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/api.rs` | What a client with `engine=1` gets: commands, events, who may use them |
 | `src/group.rs` | The group: Master, Members, joining |
 | `src/nodes.rs` | The Members, as one client of the Master sees them |
+| `src/key.rs` | The key of this computer, and connections where both ends have one |
+| `src/link.rs`, `src/link/` | Between computers: what is said, the Master's end, the Member's end |
 | `src/life.rs` | How long the engine lives: held by Desktop, or Engine mode |
 | `src/launch.rs`, `src/launch/` | How it is started: launchd on a Mac, systemd on Linux; start at login, or with the computer |
 | `src/client.rs` | The command line as a client of the engine that runs |
@@ -216,7 +245,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/memory.rs` | How much memory the engine uses |
 | `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs`, `src/scenario.rs` | Demo mode (`--features demo`): its content, its remote access, its group, its troubles |
 | `src/port.rs` | The port: open with Tailscale, for nobody else; the HTTPS address |
-| `src/devices_cli.rs` | `remote`, `pair` and `devices` on the command line |
+| `src/devices_cli.rs`, `src/group_cli.rs` | `remote`, `pair`, `devices` and `group` on the command line |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
 The tests have a Tailscale of their own: in a build with `--features demo`,

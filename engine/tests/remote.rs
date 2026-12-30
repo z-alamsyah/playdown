@@ -4,109 +4,11 @@
 
 mod common;
 
-use common::{b64, unb64, Desktop, Phone, Place};
+use common::{b64, network, unb64, until, Desktop, Net};
 use serde_json::{json, Value};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
-use std::os::unix::fs::PermissionsExt;
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
-
-/// Knows what it is asked here: where the computer is, and one HTTPS address.
-const TAILSCALE: &str = r#"#!/bin/sh
-cd "$(dirname "$0")"
-echo "$*" >> asked
-case "$*" in
-'status --json')
-  printf '{"BackendState":"Running","CertDomains":["mac.example.ts.net"],"TailscaleIPs":[""'
-  while read -r ip; do printf ',"%s"' "$ip"; done < addresses
-  echo ']}' ;;
-'serve status --json') cat serve ;;
-'serve --bg --https=443 '*)
-  printf '{"TCP":{"443":{"HTTPS":true}},"Web":{"mac.example.ts.net:443":{"Handlers":{"/":{"Proxy":"%s"}}}}}' "$4" > serve ;;
-'serve --https=443 --set-path=/ off') echo '{}' > serve ;;
-*) echo "not known here: $*" >&2; exit 1 ;;
-esac
-"#;
-
-struct Net {
-    place: Place,
-    port: u16,
-}
-
-impl Net {
-    fn new(name: &str, addresses: &str) -> Net {
-        let place = Place::new(name);
-        let dir = place.tailnet();
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir(&dir).unwrap();
-        std::fs::write(dir.join("tailscale"), TAILSCALE).unwrap();
-        let may_run = std::fs::Permissions::from_mode(0o755);
-        std::fs::set_permissions(dir.join("tailscale"), may_run).unwrap();
-        std::fs::write(dir.join("serve"), "{}").unwrap();
-        let port = TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = port.local_addr().unwrap().port();
-        let net = Net { place, port };
-        net.is_at(addresses);
-        net
-    }
-
-    /// Tailscale gives this computer these addresses from now on.
-    fn is_at(&self, addresses: &str) {
-        let file = self.place.tailnet().join("addresses");
-        std::fs::write(file, format!("{addresses}\n").trim_start()).unwrap();
-    }
-
-    fn command(&self, line: &str) -> Command {
-        let mut command = self.place.command(line);
-        command.env("PLAYDOWN_ENGINE_PORT", self.port.to_string());
-        command
-    }
-
-    fn ok(&self, line: &str) -> String {
-        let out = self.command(line).output().unwrap();
-        let said = String::from_utf8_lossy(&out.stdout).into_owned();
-        assert!(out.status.success(), "{line}: {said}{out:?}");
-        said
-    }
-
-    fn connect(&self) -> std::io::Result<TcpStream> {
-        let stream = TcpStream::connect(("127.0.0.1", self.port))?;
-        stream.set_read_timeout(Some(Duration::from_secs(10)))?;
-        Ok(stream)
-    }
-
-    fn post(&self, path: &str, body: Value) -> TcpStream {
-        let mut stream = self.connect().unwrap();
-        let body = body.to_string();
-        let size = body.len();
-        write!(stream, "POST {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: {size}\r\n\r\n{body}").unwrap();
-        stream
-    }
-
-    /// A phone's connection, with its token.
-    fn phone(&self, token: &str) -> Result<Phone, String> {
-        Phone::come_in(self.connect().unwrap(), token)
-    }
-}
-
-fn until(what: &str, mut done: impl FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(15);
-    while !done() {
-        assert!(Instant::now() < end, "waited in vain: {what}");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-/// The next `network` line that is like this.
-fn network(desktop: &mut Desktop, state: &str) -> Value {
-    loop {
-        let line = desktop.event("remote").unwrap()["line"].clone();
-        if line["event"] == "network" && line["state"] == state {
-            return line;
-        }
-    }
-}
 
 fn body(mut stream: TcpStream) -> Value {
     let mut all = String::new();
@@ -238,31 +140,17 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
         "No device is paired: playdown-engine pair\n"
     );
 
-    let mut pair = net.command("pair");
-    let pair = pair.stdin(Stdio::piped()).stdout(Stdio::piped());
-    let mut pair = pair.stderr(Stdio::null()).spawn().unwrap();
-    let mut keys = pair.stdin.take().unwrap();
-    let mut screen = BufReader::new(pair.stdout.take().unwrap());
-    let mut line = |with: &str| loop {
-        let mut line = String::new();
-        assert!(
-            screen.read_line(&mut line).unwrap() > 0,
-            "no line with {with}"
-        );
-        if line.contains(with) {
-            return line;
-        }
-    };
-    let code = line("IN THE PLAYDOWN APP, code ");
+    let mut pair = net.at_a_terminal("pair");
+    let code = pair.line("IN THE PLAYDOWN APP, code ");
     let code = code.split_whitespace().nth(5).unwrap().to_string();
     let phone = json!({ "code": code, "deviceName": "Phone", "platform": "Android 14", "nonce": "0123456789abcdef" });
     let asks = net.post("/pair", phone);
-    line("\"Phone\" (Android 14) asks to be let in. It has to show the same number: ");
-    keys.write_all(b"what?\ny\n").unwrap();
+    pair.line("\"Phone\" (Android 14) asks to be let in. It has to show the same number: ");
+    pair.types("what?\ny\n");
     let answer = body(asks);
     assert_eq!(answer["access"], "full");
-    line("\"Phone\" is paired. It may do everything.");
-    assert!(pair.wait().unwrap().success());
+    pair.line("\"Phone\" is paired. It may do everything.");
+    assert!(pair.worked());
 
     // The code was for one device only.
     let mut desktop = Desktop::connect(&net.place);
@@ -303,7 +191,7 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let more = format!("{token}&engine=1");
     let mut new = net.phone(&more).unwrap();
     let hello = new.event("hello").unwrap();
-    let groups = json!(["engine", "lost", "settings", "terminal"]);
+    let groups = json!(["engine", "lost", "nodes", "settings", "terminal"]);
     assert_eq!(hello["engine"]["caps"], groups);
     let opened = new.ask("term_open", json!({ "ws": folder }));
     assert!(opened["id"].is_string());
@@ -323,7 +211,7 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let mut looks = net.phone(&more).unwrap();
     let hello = looks.event("hello").unwrap();
     assert_eq!(hello["view_only"], true);
-    assert_eq!(hello["engine"]["caps"], json!([]));
+    assert_eq!(hello["engine"]["caps"], json!(["nodes"]));
     for (cmd, args) in [
         ("term_open", json!({ "ws": folder })),
         ("settings_set", on),

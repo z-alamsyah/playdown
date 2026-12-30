@@ -11,5 +11,6 @@ desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
 desktop → {"op":"rpc","rid":2,"cmd":"engine_quit","args":{}}
 desktop ← {"ev": "rpc_result", "ok": true, "result": {"busy": "${busy:list}"}, "rid": 2}
 desktop → {"op":"ui_attach","id":"c2","v":2}
+desktop ← {"ev":"ui","id":"c2","meta":"${m:object}","pending":"${p:list}","cmds":"${c:list}","offset":"${o:int}","from":"${f:int}","n":"${n:int}","win":"${w:list}","turns":"${t:list}"}
 desktop → {"op":"ui_send","id":"c2","text":"Hello","cid":"m1"}
 desktop ← {"ev": "ui_ack", "id": "c2", "cid": "m1", "ok": false, "why": "busy"}

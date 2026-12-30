@@ -3,11 +3,11 @@
 //! Members for its clients; a Member knows its Master's name and address, and
 //! nothing else of the group.
 //!
-//! The connections between computers are not here. Whoever makes them says what
-//! came of it (`asks`, `connected`, `lost`, `joined` ...): for now the demo only.
-#![cfg_attr(not(feature = "demo"), allow(dead_code))]
+//! The connections between computers are not here. Whoever makes them (`link`, or
+//! the demo) says what came of it: `asks`, `connected`, `lost`, `joined` ...
 
 use crate::api::For;
+use crate::key::node_of;
 use crate::remote::bridge::Hub;
 use crate::remote::devices::{clean_name, clean_platform, now, write_private};
 use crate::remote::pairing::plain;
@@ -19,6 +19,8 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 /// Members a Master can have.
 pub const MOST: usize = 8;
+/// Addresses that are kept of a Master.
+const ADDRS: usize = 8;
 
 const BAD: &str = "bad arguments";
 const NOBODY: &str = "nobody is waiting for that answer";
@@ -53,8 +55,11 @@ impl About {
         row["ram"] = json!(self.ram);
     }
 
-    fn read(row: &Value) -> About {
-        let text = |key: &str| row[key].as_str().unwrap_or_default().to_string();
+    pub fn read(row: &Value) -> About {
+        let text = |key: &str| {
+            let text = row[key].as_str().unwrap_or_default();
+            text.chars().filter(|c| !c.is_control()).take(40).collect()
+        };
         About {
             platform: text("platform"),
             version: text("version"),
@@ -66,11 +71,15 @@ impl About {
 
 /// Whoever on the Master a Member is opened for. It is never more than full
 /// access: what belongs to the socket of a computer stays there.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Through {
     /// The browser page.
     pub page: bool,
     pub view_only: bool,
+    /// Playdown Desktop on the Master, or a program there.
+    pub desktop: bool,
+    /// The name of the device, or of the Master for one of its own programs.
+    pub by: String,
 }
 
 /// A way into a computer that is online.
@@ -120,6 +129,8 @@ impl Why {
 }
 
 struct Member {
+    /// The fingerprint of its key.
+    key: String,
     node: String,
     name: String,
     /// Unix seconds.
@@ -187,9 +198,33 @@ fn access(view: bool) -> &'static str {
 /// The computer this one belongs to.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Master {
-    pub node: String,
+    /// The fingerprint of its key.
+    pub key: String,
     pub name: String,
-    pub addr: String,
+    /// `host:port`, the one that worked last first.
+    pub addrs: Vec<String>,
+}
+
+impl Master {
+    /// It was reached at `addr`, and says its `name`, and its `addrs` of today.
+    pub fn learn(&mut self, addr: &str, said: &Value) {
+        if let Some(name) = said["name"].as_str().filter(|name| !name.is_empty()) {
+            self.name = clean_name(name);
+        }
+        let now = said["addrs"].as_array().into_iter().flatten();
+        let mut now: Vec<&str> = now.filter_map(Value::as_str).collect();
+        if now.is_empty() {
+            now = self.addrs.iter().map(String::as_str).collect();
+        }
+        let mut addrs = vec![addr.to_string()];
+        for other in now {
+            if is_address(other) && !addrs.iter().any(|known| known == other) {
+                addrs.push(other.into());
+            }
+        }
+        addrs.truncate(ADDRS);
+        self.addrs = addrs;
+    }
 }
 
 struct Belongs {
@@ -250,6 +285,8 @@ impl Inner {
 }
 
 pub struct Group {
+    /// The fingerprint of this computer's key.
+    key: String,
     node: String,
     about: About,
     /// The groups of commands that this computer has.
@@ -266,7 +303,7 @@ impl Group {
     /// Attempts to join come out of the receiver, for whoever makes the
     /// connections.
     pub fn load(
-        node: String,
+        key: String,
         groups: &'static [&'static str],
         path: PathBuf,
         hub: Arc<Hub>,
@@ -277,7 +314,8 @@ impl Group {
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
             .unwrap_or_default();
         let group = Group {
-            node,
+            node: node_of(&key),
+            key,
             about: About::this_computer(),
             groups,
             path,
@@ -314,11 +352,9 @@ impl Group {
         self.changed.subscribe()
     }
 
-    /// What a computer that joins checks this one against. The demo has no
-    /// certificate to take it from.
-    pub fn fingerprint(&self) -> String {
-        let hash = ring::digest::digest(&ring::digest::SHA256, self.node.as_bytes());
-        hash.as_ref().iter().map(|b| format!("{b:02x}")).collect()
+    /// What a computer that joins checks this one against.
+    pub fn fingerprint(&self) -> &str {
+        &self.key
     }
 
     /// The name of the Master, on a Member.
@@ -344,9 +380,9 @@ impl Group {
         let mut computers = vec![this];
         computers.extend(inner.belongs.as_ref().map(|b| {
             json!({
-                "node": b.to.node,
+                "node": node_of(&b.to.key),
                 "name": b.to.name,
-                "addr": b.to.addr,
+                "addr": b.to.addrs.first(),
                 "self": false,
                 "master": true,
                 "status": if b.online { "online" } else { Why::Offline.word() },
@@ -403,13 +439,13 @@ impl Group {
         inner.members.iter().filter_map(way).collect()
     }
 
-    /// Why there is no way to `node`.
     #[cfg(feature = "demo")]
     pub fn is_online(&self, node: &str) -> bool {
         let mut inner = self.inner.lock().unwrap();
         inner.member(node).is_some_and(|m| m.there.is_some())
     }
 
+    /// Why there is no way to `node`.
     pub fn why_not(&self, node: &str) -> Why {
         match self.inner.lock().unwrap().member(node) {
             None => Why::Unknown,
@@ -428,6 +464,7 @@ impl Group {
             "join_cancel" => {
                 inner.joining.take().ok_or("this computer is not joining")?;
                 self.tell(json!({ "join": { "state": "cancelled" } }));
+                self.changed.send_modify(|n| *n += 1);
                 return Ok(Value::Null);
             }
             "decide" => {
@@ -471,6 +508,9 @@ impl Group {
         if inner.joining.is_some() {
             return Err("this computer is joining already".into());
         }
+        if inner.request.is_some() {
+            return Err("another computer asks to join this one: answer it first".into());
+        }
         wanted.serial = inner.next();
         let join = json!({ "state": "connecting" });
         inner.joining = Some((wanted.serial, join.clone()));
@@ -481,17 +521,22 @@ impl Group {
 
     // On the Master: what the connections of others come to.
 
-    /// A computer that knows the code asks to join. `None`: there is no room,
-    /// or another one is waiting for its answer.
+    /// A computer that knows the code asks to join. `Err`, as `join.state`: there
+    /// is no room, or another one is waiting for its answer.
     pub fn asks(
         &self,
+        key: &str,
         name: &str,
         platform: &str,
         confirm: &str,
-    ) -> Option<(u64, oneshot::Receiver<bool>)> {
+    ) -> Result<(u64, oneshot::Receiver<bool>), &'static str> {
         let mut inner = self.inner.lock().unwrap();
-        if inner.belongs.is_some() || inner.request.is_some() || inner.members.len() >= MOST {
-            return None;
+        if inner.belongs.is_some() || inner.joining.is_some() || inner.request.is_some() {
+            return Err("busy");
+        }
+        // One that is a Member already takes its own place.
+        if inner.members.iter().filter(|m| m.key != key).count() >= MOST {
+            return Err("full");
         }
         let req = inner.next();
         let shown = json!({
@@ -507,7 +552,7 @@ impl Group {
             shown,
             answer: Some(answer),
         });
-        Some((req, answered))
+        Ok((req, answered))
     }
 
     /// Request `req` is over. `end`, as for a device: `approved`, `denied`,
@@ -521,11 +566,12 @@ impl Group {
     }
 
     /// A computer that was approved is a Member from here on.
-    pub fn add(&self, node: &str, name: &str, about: About) {
+    pub fn add(&self, key: &str, name: &str, about: About) {
         let mut inner = self.inner.lock().unwrap();
-        inner.members.retain(|member| member.node != node);
+        inner.members.retain(|member| member.key != key);
         inner.members.push(Member {
-            node: node.into(),
+            node: node_of(key),
+            key: key.into(),
             name: clean_name(name),
             joined: now(),
             seen: now(),
@@ -537,13 +583,12 @@ impl Group {
         self.changed_by_itself(&inner);
     }
 
-    /// Member `node` is online.
-    pub fn connected(&self, node: &str, online: Online) {
+    /// Member `node` is online. The number tells this time from others.
+    /// `None`: it is no Member.
+    pub fn connected(&self, node: &str, online: Online) -> Option<u64> {
         let mut inner = self.inner.lock().unwrap();
         let serial = inner.next();
-        let Some(member) = inner.member(node) else {
-            return;
-        };
+        let member = inner.member(node)?;
         member.about = online.about;
         member.view = online.view;
         member.old = false;
@@ -557,14 +602,53 @@ impl Group {
             latency_ms: online.latency_ms,
         });
         self.changed_by_itself(&inner);
+        Some(serial)
+    }
+
+    /// How far away Member `node` is. Nobody is told of a change of this alone.
+    pub fn is_away(&self, node: &str, ms: u64) {
+        let mut inner = self.inner.lock().unwrap();
+        if let Some(there) = inner.member(node).and_then(|m| m.there.as_mut()) {
+            there.latency_ms = ms;
+        }
+    }
+
+    /// The number of `connected`, 0 while it is not online. `None`: it is no
+    /// Member any more.
+    pub fn serial_of(&self, node: &str) -> Option<u64> {
+        let mut inner = self.inner.lock().unwrap();
+        let member = inner.member(node)?;
+        Some(member.there.as_ref().map_or(0, |there| there.way.serial))
+    }
+
+    /// The Member that has this key.
+    pub fn member_with(&self, key: &str) -> Option<String> {
+        let inner = self.inner.lock().unwrap();
+        let member = inner.members.iter().find(|member| member.key == key);
+        member.map(|member| member.node.clone())
+    }
+
+    /// Member `node` left the group.
+    pub fn left(&self, node: &str) {
+        let mut inner = self.inner.lock().unwrap();
+        let before = inner.members.len();
+        inner.members.retain(|member| member.node != node);
+        if inner.members.len() < before {
+            self.changed_by_itself(&inner);
+        }
     }
 
     /// Member `node` is no longer online, or its Playdown is too `old`.
-    pub fn lost(&self, node: &str, old: bool) {
+    /// `serial`: only if it did not come online once more since then.
+    pub fn lost(&self, node: &str, serial: Option<u64>, old: bool) {
         let mut inner = self.inner.lock().unwrap();
         let Some(member) = inner.member(node) else {
             return;
         };
+        let current = member.there.as_ref().map(|there| there.way.serial);
+        if (serial.is_some() && serial != current) || (current.is_none() && member.old == old) {
+            return;
+        }
         member.there = None;
         member.old = old;
         member.seen = now();
@@ -572,6 +656,7 @@ impl Group {
     }
 
     /// The Members there are, online or not.
+    #[cfg(any(test, feature = "demo"))]
     pub fn members(&self) -> Vec<String> {
         let inner = self.inner.lock().unwrap();
         inner.members.iter().map(|m| m.node.clone()).collect()
@@ -602,7 +687,7 @@ impl Group {
     /// given up meanwhile.
     pub fn joined(&self, serial: u64, to: Master) -> bool {
         let mut inner = self.inner.lock().unwrap();
-        if inner.joining.as_ref().is_none_or(|(n, _)| *n != serial) {
+        if inner.joining.as_ref().is_none_or(|(n, _)| *n != serial) || !inner.members.is_empty() {
             return false;
         }
         inner.joining = None;
@@ -615,6 +700,39 @@ impl Group {
         self.tell(json!({ "join": { "state": "approved" } }));
         self.changed_by_itself(&inner);
         true
+    }
+
+    /// Whether attempt `serial` was given up before it came to anything.
+    pub fn gave_up(&self, serial: u64) -> bool {
+        let inner = self.inner.lock().unwrap();
+        inner.belongs.is_none() && inner.joining.as_ref().is_none_or(|(n, _)| *n != serial)
+    }
+
+    /// Where this Member belongs.
+    pub fn belongs_to(&self) -> Option<Master> {
+        let inner = self.inner.lock().unwrap();
+        inner.belongs.as_ref().map(|b| b.to.clone())
+    }
+
+    /// Whether this computer lets the Master with this key only look. `None`: it
+    /// does not belong to that one any more.
+    pub fn lets_only_look(&self, key: &str) -> Option<bool> {
+        let inner = self.inner.lock().unwrap();
+        let belongs = inner.belongs.as_ref().filter(|b| b.to.key == key)?;
+        Some(belongs.view)
+    }
+
+    /// The Master was reached at `addr`, and `said` who it is ([`Master::learn`]).
+    pub fn welcome(&self, addr: &str, said: &Value) {
+        let mut inner = self.inner.lock().unwrap();
+        if let Some(belongs) = &mut inner.belongs {
+            let before = (belongs.to.clone(), belongs.online);
+            belongs.to.learn(addr, said);
+            belongs.online = true;
+            if before != (belongs.to.clone(), true) {
+                self.changed_by_itself(&inner);
+            }
+        }
     }
 
     /// The Master came online or went.
@@ -660,11 +778,9 @@ fn read_link(args: &Value) -> Result<Wanted, String> {
         addrs.push(args["addr"].as_str().ok_or(BAD)?.trim().to_string());
         code = args["code"].as_str().ok_or(BAD)?.to_string();
     }
-    let good = |addr: &String| {
-        !addr.is_empty() && addr.len() <= 255 && !addr.contains(|c: char| c == '/' || c <= ' ')
-    };
     let code = plain(&code);
-    if addrs.is_empty() || !addrs.iter().all(good) {
+    addrs.truncate(ADDRS);
+    if addrs.is_empty() || !addrs.iter().all(|addr| is_address(addr)) {
         return Err("not an address".into());
     }
     if code.len() != 8 {
@@ -676,6 +792,10 @@ fn read_link(args: &Value) -> Result<Wanted, String> {
         code,
         fingerprint,
     })
+}
+
+fn is_address(addr: &str) -> bool {
+    !addr.is_empty() && addr.len() <= 255 && !addr.contains(|c: char| c == '/' || c <= ' ')
 }
 
 /// A text of an address, `%3A` read as `:`.
@@ -699,7 +819,7 @@ fn unpercent(text: &str) -> Option<String> {
 fn kept(inner: &Inner) -> Value {
     let member = |m: &Member| {
         let mut row = json!({
-            "node": m.node, "name": m.name, "joined": m.joined, "seen": m.seen, "view": m.view,
+            "key": m.key, "name": m.name, "joined": m.joined, "seen": m.seen, "view": m.view,
         });
         m.about.put_in(&mut row);
         row
@@ -707,15 +827,17 @@ fn kept(inner: &Inner) -> Value {
     json!({
         "members": inner.members.iter().map(member).collect::<Vec<_>>(),
         "master": inner.belongs.as_ref().map(|b| json!({
-            "node": b.to.node, "name": b.to.name, "addr": b.to.addr, "joined": b.joined, "view": b.view,
+            "key": b.to.key, "name": b.to.name, "addrs": b.to.addrs, "joined": b.joined, "view": b.view,
         })),
     })
 }
 
 fn read(kept: &Value) -> Inner {
     let text = |row: &Value, key: &str| row[key].as_str().unwrap_or_default().to_string();
+    let has_key = |row: &&Value| row["key"].as_str().is_some_and(|key| key.len() == 64);
     let member = |row: &Value| Member {
-        node: text(row, "node"),
+        node: node_of(&text(row, "key")),
+        key: text(row, "key"),
         name: text(row, "name"),
         joined: row["joined"].as_u64().unwrap_or_default(),
         seen: row["seen"].as_u64().unwrap_or_default(),
@@ -728,13 +850,21 @@ fn read(kept: &Value) -> Inner {
     Inner {
         members: kept["members"]
             .as_array()
-            .map(|rows| rows.iter().map(member).collect())
+            .map(|rows| rows.iter().filter(has_key).map(member).collect())
             .unwrap_or_default(),
-        belongs: master.is_object().then(|| Belongs {
+        belongs: has_key(&master).then(|| Belongs {
             to: Master {
-                node: text(master, "node"),
+                key: text(master, "key"),
                 name: text(master, "name"),
-                addr: text(master, "addr"),
+                addrs: master["addrs"]
+                    .as_array()
+                    .map(|addrs| {
+                        addrs
+                            .iter()
+                            .filter_map(|a| Some(a.as_str()?.into()))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             },
             joined: master["joined"].as_u64().unwrap_or_default(),
             view: master["view"] == true,
@@ -752,13 +882,18 @@ mod tests {
     const HERE: &str = "0123456789abcdef";
     const THERE: &str = "fedcba9876543210";
 
+    /// The fingerprint of the computer with this ID.
+    fn key(node: &str) -> String {
+        format!("{node:0<64}")
+    }
+
     fn group(name: &str) -> (Arc<Group>, mpsc::UnboundedReceiver<Wanted>) {
         load(crate::home::of_a_test(&format!("group-{name}")).join("group.json"))
     }
 
     fn load(path: PathBuf) -> (Arc<Group>, mpsc::UnboundedReceiver<Wanted>) {
         let groups = &["group", "limits", "nodes", "settings"];
-        Group::load(HERE.into(), groups, path, bridge::without_sessions())
+        Group::load(key(HERE), groups, path, bridge::without_sessions())
     }
 
     fn state(group: &Group) -> Value {
@@ -778,9 +913,9 @@ mod tests {
 
     fn master() -> Master {
         Master {
-            node: THERE.into(),
+            key: key(THERE),
             name: "Mac mini".into(),
-            addr: "100.64.0.9:7423".into(),
+            addrs: vec!["100.64.0.9:7424".into()],
         }
     }
 
@@ -788,11 +923,12 @@ mod tests {
     async fn a_computer_joins_only_when_someone_says_yes() {
         let (group, _wants) = group("asks");
         assert_eq!(state(&group)["role"], "standalone");
-        let (req, answer) = group.asks("Server", "linux", "123456").unwrap();
-        assert!(
-            group.asks("Another", "linux", "1").is_none(),
-            "one at a time"
-        );
+        let ask = |node: &str| group.asks(&key(node), "Server", "linux", "123456");
+        let (req, answer) = ask(THERE).unwrap();
+        assert_eq!(ask("aa").unwrap_err(), "busy", "one at a time");
+        let args = json!({ "addr": "a:1", "code": "K7Q29XMF" });
+        let no = group.ask("join", &args).unwrap_err();
+        assert!(no.contains("asks to join this one"), "{no}");
         assert_eq!(state(&group)["request"]["confirm"], "123456");
         let decide = |req: u64| group.ask("decide", &json!({ "req": req, "approve": true }));
         assert_eq!(decide(req + 1), Err(NOBODY.into()));
@@ -802,44 +938,52 @@ mod tests {
         assert_eq!(state(&group)["request"], Value::Null);
         group.finish(req, "approved");
         assert!(group.members().is_empty(), "a yes alone connects nobody");
-        group.add(THERE, "Server", About::this_computer());
+        group.add(&key(THERE), "Server", About::this_computer());
         assert_eq!(state(&group)["role"], "master");
+        assert_eq!(group.member_with(&key(THERE)).as_deref(), Some(THERE));
+        assert_eq!(group.member_with(&key("aa")), None);
         // Whoever has Members belongs to nobody.
-        let args = json!({ "addr": "a:1", "code": "K7Q29XMF" });
         assert!(group.ask("join", &args).unwrap_err().contains("Members"));
         for n in 1..MOST {
-            group.add(&format!("{n:016}"), "x", About::this_computer());
+            group.add(&key(&format!("{n:016}")), "x", About::this_computer());
         }
-        assert!(group.asks("One more", "linux", "1").is_none());
+        assert_eq!(ask("aa").unwrap_err(), "full");
+        assert!(ask(THERE).is_ok(), "it has its place already");
     }
 
     #[tokio::test]
     async fn a_member_has_what_it_and_the_client_both_allow() {
         let (group, _wants) = group("rights");
-        group.add(THERE, "Server", About::this_computer());
+        group.add(&key(THERE), "Server", About::this_computer());
         let row = |rights| group.nodes(rights)[1].clone();
         assert_eq!(row(For::Socket)["status"], "offline");
         assert_eq!(row(For::Socket)["caps"], json!([]));
-        group.connected(THERE, online(false));
+        let first = group.connected(THERE, online(false));
         // `hold` belongs to the computer itself, whoever asks from here.
         assert_eq!(row(For::Socket)["caps"], json!(["limits", "settings"]));
         assert_eq!(row(For::Full), row(For::Socket));
         assert_eq!(row(For::All)["caps"], json!(["limits"]));
         assert_eq!(row(For::All)["view_only"], true);
-        group.connected(THERE, online(true));
+        let again = group.connected(THERE, online(true));
         assert_eq!(row(For::Socket), row(For::All));
         assert_eq!(state(&group)["computers"][1]["access"], "view");
-        group.lost(THERE, true);
+        // The end of a connection that another one replaced means nothing.
+        group.lost(THERE, first, false);
+        assert_eq!(group.serial_of(THERE), again);
+        group.lost(THERE, again, false);
+        assert_eq!(group.serial_of(THERE), Some(0));
+        group.lost(THERE, None, true);
         assert_eq!(group.why_not(THERE), Why::Update);
-        group.lost(THERE, false);
+        group.lost(THERE, None, false);
         assert_eq!(group.why_not(THERE), Why::Offline);
         assert_eq!(group.why_not("0000"), Why::Unknown);
+        assert_eq!(group.connected("0000", online(false)), None);
     }
 
     #[tokio::test]
     async fn it_is_the_same_group_after_a_restart() {
         let (first, _wants) = group("kept");
-        first.add(THERE, "Server", About::this_computer());
+        first.add(&key(THERE), "Server", About::this_computer());
         let args = json!({ "node": THERE, "name": " Build \n server " });
         first.ask("rename", &args).unwrap();
         let (again, _wants) = load(first.path.clone());
@@ -860,8 +1004,18 @@ mod tests {
         assert_eq!(state(&third)["computers"][0]["access"], "view");
         // It is there once it was heard of.
         assert_eq!(state(&third)["computers"][1]["status"], "offline");
-        third.master_is(true);
-        assert_eq!(state(&third)["computers"][1]["status"], "online");
+        let said = json!({ "name": "Mini", "addrs": ["100.64.0.9:7424", "100.64.0.8:7424", "no address"] });
+        third.welcome("100.64.0.8:7424", &said);
+        let master = state(&third)["computers"][1].clone();
+        assert_eq!(master["status"], "online");
+        assert_eq!(
+            (&master["name"], &master["addr"]),
+            (&json!("Mini"), &json!("100.64.0.8:7424"))
+        );
+        let addrs = third.belongs_to().unwrap().addrs;
+        assert_eq!(addrs, ["100.64.0.8:7424", "100.64.0.9:7424"]);
+        assert_eq!(third.lets_only_look(&key(THERE)), Some(true));
+        assert_eq!(third.lets_only_look(&key("aa")), None);
         std::fs::remove_file(&first.path).unwrap();
     }
 
@@ -876,7 +1030,9 @@ mod tests {
             ("mini:7423", "K7Q29XMF")
         );
         assert!(group.ask("join", &args).unwrap_err().contains("already"));
+        assert!(!group.gave_up(first.serial));
         group.ask("join_cancel", &json!({})).unwrap();
+        assert!(group.gave_up(first.serial));
         assert!(group.ask("join_cancel", &json!({})).is_err());
         group.ask("join", &args).unwrap();
         group.waits(first.serial, "Old", "1");
@@ -888,6 +1044,7 @@ mod tests {
         assert_eq!(state(&group)["join"]["confirm"], "071936");
         assert!(group.joined(second.serial, master()));
         assert_eq!(state(&group)["role"], "member");
+        assert!(!group.gave_up(second.serial));
         assert_eq!(group.nodes(For::Socket).len(), 1, "it sees only itself");
         group.removed();
         assert_eq!(state(&group)["role"], "standalone");

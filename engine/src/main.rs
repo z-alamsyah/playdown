@@ -9,9 +9,12 @@ mod desk;
 mod devices_cli;
 mod engine;
 mod group;
+mod group_cli;
 mod home;
+mod key;
 mod launch;
 mod life;
+mod link;
 mod local;
 mod lock;
 mod log;
@@ -35,6 +38,7 @@ mod store;
 mod term;
 
 use devices_cli::Change;
+use group_cli::What;
 use home::Home;
 use lock::Seen;
 use remote::devices::Access;
@@ -69,6 +73,18 @@ COMMANDS:
   devices access ID full|view
                     Remove one, give it another name, or change what it may do.
                     The beginning of its ID is enough
+  group             The computers of a group: one of them, the Master, opens the
+                    others, its Members. pair lets a computer in as well
+  group join LINK
+  group join ADDRESS CODE
+                    Make this computer a Member, with what pair shows on the
+                    other one. No device comes in here from then on. --yes:
+                    do not ask me first
+  group leave       Be no Member any more
+  group access full|view
+                    On a Member: what its Master may do here
+  group rename ID NAME
+  group remove ID   On the Master
 
 OPTIONS:
   --hold            With start: for Playdown Desktop. The engine ends with the
@@ -115,6 +131,7 @@ enum Task {
     Devices {
         change: Option<(String, Change)>,
     },
+    Group(What),
     /// The engine itself, in this process. `start` runs it; not for people.
     Run {
         hold: bool,
@@ -146,6 +163,14 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
         },
         Some("remote") => Task::Remote { set: None },
         Some("pair") => Task::Pair,
+        Some("group") => match args.peek() {
+            Some(&"invite") => {
+                args.next();
+                Task::Pair
+            }
+            Some(word) if !word.starts_with("--") => Task::Group(What::read(&mut args)?),
+            _ => Task::Group(What::List),
+        },
         Some("devices") => Task::Devices { change: None },
         Some("run") => Task::Run {
             hold: false,
@@ -162,6 +187,7 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
                 *scenario = Some(Scenario::named(args.next().unwrap_or_default())?);
             }
             ("--json", Task::Status { json }) => *json = true,
+            ("--yes", Task::Group(What::Join { yes, .. })) => *yes = true,
             ("--lines", Task::Logs { lines }) => {
                 let n = args.next().unwrap_or_default();
                 *lines = n
@@ -255,6 +281,7 @@ fn main() {
         Task::Devices { change } => {
             Home::find(demo).and_then(|home| devices_cli::devices(&home, change))
         }
+        Task::Group(what) => Home::find(demo).and_then(|home| group_cli::group(&home, what)),
     };
     if let Err(why) = done {
         complain(&why);
@@ -529,6 +556,15 @@ mod tests {
         assert_eq!(parsed("devices rename a1b2 Phone"), change(name));
         let looks = Change::Access(Access::View);
         assert_eq!(parsed("devices access a1b2 view"), change(looks));
+        assert_eq!(parsed("group"), Ok((Task::Group(What::List), false)));
+        assert_eq!(parsed("group leave"), Ok((Task::Group(What::Leave), false)));
+        assert_eq!(parsed("group invite"), Ok((Task::Pair, false)));
+        let args = json!({ "addr": "100.64.0.7", "code": "K7Q29XMF" });
+        let join = Task::Group(What::Join { args, yes: true });
+        assert_eq!(
+            parsed("group join 100.64.0.7 K7Q29XMF --yes"),
+            Ok((join, false))
+        );
         assert_eq!(parsed("--version"), Ok((Task::Version, false)));
         assert_eq!(parsed(""), Ok((Task::Help, false)));
         assert_eq!(parsed("start --help"), Ok((Task::Help, false)));
@@ -550,6 +586,8 @@ mod tests {
             "mode --login",
             "mode off --login",
             "remote maybe",
+            "group dance",
+            "group leave --yes",
             "remote https",
             "remote on off",
             "pair now",

@@ -10,27 +10,39 @@ use tokio::sync::{mpsc, OwnedSemaphorePermit, Semaphore};
 
 /// One message that is larger goes when nothing else waits.
 const MOST: usize = 1 << 20;
+/// The same on the way from another computer: there it waits as well.
+const PASSED_ON: usize = 32 * 1024;
 /// Below this the client is as good as up to date.
 const LITTLE: usize = 64 * 1024;
 
 pub struct Outbox {
     to: mpsc::Sender<(Message, OwnedSemaphorePermit)>,
     room: Arc<Semaphore>,
+    most: usize,
 }
 
 /// The end that the client is served from.
 pub struct Waiting(mpsc::Receiver<(Message, OwnedSemaphorePermit)>);
 
 pub fn outbox() -> (Outbox, Waiting) {
+    with_room(MOST)
+}
+
+/// For what only passes through here. Whoever sent it waits instead.
+pub fn passage() -> (Outbox, Waiting) {
+    with_room(PASSED_ON)
+}
+
+fn with_room(most: usize) -> (Outbox, Waiting) {
     let (to, from) = mpsc::channel(256);
-    let room = Arc::new(Semaphore::new(MOST));
-    (Outbox { to, room }, Waiting(from))
+    let room = Arc::new(Semaphore::new(most));
+    (Outbox { to, room, most }, Waiting(from))
 }
 
 impl Outbox {
     /// Waits for room. `Err`: the client is gone.
     pub async fn send(&self, text: String) -> Result<(), ()> {
-        let bytes = text.len().min(MOST) as u32;
+        let bytes = text.len().min(self.most) as u32;
         let room = self.room.clone().acquire_many_owned(bytes);
         let (Ok(room), text) = (room.await, Message::Text(text.into())) else {
             return Err(());
@@ -41,7 +53,7 @@ impl Outbox {
     /// Resolves when little waits. For what can be put together later just as
     /// well: a slow client then gets the newest, not all there was.
     pub async fn little_waits(&self) {
-        let _ = self.room.acquire_many((MOST - LITTLE) as u32).await;
+        let _ = self.room.acquire_many((self.most - LITTLE) as u32).await;
     }
 }
 

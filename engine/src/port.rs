@@ -1,11 +1,12 @@
-//! The engine's port: phones, tablets and browsers come in here, and what
-//! Tailscale passes on from the HTTPS address.
+//! The engine's port: phones, tablets and browsers come in here, what Tailscale
+//! passes on from the HTTPS address, and the computers of the group.
 //!
 //! It is open only while the person wants it (`remoteAccess`) and Tailscale
 //! runs, on the addresses that Tailscale gave this computer and on loopback.
 //! No other network gets in, and there is no setting for one.
 
 use crate::api::Api;
+use crate::link::master::Computers;
 use crate::remote::https::{self, State};
 use crate::remote::web::{routes, AppState};
 use axum::serve::{Listener, ListenerExt};
@@ -19,7 +20,7 @@ use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use tokio::task::{JoinHandle, JoinSet};
 
 /// Beside the Playdown before 2.0, which has 7423.
@@ -44,6 +45,17 @@ fn port() -> u16 {
     let given = std::env::var(PORT_ENV).ok();
     let given = given.filter(|_| cfg!(feature = "demo"));
     given.and_then(|port| port.parse().ok()).unwrap_or(PORT)
+}
+
+/// Where another engine is: at the port of this one, when that is not said.
+pub fn with_port(addr: &str) -> String {
+    if let Ok(ip) = addr.parse::<IpAddr>() {
+        return SocketAddr::new(ip, port()).to_string();
+    }
+    match addr.rsplit_once(':') {
+        Some((_, port)) if port.parse::<u16>().is_ok() => addr.into(),
+        _ => format!("{addr}:{}", port()),
+    }
 }
 
 /// An address Tailscale gives out: 100.64.0.0/10 or fd7a:115c:a1e0::/48. Others
@@ -97,10 +109,11 @@ fn no_tailscale() -> State {
 
 /// Keep the port as the settings say, until the task is aborted: every
 /// connection ends then.
-pub fn keep(api: Arc<Api>, state: AppState) -> JoinHandle<()> {
+pub fn keep(api: Arc<Api>, state: AppState, computers: Arc<Computers>) -> JoinHandle<()> {
     let mut keeper = Keeper {
         api,
         state,
+        computers,
         port: port(),
         open: None,
         asked: None,
@@ -129,6 +142,7 @@ pub fn keep(api: Arc<Api>, state: AppState) -> JoinHandle<()> {
 struct Keeper {
     api: Arc<Api>,
     state: AppState,
+    computers: Arc<Computers>,
     port: u16,
     open: Option<Open>,
     /// Tailscale was asked about these addresses, then.
@@ -152,7 +166,8 @@ enum Https {
 
 impl Keeper {
     async fn look(&mut self) {
-        let on = self.api.settings.is_on("remoteAccess");
+        // A Member has no port, whatever its settings say.
+        let on = self.api.settings.is_on("remoteAccess") && self.api.master().is_none();
         let (now, at) = if on {
             self.opened().await
         } else {
@@ -203,7 +218,7 @@ impl Keeper {
             return (no_tailscale(), Vec::new());
         };
         let first = SocketAddr::new(*first, self.port);
-        match Open::at(there, &at, self.port, &self.state).await {
+        match Open::at(there, &at, self.port, &self.state, &self.computers).await {
             Ok(open) => {
                 self.open = Some(open);
                 let apps = at.iter().filter(|ip| ip.is_ipv4()).map(|ip| {
@@ -272,6 +287,7 @@ impl Open {
         at: &[IpAddr],
         port: u16,
         state: &AppState,
+        computers: &Arc<Computers>,
     ) -> Result<Open, Error> {
         let (held, holds) = watch::channel(());
         let mut serving = JoinSet::new();
@@ -282,14 +298,15 @@ impl Open {
                 listener: TcpListener::bind((ip, port)).await?,
                 holds: holds.clone(),
             };
+            let at = door.listener.local_addr()?;
+            let (devices, come) = mpsc::channel(16);
+            serving.spawn(door.sort(computers.clone(), devices));
             // A page is many small messages: they are not held back to fill a
             // packet.
-            let door = door.tap_io(|held| {
-                let _ = held.stream.set_nodelay(true);
-            });
+            let devices = Devices { at, come }.tap_io(Held::at_once);
             let app = routes(state.clone()).into_make_service_with_connect_info::<SocketAddr>();
             serving.spawn(async move {
-                let _ = axum::serve(door, app).await;
+                let _ = axum::serve(devices, app).await;
             });
         }
         Ok(Open {
@@ -307,11 +324,8 @@ struct Door {
     holds: watch::Receiver<()>,
 }
 
-impl Listener for Door {
-    type Io = Held;
-    type Addr = SocketAddr;
-
-    async fn accept(&mut self) -> (Held, SocketAddr) {
+impl Door {
+    async fn next(&mut self) -> (Held, SocketAddr) {
         loop {
             let (stream, peer) = Listener::accept(&mut self.listener).await;
             if peer.ip().is_loopback() || in_tailnet(peer.ip()) {
@@ -325,8 +339,56 @@ impl Listener for Door {
         }
     }
 
+    /// Computers of the group speak TLS here, devices HTTP. What a device gets
+    /// is the same as if there were only devices.
+    async fn sort(mut self, computers: Arc<Computers>, devices: mpsc::Sender<(Held, SocketAddr)>) {
+        /// Of TLS. No HTTP request begins with it.
+        const HANDSHAKE: u8 = 0x16;
+        let mut coming = JoinSet::new();
+        loop {
+            tokio::select! {
+                (mut held, peer) = self.next() => {
+                    let (computers, devices) = (computers.clone(), devices.clone());
+                    coming.spawn(async move {
+                        let mut first = [0];
+                        match held.stream.peek(&mut first).await {
+                            Ok(1) if first[0] == HANDSHAKE => {
+                                held.at_once();
+                                computers.come_in(held).await;
+                            }
+                            Ok(1) => {
+                                let _ = devices.send((held, peer)).await;
+                            }
+                            _ => {}
+                        }
+                    });
+                }
+                Some(_) = coming.join_next() => {}
+            }
+        }
+    }
+}
+
+/// The connections that are not for the group.
+struct Devices {
+    at: SocketAddr,
+    come: mpsc::Receiver<(Held, SocketAddr)>,
+}
+
+impl Listener for Devices {
+    type Io = Held;
+    type Addr = SocketAddr;
+
+    async fn accept(&mut self) -> (Held, SocketAddr) {
+        match self.come.recv().await {
+            Some(come) => come,
+            // The door is gone, and this with it.
+            None => std::future::pending().await,
+        }
+    }
+
     fn local_addr(&self) -> std::io::Result<SocketAddr> {
-        self.listener.local_addr()
+        Ok(self.at)
     }
 }
 
@@ -336,6 +398,12 @@ struct Held {
     // One each: they can be waited for in two tasks.
     reading: Until,
     writing: Until,
+}
+
+impl Held {
+    fn at_once(&mut self) {
+        let _ = self.stream.set_nodelay(true);
+    }
 }
 
 struct Until(Option<Pin<Box<dyn Future<Output = ()> + Send>>>);
@@ -404,6 +472,20 @@ impl AsyncWrite for Held {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_address_without_a_port_has_that_of_an_engine() {
+        for (addr, with) in [
+            ("100.64.0.9", "100.64.0.9:7424"),
+            ("100.64.0.9:7", "100.64.0.9:7"),
+            ("mini", "mini:7424"),
+            ("mini.example.ts.net:7424", "mini.example.ts.net:7424"),
+            ("fd7a:115c:a1e0::1", "[fd7a:115c:a1e0::1]:7424"),
+            ("[fd7a:115c:a1e0::1]:9", "[fd7a:115c:a1e0::1]:9"),
+        ] {
+            assert_eq!(with_port(addr), with);
+        }
+    }
 
     #[test]
     fn only_what_tailscale_gives_out_is_let_in() {

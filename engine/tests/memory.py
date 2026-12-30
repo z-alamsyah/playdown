@@ -131,6 +131,8 @@ class Engine:
         if said != "ready":
             raise SystemExit(f"the engine did not start: {said}")
         self.pid = self.child.pid
+        # What it took before that which is measured, and the others it needs.
+        self.before, self.others = 0, []
         self.process = (Mac if sys.platform == "darwin" else Linux)(self.pid)
 
     def connect(self, path="/ws?engine=1", port=None):
@@ -155,12 +157,49 @@ class Engine:
         found = [row.split(None, 3) for row in rows.splitlines()]
         return [(int(r[0]), r[2], r[3] if len(r) > 3 else "") for r in found if int(r[1]) == self.pid]
 
+    def another(self):
+        self.others.append(Engine(self.program))
+        return self.others[-1]
+
     def stop(self):
+        for other in self.others:
+            other.stop()
         self.process.close()
         self.child.terminate()
         self.child.wait(20)
         self.child.stdout.close()
         shutil.rmtree(self.folder)
+
+
+class Client:
+    """A connection to an engine that asks, and waits for the answer."""
+
+    def __init__(self, ws):
+        self.ws, self.asked, self.early = ws, 0, []
+
+    def ask(self, cmd, node=None, **args):
+        self.asked += 1
+        self.say({"op": "rpc", "rid": self.asked, "cmd": cmd, "args": args}, node)
+        while True:
+            said = self.read()
+            if said["ev"] == "rpc_result" and said["rid"] == self.asked:
+                assert said["ok"], said
+                return said["result"]
+            self.early.append(said)
+
+    def say(self, what, node=None):
+        self.ws.send(json.dumps({**what, "node": node} if node else what).encode())
+
+    def read(self):
+        return json.loads(self.ws.recv(time.time() + 30))
+
+    def until(self, found):
+        """The first event for which `found` has something."""
+        while True:
+            said = self.early.pop(0) if self.early else self.read()
+            got = found(said)
+            if got:
+                return got
 
 
 # ---- the conditions (PLAN 5.1) -----------------------------------------------
@@ -182,18 +221,9 @@ def u2(engine):
     engine.run("remote", "on")
     if f":{engine.port}/" not in engine.run("remote", "https", "on"):
         raise SystemExit("U2: no port was opened: is it a build with --features demo?")
-    desktop = engine.connect()
-
-    def ask(cmd, args):
-        desktop.send(json.dumps({"op": "rpc", "rid": cmd, "cmd": cmd, "args": args}).encode())
-        while True:
-            said = json.loads(desktop.recv(time.time() + 10))
-            if said["ev"] == "rpc_result" and said["rid"] == cmd:
-                assert said["ok"], said
-                return said["result"]
-    ask("remote_pair", {"open": True})
-    urls = next(line for line in ask("remote_state", {})["lines"] if line["event"] == "urls")["urls"]
-    link = "/ws?token=" + urls[0]["url"].partition("#t=")[2]
+    desktop = Client(engine.connect())
+    desktop.ask("remote_pair", open=True)
+    link = for_phones(desktop)
     phones = [engine.connect(link, engine.port) for _ in range(12)]
     # Others come and go meanwhile, and the browser page is asked for.
     for _ in range(100):
@@ -212,43 +242,56 @@ def u2(engine):
     return desktop, phones
 
 
-class Terminals:
+def for_phones(desktop):
+    """The address of a connection over the port."""
+    lines = desktop.ask("remote_state")["lines"]
+    urls = next(line for line in lines if line["event"] == "urls")["urls"]
+    return "/ws?token=" + urls[0]["url"].partition("#t=")[2]
+
+
+class Terminals(Client):
     """Terminals of one engine, as a client on this computer opens them."""
 
     def __init__(self, engine):
-        self.ws, self.asked = engine.connect(), 0
+        super().__init__(engine.connect())
         folder = f"{engine.home}/work"
         os.mkdir(folder)
         self.folder = self.ask("workspace_open", path=folder)["ws"]
-
-    def ask(self, cmd, **args):
-        self.asked += 1
-        self.ws.send(json.dumps({"op": "rpc", "rid": self.asked, "cmd": cmd, "args": args}).encode())
-        while True:
-            said = json.loads(self.ws.recv(time.time() + 10))
-            if said["ev"] == "rpc_result" and said["rid"] == self.asked:
-                assert said["ok"], said
-                return said["result"]
 
     def open(self):
         return self.ask("term_open", ws=self.folder)["id"]
 
     def type(self, term, text):
-        self.ws.send(json.dumps({"op": "input", "id": term, "data": base64.b64encode(text.encode()).decode()}).encode())
+        self.say({"op": "input", "id": term, "data": base64.b64encode(text.encode()).decode()})
+
+    def much(self, term, times, mark="END"):
+        """That many times 200 KB, and then a word."""
+        self.type(term, f"i=0; while [ $i -lt {times} ]; do head -c 200000 /dev/zero | tr '\\0' x; echo; i=$((i+1)); done;"
+                        f" echo {mark[0]}''{mark[1:]}\r")
 
     def close(self, term):
-        self.ws.send(json.dumps({"op": "close", "id": term}).encode())
+        self.say({"op": "close", "id": term})
 
 
 def ended(ws, terms, mark):
-    """Read until each of the terminals has written this."""
+    """Read until each of the terminals has written this. One of another computer
+    is (its ID, the terminal)."""
     left, tail = set(terms), dict.fromkeys(terms, b"")
     while left:
         said = json.loads(ws.recv(time.time() + 30))
-        if said["ev"] in ("output", "scrollback") and said["id"] in left:
-            tail[said["id"]] = tail[said["id"]][-len(mark):] + base64.b64decode(said["data"])
-            if mark in tail[said["id"]]:
-                left.discard(said["id"])
+        term = (said["node"], said.get("id")) if "node" in said else said.get("id")
+        if said["ev"] in ("output", "scrollback") and term in left:
+            tail[term] = tail[term][-len(mark):] + base64.b64decode(said["data"])
+            if mark in tail[term]:
+                left.discard(term)
+
+
+def all_read(clients, terms, mark):
+    readers = [threading.Thread(target=ended, args=(ws, terms, mark)) for ws in clients]
+    for reader in readers:
+        reader.start()
+    for reader in readers:
+        reader.join()
 
 
 def u3(engine):
@@ -265,13 +308,8 @@ def u3(engine):
             ws.send(json.dumps({"op": "attach", "id": term}).encode())
     # Half of them read, and half never do, as a phone that went to sleep.
     for term in six:
-        terminals.type(term, "i=0; while [ $i -lt 24 ]; do head -c 200000 /dev/zero | tr '\\0' x; echo; i=$((i+1)); done;"
-                             " echo EN''D\r")
-    readers = [threading.Thread(target=ended, args=(ws, six, b"END\r\n")) for ws in watch[:6]]
-    for reader in readers:
-        reader.start()
-    for reader in readers:
-        reader.join()
+        terminals.much(term, 24)
+    all_read(watch[:6], six, b"END\r\n")
     # And someone new, who gets all there is of every one.
     late = engine.connect()
     for term in six:
@@ -282,7 +320,62 @@ def u3(engine):
     return watch, late, terminals
 
 
-CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100)}
+def join(master, member):
+    """`member` becomes a Member of `master`, both a `Client`. Its ID there."""
+    master.ask("remote_pair", open=True)
+    lines = master.ask("remote_state")["lines"]
+    link = next(line for line in lines if line["event"] == "pairing")["computer"]["link"]
+    member.ask("group_join", link=link)
+    master.ask("group_decide", req=master.until(lambda e: (e.get("request") or {}).get("req")), approve=True)
+    node = member.ask("group_state")["computers"][0]["node"]
+    master.until(lambda e: any(c["node"] == node and c["status"] == "online"
+                               for c in e.get("state", {}).get("computers", [])))
+    return node
+
+
+def u8(engine):
+    """More as a Master: 5 Members, 10 phones."""
+    engine.run("remote", "on")
+    desktop = Client(engine.connect())
+    link = for_phones(desktop) + "&engine=1"
+    phones = [Client(engine.connect(link, engine.port)) for _ in range(10)]
+    for phone in phones:
+        phone.ask("nodes_watch", on=True)
+    engine.before = engine.process.highest()
+    members = [Terminals(engine.another()) for _ in range(5)]
+    terms = [(join(desktop, member), member.open()) for member in members]
+    for phone in phones:
+        phone.until(lambda e: e["ev"] == "nodes" and sum(n["status"] == "online" for n in e["nodes"]) == 6)
+        for node, term in terms:
+            phone.say({"op": "attach", "id": term}, node)
+    # Half of them never read, as in U3.
+    for member, (_, term) in zip(members, terms):
+        member.much(term, 12)
+    all_read([phone.ws for phone in phones[:5]], terms, b"END\r\n")
+    return desktop, phones, members
+
+
+def u9(engine):
+    """More as a Member, with a terminal open from the Master."""
+    terminals = Terminals(engine)
+    term = terminals.open()
+    terminals.say({"op": "attach", "id": term})
+    terminals.much(term, 24, "BEFORE")
+    ended(terminals.ws, [term], b"BEFORE\r\n")
+    engine.before = engine.process.highest()
+    master = engine.another()
+    master.run("remote", "on")
+    desktop = Client(master.connect())
+    node = join(desktop, terminals)
+    desktop.ask("nodes_watch", on=True)
+    desktop.until(lambda e: e["ev"] == "sessions" and e.get("node") == node)
+    desktop.say({"op": "attach", "id": term}, node)
+    terminals.much(term, 24)
+    ended(desktop.ws, [(node, term)], b"END\r\n")
+    return desktop, terminals
+
+
+CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U8": (u8, 15), "U9": (u9, 3)}
 
 
 def measure(name, program, limit):
@@ -295,7 +388,7 @@ def measure(name, program, limit):
         before, start = engine.process.cpu(), time.time()
         time.sleep(IDLE_FOR)
         cpu = 100 * (engine.process.cpu() - before) / (time.time() - start)
-        now, top = engine.process.now(), engine.process.highest()
+        now, top = (is_ - engine.before for is_ in (engine.process.now(), engine.process.highest()))
         zombies = [child for child in engine.children() if "Z" in child[1]]
         del clients
     finally:

@@ -512,12 +512,10 @@ impl Control {
         }
     }
 
-    /// An app asks to be let in, with the code it read from the QR. `nonce`:
-    /// a number it picked, so that its digits to compare are its own. `via`:
-    /// how it reached us ("https" | "tailscale" | "lan").
-    pub fn ask(&self, code: &str, name: &str, platform: &str, nonce: &str, via: &str) -> Asked {
+    /// The pairing window with this code for an app.
+    pub fn window_of(&self, code: &str) -> Option<pairing::Open> {
         let now = devices::now();
-        let open = match self.pairing.check_app(code, now) {
+        match self.pairing.check_app(code, now) {
             Check::Ok => self.pairing.status(now),
             Check::Wrong { left } => {
                 if left == 0 {
@@ -527,8 +525,14 @@ impl Control {
                 None
             }
             Check::Closed => None,
-        };
-        let Some(open) = open else { return Asked::Refused };
+        }
+    }
+
+    /// An app asks to be let in, with the code it read from the QR. `nonce`:
+    /// a number it picked, so that its digits to compare are its own. `via`:
+    /// how it reached us ("https" | "tailscale" | "lan").
+    pub fn ask(&self, code: &str, name: &str, platform: &str, nonce: &str, via: &str) -> Asked {
+        let Some(open) = self.window_of(code) else { return Asked::Refused };
         // Before anyone is asked: a yes that cannot be kept is worse than a no.
         if self.devices.snapshot().len() >= devices::MAX_DEVICES {
             return Asked::Full;

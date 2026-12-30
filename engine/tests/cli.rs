@@ -460,10 +460,12 @@ mod demo {
     #[test]
     fn a_made_up_member_ends_with_the_engine() {
         let place = Place::new("demo-member");
+        place.ok("start --demo --scenario group");
+        place.ok("stop");
         std::fs::create_dir_all(place.0.join("server")).unwrap();
-        std::fs::write(place.0.join("server/node"), "fedcba9876543210\n").unwrap();
-        let group = r#"{"members":[{"node":"fedcba9876543210","name":"Server"}]}"#;
-        std::fs::write(place.0.join("group.json"), group).unwrap();
+        for file in ["group.json", "server/key"] {
+            std::fs::copy(place.0.join("scenario").join(file), place.0.join(file)).unwrap();
+        }
         let member = || {
             let end = Instant::now() + Duration::from_secs(10);
             // Its socket is there once it runs.

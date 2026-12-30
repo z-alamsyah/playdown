@@ -267,7 +267,7 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `usage` | `{id?, point}`: a new CPU and RAM sample, without `id` of the whole computer | Clients that use `usage_watch`, for what they watch |
 | `awake` | `{state}`: what `keep_awake_get` would answer now | Clients with full access |
 | `nodes` | `{nodes}`: the computers that this client can open. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
-| `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
+| `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". On a Member `by` can also be a device of its Master, or the Master itself. A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
 | `term_end` | `{id, code}`: the shell of a terminal ended, with this exit code (128 and the number of the signal, when one ended it). The terminal stays in `sessions` with what it shows, until someone closes it | Everyone |
 | `session_info` | `{id, now?, model?, context_left?, failed?}`: what a list can say of a session besides its row (below) | Everyone |
 | `trouble` | `{kind, path?}`: something is wrong with the engine. With `over: true`: not anymore (below) | Clients with full access |
@@ -306,6 +306,7 @@ The exact content of a command is settled **before** its group is built, by addi
 - A `ui_send` without its `ui_ack` is sent again with the same `cid` when the computer is back, as after a connection of its own that was lost.
 - `nodes` says `offline`. The client keeps the last lists of that computer, if it wants to show them.
 - When it is back, `nodes` says `online` and its lists come again, whole. What was attached or watched there has to be asked for again.
+- It can also be `offline` for a moment for one client only, when just that client's part of the connection broke. For the client it is the same.
 
 Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of today never see one.
 
@@ -325,7 +326,7 @@ Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2
 | `cmd` | `args` | Error |
 |---|---|---|
 | `group_state` | | |
-| `group_join` | `{link}`, or `{addr, code}` with `addr` as `host:port` | `not a link of Playdown`, `not an address`, `a code has 8 letters and digits`, `this computer is joining already`, `this computer is a Master: remove its Members first`, `this computer is a Member of <name>` |
+| `group_join` | `{link}`, or `{addr, code}` with `addr` as `host` or `host:port` (7424 when not given) | `not a link of Playdown`, `not an address`, `a code has 8 letters and digits`, `this computer is joining already`, `this computer is a Master: remove its Members first`, `this computer is a Member of <name>`, `another computer asks to join this one: answer it first` |
 | `group_join_cancel` | | `this computer is not joining` |
 | `group_decide` | `{req, approve}` | `nobody is waiting for that answer` |
 | `group_rename` | `{node, name}` | `no such computer` |
@@ -365,12 +366,16 @@ On a Member the row of its Master has only `node`, `name`, `addr`, `self`, `mast
 | `approved` | It is a Member now |
 | `denied`, `timeout` | The person said no, or nobody answered |
 | `full` | The Master has no room |
+| `busy` | Another computer is asking the Master just now |
+| `self` | The address is this computer's own |
+| `update` | The Master's Playdown is too old for this one |
 | `code` | The code is wrong or has run out |
 | `fingerprint` | Not the Master that the link was made for |
 | `unreachable` | No answer from that address |
 | `cancelled` | `group_join_cancel` |
 
-- `removed` comes later: the Master took this computer out.
+- `removed` comes later: the Master took this computer out. One that was offline then is told when it is back.
+- **Members come in where phones do.** When `remoteAccess` is switched off on the Master, its Members are offline until it is on again.
 - **Joining switches `remoteAccess` off.** On a Member it cannot be switched on, and pairing cannot be opened: `this computer is a Member of <name>`. The list of devices is kept. After leaving, remote access stays off until someone switches it on.
 
 **`hold`**

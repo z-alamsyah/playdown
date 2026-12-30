@@ -296,7 +296,7 @@ pub(crate) struct AppState {
     /// Room for lists of a folder's files (`listing.rs`).
     lists: Arc<tokio::sync::Semaphore>,
     /// The home folder, as `hello` names it.
-    home: Option<String>,
+    pub(crate) home: Option<String>,
     /// Engine only: what a client gets that asks for more (`api.rs`).
     pub(crate) api: Option<Arc<Api>>,
 }
@@ -891,7 +891,7 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     let session = matches!(who, Who::Session);
     let owner = session || matches!(who, Who::Owner);
     let through = match &who {
-        Who::Through(through) => Some(*through),
+        Who::Through(through) => Some(through.clone()),
         _ => None,
     };
     let (device, page) = match who {
@@ -905,7 +905,14 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     };
     // Fixed for the life of this connection: when what the device may do is
     // changed, its connections are closed and it comes back in the new mode.
-    let view_only = looks_only(&st, device.as_ref()) || through.is_some_and(|t| t.view_only) || session;
+    let view_only = looks_only(&st, device.as_ref()) || through.as_ref().is_some_and(|t| t.view_only) || session;
+    // Engine only: who has a terminal here, said to the others.
+    let by = match (&through, &device) {
+        (Some(through), _) => through.by.clone(),
+        (_, Some(device)) => device.name.clone(),
+        _ if owner => crate::remote::computer_name(),
+        _ => "Browser".to_string(),
+    };
     // A paired device shows as online for as long as it is attached, and is
     // cut off the moment it is removed. Listening starts before the device is
     // counted in, so a removal in between is not missed.
@@ -954,7 +961,7 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     let mut guest = st.api.as_ref().filter(|_| more).map(|api| {
         let mut guest = api.guest(
             if page || view_only { For::All } else if owner { For::Socket } else { For::Full },
-            Through { page, view_only },
+            Through { page, view_only, desktop: owner, by: by.clone() },
         );
         guest.session = session;
         guest
@@ -1019,8 +1026,10 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
     // battery for bytes it never shows.
     let mut terms = TermWatch::new(st.hub.clone());
     // Engine only: those that it runs itself.
-    let holder = (!owner).then(|| device.as_ref().map_or("Browser", |d| d.name.as_str()).to_string());
-    let mut views = Views::new(st.hub.clone(), holder, view_only);
+    let mut views = Views::new(st.hub.clone(), (!owner).then_some(by), view_only);
+    if let Some(through) = &through {
+        views.go_through_a_master(through.desktop);
+    }
 
     // Chat-UI sessions this phone watches, released on every exit path.
     // With each, whether it attached the old way (no `have`): the hub holds
@@ -1053,7 +1062,7 @@ pub(crate) async fn client(socket: (SinkHalf, StreamHalf), st: AppState, who: Wh
             _ = idle.tick(), if !owner && through.is_none() => {
                 if idle_expired(last_heard, std::time::Instant::now(), limit) { break; }
             }
-            news = news_of(&mut guest), if guest.is_some() => {
+            news = news_of(&mut guest, &tx.0), if guest.is_some() => {
                 // Some went by unseen: it comes back and asks again.
                 let Some(line) = news else { break };
                 // What was answered before this happened is said before it.
@@ -1419,8 +1428,8 @@ fn rpc_answer(rid: &serde_json::Value, answer: Result<serde_json::Value, String>
     .to_string()
 }
 
-async fn news_of(guest: &mut Option<Guest>) -> Option<String> {
-    guest.as_mut()?.news().await
+async fn news_of(guest: &mut Option<Guest>, out: &crate::outbox::Outbox) -> Option<String> {
+    guest.as_mut()?.news(out).await
 }
 
 /// The home folder of the person this companion runs as: `$HOME`, when it

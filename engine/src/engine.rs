@@ -3,9 +3,11 @@
 
 use crate::api::{Api, Parts};
 use crate::desk::{self, Desk};
-use crate::group::Group;
+use crate::group::{Group, Wanted};
 use crate::home::Home;
+use crate::key::Key;
 use crate::life::Life;
+use crate::link::{master::Computers, member::Caller};
 use crate::lock::Lock;
 use crate::remote::bridge::Hub;
 use crate::remote::control::Control;
@@ -23,11 +25,18 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::signal::unix::{signal, SignalKind};
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::task::JoinHandle;
 
 /// What the engine says to the `start` that waits for it, on its stdout: one of
 /// these, or why it cannot run.
 pub const READY: &str = "ready";
 pub const BUSY: &str = "busy";
+
+/// What the engine has of CONTRACT.md K6 so far.
+const GROUPS: &[&str] = &[
+    "engine", "group", "hold", "lost", "nodes", "remote", "settings", "terminal",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Mode {
@@ -129,9 +138,8 @@ async fn serve(
     let data = anew.as_ref().unwrap_or(home);
     #[cfg(not(feature = "demo"))]
     let data = home;
-    let node = data
-        .node()
-        .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
+    let key = Key::of(data).map_err(|e| format!("cannot keep this computer's key: {e}"))?;
+    let key = Arc::new(key);
     let (settings, broken) = read(data.settings(), Settings::load);
     let settings = Arc::new(settings);
     if mode != Mode::Demo {
@@ -143,9 +151,8 @@ async fn serve(
         let trouble = json!({ "ev": "trouble", "kind": "data_reset", "path": old });
         source.hub.stand(trouble);
     }
-    // Only the demo has other computers yet.
     let (group, wants) = Group::load(
-        node.clone(),
+        key.fingerprint.clone(),
         source.groups,
         data.group(),
         source.hub.clone(),
@@ -156,7 +163,7 @@ async fn serve(
     let api = Api::new(Parts {
         mode,
         groups: source.groups,
-        node,
+        node: key.node(),
         home: home.clone(),
         lock: lock.clone(),
         hub: source.hub.clone(),
@@ -167,21 +174,28 @@ async fn serve(
     });
     api.control.start();
     state.api = Some(api.clone());
-    #[cfg(feature = "demo")]
-    let pretending = if mode == Mode::Demo {
-        match Pretending::start(&api, &group, wants, data, scenario).await {
-            Ok(pretending) => Some(pretending),
+    let around = match mode {
+        #[cfg(feature = "demo")]
+        Mode::Demo => match Around::made_up(&api, &group, wants, data, scenario).await {
+            Ok(around) => around,
             Err(why) => {
                 source.stop(true).await;
                 return Err(why);
             }
+        },
+        _ => {
+            let (api, state) = (api.clone(), state.clone());
+            Around::network(
+                Caller {
+                    key,
+                    api,
+                    group,
+                    state,
+                },
+                wants,
+            )
         }
-    } else {
-        None
     };
-    #[cfg(not(feature = "demo"))]
-    drop((group, wants));
-    let port = (mode != Mode::Demo).then(|| port::keep(api.clone(), state.clone()));
     let sock = home.sock();
     let listener = match local::bind(&sock, scenario) {
         Ok(listener) => listener,
@@ -228,16 +242,9 @@ async fn serve(
     // Nobody new comes in any more; whoever is there hears that this is no
     // crash.
     api.say_goodbye().await;
-    if let Some(port) = port {
-        port.abort();
-        let _ = port.await;
-    }
     // Not what another engine has in a new folder of that name.
     let ours = lock.lock().unwrap().is_at(&home.lock());
-    #[cfg(feature = "demo")]
-    if let Some(pretending) = pretending {
-        pretending.stop(ours).await;
-    }
+    around.stop(ours).await;
     if ours {
         let _ = std::fs::remove_file(&sock);
     }
@@ -264,31 +271,60 @@ fn look_at_login(home: &Home, settings: &Settings) {
     }
 }
 
-/// What the demo makes up around its content: phones, and other computers.
-#[cfg(feature = "demo")]
-struct Pretending {
-    phones: tokio::task::JoinHandle<()>,
-    others: crate::pretend_group::Others,
+/// What there is around this computer: a network with phones and other
+/// computers, or what the demo makes up of it.
+enum Around {
+    Network {
+        port: JoinHandle<()>,
+        caller: JoinHandle<()>,
+    },
+    #[cfg(feature = "demo")]
+    MadeUp {
+        phones: JoinHandle<()>,
+        others: crate::pretend_group::Others,
+    },
 }
 
-#[cfg(feature = "demo")]
-impl Pretending {
-    async fn start(
+impl Around {
+    fn network(caller: Caller, wants: UnboundedReceiver<Wanted>) -> Around {
+        let (key, api) = (caller.key.clone(), caller.api.clone());
+        let computers = Computers::new(key, api.clone(), caller.group.clone());
+        Around::Network {
+            port: port::keep(api, caller.state.clone(), computers),
+            caller: caller.keep(wants),
+        }
+    }
+
+    #[cfg(feature = "demo")]
+    async fn made_up(
         api: &Arc<Api>,
         group: &Arc<Group>,
-        wants: tokio::sync::mpsc::UnboundedReceiver<crate::group::Wanted>,
+        wants: UnboundedReceiver<Wanted>,
         home: &Home,
         scenario: Option<Scenario>,
-    ) -> Result<Pretending, String> {
+    ) -> Result<Around, String> {
         use crate::{pretend::pretend, pretend_group::Others};
         let others = Others::start(api.clone(), group.clone(), wants, home, scenario).await?;
         let phones = pretend(api.clone(), group.clone(), others.server.clone());
-        Ok(Pretending { phones, others })
+        Ok(Around::MadeUp { phones, others })
     }
 
+    /// `tidy`: also remove the files it made to run.
+    #[cfg_attr(not(feature = "demo"), allow(unused_variables))]
     async fn stop(self, tidy: bool) {
-        self.phones.abort();
-        self.others.stop(tidy).await;
+        match self {
+            Around::Network { port, caller } => {
+                for task in [port, caller] {
+                    task.abort();
+                    let _ = task.await;
+                }
+            }
+            #[cfg(feature = "demo")]
+            Around::MadeUp { phones, others } => {
+                phones.abort();
+                others.stop(tidy).await;
+            }
+        }
     }
 }
 
@@ -338,7 +374,7 @@ impl Source {
                 let desk = Desk::start(settings.clone(), home.shell(), at.into(), home.state())?;
                 Ok(Source {
                     hub: desk.desk.hub().clone(),
-                    groups: &["engine", "hold", "lost", "remote", "settings", "terminal"],
+                    groups: GROUPS,
                     person,
                     desk: Some(desk),
                     #[cfg(feature = "demo")]

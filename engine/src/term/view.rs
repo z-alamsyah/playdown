@@ -8,8 +8,10 @@ use super::ring::KEPT;
 use super::{Size, Terminal, Terminals};
 use crate::remote::bridge::Hub;
 use base64::engine::general_purpose::STANDARD as B64;
+use base64::write::EncoderStringWriter;
 use base64::Engine;
 use serde_json::Value;
+use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +23,9 @@ use tokio::time::Instant;
 const FOR_DEVICES: usize = 64 * 1024;
 /// The most output in one message.
 const PIECE: usize = 64 * 1024;
+/// The same through a Master, which has some of them on their way for each of
+/// its clients.
+const PIECE_THROUGH: usize = 16 * 1024;
 /// The time between two messages of one terminal: a program that writes a
 /// screen in a hundred small steps makes a few of them.
 const APART: Duration = Duration::from_millis(5);
@@ -43,6 +48,7 @@ pub struct Views {
     device: Option<String>,
     look_only: bool,
     replay: usize,
+    piece: usize,
     open: Vec<View>,
     news: Arc<Notify>,
     /// Whose turn it is, so that a busy one does not keep out the others.
@@ -68,11 +74,20 @@ impl Views {
             hub,
             conn: NEXT.fetch_add(1, Ordering::Relaxed),
             replay: if device.is_none() { KEPT } else { FOR_DEVICES },
+            piece: PIECE,
             device,
             look_only,
             open: Vec::new(),
             news: Arc::new(Notify::new()),
             turn: 0,
+        }
+    }
+
+    /// This connection is for a client of the Master: its Desktop, or a device.
+    pub fn go_through_a_master(&mut self, desktop: bool) {
+        self.piece = PIECE_THROUGH;
+        if desktop {
+            self.replay = KEPT;
         }
     }
 
@@ -122,7 +137,7 @@ impl Views {
             return Took::No;
         }
         match op {
-            "attach" => Took::Say(scrollback(id, b"", false)),
+            "attach" => Took::Say(message("scrollback", id, &[]) + "}"),
             "input" if !self.look_only => Took::Say(WRITE_FAILED.into()),
             _ => Took::Yes,
         }
@@ -193,7 +208,7 @@ impl Views {
             let mut soon = None;
             for step in 0..self.open.len() {
                 let at = (self.turn + step) % self.open.len();
-                match self.open[at].look(self.replay) {
+                match self.open[at].look(self.replay, self.piece) {
                     Look::Say(line) => {
                         self.turn = at + 1;
                         return line;
@@ -239,7 +254,7 @@ enum Look {
 }
 
 impl View {
-    fn look(&mut self, most: usize) -> Look {
+    fn look(&mut self, most: usize, piece: usize) -> Look {
         if let Some(redraw) = self.replay.take() {
             return Look::Say(self.whole(most, redraw));
         }
@@ -254,10 +269,10 @@ impl View {
             }
         }
         self.sent = Some(now);
-        Look::Say(match self.of.after(self.at, PIECE) {
+        Look::Say(match self.of.after(self.at, piece) {
             Some(data) => {
                 self.at += data.len() as u64;
-                message("output", &self.of.id, &data, "")
+                message("output", &self.of.id, &[&data]) + "}"
             }
             None => self.whole(most, None),
         })
@@ -267,35 +282,32 @@ impl View {
     /// to draw it again: what it drew first is long gone, and the end of the
     /// replay leaves an empty screen.
     fn whole(&mut self, most: usize, redraw: Option<bool>) -> String {
-        let (data, end, full_screen) = self.of.replay(most);
+        let (mut line, end, full_screen) = self
+            .of
+            .replay(most, |data| message("scrollback", &self.of.id, &data));
         self.at = end;
         self.sent = Some(Instant::now());
         let redraw = redraw.unwrap_or(full_screen) && self.of.redraw();
-        scrollback(&self.of.id, &data, redraw)
+        line += if redraw { r#","redraw":true}"# } else { "}" };
+        line
     }
 }
 
-fn scrollback(id: &str, data: &[u8], redraw: bool) -> String {
-    message(
-        "scrollback",
-        id,
-        data,
-        if redraw { r#","redraw":true"# } else { "" },
-    )
-}
-
-/// `{"ev","id","data"}`, without a second copy of all the data on the way.
-fn message(ev: &str, id: &str, data: &[u8], more: &str) -> String {
+/// `{"ev","id","data"`, without a second copy of all the data on the way.
+fn message(ev: &str, id: &str, data: &[&[u8]]) -> String {
     let id = Value::from(id).to_string();
-    let mut line = String::with_capacity(data.len().div_ceil(3) * 4 + id.len() + more.len() + 40);
+    let len: usize = data.iter().map(|part| part.len()).sum();
+    let mut line = String::with_capacity(len.div_ceil(3) * 4 + id.len() + 60);
     line += r#"{"ev":""#;
     line += ev;
     line += r#"","id":"#;
     line += &id;
     line += r#","data":""#;
-    B64.encode_string(data, &mut line);
+    let mut to = EncoderStringWriter::from_consumer(&mut line, &B64);
+    for part in data {
+        to.write_all(part).expect("a String takes all");
+    }
+    to.into_inner();
     line += "\"";
-    line += more;
-    line += "}";
     line
 }
