@@ -12,7 +12,7 @@ import '../state/terminals.dart';
 import '../state/window.dart';
 import '../state/work.dart';
 
-/// Folder, mode, chat or terminal. The rest is said in the chat. It starts the agent with
+/// Folder, chat or terminal. The rest, its mode too, is said in the chat. It starts the agent with
 /// SessionsCubit.start and opens it with WindowCubit.openSession.
 class NewAgentPopover extends StatefulWidget {
   const NewAgentPopover({super.key, this.inTerminal = false});
@@ -24,13 +24,9 @@ class NewAgentPopover extends StatefulWidget {
   State<NewAgentPopover> createState() => _NewAgentPopoverState();
 }
 
-/// The modes as the chat names them.
-const agentModes = [('default', 'Ask first'), ('acceptEdits', 'Accept edits'), ('plan', 'Plan')];
-
 class _NewAgentPopoverState extends State<NewAgentPopover> {
   late bool _asTerminal = widget.inTerminal;
   late Place? _place = context.window.state.place;
-  String _mode = 'default';
 
   /// An engine without chats has them in a terminal only.
   bool get _terminal => _asTerminal || !context.read<Caps>().has(Cap.chat, _place?.node);
@@ -46,7 +42,6 @@ class _NewAgentPopoverState extends State<NewAgentPopover> {
       sessions.start(
         place: place,
         name: _terminal ? 'claude' : null,
-        mode: _mode,
         kind: _terminal ? SessionKind.terminal : SessionKind.chat,
         terminal: term,
       ),
@@ -88,15 +83,6 @@ class _NewAgentPopoverState extends State<NewAgentPopover> {
               onPick: (p) => setState(() => _place = p),
             ),
             if (chats) ...[
-              const SizedBox(height: 10),
-              label('Mode'),
-              SelectField<String>(
-                name: 'Mode',
-                width: double.infinity,
-                value: _mode,
-                choices: agentModes,
-                onPick: (v) => setState(() => _mode = v),
-              ),
               const SizedBox(height: 12),
               Row(
                 children: [

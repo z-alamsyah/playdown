@@ -205,10 +205,9 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
     required Place place,
     String? name,
     String prompt = '',
-    String mode = 'default',
     SessionKind kind = SessionKind.chat,
     String? terminal,
-  }) async => begin(place: place, name: name, prompt: prompt, mode: mode, kind: kind, terminal: terminal);
+  }) async => begin(place: place, name: name, prompt: prompt, kind: kind, terminal: terminal);
 
   @override
   Future<SessionRef> resume(HistoryEntry h, {bool fork = false}) async => begin(

@@ -75,7 +75,6 @@ abstract class SessionSource implements Listenable {
     required Place place,
     String? name,
     String prompt = '',
-    String mode = 'default',
     SessionKind kind = SessionKind.chat,
     String? terminal,
   });

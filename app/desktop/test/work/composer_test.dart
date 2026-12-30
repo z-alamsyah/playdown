@@ -148,7 +148,7 @@ void main() {
     app.run('agent.new');
     await app.settle();
     await app.shot('new-agent');
-    await t.tap(find.bySemanticsLabel(RegExp('^Mode')).last);
+    await t.tap(find.bySemanticsLabel(RegExp('^Folder')).last);
     await app.settle();
     await app.shot('new-agent-menu');
   });

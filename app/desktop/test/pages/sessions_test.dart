@@ -90,6 +90,7 @@ void main() {
     app.run('agent.new');
     await app.settle();
     expect(find.text('Model'), findsNothing);
+    expect(find.text('Mode'), findsNothing, reason: 'said in the chat');
     expect(find.text('First message'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await app.settle();

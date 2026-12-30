@@ -302,7 +302,6 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     required Place place,
     String? name,
     String prompt = '',
-    String mode = 'default',
     SessionKind kind = SessionKind.chat,
     String? terminal,
   }) async {
@@ -310,7 +309,7 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
       final (engine, id) = _engines.term(terminal);
       return _there(engine, id);
     }
-    final ref = await _open(place, {'title': ?name, if (mode != 'default') 'mode': mode});
+    final ref = await _open(place, {'title': ?name});
     if (prompt.isNotEmpty) send(ref, prompt);
     return ref;
   }

@@ -6,10 +6,12 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/models.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
-import '../sessions/new_agent.dart' show agentModes;
 import '../state/window.dart';
 import '../state/work.dart';
 import 'block.dart';
+
+/// The modes as the chat names them.
+const _modes = [('default', 'Ask first'), ('acceptEdits', 'Accept edits'), ('plan', 'Plan')];
 
 /// In its place while WindowState.details is set.
 class SessionDetails extends StatefulWidget {
@@ -96,7 +98,7 @@ class _SessionDetailsState extends State<SessionDetails> {
               _Pair(
                 'Mode',
                 const [
-                      ...agentModes,
+                      ..._modes,
                       ('bypassPermissions', 'Bypass permissions'),
                     ].where((m) => m.$1 == s.mode).firstOrNull?.$2 ??
                     s.mode,

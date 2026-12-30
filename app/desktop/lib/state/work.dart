@@ -50,11 +50,10 @@ class SessionsCubit extends AppCubit<List<Session>> {
   Future<SessionRef> start({
     required Place place,
     String prompt = '',
-    String mode = 'default',
     String? name,
     SessionKind kind = SessionKind.chat,
     String? terminal,
-  }) => _engine.start(place: place, prompt: prompt, mode: mode, name: name, kind: kind, terminal: terminal);
+  }) => _engine.start(place: place, prompt: prompt, name: name, kind: kind, terminal: terminal);
 
   Future<SessionRef> resume(HistoryEntry entry, {bool fork = false}) => _engine.resume(entry, fork: fork);
   Future<SessionRef> fork(SessionRef ref, {required int ix, required String key, required List<Json> before}) =>
