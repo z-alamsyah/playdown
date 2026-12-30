@@ -10,16 +10,23 @@ class LoadChart extends StatelessWidget {
   const LoadChart({
     super.key,
     required this.name,
-    required this.value,
+    this.now,
     this.unit = '',
     required this.points,
     required this.ticks,
     required this.color,
     required this.words,
+    this.second,
+    this.secondColor,
+    this.height = 150,
+    this.top,
   });
 
-  /// 'CPU', '34%', 'of 16 GB'
-  final String name, value, unit;
+  /// 'CPU', '5.4 of 8 cores'
+  final String name, unit;
+
+  /// 0 to 1: in a ring before the name.
+  final double? now;
 
   /// 0 to 1, or -1 where nothing was written down.
   final List<double> points;
@@ -31,25 +38,36 @@ class LoadChart extends StatelessWidget {
   /// 0 to 1 in words: '41%', '7.1 GB'.
   final String Function(double v) words;
 
+  /// Another line, measured at the same times. Average and peak are of both.
+  final List<double>? second;
+  final Color? secondColor;
+  final double height;
+
+  /// What the upper edge stands for, when it is not all of the computer.
+  final String? top;
+
   @override
   Widget build(BuildContext context) {
-    final real = points.where((p) => p >= 0).toList();
+    final real = [
+      for (final (i, p) in points.indexed)
+        if (p >= 0) p + max(0, second?[i] ?? 0),
+    ];
     final average = real.isEmpty ? null : real.reduce((a, b) => a + b) / real.length;
     final peak = real.isEmpty ? null : real.reduce(max);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          spacing: 6,
+          spacing: 11,
           children: [
-            SizedBox(
-              width: 66,
-              child: Text(name, style: ui(12, color: Ink.muted)),
+            if (now != null) Ring(now!, words: '${(now! * 100).round()}%', color: color, name: '$name now'),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: Tx.strong),
+                if (unit.isNotEmpty) Text(unit, style: Tx.small),
+              ],
             ),
-            Text(value, style: ui(24, w: FontWeight.w300, line: 30, spacing: -.3)),
-            if (unit.isNotEmpty) Text(unit, style: ui(12, color: Ink.muted)),
             Expanded(
               child: Text(
                 average == null ? '' : 'average ${words(average)} · peak ${words(peak!)}',
@@ -61,14 +79,14 @@ class LoadChart extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 5),
+        SizedBox(height: now == null ? 5 : 9),
         Semantics(
           label: '$name over time',
           child: SizedBox(
-            height: 216,
+            height: height,
             child: real.isEmpty
                 ? Center(child: Text('No history yet.', style: Tx.rowMuted))
-                : CustomPaint(painter: _ChartPainter(points, color, Ink.theme)),
+                : CustomPaint(painter: _ChartPainter(points, color, second, secondColor ?? color, top, Ink.theme)),
           ),
         ),
         const SizedBox(height: 5),
@@ -82,38 +100,54 @@ class LoadChart extends StatelessWidget {
 }
 
 class _ChartPainter extends CustomPainter {
-  const _ChartPainter(this.points, this.color, this.theme);
+  const _ChartPainter(this.points, this.color, this.second, this.secondColor, this.top, this.theme);
 
   final List<double> points;
-  final Color color;
+  final List<double>? second;
+  final Color color, secondColor;
+  final String? top;
   final Object theme;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final h = size.height - 1, step = size.width / (points.length - 1);
+    final h = size.height - 1;
     final grid = Paint()..color = PdColors.border;
     for (final y in [.5, h / 2, h]) {
       for (var x = 0.0; x < size.width; x += 6) {
         canvas.drawLine(Offset(x, y), Offset(min(x + 3, size.width), y), grid);
       }
     }
-    // One line for each stretch without a gap.
+    _line(canvas, size, points, color, gaps: true);
+    if (second case final other?) _line(canvas, size, other, secondColor, gaps: false);
+    if (top case final words?) {
+      final text = _words(words);
+      text.paint(canvas, Offset(size.width - text.width - 2, 3));
+      text.dispose();
+    }
+  }
+
+  static TextPainter _words(String text) => TextPainter(
+    text: TextSpan(
+      text: text,
+      style: ui(11, color: Ink.muted),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  /// One line for each stretch without a gap. [gaps]: says where they are.
+  void _line(Canvas canvas, Size size, List<double> points, Color color, {required bool gaps}) {
+    final h = size.height - 1, step = size.width / (points.length - 1);
     for (var i = 0; i < points.length;) {
       final from = i, off = points[i] < 0;
       while (i < points.length && (points[i] < 0) == off) {
         i++;
       }
       final last = i - 1;
+      if (off && !gaps) continue;
       if (off) {
         final band = Rect.fromLTRB(max(0, (from - 1) * step), 0, min(size.width, last * step), h);
         canvas.drawRect(band, Paint()..color = PdColors.elev);
-        final words = TextPainter(
-          text: TextSpan(
-            text: 'Not measured',
-            style: ui(11, color: Ink.muted),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
+        final words = _words('Not measured');
         words.paint(canvas, Offset((band.center.dx - words.width / 2).clamp(0, size.width - words.width), 10));
         words.dispose();
         continue;
@@ -141,5 +175,6 @@ class _ChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ChartPainter old) => old.points != points || old.color != color || old.theme != theme;
+  bool shouldRepaint(_ChartPainter old) =>
+      old.points != points || old.second != second || old.color != color || old.top != top || old.theme != theme;
 }

@@ -1,9 +1,8 @@
-// The busiest processes of a computer; one can be picked and ended.
+// The busiest processes of a computer; each can be ended.
 
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
-import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/work.dart';
 import 'device_state.dart';
@@ -19,8 +18,6 @@ class TopProcesses extends StatefulWidget {
 }
 
 class _TopProcessesState extends State<TopProcesses> {
-  /// The rows are new ones every few seconds.
-  ProcessRow? _picked;
   late final void Function() _stop;
 
   @override
@@ -35,14 +32,10 @@ class _TopProcessesState extends State<TopProcesses> {
     super.dispose();
   }
 
-  static bool _same(ProcessRow a, ProcessRow? b) =>
-      b != null && a.pid == b.pid && a.started == b.started && a.name == b.name && a.session == b.session;
-
   @override
   Widget build(BuildContext context) {
     final all = context.watch<LoadsCubit>().rowsOf(widget.node);
-    final picked = all.where((p) => _same(p, _picked)).firstOrNull ?? all.firstOrNull;
-    Widget line(String a, String b, String c, String d, TextStyle first, TextStyle rest) => Row(
+    Widget line(String a, String b, String c, String d, TextStyle first, TextStyle rest, [Widget? end]) => Row(
       children: [
         SizedBox(
           width: 130,
@@ -61,16 +54,18 @@ class _TopProcessesState extends State<TopProcesses> {
           child: Text(c, style: rest, textAlign: TextAlign.right),
         ),
         SizedBox(
-          width: 80,
+          width: 72,
           child: Text(d, style: rest, textAlign: TextAlign.right),
+        ),
+        SizedBox(
+          width: 32,
+          child: end == null ? null : Align(alignment: Alignment.centerRight, child: end),
         ),
       ],
     );
     final head = ui(11.5, color: Ink.muted), text = ui(12.5);
     return DeviceBlock(
       'Top processes',
-      button: picked == null ? null : 'End ${picked.name}',
-      onLink: () => endProcess(context, widget.node, picked!),
       children: [
         Container(
           height: 26,
@@ -78,18 +73,20 @@ class _TopProcessesState extends State<TopProcesses> {
           child: line('Process', 'Session', 'CPU', 'Memory', head, head),
         ),
         for (final p in all)
-          Tap(
-            onTap: () => setState(() => _picked = p),
-            selected: p == picked,
-            radius: 4,
-            builder: (_, s) => Container(
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: p == picked ? PdColors.sc : (s.hovered ? Ink.hover : null),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: line(p.name, p.session, '${p.cpu}%', p.memory, text, text),
+          Container(
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: line(
+              p.name,
+              p.session,
+              '${p.cpu}%',
+              p.memory,
+              text,
+              text, //
+              // The rows change places: it asks with the name of the one that was hit.
+              p.own
+                  ? null
+                  : IconBtn(Ic.close, 'End ${p.name}', size: 14, onTap: () => endProcess(context, widget.node, p)),
             ),
           ),
       ],

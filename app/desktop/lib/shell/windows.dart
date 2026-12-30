@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../commands/commands.dart';
+import '../data/models.dart' show Place;
 import '../data/sample/data.dart';
 import '../dialogs/dialogs.dart';
 import '../engine/at_login.dart';
@@ -157,6 +158,8 @@ class _WindowsState extends State<_Windows> with Listens {
             if ((value as BaseWindowControllerMacOS).windowHandle.address != a['window']) continue;
             FinderDrops.dropped(key, Offset(a['x'] as double, a['y'] as double), (a['paths'] as List).cast());
           }
+        case 'open':
+          _openAll(((call.arguments as Map)['paths'] as List).cast());
         case 'notified':
           context.read<Notices>().open('${(call.arguments as Map)['id']}');
         case 'quit':
@@ -166,6 +169,40 @@ class _WindowsState extends State<_Windows> with Listens {
           await requestQuit(CommandContext(context.deps, id));
       }
     });
+    unawaited(_MacWindows._channel.invokeListMethod<String>('toOpen').then((paths) => _openAll(paths ?? const [])));
+  }
+
+  /// Folders from outside, each in a window of its own; the start screen makes
+  /// room for one.
+  Future<void> _openAll(List<String> paths) async {
+    if (paths.isEmpty || !mounted) return;
+    final places = context.read<PlacesCubit>(), engine = context.read<EngineCubit>();
+    // It says where links lead.
+    if (engine.state == EngineState.starting) {
+      await engine.stream
+          .firstWhere((s) => s != EngineState.starting)
+          .timeout(const Duration(seconds: 20), onTimeout: () => engine.state);
+    }
+    for (final path in paths) {
+      final Place place;
+      try {
+        place = await places.real(Place(thisNode, path));
+      } on Refused {
+        continue;
+      }
+      if (!mounted) return;
+      final there = _cubit.windowOf(place);
+      final front = _cubit.frontWork, empty = front == null ? null : context.read<WindowCubit>(front);
+      if (there != null) {
+        _native.focus(there);
+      } else if (empty != null && empty.state.place == null) {
+        await openPlace(empty, place, context.deps);
+        if (!mounted) return;
+        _native.focus(front!);
+      } else {
+        _cubit.openWork(place);
+      }
+    }
   }
 
   void _follow(List<WindowInfo> all) {

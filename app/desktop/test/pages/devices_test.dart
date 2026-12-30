@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart' show Place;
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
-import 'package:playdown_desktop/kit/kit.dart' show Switcher;
+import 'package:playdown_desktop/kit/kit.dart' show IconBtn, Ring, Switcher;
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/setup.dart';
@@ -189,10 +189,31 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWindow('this Mac: rings, what Playdown uses, a new name', (tester) async {
+    final app = await page(tester, 'mac');
+    expect(find.byType(Ring), findsNWidgets(4));
+    expect(find.text('Playdown'), findsWidgets);
+    expect(find.text('58 MB memory'), findsOneWidget);
+    await tester.drag(find.text('Load'), const Offset(0, -900));
+    await app.settle();
+    await app.shot('own-usage');
+    await tester.drag(find.text('Playdown').last, const Offset(0, 900));
+    await app.settle();
+    await tester.tap(find.text('Rename'));
+    await app.settle();
+    await tester.enterText(find.byType(EditableText).last, 'Studio');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await app.settle();
+    expect(app.read<DevicesCubit>().find('mac')!.name, 'Studio');
+  });
+
   testWindow('ends a process, copies a file, switches access', (tester) async {
     final app = await page(tester, 'mini');
-    await tester.tap(find.text('End psql'));
+    expect(find.byWidgetPredicate((w) => w is IconBtn && w.name.startsWith('End ')), findsWidgets);
+    await tester.tap(find.byWidgetPredicate((w) => w is IconBtn && w.name == 'End psql'));
     await app.settle();
+    expect(find.text('psql'), findsOneWidget, reason: 'it asks first');
+    await app.shot('end-process');
     await tester.tap(find.text('End'));
     await app.settle();
     expect(find.text('psql'), findsNothing);

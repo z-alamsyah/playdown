@@ -11,6 +11,7 @@ import '../state/sources.dart';
 import 'group.dart';
 import 'lists.dart' show lineOf;
 import 'local.dart';
+import 'names.dart';
 import 'waiting.dart';
 
 /// '2 m', '1 h', 'now'
@@ -30,9 +31,10 @@ String bytesOf(num bytes) =>
 
 /// The sessions of one computer.
 class _Sessions {
-  _Sessions(this._engine, this._changed);
+  _Sessions(this._engine, this._names, this._changed);
 
   final Engine _engine;
+  final SessionNames _names;
   final void Function() _changed;
   late final waiting = Waiting(_engine);
   final _details = <String, Json>{};
@@ -74,6 +76,7 @@ class _Sessions {
     ];
     for (final (r, _) in rows) {
       _look(r);
+      _name(r);
     }
     all = [for (final (r, place) in rows) (r['since'] as int? ?? 0, _session(r, place))];
     _changed();
@@ -114,6 +117,28 @@ class _Sessions {
       cost: cost?.toDouble() ?? (chat ? 0 : null),
     );
   }
+
+  /// The name each had when it was last seen, by its id here.
+  final _named = <String, String>{};
+
+  /// Remembers a name that was given on any device, and gives it back to one
+  /// that was opened again without it.
+  void _name(Json r) {
+    final id = '${r['id']}', now = r['custom'], claude = _details[id]?['claude'];
+    final conversation = claude is Map ? '${claude['session_id'] ?? ''}' : '';
+    if (conversation.isEmpty) return;
+    if (now is String) {
+      _named[id] = now;
+      _names[conversation] = now;
+    } else if (_named.remove(id) != null) {
+      _names[conversation] = null;
+    } else if (_names[conversation] case final name? when _given.add(id)) {
+      _engine.link.send({'op': 'rename', 'id': id, 'name': name});
+    }
+  }
+
+  /// Once each: an engine that lets us only look takes no names.
+  final _given = <String>{};
 
   static Ask _ask(Map<dynamic, dynamic> pv) {
     final (what, detail) = switch (pv) {
@@ -184,9 +209,9 @@ class _Sessions {
 }
 
 class LiveSessions extends ChangeNotifier implements SessionSource {
-  LiveSessions(this._engines) {
+  LiveSessions(this._engines, this._names) {
     _off = _engines.each((e) {
-      final of = _of[e.node] = _Sessions(e, _update);
+      final of = _of[e.node] = _Sessions(e, _names, _update);
       return [
         ...of.follow(),
         () {
@@ -204,6 +229,7 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
   }
 
   final Engines _engines;
+  final SessionNames _names;
   final _of = <String, _Sessions>{};
   late final void Function() _off;
   late final Timer _minute;
@@ -319,7 +345,10 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     final engine = _engines.of(entry.place.node), open = entry.open;
     if (fork) return _made(engine, engine.call('session_fork', {'id': entry.id}));
     if (open != null && find(SessionRef(engine.node, open)) != null) return SessionRef(engine.node, open);
-    return _open(entry.place, {'resume': entry.id});
+    final name = _names[entry.id], ref = await _open(entry.place, {'resume': entry.id, 'title': ?name});
+    // As the person's own name, which every device shows.
+    if (name != null) rename(ref, name);
+    return ref;
   }
 
   @override

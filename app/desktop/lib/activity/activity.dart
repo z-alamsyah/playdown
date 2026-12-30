@@ -1,13 +1,17 @@
 // Area 3: the right column of the Work view. Owner: the sessions agent.
 
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/caps.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../devices/devices.dart' show showDevice;
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
 import '../sessions/filter_column.dart' show sessionGroups;
+import '../state/own_use.dart';
 import '../state/window.dart';
 import '../state/windows.dart' show WindowsCubit;
 import '../state/work.dart';
@@ -149,8 +153,10 @@ class _LoadState extends State<_Load> {
           if (load.swapWords case final swap?) ...[
             const SizedBox(height: 10),
             Row(
+              spacing: 12,
               children: [
-                Expanded(child: Text('Swap', style: grey)),
+                Text('Swap', style: grey),
+                Expanded(child: node == thisNode ? const _SwapLine() : const SizedBox.shrink()),
                 Text(swap, style: text),
               ],
             ),
@@ -170,6 +176,24 @@ class _LoadState extends State<_Load> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The last hour. macOS makes swap larger when it needs to, so there is no
+/// whole: the line is as high as the most of that hour, but 1 GB at least.
+class _SwapLine extends StatelessWidget {
+  const _SwapLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final line = context.select((OwnUseCubit c) => c.state.swap);
+    final top = line.fold(1073741824.0, max) * 1.1;
+    return Sparkline(
+      [for (final v in line) v < 0 ? v : v / top],
+      name: 'Swap in the last hour',
+      color: PdColors.codeFunction,
+      height: 18,
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:playdown_mobile/data/sync/models.dart' show Json;
 import '../data/models.dart';
 import '../data/sample/data.dart' show thisNode;
 import '../state/access.dart';
+import '../state/keep.dart';
 import '../state/work.dart';
 import 'lists.dart' show agoOf, dayOfTime;
 import 'group.dart';
@@ -215,7 +216,7 @@ String platformName(String p) => switch (p) {
 
 /// This computer, those of its group, and the devices that were let in.
 class LiveDevices extends DevicesCubit {
-  LiveDevices(this._engines) : _engine = _engines.local, super.of(const [_me]) {
+  LiveDevices(this._engines, this._keep) : _engine = _engines.local, super.of(const [_me]) {
     onClose(_engines.onGroup((e) => e['state'] is Map<String, dynamic> ? _group(e['state'] as Json) : null));
     onClose(_engine.onRemote(_line));
   }
@@ -230,6 +231,7 @@ class LiveDevices extends DevicesCubit {
   );
 
   final Engines _engines;
+  final Keep _keep;
   final LocalEngine _engine;
   final _machines = <String, Machine>{};
   var _computers = const <Device>[_me], _others = const <Device>[];
@@ -265,7 +267,10 @@ class LiveDevices extends DevicesCubit {
 
   Device _computerOf(Json c) {
     final me = c['self'] == true, node = me ? thisNode : '${c['node']}', latency = c['latency_ms'];
-    if (me) _id = '${c['node']}';
+    if (me) {
+      _id = '${c['node']}';
+      _tell('${c['name']}');
+    }
     if (c['cores'] is int) {
       _machines[node] = Machine(
         direct: latency is num ? '$latency ms' : '',
@@ -278,7 +283,7 @@ class LiveDevices extends DevicesCubit {
     final seen = at(c['last_seen']), joined = at(c['joined']);
     return Device(
       id: node,
-      name: '${c['name']}',
+      name: me && _own != null ? _own! : '${c['name']}',
       kind: me ? DeviceKind.laptop : DeviceKind.desktop,
       state: switch (c['status']) {
         _ when me => DeviceState.on,
@@ -338,9 +343,45 @@ class LiveDevices extends DevicesCubit {
   bool _isComputer(String id) => _computers.any((d) => d.id == id);
 
   @override
-  Future<void> rename(String id, String name) => _isComputer(id)
-      ? _engine.call<Object?>('group_rename', {'node': id == thisNode ? _id : id, 'name': name})
-      : _engine.call<Object?>('remote_rename', {'id': id, 'name': name});
+  Future<void> rename(String id, String name) async {
+    if (id != thisNode) {
+      await (_isComputer(id)
+          ? _engine.call<Object?>('group_rename', {'node': id, 'name': name})
+          : _engine.call<Object?>('remote_rename', {'id': id, 'name': name}));
+      return;
+    }
+    _keep[_kept] = name;
+    change(thisNode, (d) => d.copyWith(name: name));
+    _computers = [for (final d in _computers) d.isThis ? d.copyWith(name: name) : d];
+    await _pass(name);
+  }
+
+  /// The name of this computer that a person chose here. Today's engine takes
+  /// it from macOS only (docs/COCOK-kontrak-engine.md, 8): until it takes this
+  /// one, the other devices do not see it.
+  static const _kept = 'computerName';
+  String? get _own => _keep[_kept] as String?;
+  bool _asked = false, _refused = false;
+
+  @override
+  bool get nameStaysHere => _refused;
+
+  Future<void> _pass(String name) async {
+    try {
+      await _engine.call<Object?>('group_rename', {'node': _id, 'name': name});
+      _refused = false;
+    } on Refused {
+      _refused = true;
+    }
+  }
+
+  /// Offers it to an engine that calls this computer [now], once.
+  void _tell(String now) {
+    final name = _own;
+    if (name == null || name == now || _asked) return;
+    _asked = true;
+    unawaited(_pass(name));
+  }
 
   /// Of this computer: what its master may do here.
   @override

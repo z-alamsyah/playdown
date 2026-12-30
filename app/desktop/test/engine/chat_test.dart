@@ -9,6 +9,7 @@ import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/engine/engine.dart';
 import 'package:playdown_desktop/state/accounts.dart';
+import 'package:playdown_desktop/state/keep.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
@@ -209,6 +210,37 @@ void main() {
     await until(() => sessions.find(ref)?.state == SessionState.err, 'the error');
     close();
     sessions.end(ref);
+  });
+
+  test('a name that a person gave stays with the conversation', () async {
+    final (ref, view, _, done) = await chat('hello');
+    await until(() => said(view).contains('hello'), 'the turn');
+    await until(() => sessions.find(ref)?.state != SessionState.work, 'done');
+    sessions.rename(ref, 'My own name');
+    await until(() => sessions.find(ref)?.name == 'My own name', 'the name');
+    // Which conversation it is comes with the details.
+    final names = deps.read<Keep>();
+    await until(() => '${names['sessionNames']}'.contains('My own name'), 'remembered');
+    final conversation = (names['sessionNames']! as Map).keys.last as String;
+    sessions.end(ref);
+    done();
+    await until(() => sessions.find(ref) == null, 'closed');
+
+    final history = deps.read<HistoryCubit>()..look(shop);
+    HistoryEntry? entry() => history.state.where((h) => h.id == conversation).firstOrNull;
+    await until(() => entry()?.name == 'My own name', 'its name in the history');
+    final again = await sessions.resume(entry()!);
+    final link = deps.read<LocalEngine>().link;
+    // What every other device reads, not only what is shown here.
+    bool named() => link.status.sessions.any((r) => r['id'] == again.id && r['custom'] == 'My own name');
+    await until(named, 'the engine has the name');
+    sessions.end(again);
+    await until(() => sessions.find(again) == null, 'closed again');
+
+    // Opened by a phone, which knows nothing of the name.
+    final at = link.status.workspaces.firstWhere((w) => w.root.endsWith('web-shop'));
+    link.send({'op': 'ui_open', 'ws': at.ws, 'resume': conversation});
+    await until(() => link.status.sessions.any((r) => r['custom'] == 'My own name'), 'it got its name back');
   });
 
   test('one with nothing to do rests, and goes on with a message', () async {

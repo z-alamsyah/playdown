@@ -6,7 +6,7 @@ import 'package:playdown_desktop/activity/activity.dart' show ActivityColumn;
 import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/devices/devices.dart' show showDevice;
-import 'package:playdown_desktop/kit/kit.dart' show Btn;
+import 'package:playdown_desktop/kit/kit.dart' show Btn, Switcher;
 import 'package:playdown_desktop/sessions/sessions.dart' show openNewAgent;
 import 'package:playdown_desktop/commands/commands.dart' show openPalette;
 import 'package:playdown_desktop/state/commands.dart';
@@ -102,16 +102,20 @@ void main() {
 
   testWindow('sections of Settings', (t) async {
     final app = await pumpWindow(t, kind: WindowKind.settings, setups: _few);
-    for (final gone in ['Editor', 'Updates', 'Accounts and limits', 'Agent setup', 'Voice', 'Agents']) {
-      expect(find.text(gone), findsNothing, reason: gone);
+    for (final later in ['Editor', 'Updates', 'Accounts and limits', 'Agent setup', 'Voice']) {
+      expect(find.text(later), findsOneWidget, reason: later);
     }
+    expect(find.text('Soon'), findsNWidgets(5));
     expect(find.text('Keep this Mac awake'), findsNothing);
     expect(find.text('Files column'), findsNothing);
     expect(find.text('Shortcuts'), findsOneWidget);
     await app.shot('few-settings');
-    // One that is not there shows the first.
+    // One that is not there yet says what will be in it, and does nothing.
     app.read<WindowsCubit>().openSettings('Voice');
     await app.settle();
-    expect(find.text('Terminal dock'), findsOneWidget);
+    expect(find.textContaining('later version of the engine'), findsOneWidget);
+    expect(find.text('Hold right Option to talk'), findsOneWidget);
+    expect(find.byType(Switcher), findsNothing);
+    await app.shot('few-voice');
   });
 }

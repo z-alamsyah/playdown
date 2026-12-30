@@ -6,7 +6,7 @@
 
 **Semua yang kami minta sebelumnya sudah ada, terima kasih:** `chat_open`, `term_end`, `session_info`, `trouble`, `sessions_lost`, versi Claude Code, dan alamat demo yang bukan milik siapa pun. Desktop sudah memakai semuanya. Komputer lain (`group_*`, `nodes_watch`) dan suara (`voice_transcribe`) juga sudah tersambung.
 
-**Yang tersisa 6 usulan kecil dan 1 bug (nomor 7).** Tidak ada yang menahan pekerjaan kami.
+**Yang paling kami perlukan sekarang: nomor 8 dan 9, nama komputer dan nama sesi.** Orang mengharapkan nama yang mereka ubah tampil di semua perangkat, dan itu hanya bisa dari engine. Selain itu ada 5 usulan kecil dan 1 bug (nomor 7).
 
 ## Usulan kecil
 
@@ -15,10 +15,11 @@
 | 1 | `search_in_files` hanya mencari teks biasa. Desktop punya pilihan regex | Pilihan `regex: true` | Desktop menulis bahwa engine belum bisa |
 | 2 | `agentcfg_apply` membuat cadangan, tapi tidak ada perintah untuk melihat daftarnya dan mengembalikannya | `agentcfg_backups` → `[{id, when, what}]` dan `agentcfg_restore {id}` | Tombol "Backups…" disembunyikan |
 | 3 | whisper.cpp dan modelnya bisa dipasang, tapi tidak bisa dihapus | `voice_remove {what: cli\|model}` | Tombol hapusnya disembunyikan |
-| 4 | Tidak ada perintah untuk memasang perintah `playdown` di terminal, dan menyalin setelan Playdown versi lama | Perlu diputuskan siapa yang mengerjakan | Barisnya disembunyikan |
 | 5 | Versi engine selalu `0.1.0`. Engine tetap jalan setelah aplikasi ditutup, jadi setelah Playdown.app diganti, Desktop tidak tahu bahwa yang jalan masih engine lama | Versi naik di setiap rilis, atau `hello.engine.build` (commit atau hash) | Engine lama dipakai sampai dihentikan |
 | 6 | Swap belum ada di meter komputer | `swap` (byte terpakai) di titik `usage` untuk seluruh komputer | Desktop membacanya sendiri untuk Mac ini; komputer lain tidak menampilkannya |
 | 7 | **Bug:** `agent_providers` menjawab `installed: false` bila `claude` ada di folder yang hanya dikenal shell orangnya, misalnya `~/.local/node/bin`. `claude_status` di Mac yang sama menjawab `found: true`. Sebabnya `tool::find` hanya melihat PATH milik launchd dan beberapa folder tetap. | Memakai PATH dari shell, seperti `chat/env.rs` | Desktop percaya `claude_status`; email akunnya tidak tampil |
+| 8 | **Nama komputer ini** selalu diambil dari macOS (`computer_name()`). `group_rename` dengan `node` milik sendiri menjawab `no such computer`. Nama yang diberikan Master untuk Member juga hanya ada di Master | `group_rename` menerima `node` sendiri. Engine komputer itu menyimpan namanya, lalu memakainya di `group_state`, `nodes`, `hello`, pairing, dan halaman browser. Member mengirimnya ke Master, dan perubahan dari Master diteruskan ke Member. App HP perlu membaca nama itu dari `hello`, karena sekarang memakai nama saat pairing | Desktop menyimpan namanya sendiri dan menawarkannya ke engine sekali setiap tersambung. Perangkat lain masih melihat nama dari macOS |
+| 9 | **Nama sesi** (`rename`) hilang setelah sesi ditutup, karena `custom` hanya tersimpan selama sesi terbuka. `ui_history` dan `ui_open` tidak mengenalnya | Simpan `custom` menurut ID percakapan Claude, pakai lagi saat percakapan itu dibuka, dan kirim di `ui_history`. Pilihan lain: tulis baris `custom-title` di file percakapan, yang sudah dibaca engine | Desktop mengingatnya dan memberikannya lagi ke engine, jadi nama sesi yang terbuka sama di semua perangkat. Riwayat di HP dan browser masih memakai judul dari Claude Code, dan rename dari HP hilang bila Desktop tertutup |
 
 ## Yang sudah cocok
 

@@ -9,6 +9,7 @@ import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
 import '../state/links.dart';
 import '../state/settings.dart';
+import '../state/shell_command.dart';
 import '../state/tools.dart';
 import '../state/window.dart';
 import '../state/work.dart';
@@ -22,7 +23,6 @@ abstract final class ToolSettings {
 
   /// CPU and memory in the status bar.
   static const meters = Setting<bool>('status.meters', false, keep: true);
-  static const cli = Setting<bool>('cli.installed', true);
 }
 
 class EditorSection extends StatelessWidget {
@@ -57,7 +57,8 @@ class _TerminalSectionState extends State<TerminalSection> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsCubit>(), cli = settings.get(ToolSettings.cli);
+    final settings = context.watch<SettingsCubit>(), cli = context.watch<ShellCommand>().state, on = cli.isNotEmpty;
+    final command = context.read<ShellCommand>(), window = context.window;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -80,16 +81,19 @@ class _TerminalSectionState extends State<TerminalSection> {
         ),
         const SetSwitch('Mark failed commands', ToolSettings.markFailed, note: 'New terminals only'),
         if (context.can(Cap.load)) const SetSwitch('Meters in the status bar', ToolSettings.meters),
-        if (context.read<Caps>().imports)
-          SetRow(
-            'playdown command',
-            note: cli ? '/opt/homebrew/bin/playdown' : 'Open a folder from any terminal',
-            noteIsCode: cli,
-            value: cli ? 'Installed' : null,
-            children: [
-              Btn(cli ? 'Uninstall' : 'Install', small: true, onTap: () => settings.set(ToolSettings.cli, !cli)),
-            ],
-          ),
+        SetRow(
+          'playdown command',
+          note: on ? cli : 'Open a folder from any terminal: playdown .',
+          noteIsCode: on,
+          value: on ? 'Installed' : null,
+          children: [
+            Btn(
+              on ? 'Uninstall' : 'Install',
+              small: true,
+              onTap: () => window.did(on ? command.uninstall() : command.install()),
+            ),
+          ],
+        ),
       ],
     );
   }

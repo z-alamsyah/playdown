@@ -21,6 +21,7 @@ import '../state/work.dart';
 import 'copy_file.dart';
 import 'device_state.dart';
 import 'load_chart.dart';
+import 'own_usage.dart';
 import 'parts.dart';
 import 'processes.dart';
 import 'telegram.dart';
@@ -97,11 +98,11 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 10),
         LoadChart(
           name: 'CPU',
-          value: '${load.cpu}%',
-          unit: 'of ${load.cores} cores',
+          now: load.cpu / 100,
+          unit: '${load.coresUsed} of ${load.cores} cores',
           points: h.cpu,
           ticks: h.ticks,
           color: PdColors.primary,
@@ -110,13 +111,15 @@ class _ComputerLoadViewState extends State<ComputerLoadView> {
         const SizedBox(height: 22),
         LoadChart(
           name: 'Memory',
-          value: '${load.memUsed}',
-          unit: 'of ${load.memTotal.round()} GB${load.swapWords == null ? '' : ' · swap ${load.swapWords}'}',
+          now: load.memUsed / load.memTotal,
+          unit:
+              '${load.memUsed} of ${load.memTotal.round()} GB${load.swapWords == null ? '' : ' · swap ${load.swapWords}'}',
           points: h.memory,
           ticks: h.ticks,
           color: PdColors.codeFunction,
           words: (v) => '${(v * load.memTotal).toStringAsFixed(1)} GB',
         ),
+        if (widget.device.isThis) ...[const SizedBox(height: 28), OwnUsage(range: range)],
       ],
     );
   }

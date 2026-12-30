@@ -32,18 +32,45 @@ const _needs = {
   'Meters in the status bar': Cap.load,
 };
 
-/// The sections that are there, by group.
-List<(String, List<_Section>)> _sectionsIn(BuildContext context) {
-  bool has(String name) => _needs[name] == null || context.can(_needs[name]!);
-  return [
-    for (final (group, list) in _sections)
-      if ([
-            for (final (name, icon, rows, view) in list)
-              if (has(name)) (name, icon, rows.where(has).toList(), view),
-          ]
-          case final there when there.isNotEmpty)
-        (group, there),
-  ];
+bool _has(BuildContext context, String name) => _needs[name] == null || context.can(_needs[name]!);
+
+/// All sections are shown, by group; one that the engine cannot do yet says so.
+List<(String, List<_Section>)> _sectionsIn(BuildContext context) => [
+  for (final (group, list) in _sections)
+    (
+      group,
+      [
+        for (final (name, icon, rows, view) in list)
+          (name, icon, rows.where((r) => _has(context, r)).toList(), _has(context, name) ? view : _Soon(rows)),
+      ],
+    ),
+];
+
+/// What will be in a section, while the engine has nothing of it.
+class _Soon extends StatelessWidget {
+  const _Soon(this.rows);
+
+  final List<String> rows;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text('Comes with a later version of the engine.', style: Tx.rowMuted),
+      ),
+      for (final r in rows)
+        Container(
+          height: 40,
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: Ink.line)),
+          ),
+          child: Text(r, style: Tx.rowMuted),
+        ),
+    ],
+  );
 }
 
 /// Name, icon, what is in it (for the search), what shows it.
@@ -235,7 +262,8 @@ class _SettingsWindowState extends State<SettingsWindow> {
                           spacing: 9,
                           children: [
                             PdIcon(icon, size: 16, color: name == current ? PdColors.onPc : Ink.muted),
-                            Text(name, style: Tx.body),
+                            Expanded(child: Text(name, style: Tx.body)),
+                            if (!_has(context, name)) Text('Soon', style: Tx.small),
                           ],
                         ),
                       ),

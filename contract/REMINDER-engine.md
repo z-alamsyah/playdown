@@ -6,16 +6,18 @@
 
 Chat, terminal, file, meter, limit, grup, dan keep awake sudah jalan di engine asli dari Playdown Desktop. Terima kasih.
 
-Supaya desktop 100% memakai engine asli, kami masih menunggu **5 fitur** dan **1 kepastian**. Untuk nomor 2 sampai 4, layar desktop sudah jadi dan sudah jalan di mode demo. Kontraknya juga sudah ada, jadi tidak perlu pesan baru.
+Supaya desktop 100% memakai engine asli, kami masih menunggu **7 fitur** dan **1 kepastian**. Untuk nomor 2 sampai 4, layar desktop sudah jadi dan sudah jalan di mode demo. Kontraknya juga sudah ada, jadi tidak perlu pesan baru.
 
 | # | Yang ditunggu | Grup di `caps` | Keadaan di desktop sekarang |
 |---|---|---|---|
 | 1 | Kepastian: chat di komputer Member | `chat` | Tampil, dan jalan di tes kami |
-| 2 | Voice, bicara jadi teks | `voice` | Disembunyikan |
-| 3 | Agent setup: skills, rules, subagents | `setup` | Disembunyikan |
-| 4 | Update aplikasi | `update` | Disembunyikan |
+| 2 | Voice, bicara jadi teks | `voice` | Bertanda "Soon" |
+| 3 | Agent setup: skills, rules, subagents | `setup` | Bertanda "Soon" |
+| 4 | Update aplikasi | `update` | Bertanda "Soon" |
 | 5 | Pesan Telegram | belum ada | Tombolnya tampil, tapi tidak ada pesan terkirim |
 | 6 | File pendamping halaman HTML | `preview` | Preview tampil tanpa gambar dan CSS dari file lain |
+| 7 | Nama komputer yang bisa diubah, dan sama di semua perangkat | `group` | Hanya berubah di desktop itu sendiri |
+| 8 | Nama sesi yang tersimpan setelah sesi ditutup | `chat` | Diingat oleh desktop saja |
 
 Urutan ini usulan kami. Kalau urutan lain lebih mudah untuk kalian, silakan.
 
@@ -75,6 +77,25 @@ Token dan chat sudah bisa disimpan lewat `settings_set`, tapi bot di `src/remote
 
 Ini paling tidak mendesak. Desktop belum memanggil perintah ini. Akan kami sambungkan setelah tersedia di engine.
 
+### 7. Nama komputer
+
+`group_rename` dengan `node` milik sendiri sekarang menjawab `no such computer`, dan `computer_name()` selalu mengambil nama dari macOS.
+
+**Yang kami perlukan:**
+- `group_rename` menerima `node` sendiri, dan engine komputer itu menyimpan namanya.
+- Nama itu dipakai di mana pun komputer ini disebut: `group_state`, `nodes`, pairing, halaman browser, dan `hello`, supaya app HP yang sudah lama tersambung juga ikut berubah.
+- Nama yang diubah di Master sampai ke Member, dan sebaliknya.
+
+**Selesai bila:** nama diubah di satu tempat, lalu terlihat sama di desktop lain, HP, tablet, dan browser.
+
+### 8. Nama sesi
+
+`rename` hanya berlaku selama sesi terbuka. Setelah ditutup dan dibuka lagi, judulnya kembali ke judul dari Claude Code.
+
+**Yang kami perlukan:** nama disimpan menurut ID percakapan Claude, dipakai lagi oleh `chat_open` dan `ui_open` dengan `resume`, dan dikirim di `ui_history`. Engine sudah membaca baris `custom-title` di file percakapan, jadi menulis baris itu juga bisa menjadi cara.
+
+**Selesai bila:** sesi diberi nama dari HP selagi desktop tertutup, ditutup, lalu dibuka lagi di browser dengan nama yang sama.
+
 ## Usulan kecil
 
 Tidak ada yang menahan pekerjaan kami. Selama belum ada, tombolnya kami sembunyikan atau kami tulis belum bisa.
@@ -84,7 +105,7 @@ Tidak ada yang menahan pekerjaan kami. Selama belum ada, tombolnya kami sembunyi
 | Mencari di isi file dengan regex | Pilihan `regex: true` di `search_in_files` |
 | Mengembalikan cadangan agent setup | `agentcfg_backups` dan `agentcfg_restore {id}` |
 | Menghapus whisper.cpp atau modelnya | `voice_remove {what: cli\|model}` |
-| Memasang perintah `playdown`, dan menyalin setelan Playdown lama | Perlu diputuskan siapa yang mengerjakan |
+| Menyalin setelan Playdown lama | Perlu diputuskan siapa yang mengerjakan |
 
 ## Setelah semuanya ada
 

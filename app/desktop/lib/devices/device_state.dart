@@ -4,7 +4,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
-import '../data/caps.dart';
 import '../data/models.dart';
 import '../data/sample/data.dart';
 import '../kit/kit.dart';
@@ -46,7 +45,10 @@ Future<void> endProcess(BuildContext context, String node, ProcessRow p) async {
   final yes = await askFirst(
     window,
     title: 'End ${p.name}?',
-    text: p.session.isEmpty ? 'What it has not saved is lost.' : '“${p.session}” may stop.',
+    text: [
+      if (p.pid > 0) 'Process ${p.pid}.',
+      p.session.isEmpty ? 'What it has not saved is lost.' : '“${p.session}” may stop.',
+    ].join(' '),
     yes: 'End',
     danger: true,
   );
@@ -60,13 +62,13 @@ void showDevice(WindowCubit window, Deps deps, String id) {
   window.show(MainView.devices);
 }
 
-/// The name of this Mac is one of its group; without one it is macOS that has it.
-bool canRename(BuildContext context, Device d) => !d.isMaster && (!d.isThis || context.read<Caps>().group);
+bool canRename(BuildContext context, Device d) => !d.isMaster;
 
 Future<void> renameDevice(BuildContext context, Device d) async {
   final devices = context.read<DevicesCubit>(), window = context.window;
   final name = await askText(window, title: 'Rename device', text: d.name);
-  if (name != null) await window.did(devices.rename(d.id, name));
+  if (name == null || !await window.did(devices.rename(d.id, name))) return;
+  if (d.isThis && devices.nameStaysHere) window.toast('Other devices see it after the next engine update');
 }
 
 Future<void> allowDevice(BuildContext context, Device d, {required bool viewOnly}) =>

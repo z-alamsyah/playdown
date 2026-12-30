@@ -23,7 +23,9 @@ import '../state/keep.dart';
 import '../state/settings.dart';
 import '../state/dictation.dart';
 import '../state/lost.dart';
+import '../state/own_use.dart';
 import '../state/setup.dart';
+import '../state/shell_command.dart';
 import '../state/skills.dart';
 import '../state/terminals.dart';
 import '../state/tools.dart';
@@ -82,6 +84,8 @@ void _sample(Deps deps) {
     ..lazy<LostCubit>((_) => LostCubit())
     ..lazy<SkillsCubit>((_) => SkillsCubit())
     ..lazy<LoadsCubit>((_) => LoadsCubit())
+    ..lazy<OwnUseCubit>((_) => OwnUseCubit())
+    ..lazy<ShellCommand>((_) => ShellCommand())
     ..lazy<LimitsCubit>((_) => LimitsCubit())
     ..lazy<PlacesCubit>((d) => PlacesCubit(group: d.read<Caps>().group))
     ..lazy<EngineCubit>((_) => EngineCubit())

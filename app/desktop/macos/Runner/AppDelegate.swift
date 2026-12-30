@@ -43,6 +43,19 @@ class AppDelegate: FlutterAppDelegate {
     e.run(withEntrypoint: nil)
   }
 
+  /// Folders to open: `playdown .`, or dropped on the icon. They can come before
+  /// Dart listens, which then asks for them.
+  private var toOpen: [String]? = []
+
+  override func application(_ application: NSApplication, open urls: [URL]) {
+    let paths = urls.filter { $0.isFileURL }.map { $0.path }
+    if toOpen == nil {
+      channel?.invokeMethod("open", arguments: ["paths": paths])
+    } else {
+      toOpen! += paths
+    }
+  }
+
   // A click on the Dock icon brings back a window that is not on the screen.
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
     if !hasVisibleWindows { styles.compactMap { $0.window }.forEach { $0.makeKeyAndOrderFront(nil) } }
@@ -91,6 +104,10 @@ class AppDelegate: FlutterAppDelegate {
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     switch call.method {
+    case "toOpen":
+      let paths = toOpen ?? []
+      toOpen = nil
+      return result(paths)
     case "reveal": return result(services.reveal(args["path"] as? String ?? ""))
     case "openFile": return result(services.open(args["path"] as? String ?? ""))
     case "pasted": return result(services.pasted())

@@ -11,7 +11,8 @@ import '../state/accounts.dart';
 import '../state/work.dart';
 import 'group.dart';
 import 'local.dart';
-import 'swap.dart';
+import 'mac.dart';
+import 'names.dart';
 
 /// The folders that are open in the engine, and those opened here.
 class LivePlaces extends PlacesCubit {
@@ -111,7 +112,7 @@ String dayOfTime(DateTime t, [DateTime? now]) {
 }
 
 class LiveHistory extends HistoryCubit {
-  LiveHistory(this._engines) : super.of(const []) {
+  LiveHistory(this._engines, this._names) : super.of(const []) {
     final stop = _engines.each(
       (e) => [
         e.link.on('ui_history', (x) => _got(e, x)),
@@ -125,6 +126,7 @@ class LiveHistory extends HistoryCubit {
   }
 
   final Engines _engines;
+  final SessionNames _names;
   final _of = <Place, List<HistoryEntry>>{};
 
   @override
@@ -146,7 +148,7 @@ class LiveHistory extends HistoryCubit {
       for (final s in (e['sessions'] as List).whereType<Map<String, dynamic>>())
         HistoryEntry(
           '${s['id']}',
-          '${s['t']}',
+          _names['${s['id']}'] ?? '${s['t']}',
           dayOfTime(DateTime.fromMillisecondsSinceEpoch((s['m'] as int? ?? 0) * 1000)),
           place,
           s['c'] as int? ?? 0,
@@ -182,24 +184,41 @@ class LiveHistory extends HistoryCubit {
     mem[at] += (p['mem'] as num) / ram;
     n[at]++;
   }
-  // A slot that is empty only because the points are further apart than the
-  // slots goes on as before; a real gap is longer than two steps.
   final gap = (2 * step * wide / span).ceil();
-  List<double> line(List<double> sum) {
-    final out = List.filled(wide, -1.0);
-    var last = -1;
-    for (var i = 0; i < wide; i++) {
-      if (n[i] == 0) continue;
-      out[i] = (sum[i] / n[i]).clamp(0, 1);
-      if (last >= 0 && i - last <= gap) out.fillRange(last + 1, i, out[last]);
-      last = i;
-    }
-    if (last >= 0 && wide - 1 - last <= gap) out.fillRange(last + 1, wide, out[last]);
-    return out;
-  }
-
+  List<double> line(List<double> sum) => filled(sum, n, gap, most: 1);
   return (line(cpu), line(mem));
 }
+
+/// The average of each slot: [sum] of [n] values. A slot that is empty only
+/// because the points are further apart than the slots goes on as before; a
+/// real gap is longer than [gap], two steps. -1: nothing was measured.
+List<double> filled(List<double> sum, List<int> n, int gap, {double most = double.infinity}) {
+  final wide = sum.length, out = List.filled(wide, -1.0);
+  var last = -1;
+  for (var i = 0; i < wide; i++) {
+    if (n[i] == 0) continue;
+    out[i] = (sum[i] / n[i]).clamp(0, most);
+    if (last >= 0 && i - last <= gap) out.fillRange(last + 1, i, out[last]);
+    last = i;
+  }
+  if (last >= 0 && wide - 1 - last <= gap) out.fillRange(last + 1, wide, out[last]);
+  return out;
+}
+
+/// Under a chart that ends now: [range] 0 an hour, 1 a day, 2 a week.
+List<String> ticksOf(int range) {
+  String two(int v) => '$v'.padLeft(2, '0');
+  final end = DateTime.now(), span = Duration(seconds: spans[range]);
+  return [
+    for (var i = 0; i < 4; i++)
+      if (end.subtract(span - span * i ~/ 4) case final t)
+        range == 2 ? dayOfTime(t) : '${two(t.hour)}:${two(t.minute)}',
+    'now',
+  ];
+}
+
+/// Seconds of an hour, a day and a week.
+const spans = [3600, 86400, 604800];
 
 class LiveLoads extends LoadsCubit {
   LiveLoads(this._engines) : super.of(const {}) {
@@ -320,18 +339,8 @@ class LiveLoads extends LoadsCubit {
     final got = await _engines.of(node).call<Json>('usage_history', {
       'range': const ['1h', '24h', '7d'][range],
     });
-    final span = const [3600, 86400, 604800][range], end = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final (cpu, mem) = lineOf(got, span, _wide);
-    return LoadHistory(cpu, mem, [
-      for (var i = 0; i < 4; i++)
-        _tick(DateTime.fromMillisecondsSinceEpoch((end - span + span * i ~/ 4) * 1000), range),
-      'now',
-    ]);
-  }
-
-  static String _tick(DateTime t, int range) {
-    String two(int v) => '$v'.padLeft(2, '0');
-    return range == 2 ? dayOfTime(t) : '${two(t.hour)}:${two(t.minute)}';
+    final (cpu, mem) = lineOf(got, spans[range], _wide);
+    return LoadHistory(cpu, mem, ticksOf(range));
   }
 
   void _point(_Load of, Json e) {

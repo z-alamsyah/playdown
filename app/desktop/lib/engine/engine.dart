@@ -9,8 +9,10 @@ import '../state/accounts.dart';
 import '../state/files.dart';
 import '../state/keep.dart';
 import '../state/lost.dart';
+import '../state/own_use.dart';
 import '../state/settings.dart';
 import '../state/setup.dart';
+import '../state/shell_command.dart';
 import '../state/skills.dart';
 import '../state/terminals.dart';
 import '../state/tools.dart';
@@ -28,10 +30,13 @@ import 'group.dart';
 import 'lists.dart';
 import 'local.dart';
 import 'lost.dart';
+import 'names.dart';
+import 'own_use.dart';
 import 'program.dart';
 import 'sessions.dart';
 import 'settings.dart';
 import 'setup.dart';
+import 'shell_command.dart';
 import 'terminals.dart';
 import 'tools.dart';
 
@@ -86,16 +91,19 @@ List<Setup> engineSetups(EngineProgram program, {IconAtLogin? icon}) => [
       ..keep = (() => settings.get(QuitSettings.background))
       ..menuBar = () => d.read<NativeWindows>().menuBar(_iconArgs(program, d));
   }),
+  make<SessionNames>((d) => SessionNames(d.read<Keep>())),
+  make<OwnUseCubit>((d) => LiveOwnUse(program.home, d.read<Keep>().file?.parent)),
+  make<ShellCommand>((_) => LiveShellCommand()),
   make<SessionSource>((d) {
-    final s = LiveSessions(d.read<Engines>());
+    final s = LiveSessions(d.read<Engines>(), d.read<SessionNames>());
     d.onClose(s.dispose);
     return s;
   }),
   make<TerminalsCubit>((d) => LiveTerminals(d.read<Engines>())),
   make<FilesCubit>((d) => LiveFiles(d.read<Engines>())),
-  make<DevicesCubit>((d) => LiveDevices(d.read<Engines>())),
+  make<DevicesCubit>((d) => LiveDevices(d.read<Engines>(), d.read<Keep>())),
   make<PlacesCubit>((d) => LivePlaces(d.read<Engines>())),
-  make<HistoryCubit>((d) => LiveHistory(d.read<Engines>())),
+  make<HistoryCubit>((d) => LiveHistory(d.read<Engines>(), d.read<SessionNames>())),
   make<LoadsCubit>((d) => LiveLoads(d.read<Engines>())),
   make<LimitsCubit>((d) => LiveLimits(d.read<LocalEngine>(), d.read<AccountsCubit>())),
 ];
@@ -117,6 +125,7 @@ void startWithEngine(Deps deps) {
     ..read<PlacesCubit>()
     ..read<HistoryCubit>()
     ..read<LoadsCubit>()
+    ..read<OwnUseCubit>()
     ..read<LimitsCubit>()
     ..read<VoiceCubit>()
     ..read<LostCubit>()
