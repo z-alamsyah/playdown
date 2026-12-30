@@ -46,7 +46,7 @@ impl About {
         }
     }
 
-    fn put_in(&self, row: &mut Value) {
+    pub fn put_in(&self, row: &mut Value) {
         row["platform"] = json!(self.platform);
         row["version"] = json!(self.version);
         row["cores"] = json!(self.cores);
@@ -404,6 +404,12 @@ impl Group {
     }
 
     /// Why there is no way to `node`.
+    #[cfg(feature = "demo")]
+    pub fn is_online(&self, node: &str) -> bool {
+        let mut inner = self.inner.lock().unwrap();
+        inner.member(node).is_some_and(|m| m.there.is_some())
+    }
+
     pub fn why_not(&self, node: &str) -> Why {
         match self.inner.lock().unwrap().member(node) {
             None => Why::Unknown,

@@ -97,6 +97,19 @@ impl Home {
         Ok(id)
     }
 
+    /// A folder inside this one that is empty at every start.
+    #[cfg(feature = "demo")]
+    pub fn anew(&self, name: &str) -> Result<Home, String> {
+        let home = self.inside(name);
+        match std::fs::remove_dir_all(&home.dir) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(format!("cannot empty {}: {e}", home.dir.display()))
+            }
+            _ => home.create()?,
+        }
+        Ok(home)
+    }
+
     /// The folder of a made-up computer inside this one.
     #[cfg(feature = "demo")]
     pub fn inside(&self, name: &str) -> Home {

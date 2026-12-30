@@ -1,0 +1,21 @@
+# A chat of thousands of turns. Its last 50 come at once, older ones when asked for.
+# needs: demo
+# group: engine
+# start: --scenario long
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"ui_attach","id":"c4","v":2}
+desktop ← {
+      "ev": "ui",
+      "id": "c4",
+      "n": 3000,
+      "meta": "${meta:object}",
+      "pending": [],
+      "offset": 2950,
+      "from": 0,
+      "turns": "${turns:list}",
+      "win": "${win:list}",
+      "cmds": "${cmds:list}"
+    }

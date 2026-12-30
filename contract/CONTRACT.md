@@ -627,7 +627,20 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 **The demo mode** has made-up projects, terminals and chats. It does not run `claude`, reads none of the person's files and opens no port. It is held against the same examples as the engine, so what Desktop is built on is what is checked.
 
 - **`--shell`** is an exception that has to be asked for: its terminals are the person's own shell, so they can run programs and read files. There is still no port.
-- **`--scenario`:** `drop` (the connection breaks now and then), `crash` (the engine dies in the middle of a turn), `slow` (late answers), `busy` (`engine_quit` is answered with `busy`), `few-caps`, `empty` (no session yet), `long` (a chat of thousands of turns).
+- **`--scenario`** plays one difficulty, the same way every time: it begins with nothing from an earlier run, and leaves the demo without a scenario as it was. `engine/scenario-*.txt` has what a client sees.
+
+  | Name | What happens |
+  |---|---|
+  | `drop` | Every connection breaks after 8 seconds, without a goodbye |
+  | `crash` | The engine is killed in the middle of the first turn that a client starts |
+  | `slow` | Whatever a client asks takes 1.5 seconds longer |
+  | `busy` | Sessions are at work: `engine_quit` is answered with `busy`, and `ui_send` is refused as `busy` |
+  | `few-caps` | `caps` is only `engine`, `hold` and `settings` |
+  | `empty` | No project, no session |
+  | `long` | One more chat, of 3,000 turns |
+  | `group`, `view` | A Master with one Member that is online; with `view` it lets its Master only look |
+  | `member`, `master-off` | A Member of `Mac mini`; with `master-off` that one is not there |
+  | `removed` | A Member that its Master takes out, 3 seconds after a client connected |
 
 **When the engine does not start,** Desktop runs `playdown-engine logs --lines <n>`. It does not read the file itself, whose place may change.
 

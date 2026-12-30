@@ -1,0 +1,53 @@
+# A Master whose Member lets it only look.
+# needs: demo
+# group: group
+# start: --scenario view
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"group_state","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": null,
+            "last_seen": null,
+            "latency_ms": null,
+            "master": true,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          },
+          {
+            "access": "view",
+            "caps": "${server_caps:list}",
+            "cores": 8,
+            "joined": "${joined:time}",
+            "last_seen": null,
+            "latency_ms": "${latency:int}",
+            "master": false,
+            "name": "Linux server",
+            "node": "${server:id}",
+            "platform": "linux",
+            "ram": 34359738368,
+            "self": false,
+            "status": "online",
+            "version": "${server_version:version}"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "master"
+      },
+      "rid": 1
+    }

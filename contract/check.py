@@ -530,6 +530,8 @@ class Engine:
 
     def __init__(self, program, folder, example):
         self.program, self.sock, self.home = program, f"{folder}/engine.sock", f"{folder}/demo"
+        if "--scenario" in example.start:
+            self.home = f"{folder}/scenario/demo"
         self.env = {"HOME": os.environ["HOME"], "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": folder}
         self.run("start", "--demo", *example.start)
         self.pid = json.loads(self.run("status", "--json"))["pid"]

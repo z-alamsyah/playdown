@@ -13,6 +13,7 @@
 use crate::home::private_dir;
 use crate::log;
 use crate::remote::bridge::{self, Hub};
+use crate::scenario::Scenario;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -21,8 +22,17 @@ use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
+/// What there is with a scenario: everything, but for the engine that can hardly
+/// do more than run.
+pub fn groups(scenario: Option<Scenario>) -> &'static [&'static str] {
+    match scenario {
+        Some(Scenario::FewCaps) => &["engine", "hold", "settings"],
+        _ => GROUPS,
+    }
+}
+
 /// What the demo has of CONTRACT.md K6.
-pub const GROUPS: &[&str] = &[
+const GROUPS: &[&str] = &[
     "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "nodes", "preview",
     "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage", "voice",
 ];

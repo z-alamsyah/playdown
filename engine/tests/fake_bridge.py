@@ -38,6 +38,10 @@ Environment:
                         a device that may do everything (the engine's demo)
     FAKE_DESKTOP=1      also what only Playdown Desktop asks for: read from
                         fake_desktop.py beside this file (the engine's demo)
+    FAKE_EMPTY=1        no project, terminal or chat: nothing was ever opened
+    FAKE_LONG=<n>       one more chat, of n turns
+    FAKE_CRASH=1        whoever started this one is killed in the middle of the
+                        first turn (the engine's demo)
     FAKE_STOP_WITH_STDIN=1  stop when stdin closes: whoever started this one
                         is gone, however it ended (the engine's demo)
   files and meters (waves 4 and 5, FB-8 / FB-9):
@@ -112,7 +116,7 @@ every half second):
     codex on|off            limits says Codex is logged in (with its windows)
     {...}                   any JSON line, sent to every companion as it is
 """
-import asyncio, base64, collections, json, os, re, struct, sys, shutil, threading, time, zlib
+import asyncio, base64, collections, json, os, re, shutil, signal, struct, sys, threading, time, zlib
 
 SOCK = sys.argv[1]
 DIR = os.environ.get("FAKE_DIR") or os.path.dirname(os.path.abspath(SOCK))
@@ -785,6 +789,8 @@ async def on_send(conn, m):
     turn["rows"] = [{"t": "think", "on": True, "ms": 0}]
     await to_watchers(chat.id, chat.ui(frm=ix))
     await asyncio.sleep(0.5)
+    if os.environ.get("FAKE_CRASH") == "1":
+        os.kill(os.getppid(), signal.SIGKILL)
     said = "Got it \u2014 you said: **" + text + "**"
     if images:
         said += f"\n\nPictures: {len(images)}"
@@ -2782,6 +2788,12 @@ async def main():
         sys.exit("refusing to listen inside ~/.playdown: that is the real Playdown's place; use a temp folder")
     if os.path.exists(SOCK):
         os.remove(SOCK)
+    if os.environ.get("FAKE_EMPTY") == "1":
+        for made_up in (SESS, CHATS, ROOTS):
+            made_up.clear()
+    if os.environ.get("FAKE_LONG"):
+        cid = new_id("c")
+        CHATS[cid] = Chat(cid, "Thousands of turns", "9d2b6f10-4e8a-4c55-b1f7-7a3c0e5d9b26", "main", int(os.environ["FAKE_LONG"]))
     # A request may be 16 MiB (the companion's cap) plus its newline.
     srv = await asyncio.start_unix_server(serve, SOCK, limit=2 ** 25)
     print("fake bridge on", SOCK, "(old desktop)" if OLD else "(chat sync v2)", flush=True)

@@ -46,6 +46,7 @@ the Playdown you use now.
 | `devices.json` | Paired devices, once there are any |
 | `demo/`, `demo.py`, `fake_desktop.py`, `demo.sock` | The demo's made-up home folder, its content, and the connection to it |
 | `server/`, `server.sock` | The same for the demo's made-up server |
+| `scenario/` | All of that for `--scenario` |
 
 ## Demo mode, for building Playdown Desktop
 
@@ -110,6 +111,9 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 - **Quota, voice, updates, skills and rules** can be gone through whole, and also
   stopped half-way. Nothing is installed or fetched; what changes is only in the
   demo's own folder. `example/empty` is a repository without skills.
+- **In trouble, or in a group:** `start --demo --scenario drop`. CONTRACT.md K7 has
+  the names. A scenario has a home folder of its own, `~/.playdown-demo/scenario/demo`,
+  which is made anew at every start; so are the `cmd` and `group` files in it.
 - It needs `python3` (the one that comes with Xcode's command line tools will do).
 - To act on it from outside, write a command into `~/.playdown-demo/demo/cmd`:
   `echo "pend c1 question" > ~/.playdown-demo/demo/cmd` has a chat ask something.
@@ -118,8 +122,8 @@ exec /path/to/playdown/engine/target/debug/playdown-engine "$@" --demo
 - Not in a release: only a build with `--features demo` has it.
 
 `hello.engine.caps` names the groups of commands that are there: in the demo all of
-CONTRACT.md K6. Not there yet: `--scenario` and `--shell`. Start at login is only
-kept as a setting in the demo.
+CONTRACT.md K6. Not there yet: `--shell`. Start at login is only kept as a setting
+in the demo.
 
 ## Develop
 
@@ -145,7 +149,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/settings.rs` | The settings it keeps for every client |
 | `src/home.rs`, `src/lock.rs`, `src/log.rs` | The folder, one engine per folder, the log |
 | `src/memory.rs` | How much memory the engine uses |
-| `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs` | Demo mode (`--features demo`): its content, its remote access, its group |
+| `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs`, `src/scenario.rs` | Demo mode (`--features demo`): its content, its remote access, its group, its troubles |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
 `start` runs `playdown-engine run` in a session of its own and waits for one line

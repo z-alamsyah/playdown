@@ -1,0 +1,45 @@
+# A Member whose Master is off. It stays a Member.
+# needs: demo
+# group: group
+# start: --scenario master-off
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"group_state","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": "${joined:time}",
+            "last_seen": null,
+            "latency_ms": null,
+            "master": false,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          },
+          {
+            "addr": "100.64.0.9:7424",
+            "master": true,
+            "name": "Mac mini",
+            "node": "00000000000000aa",
+            "self": false,
+            "status": "offline"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "member"
+      },
+      "rid": 1
+    }

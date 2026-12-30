@@ -1,0 +1,12 @@
+# The connection breaks after 8 seconds, without a goodbye, and so does the next.
+# needs: demo
+# group: engine
+# start: --scenario drop
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop ← closed
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello

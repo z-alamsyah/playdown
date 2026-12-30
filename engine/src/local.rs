@@ -6,6 +6,7 @@
 //! code (`remote::web::client`).
 
 use crate::remote::web::{asks_for_more, client, info, split_ws, AppState, Who};
+use crate::scenario::Scenario;
 use axum::extract::ws::WebSocketUpgrade;
 use axum::extract::{Query, State};
 use axum::response::Response;
@@ -16,11 +17,21 @@ use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use tokio::net::unix::SocketAddr;
-use tokio::net::{UnixListener, UnixStream};
+use tokio::net::UnixListener;
+
+/// The demo can make a connection worse than it is.
+#[cfg(feature = "demo")]
+use crate::scenario::line::{line, Line};
+#[cfg(not(feature = "demo"))]
+type Line = tokio::net::UnixStream;
+#[cfg(not(feature = "demo"))]
+fn line(stream: Line, _: Option<Scenario>) -> Line {
+    stream
+}
 
 /// Listen on `path`. The caller holds the engine's lock, so a socket that is
 /// there already was left by an engine that is gone.
-pub fn bind(path: &Path) -> std::io::Result<OwnersOnly> {
+pub fn bind(path: &Path, scenario: Option<Scenario>) -> std::io::Result<OwnersOnly> {
     match std::fs::remove_file(path) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
         _ => {}
@@ -28,7 +39,7 @@ pub fn bind(path: &Path) -> std::io::Result<OwnersOnly> {
     let listener = UnixListener::bind(path)?;
     // Its folder is closed to others already; this closes the socket as well.
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
-    Ok(OwnersOnly(listener))
+    Ok(OwnersOnly(listener, scenario))
 }
 
 pub async fn serve(listener: OwnersOnly, state: AppState) -> std::io::Result<()> {
@@ -50,19 +61,19 @@ async fn ws(
 
 /// Takes connections from programs of this person only, should the file
 /// permissions ever let another one through.
-pub struct OwnersOnly(UnixListener);
+pub struct OwnersOnly(UnixListener, Option<Scenario>);
 
 impl Listener for OwnersOnly {
-    type Io = UnixStream;
+    type Io = Line;
     type Addr = SocketAddr;
 
-    async fn accept(&mut self) -> (UnixStream, SocketAddr) {
+    async fn accept(&mut self) -> (Line, SocketAddr) {
         // SAFETY: only reads this process's user.
         let me = unsafe { libc::geteuid() };
         loop {
             let (stream, addr) = Listener::accept(&mut self.0).await;
             if stream.peer_cred().is_ok_and(|other| other.uid() == me) {
-                return (stream, addr);
+                return (line(stream, self.1), addr);
             }
             crate::log::line("[local] refused a connection of another user");
         }

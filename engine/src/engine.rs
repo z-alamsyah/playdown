@@ -12,6 +12,7 @@ use crate::remote::devices::Devices;
 use crate::remote::https;
 use crate::remote::web::AppState;
 use crate::remote::webtab::WebTab;
+use crate::scenario::Scenario;
 use crate::settings::Settings;
 use crate::{launch, local, log};
 use rand::RngCore;
@@ -47,7 +48,7 @@ impl Mode {
 
 /// Be the engine, until it is told to stop. `for_desktop`: or until Playdown
 /// Desktop lets go of it.
-pub fn run(demo: bool, for_desktop: bool) -> Result<(), String> {
+pub fn run(demo: bool, for_desktop: bool, scenario: Option<Scenario>) -> Result<(), String> {
     let ran = Home::find(demo).and_then(|home| {
         home.create()?;
         let lock = Lock::take(&home.lock())
@@ -65,7 +66,7 @@ pub fn run(demo: bool, for_desktop: bool) -> Result<(), String> {
             (_, true) => Mode::Default,
             _ => Mode::Engine,
         };
-        hold(home, lock, mode, for_desktop)
+        hold(home, lock, mode, for_desktop, scenario)
     });
     if let Err(why) = &ran {
         tell(why);
@@ -80,7 +81,13 @@ fn tell(word: &str) {
     let _ = out.flush();
 }
 
-fn hold(home: Home, lock: Lock, mode: Mode, for_desktop: bool) -> Result<(), String> {
+fn hold(
+    home: Home,
+    lock: Lock,
+    mode: Mode,
+    for_desktop: bool,
+    scenario: Option<Scenario>,
+) -> Result<(), String> {
     let lock = Arc::new(Mutex::new(lock));
     let cores = std::thread::available_parallelism().map_or(2, usize::from);
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -88,7 +95,7 @@ fn hold(home: Home, lock: Lock, mode: Mode, for_desktop: bool) -> Result<(), Str
         .enable_all()
         .build()
         .map_err(|e| format!("cannot start: {e}"))?;
-    let served = runtime.block_on(serve(&home, &lock, mode, for_desktop));
+    let served = runtime.block_on(serve(&home, &lock, mode, for_desktop, scenario));
     // Whoever looks from here on finds no engine they could still use.
     lock.lock().unwrap().clear();
     runtime.shutdown_timeout(Duration::from_secs(1));
@@ -102,6 +109,7 @@ async fn serve(
     lock: &Arc<Mutex<Lock>>,
     mode: Mode,
     for_desktop: bool,
+    scenario: Option<Scenario>,
 ) -> Result<(), String> {
     // Before anything is started, so nothing is left behind by a stop that
     // comes early.
@@ -109,20 +117,29 @@ async fn serve(
     let mut stop = signal(SignalKind::terminate()).map_err(no)?;
     let mut interrupt = signal(SignalKind::interrupt()).map_err(no)?;
 
-    let node = home
+    #[cfg(feature = "demo")]
+    let anew = scenario.map(|scenario| crate::pretend_group::set(home, scenario));
+    #[cfg(feature = "demo")]
+    let anew = anew.transpose()?;
+    // Where the engine keeps what it knows. A scenario begins without anything.
+    #[cfg(feature = "demo")]
+    let data = anew.as_ref().unwrap_or(home);
+    #[cfg(not(feature = "demo"))]
+    let data = home;
+    let node = data
         .node()
         .map_err(|e| format!("cannot keep this computer's ID: {e}"))?;
-    let settings = Settings::load(home.settings());
+    let settings = Settings::load(data.settings());
     if mode != Mode::Demo {
         look_at_login(home, &settings);
     }
-    let source = Source::start(home, mode).await?;
-    let mut state = state(home, &source.hub, source.person.clone());
+    let source = Source::start(data, mode, scenario).await?;
+    let mut state = state(data, &source.hub, source.person.clone());
     // Only the demo has other computers yet.
     let (group, wants) = Group::load(
         node.clone(),
         source.groups,
-        home.group(),
+        data.group(),
         source.hub.clone(),
     );
     let in_group = source.groups.contains(&"group").then(|| group.clone());
@@ -144,7 +161,7 @@ async fn serve(
     state.api = Some(api.clone());
     #[cfg(feature = "demo")]
     let pretending = if mode == Mode::Demo {
-        match Pretending::start(&api, &group, wants, home) {
+        match Pretending::start(&api, &group, wants, data, scenario).await {
             Ok(pretending) => Some(pretending),
             Err(why) => {
                 source.stop(true).await;
@@ -157,7 +174,7 @@ async fn serve(
     #[cfg(not(feature = "demo"))]
     drop((group, wants));
     let sock = home.sock();
-    let listener = match local::bind(&sock) {
+    let listener = match local::bind(&sock, scenario) {
         Ok(listener) => listener,
         Err(e) => {
             source.stop(true).await;
@@ -243,14 +260,15 @@ struct Pretending {
 
 #[cfg(feature = "demo")]
 impl Pretending {
-    fn start(
+    async fn start(
         api: &Arc<Api>,
         group: &Arc<Group>,
         wants: tokio::sync::mpsc::UnboundedReceiver<crate::group::Wanted>,
         home: &Home,
+        scenario: Option<Scenario>,
     ) -> Result<Pretending, String> {
         use crate::{pretend::pretend, pretend_group::Others};
-        let others = Others::start(api.clone(), group.clone(), wants, home)?;
+        let others = Others::start(api.clone(), group.clone(), wants, home, scenario).await?;
         let phones = pretend(api.clone(), group.clone(), others.server.clone());
         Ok(Pretending { phones, others })
     }
@@ -274,7 +292,7 @@ struct Source {
 
 impl Source {
     #[cfg_attr(not(feature = "demo"), allow(unused_variables))]
-    async fn start(home: &Home, mode: Mode) -> Result<Source, String> {
+    async fn start(home: &Home, mode: Mode, scenario: Option<Scenario>) -> Result<Source, String> {
         match mode {
             #[cfg(feature = "demo")]
             Mode::Demo => {
@@ -282,12 +300,12 @@ impl Source {
                     dir: home.dir().join("demo"),
                     sock: home.dir().join("demo.sock"),
                     script: home.dir().join("demo.py"),
-                    env: &[],
+                    env: crate::scenario::switches(scenario),
                 })
                 .await?;
                 Ok(Source {
                     hub: demo.hub.clone(),
-                    groups: crate::demo::GROUPS,
+                    groups: crate::demo::groups(scenario),
                     person: Some(demo.dir.display().to_string()),
                     demo: Some(demo),
                 })

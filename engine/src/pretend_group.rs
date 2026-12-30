@@ -14,10 +14,12 @@ use crate::life::Life;
 use crate::lock::Lock;
 use crate::log;
 use crate::remote::control::Control;
-use crate::remote::devices::now;
+use crate::remote::devices::{now, write_private};
 use crate::remote::web::{client, inside, AppState, Who, ANSWER_WITHIN};
+use crate::scenario::Scenario;
 use crate::settings::Settings;
 use rand::Rng;
+use serde_json::json;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -32,13 +34,54 @@ const SERVER_GROUPS: &[&str] = &[
 ];
 
 /// The Master there is to join.
-const MASTER: (&str, &str) = ("Mac mini", "00000000000000aa");
+const MASTER: (&str, &str, &str) = ("Mac mini", "00000000000000aa", "100.64.0.9:7424");
 
 /// How long the other computer and the person at it take.
 const REACHED_AFTER: Duration = Duration::from_millis(500);
 const ANSWERS_AFTER: Duration = Duration::from_millis(2500);
 
+const REMOVED_AFTER: Duration = Duration::from_secs(3);
+
 const LOOK_EVERY: Duration = Duration::from_millis(250);
+
+/// The folder of an engine that plays this scenario, with the group in it.
+pub fn set(home: &Home, scenario: Scenario) -> Result<Home, String> {
+    let home = home.anew("scenario")?;
+    let mut group = json!({});
+    let mut settings = json!({});
+    match scenario {
+        Scenario::Group | Scenario::View => {
+            let server = home.inside("server");
+            server.create()?;
+            let node = server.node().map_err(|e| e.to_string())?;
+            let mut member =
+                json!({ "node": node, "name": SERVER, "joined": now(), "seen": now() });
+            about().put_in(&mut member);
+            group["members"] = json!([member]);
+            settings["remoteAccess"] = json!(true);
+        }
+        Scenario::Member | Scenario::MasterOff | Scenario::Removed => {
+            group["master"] = json!({
+                "node": MASTER.1, "name": MASTER.0, "addr": MASTER.2, "joined": now(),
+            });
+        }
+        _ => return Ok(home),
+    }
+    for (file, text) in [(home.group(), group), (home.settings(), settings)] {
+        write_private(&file, &text.to_string())
+            .map_err(|e| format!("cannot write {}: {e}", file.display()))?;
+    }
+    Ok(home)
+}
+
+/// The Master takes this computer out, once someone is there to see it.
+async fn remove(api: Arc<Api>, group: Arc<Group>) {
+    while !api.has_guests() {
+        tokio::time::sleep(LOOK_EVERY).await;
+    }
+    tokio::time::sleep(REMOVED_AFTER).await;
+    group.removed();
+}
 
 pub struct Others {
     /// The server's ID.
@@ -48,11 +91,12 @@ pub struct Others {
 }
 
 impl Others {
-    pub fn start(
+    pub async fn start(
         api: Arc<Api>,
         group: Arc<Group>,
         wants: mpsc::UnboundedReceiver<Wanted>,
         home: &Home,
+        scenario: Option<Scenario>,
     ) -> Result<Others, String> {
         let place = home.inside("server");
         place.create()?;
@@ -60,12 +104,22 @@ impl Others {
             .node()
             .map_err(|e| format!("cannot keep the server's ID: {e}"))?;
         let (stop, stopped) = oneshot::channel();
-        let run = run(api, group, wants, home.clone(), node.clone(), stopped);
-        Ok(Others {
+        let place = (home.clone(), node.clone());
+        let run = run(api, group.clone(), wants, place, scenario, stopped);
+        let others = Others {
             server: node,
             stop,
             task: tokio::spawn(run),
-        })
+        };
+        if matches!(scenario, Some(Scenario::Group | Scenario::View)) {
+            // Whoever comes finds the Member there.
+            let mut changed = group.watch();
+            let there = async {
+                while !group.is_online(&others.server) && changed.changed().await.is_ok() {}
+            };
+            let _ = tokio::time::timeout(Duration::from_secs(10), there).await;
+        }
+        Ok(others)
     }
 
     pub async fn stop(self, tidy: bool) {
@@ -78,8 +132,8 @@ async fn run(
     api: Arc<Api>,
     group: Arc<Group>,
     mut wants: mpsc::UnboundedReceiver<Wanted>,
-    home: Home,
-    node: String,
+    (home, node): (Home, String),
+    scenario: Option<Scenario>,
     mut stopped: oneshot::Receiver<bool>,
 ) {
     let mut tasks = JoinSet::new();
@@ -87,7 +141,10 @@ async fn run(
     let mut changed = group.watch();
     changed.mark_changed();
     let mut server: Option<Server> = None;
-    group.master_is(true);
+    group.master_is(scenario != Some(Scenario::MasterOff));
+    if scenario == Some(Scenario::Removed) {
+        tasks.spawn(remove(api.clone(), group.clone()));
+    }
     let tidy = loop {
         tokio::select! {
             tidy = &mut stopped => break tidy.unwrap_or(false),
@@ -98,7 +155,8 @@ async fn run(
                 let is_member = !group.members().is_empty();
                 match server.take() {
                     None if is_member => match Server::start(&home, &node).await {
-                        Ok(there) => {
+                        Ok(mut there) => {
+                            there.view = scenario == Some(Scenario::View);
                             group.connected(&there.node, there.online());
                             server = Some(there);
                         }

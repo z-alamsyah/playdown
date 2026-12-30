@@ -25,10 +25,12 @@ mod pretend_group;
 // Parts of it are not started yet (see its own notes).
 #[allow(dead_code)]
 mod remote;
+mod scenario;
 mod settings;
 
 use home::Home;
 use lock::Seen;
+use scenario::Scenario;
 use serde_json::json;
 use settings::Settings;
 use std::io::Write;
@@ -52,6 +54,7 @@ OPTIONS:
                     Desktop that holds it, or after a minute without one
   --demo            With start: made-up projects, terminals and chats, no port
                     (development builds only). With the others: the demo engine
+  --scenario NAME   With start --demo: the demo in trouble, or in a group
   --version         Show the version
   --help            Show this help
 
@@ -69,6 +72,7 @@ const STOPPED_WITHIN: Duration = Duration::from_secs(10);
 enum Task {
     Start {
         hold: bool,
+        scenario: Option<Scenario>,
     },
     Stop,
     Status {
@@ -85,6 +89,7 @@ enum Task {
     /// The engine itself, in this process. `start` runs it; not for people.
     Run {
         hold: bool,
+        scenario: Option<Scenario>,
     },
     Help,
     Version,
@@ -99,7 +104,10 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
     let mut task = match args.next() {
         None => return Ok((Task::Help, false)),
         Some("--version" | "-V") => return Ok((Task::Version, false)),
-        Some("start") => Task::Start { hold: false },
+        Some("start") => Task::Start {
+            hold: false,
+            scenario: None,
+        },
         Some("stop") => Task::Stop,
         Some("status") => Task::Status { json: false },
         Some("logs") => Task::Logs { lines: 100 },
@@ -107,14 +115,20 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
             set: None,
             login: false,
         },
-        Some("run") => Task::Run { hold: false },
+        Some("run") => Task::Run {
+            hold: false,
+            scenario: None,
+        },
         Some(other) => return Err(format!("unknown command: {other}")),
     };
     let mut demo = false;
     while let Some(arg) = args.next() {
         match (arg, &mut task) {
             ("--demo", _) => demo = true,
-            ("--hold", Task::Start { hold } | Task::Run { hold }) => *hold = true,
+            ("--hold", Task::Start { hold, .. } | Task::Run { hold, .. }) => *hold = true,
+            ("--scenario", Task::Start { scenario, .. } | Task::Run { scenario, .. }) => {
+                *scenario = Some(Scenario::named(args.next().unwrap_or_default())?);
+            }
             ("--json", Task::Status { json }) => *json = true,
             ("--lines", Task::Logs { lines }) => {
                 let n = args.next().unwrap_or_default();
@@ -130,6 +144,13 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
     }
     if demo && !cfg!(feature = "demo") {
         return Err("this build has no demo mode: build it with --features demo".into());
+    }
+    let troubled = matches!(
+        &task,
+        Task::Start { scenario, .. } | Task::Run { scenario, .. } if scenario.is_some()
+    );
+    if troubled && !demo {
+        return Err("--scenario is something the demo plays: add --demo".into());
     }
     Ok((task, demo))
 }
@@ -154,8 +175,10 @@ fn main() {
             say(&format!("playdown-engine {}", env!("CARGO_PKG_VERSION")));
             Ok(())
         }
-        Task::Run { hold } => engine::run(demo, hold),
-        Task::Start { hold } => Home::find(demo).and_then(|home| start(&home, demo, hold)),
+        Task::Run { hold, scenario } => engine::run(demo, hold, scenario),
+        Task::Start { hold, scenario } => {
+            Home::find(demo).and_then(|home| start(&home, demo, hold, scenario))
+        }
         Task::Stop => Home::find(demo).and_then(|home| stop(&home)),
         Task::Status { json } => Home::find(demo).map(|home| status(&home, json)),
         Task::Logs { lines } => Home::find(demo).and_then(|home| logs(&home, lines)),
@@ -178,7 +201,7 @@ fn complain(text: &str) {
     let _ = writeln!(std::io::stderr(), "{text}");
 }
 
-fn start(home: &Home, demo: bool, hold: bool) -> Result<(), String> {
+fn start(home: &Home, demo: bool, hold: bool, scenario: Option<Scenario>) -> Result<(), String> {
     home.create()?;
     let _turn = lock::turn(&home.starting(), 2 * READY_WITHIN)?;
     if already_on(home)? {
@@ -192,6 +215,9 @@ fn start(home: &Home, demo: bool, hold: bool) -> Result<(), String> {
     }
     if hold {
         args.push("--hold");
+    }
+    if let Some(scenario) = scenario {
+        args.extend(["--scenario", scenario.name()]);
     }
     let begun = launch::start(home, &program, &args, demo)?;
     let why = match begun.answer(READY_WITHIN).as_deref() {
@@ -377,10 +403,13 @@ mod tests {
 
     #[test]
     fn commands_are_read_with_their_options() {
-        assert_eq!(parsed("start"), Ok((Task::Start { hold: false }, false)));
+        let start = |hold, scenario| Ok((Task::Start { hold, scenario }, scenario.is_some()));
+        assert_eq!(parsed("start"), start(false, None));
+        assert_eq!(parsed("start --hold"), start(true, None));
+        #[cfg(feature = "demo")]
         assert_eq!(
-            parsed("start --hold"),
-            Ok((Task::Start { hold: true }, false))
+            parsed("start --hold --scenario few-caps --demo"),
+            start(true, Some(Scenario::FewCaps))
         );
         assert_eq!(parsed("stop"), Ok((Task::Stop, false)));
         assert_eq!(parsed("status"), Ok((Task::Status { json: false }, false)));
@@ -418,6 +447,10 @@ mod tests {
             "mode on off",
             "mode --login",
             "mode off --login",
+            "start --scenario drop",
+            "start --demo --scenario",
+            "start --demo --scenario trouble",
+            "stop --demo --scenario drop",
         ] {
             assert!(parsed(line).is_err(), "{line}");
         }

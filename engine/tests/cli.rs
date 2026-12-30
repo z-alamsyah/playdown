@@ -397,6 +397,23 @@ struct Desktop(UnixStream);
 
 impl Desktop {
     fn connect(place: &Place) -> Desktop {
+        let mut desktop = Desktop(Desktop::stream(place));
+        let hello = desktop.event("hello").unwrap();
+        assert_eq!(
+            hello["engine"]["caps"],
+            serde_json::json!(["engine", "hold", "settings"])
+        );
+        desktop
+    }
+
+    #[cfg(feature = "demo")]
+    fn open(place: &Place) -> Desktop {
+        let mut desktop = Desktop(Desktop::stream(place));
+        desktop.event("hello").unwrap();
+        desktop
+    }
+
+    fn stream(place: &Place) -> UnixStream {
         let mut stream = UnixStream::connect(place.0.join("engine.sock")).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(10)))
@@ -415,13 +432,7 @@ impl Desktop {
             head.push(byte[0]);
         }
         assert!(head.starts_with(b"HTTP/1.1 101"));
-        let mut desktop = Desktop(stream);
-        let hello = desktop.event("hello").unwrap();
-        assert_eq!(
-            hello["engine"]["caps"],
-            serde_json::json!(["engine", "hold", "settings"])
-        );
-        desktop
+        stream
     }
 
     /// The next message; `None` when the connection was closed.
@@ -435,7 +446,11 @@ impl Desktop {
                     self.0.read_exact(&mut size).ok()?;
                     u16::from_be_bytes(size) as usize
                 }
-                127 => panic!("a message of more than 64 KB"),
+                127 => {
+                    let mut size = [0; 8];
+                    self.0.read_exact(&mut size).ok()?;
+                    u64::from_be_bytes(size) as usize
+                }
                 size => size as usize,
             };
             let mut data = vec![0; size];
@@ -459,16 +474,19 @@ impl Desktop {
 
     /// A command, and what it came to.
     fn ask(&mut self, cmd: &str, args: serde_json::Value) -> serde_json::Value {
-        let text = serde_json::json!({ "op": "rpc", "rid": cmd, "cmd": cmd, "args": args });
-        let text = text.to_string().into_bytes();
+        self.say(serde_json::json!({ "op": "rpc", "rid": cmd, "cmd": cmd, "args": args }));
+        let answer = self.event("rpc_result").expect("an answer");
+        assert_eq!((&answer["rid"], &answer["ok"]), (&cmd.into(), &true.into()));
+        answer["result"].clone()
+    }
+
+    fn say(&mut self, what: serde_json::Value) {
+        let text = what.to_string().into_bytes();
         assert!(text.len() < 126, "too long for this small client");
         // A mask of zeros leaves the text as it is.
         let mut frame = vec![0x81, 0x80 | text.len() as u8, 0, 0, 0, 0];
         frame.extend(text);
         self.0.write_all(&frame).unwrap();
-        let answer = self.event("rpc_result").expect("an answer");
-        assert_eq!((&answer["rid"], &answer["ok"]), (&cmd.into(), &true.into()));
-        answer["result"].clone()
     }
 }
 
@@ -638,6 +656,70 @@ mod demo {
         place.ok("stop");
         assert!(gone_within(second, Duration::from_secs(1)));
         assert!(!place.0.join("server.sock").exists());
+    }
+
+    /// The engine is killed while Claude answers: no goodbye, and nothing stays.
+    #[test]
+    fn a_scenario_can_kill_the_engine() {
+        let place = Place::new("demo-crash");
+        place.ok("start --hold --demo --scenario crash");
+        let engine = place.pid();
+        let fake = std::fs::read_to_string(place.0.join("scenario/demo/fake.pid")).unwrap();
+        let mut desktop = Desktop::open(&place);
+        desktop.say(serde_json::json!({ "op": "ui_attach", "id": "c2" }));
+        desktop.say(serde_json::json!({ "op": "ui_send", "id": "c2", "text": "Hi" }));
+        assert_eq!(desktop.event("engine"), None, "no goodbye");
+        assert!(gone_within(engine, Duration::from_secs(5)));
+        assert!(gone_within(
+            fake.trim().parse().unwrap(),
+            Duration::from_secs(5)
+        ));
+    }
+
+    /// Late, all of it equally: ten questions take no longer than one.
+    #[test]
+    fn a_scenario_can_be_slow() {
+        let place = Place::new("demo-slow");
+        place.ok("start --demo --scenario slow");
+        let mut desktop = Desktop::open(&place);
+        let since = Instant::now();
+        for _ in 0..10 {
+            desktop.say(serde_json::json!({ "op": "ping" }));
+        }
+        for _ in 0..10 {
+            assert!(desktop.event("pong").is_some());
+        }
+        let took = since.elapsed();
+        assert!(
+            took > Duration::from_millis(1400) && took < Duration::from_secs(5),
+            "{took:?}"
+        );
+    }
+
+    /// Whatever was done in one run is not there in the next, and nothing of it
+    /// in the demo without a scenario.
+    #[test]
+    fn a_scenario_begins_the_same_every_time() {
+        let place = Place::new("demo-anew");
+        let state = |line: &str| {
+            place.ok(line);
+            let mut desktop = Desktop::open(&place);
+            let group = desktop.ask("group_state", serde_json::json!({}));
+            let settings = desktop.ask("settings_get", serde_json::json!({}));
+            let role = group["role"].as_str().unwrap().to_string();
+            let set = serde_json::json!({ "key": "shellIntegration", "value": false });
+            desktop.ask("settings_set", set);
+            if role == "member" {
+                desktop.ask("group_leave", serde_json::json!({}));
+            }
+            place.ok("stop");
+            (role, settings)
+        };
+        let first = state("start --demo --scenario member");
+        assert_eq!(first.0, "member");
+        assert_eq!(state("start --demo --scenario member"), first);
+        let plain = state("start --demo");
+        assert_eq!(plain, ("standalone".to_string(), first.1));
     }
 
     /// The made-up Playdown ends: the engine stays, and starts it again.

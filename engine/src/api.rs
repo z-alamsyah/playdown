@@ -247,6 +247,12 @@ impl Api {
         }
     }
 
+    /// Whether anyone is connected who asked for more.
+    #[cfg(feature = "demo")]
+    pub fn has_guests(&self) -> bool {
+        self.guests.load(Ordering::Relaxed) > 0
+    }
+
     #[cfg(feature = "demo")]
     pub fn listen(&self) -> broadcast::Receiver<News> {
         self.hub.news.subscribe()
