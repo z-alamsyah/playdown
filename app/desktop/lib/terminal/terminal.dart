@@ -4,6 +4,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../dialogs/dialogs.dart' show endTerminal;
 import '../kit/kit.dart';
 import '../state/panes.dart';
@@ -145,7 +146,7 @@ class TerminalPane extends StatelessWidget {
         ],
       ),
       TermEnd.noStart => ('Could not start', [Btn('Try again', small: true, onTap: () => extras.runAgain(id))]),
-      TermEnd.none when i.agent => (
+      TermEnd.none when i.agent && context.can(Cap.chat, t.place.node) => (
         'Agent in a terminal',
         [Btn('Show as chat', small: true, onTap: () => showAsChat(context, id))],
       ),

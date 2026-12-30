@@ -43,7 +43,6 @@ class _CommandPaletteState extends State<CommandPalette> {
   }
 
   static const _hints = {
-    PaletteMode.all: 'Search files, sessions, commands',
     PaletteMode.files: 'Go to file',
     PaletteMode.commands: 'Run a command',
     PaletteMode.line: 'Line, or line:column',
@@ -110,7 +109,7 @@ class _CommandPaletteState extends State<CommandPalette> {
         child: Appear(
           child: Semantics(
             container: true,
-            label: _hints[mode],
+            label: _hints[mode] ?? searchHint(context),
             child: Container(
               width: 640,
               margin: const EdgeInsets.fromLTRB(16, 48, 16, 16),
@@ -176,7 +175,11 @@ class _CommandPaletteState extends State<CommandPalette> {
         children: [
           PdIcon(mode == PaletteMode.line ? Ic.hash : Ic.search, size: 16, color: Ink.muted),
           Expanded(
-            child: PlainField(controller: _field, hint: _hints[mode]!, onChanged: (_) => setState(() => _at = 0)),
+            child: PlainField(
+              controller: _field,
+              hint: _hints[mode] ?? searchHint(context),
+              onChanged: (_) => setState(() => _at = 0),
+            ),
           ),
         ],
       ),

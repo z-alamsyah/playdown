@@ -11,14 +11,16 @@ import '../data/sample/data.dart' show thisNode;
 import '../state/sources.dart' show Refused;
 import 'local.dart';
 
-/// What the engine of this computer can do, by its own words.
+/// What the engines can do, by their own words.
 class LiveCaps extends Caps {
-  const LiveCaps(this._engine) : super(imports: false);
+  LiveCaps(this._engines) : super(imports: false) {
+    onClose(_engines.each((e) => [e.link.on('hello', (_) => isClosed ? null : emit(state + 1))]));
+  }
 
-  final LocalEngine _engine;
+  final Engines _engines;
 
   @override
-  bool get group => _engine.has('group') && _engine.has('nodes');
+  bool has(Cap cap, [String? node]) => _engines.of(cap.ofThisMac ? thisNode : node ?? thisNode).can(cap);
 }
 
 class Engines {

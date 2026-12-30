@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../kit/file_icon.dart' show FileType, fileType;
 import '../state/files.dart';
@@ -71,6 +72,8 @@ class LiveFiles extends FilesCubit {
 
   Future<void> _list(Place p, {bool again = false}) async {
     if (isClosed) return;
+    // Nothing of files is shown then.
+    if (!_on(p).can(Cap.files)) return;
     if (again) _watch(p);
     final Json got;
     try {

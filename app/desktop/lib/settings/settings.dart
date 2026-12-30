@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../shell/title_bar.dart' show WindowDragArea;
 import '../state/window.dart';
@@ -17,6 +18,33 @@ import 'voice.dart';
 export 'commands.dart';
 export 'general.dart' show GeneralSettings, windowColours;
 export 'tools.dart' show ToolSettings;
+
+/// What the engine has to have for a section, and for a row of one.
+const _needs = {
+  'Editor': Cap.files,
+  'Updates': Cap.update,
+  'Accounts and limits': Cap.limits,
+  'Agent setup': Cap.setup,
+  'Voice': Cap.voice,
+  'Files column': Cap.files,
+  'Keep this Mac awake': Cap.awake,
+  'CPU and memory history': Cap.load,
+  'Meters in the status bar': Cap.load,
+};
+
+/// The sections that are there, by group.
+List<(String, List<_Section>)> _sectionsIn(BuildContext context) {
+  bool has(String name) => _needs[name] == null || context.can(_needs[name]!);
+  return [
+    for (final (group, list) in _sections)
+      if ([
+            for (final (name, icon, rows, view) in list)
+              if (has(name)) (name, icon, rows.where(has).toList(), view),
+          ]
+          case final there when there.isNotEmpty)
+        (group, there),
+  ];
+}
 
 /// Name, icon, what is in it (for the search), what shows it.
 typedef _Section = (String name, String icon, List<String> rows, Widget view);
@@ -116,7 +144,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
 
   @override
   Widget build(BuildContext context) {
-    final all = [for (final (_, list) in _sections) ...list];
+    final all = [for (final (_, list) in _sectionsIn(context)) ...list];
     final shown = all.firstWhere((s) => s.$1 == widget.section, orElse: () => all.first);
     final q = _search.text.trim().toLowerCase(), toast = context.win((w) => w.toast);
     return ColoredBox(
@@ -187,7 +215,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
         Expanded(
           child: ListView(
             children: [
-              for (final (group, list) in _sections) ...[
+              for (final (group, list) in _sectionsIn(context)) ...[
                 SectionLabel(group, padding: const EdgeInsets.fromLTRB(16, 15, 0, 6)),
                 for (final (name, icon, _, _) in list)
                   Padding(
@@ -232,7 +260,7 @@ class _Found extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final found = [
-      for (final (_, list) in _sections)
+      for (final (_, list) in _sectionsIn(context))
         for (final (name, _, rows, _) in list)
           for (final row in rows)
             if ('$row $name'.toLowerCase().contains(query)) (row, name),

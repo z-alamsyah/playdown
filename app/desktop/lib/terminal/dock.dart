@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../shell/tab_drag.dart';
 import '../state/panes.dart';
@@ -159,7 +160,8 @@ class Dock extends StatelessWidget {
         onClose: () => closeTerminal(context, t.id),
         onMenu: (at) => showMenuAt(context, at, [
           MenuItem('Rename…', onTap: rename),
-          if (info.agent) MenuItem('Show as chat', onTap: () => showAsChat(context, t.id)),
+          if (info.agent && context.read<Caps>().has(Cap.chat, t.place.node))
+            MenuItem('Show as chat', onTap: () => showAsChat(context, t.id)),
           bench.dockSplit.contains(t.id)
               ? MenuItem('Hide from split', onTap: () => window.hideFromSplit(t.id))
               : MenuItem('Show in split', onTap: t.id == bench.dockActive ? null : () => window.splitDock(term: t.id)),

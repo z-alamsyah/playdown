@@ -39,7 +39,7 @@ import 'work_window.dart';
 Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
   (deps) {
     deps
-      ..lazy<Caps>((_) => const Caps())
+      ..lazy<Caps>((_) => Caps())
       ..lazy<SampleEngine>((d) {
         final e = SampleEngine(group: d.read<Caps>().group);
         d.onClose(e.dispose);
@@ -73,7 +73,7 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
       ..lazy<Keep>((_) => Keep())
       ..lazy<SettingsCubit>((d) => SettingsCubit(d.read<Keep>()))
       ..lazy<ShortcutsCubit>((d) => ShortcutsCubit(d.read<Keep>()))
-      ..lazy<Commands>((_) => allCommands())
+      ..lazy<Commands>((d) => allCommands(d.read<Caps>()))
       ..lazy<NativeWindows>((_) => NativeWindows())
       ..lazy<WindowsCubit>(WindowsCubit.new)
       ..lazy<Notices>(Notices.new)

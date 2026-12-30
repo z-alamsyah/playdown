@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../sessions/actions.dart' show placeText;
@@ -71,7 +72,7 @@ List<PaletteItem> paletteItems(BuildContext context, PaletteMode mode, String qu
   }
 
   final place = window.state.place;
-  if ((some || mode == PaletteMode.files) && place != null) {
+  if ((some || mode == PaletteMode.files) && place != null && deps.read<Caps>().has(Cap.files, place.node)) {
     final files = [
       for (final f in {
         ...context.watch<FilesCubit>().of(place).saved.keys,
@@ -95,7 +96,7 @@ List<PaletteItem> paletteItems(BuildContext context, PaletteMode mode, String qu
     final all = context.read<Commands>(), own = context.watch<ShortcutsCubit>(), at = CommandContext(deps, window.id);
     var n = 0;
     for (final c in all.all) {
-      if (c.hidden || c.id.startsWith('go.') || !c.isEnabled(at) || !_has('${c.title} ${c.group}', q)) continue;
+      if (c.hidden || c.id.startsWith('go.') || !all.isOn(c, at) || !_has('${c.title} ${c.group}', q)) continue;
       if (some && ++n > (q.isEmpty ? 4 : 6)) break;
       out.add(
         PaletteItem(

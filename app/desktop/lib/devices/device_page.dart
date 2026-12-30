@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/windows.dart';
@@ -35,6 +36,19 @@ class DevicePage extends StatelessWidget {
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: SizedBox(width: 640, child: d.isMaster ? _Master(d) : _Viewer(d)),
+                    ),
+                  );
+                }
+                // Without meters there is only what is on it and who may open it.
+                if (!context.can(Cap.load, d.id)) {
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(
+                        width: 640,
+                        child: d.isThis ? ThisComputerSide(device: d) : OtherComputerSide(device: d),
+                      ),
                     ),
                   );
                 }

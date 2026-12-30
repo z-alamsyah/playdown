@@ -2,10 +2,13 @@
 // computer, and the limits.
 
 import 'dart:async';
+import 'dart:io' show Directory, FileSystemException;
 
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
+import '../data/caps.dart';
 import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../state/accounts.dart';
 import '../state/work.dart';
 import 'group.dart';
@@ -60,8 +63,35 @@ class LivePlaces extends PlacesCubit {
           if (e is Map && e['is_dir'] == true) on.placeOf('${e['path']}').path,
       ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     } on Refused {
+      return node == thisNode && !on.can(Cap.files) ? _onThisDisk(on.pathOf(Place(node, folder)), on) : const [];
+    }
+  }
+
+  /// For an engine without files: this app runs as the same person on the same
+  /// computer.
+  static Future<List<String>> _onThisDisk(String folder, Engine on) async {
+    try {
+      return [
+        await for (final e in Directory(folder).list())
+          if (e is Directory) on.placeOf(e.path).path,
+      ]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    } on FileSystemException {
       return const [];
     }
+  }
+
+  @override
+  Future<Place> real(Place p) async {
+    final on = _engines.of(p.node);
+    if (!on.up) return p;
+    final ws = await on.workspace(p);
+    // The list with it comes before or after the answer.
+    for (var i = 0; i < 40; i++) {
+      final there = on.link.status.workspaces.where((w) => w.ws == ws).firstOrNull;
+      if (there != null) return on.placeOf(there.root);
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    return p;
   }
 
   @override

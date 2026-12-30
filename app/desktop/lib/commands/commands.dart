@@ -3,7 +3,9 @@
 // area writes its own commands in its own folder.
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
+import '../data/caps.dart';
 import '../state/window.dart';
 import 'palette.dart';
 
@@ -24,6 +26,11 @@ enum PaletteMode {
   /// Skills, agents and commands of Claude Code.
   skills,
 }
+
+/// In the search field.
+String searchHint(BuildContext context) => context.can(Cap.files, context.win((w) => w.place?.node))
+    ? 'Search files, sessions, commands'
+    : 'Search sessions, commands';
 
 /// Opens the palette over the window.
 void openPalette(WindowCubit window, [PaletteMode mode = PaletteMode.all]) => window.open(

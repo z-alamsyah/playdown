@@ -111,6 +111,9 @@ void main() {
       ('DENYDENY', 'Mac mini said no'),
       ('WAITWAIT', 'Nobody answered on Mac mini'),
       ('FAKEFAKE', 'This is another computer'),
+      ('BUSYBUSY', 'Mac mini is busy'),
+      ('SELFSELF', 'That is this Mac'),
+      ('OLDFOLKS', 'Update Playdown on Mac mini'),
       ('PASTPAST', 'That code is wrong or has expired. Check it on the other computer.'),
     ]) {
       await tester.enterText(fields.last, code);

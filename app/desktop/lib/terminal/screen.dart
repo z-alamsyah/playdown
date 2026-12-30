@@ -9,6 +9,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart' show PdFonts;
 import 'package:xterm/xterm.dart';
 
+import '../data/caps.dart';
 import '../files/find_bar.dart' show FindField, hitWords;
 import '../files/tree_actions.dart' show copyText;
 import '../kit/kit.dart';
@@ -163,7 +164,9 @@ class _TermScreenState extends State<TermScreen> {
 
   void _open(TermLink l) => l.url != null
       ? openInBrowser(context.deps, context.window, l.url!)
-      : context.window.openFile(l.path!, line: l.line);
+      : context.read<Caps>().has(Cap.files, context.window.state.place?.node)
+      ? context.window.openFile(l.path!, line: l.line)
+      : openInItsApp(context.deps, context.window, context.window.state.place!, l.path!);
 
   // ---- copy, paste, menu ----
 

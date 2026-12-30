@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import 'files.dart';
 import 'keep.dart';
 import 'settings.dart';
@@ -74,7 +75,22 @@ class Command {
 }
 
 class Commands {
+  Commands([this._caps, this._needs = const {}]);
+
+  final Caps? _caps;
+
+  /// By command id: what the engine has to have for it.
+  final Map<String, Cap> _needs;
   final Map<String, Command> _all = {};
+
+  /// Whether [id] is there at all: not in a menu when the engine cannot do it.
+  bool offers(String id, CommandContext? c) {
+    final cap = _needs[id];
+    return cap == null || (_caps?.has(cap, c?.state.place?.node) ?? true);
+  }
+
+  /// Whether it can run now.
+  bool isOn(Command it, CommandContext c) => offers(it.id, c) && it.isEnabled(c);
 
   Iterable<Command> get all => _all.values;
 
@@ -88,7 +104,7 @@ class Commands {
   /// False when there is no such command or it is off now.
   bool run(String id, CommandContext c) {
     final it = _all[id];
-    if (it == null || !it.isEnabled(c)) return false;
+    if (it == null || !isOn(it, c)) return false;
     it.run(c);
     return true;
   }

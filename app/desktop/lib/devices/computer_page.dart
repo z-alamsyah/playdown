@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../dialogs/folder_dialog.dart';
 import '../kit/kit.dart';
@@ -170,14 +171,16 @@ class OtherComputerSide extends StatelessWidget {
           ),
         DeviceBlock(
           'Access',
-          button: d.isUp && !d.viewOnly && places.isNotEmpty ? 'Copy a file there' : null,
+          button: d.isUp && !d.viewOnly && context.can(Cap.files) && context.can(Cap.files, d.id) && places.isNotEmpty
+              ? 'Copy a file there'
+              : null,
           onLink: () => copyFileTo(context, d),
           children: [
             DeviceLine('This Mac on ${d.name}', value: d.viewOnly ? 'View only' : 'Everything'),
             DeviceLine('Joined', value: d.paired),
           ],
         ),
-        if (d.isUp) TopProcesses(node: d.id),
+        if (d.isUp && context.can(Cap.load, d.id)) TopProcesses(node: d.id),
       ],
     );
   }
@@ -334,7 +337,7 @@ class ThisComputerSide extends StatelessWidget {
               ),
             ],
           ),
-        TopProcesses(node: device.id),
+        if (context.can(Cap.load)) TopProcesses(node: device.id),
       ],
     );
   }

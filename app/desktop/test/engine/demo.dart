@@ -25,12 +25,17 @@ class Demo {
   final Directory home;
   final Deps deps;
 
-  static Future<Demo> start({String scenario = '', List<Setup> setups = const []}) async {
+  /// [real]: the engine itself, with a shell of this Mac.
+  static Future<Demo> start({String scenario = '', bool real = false, List<Setup> setups = const []}) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
     // Short: a socket's path has 104 characters at most.
     final home = Directory('/tmp').createTempSync('pd-t');
-    final how = scenario.isEmpty ? '--demo' : '--demo --scenario $scenario';
+    final how = real
+        ? ''
+        : scenario.isEmpty
+        ? '--demo'
+        : '--demo --scenario $scenario';
     final start = File('${home.path}/start.sh')
       ..writeAsStringSync(
         '#!/bin/zsh\nif [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',

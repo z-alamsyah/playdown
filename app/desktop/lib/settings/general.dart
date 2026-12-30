@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../dialogs/dialogs.dart';
+import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../state/settings.dart';
 import '../state/window.dart';
@@ -85,17 +86,18 @@ class GeneralSection extends StatelessWidget {
             ),
           ],
         ),
-        SetRow(
-          'Files column',
-          children: [
-            Seg(
-              name: 'Files column',
-              items: const [SegItem('Left'), SegItem('Right')],
-              index: settings.get(GeneralSettings.filesRight) ? 1 : 0,
-              onPick: (i) => settings.set(GeneralSettings.filesRight, i == 1),
-            ),
-          ],
-        ),
+        if (context.can(Cap.files))
+          SetRow(
+            'Files column',
+            children: [
+              Seg(
+                name: 'Files column',
+                items: const [SegItem('Left'), SegItem('Right')],
+                index: settings.get(GeneralSettings.filesRight) ? 1 : 0,
+                onPick: (i) => settings.set(GeneralSettings.filesRight, i == 1),
+              ),
+            ],
+          ),
         SetRow(
           'Terminal dock',
           children: [
@@ -112,16 +114,17 @@ class GeneralSection extends StatelessWidget {
           ],
         ),
         const SetGroup('While agents work'),
-        SetRow(
-          'Keep this Mac awake',
-          children: [
-            Switcher(
-              name: 'Keep this Mac awake',
-              on: settings.get(Settings.awake) != AwakePick.off,
-              onChanged: (on) => settings.set(Settings.awake, on ? AwakePick.working : AwakePick.off),
-            ),
-          ],
-        ),
+        if (context.can(Cap.awake))
+          SetRow(
+            'Keep this Mac awake',
+            children: [
+              Switcher(
+                name: 'Keep this Mac awake',
+                on: settings.get(Settings.awake) != AwakePick.off,
+                onChanged: (on) => settings.set(Settings.awake, on ? AwakePick.working : AwakePick.off),
+              ),
+            ],
+          ),
         const SetSwitch('Notify when an agent needs you', GeneralSettings.notifyAsk),
         const SetSwitch('Notify when an agent finishes', GeneralSettings.notifyDone),
         const SetSwitch('Notify when a terminal exits', GeneralSettings.notifyTerminal),
@@ -194,17 +197,18 @@ class GeneralSection extends StatelessWidget {
             ],
           ),
         const SetSwitch('Start at login', GeneralSettings.atLogin),
-        SetRow(
-          'CPU and memory history',
-          value: '7 days kept',
-          children: [
-            Btn(
-              'Clear',
-              small: true,
-              onTap: () => context.window.did(context.read<LoadsCubit>().clearHistory(), 'History cleared'),
-            ),
-          ],
-        ),
+        if (context.can(Cap.load))
+          SetRow(
+            'CPU and memory history',
+            value: '7 days kept',
+            children: [
+              Btn(
+                'Clear',
+                small: true,
+                onTap: () => context.window.did(context.read<LoadsCubit>().clearHistory(), 'History cleared'),
+              ),
+            ],
+          ),
       ],
     );
   }

@@ -93,7 +93,7 @@ class _Help extends StatelessWidget {
   const _Help();
 
   static const _rows = [
-    ('⌘K', 'Search files, sessions, commands'),
+    ('⌘K', 'Search'),
     ('⌘N', 'Start an agent'),
     ('⌘O', 'Open a folder'),
     ('⌘T', 'New terminal'),

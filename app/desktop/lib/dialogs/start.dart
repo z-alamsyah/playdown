@@ -26,6 +26,7 @@ class StartScreen extends StatelessWidget {
     final other = devices.state.where((d) => d.isOpen && d.isUp && !d.isThis).firstOrNull;
     final many = devices.state.where((d) => d.isOpen).length > 1;
     final recent = context.watch<PlacesCubit>().state.where((p) => devices.find(p.node) != null).take(4);
+    final claude = context.watch<AccountsCubit>().state.claude != null, imports = context.read<Caps>().imports;
     return _Middle(
       children: [
         Semantics(
@@ -52,14 +53,13 @@ class StartScreen extends StatelessWidget {
               ),
           ],
         ),
-        const _Rule(),
+        if (recent.isNotEmpty || claude || imports) const _Rule(),
         if (recent.isNotEmpty) ...[
           const _Head('Recent'),
           for (final p in recent) PlaceCard(p, computer: many ? devices.nameOf(p.node) : null),
         ],
-        if (context.watch<AccountsCubit>().state.claude != null) ...[const _Head('This Mac'), const _ClaudeLine()],
-        if (context.read<Caps>().imports)
-          const _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
+        if (claude) ...[const _Head('This Mac'), const _ClaudeLine()],
+        if (imports) const _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
         const _Rule(top: 18, bottom: 9),
         const _Keys([
           ('Open folder', 'place.open'),
@@ -91,8 +91,11 @@ class NoTabs extends StatelessWidget {
           runSpacing: 8,
           children: [
             Btn('New agent', icon: Ic.plus, keys: '⌘N', kind: BtnKind.primary, onTap: () => context.run('agent.new')),
-            Btn('History', icon: Ic.history, onTap: () => window.show(MainView.sessions)),
-            Btn('Find file', icon: Ic.search, keys: '⌘P', onTap: () => context.run('go.file')),
+            if (context.can(Cap.chat)) Btn('History', icon: Ic.history, onTap: () => window.show(MainView.sessions)),
+            if (context.can(Cap.files, place?.node))
+              Btn('Find file', icon: Ic.search, keys: '⌘P', onTap: () => context.run('go.file'))
+            else
+              Btn('New terminal', icon: Ic.term, keys: '⌘T', onTap: () => context.run('terminal.new')),
           ],
         ),
         const _Rule(),
@@ -288,12 +291,14 @@ class _Keys extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final all = context.read<Commands>(), own = context.watch<ShortcutsCubit>();
+    final at = CommandContext(context.deps, context.windowId);
+    context.watch<Caps>();
     return Wrap(
       spacing: 17,
       runSpacing: 0,
       children: [
         for (final (words, id) in rows)
-          if (all.find(id) case final c?)
+          if (all.find(id) case final c? when all.offers(id, at))
             SizedBox(
               width: 175,
               child: Tap(

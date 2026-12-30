@@ -10,6 +10,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../activity/activity.dart';
 import '../commands/commands.dart';
+import '../data/caps.dart';
 import '../devices/devices.dart';
 import '../dialogs/dialogs.dart';
 import '../files/files.dart';
@@ -81,7 +82,9 @@ class _Work extends StatelessWidget {
       // In a narrow window the columns give way, the panes never vanish.
       final showLeft = context.win((w) => w.left), showRight = context.win((w) => w.right);
       var activity = showRight ? context.win((w) => w.rightWidth) : 0.0;
-      var files = showLeft ? context.win((w) => w.leftWidth) : 0.0;
+      var files = showLeft && context.can(Cap.files, context.win((w) => w.place?.node))
+          ? context.win((w) => w.leftWidth)
+          : 0.0;
       activity = min(activity, max(0, all - files - Sz.paneMin));
       files = min(files, max(0, all - activity - Sz.paneMin));
       // Settings, "Files column": at the left as a rule.

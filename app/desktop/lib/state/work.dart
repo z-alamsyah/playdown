@@ -300,6 +300,10 @@ class PlacesCubit extends AppCubit<List<Place>> {
       if (folder == '~' || p.startsWith('$folder/')) p,
   ];
 
+  /// The folder as the engine names it: a link leads to another one. Refused
+  /// when it is not there.
+  Future<Place> real(Place p) async => p;
+
   void opened(Place p) {
     if (!state.contains(p)) emit([p, ...state]);
   }

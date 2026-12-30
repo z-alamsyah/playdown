@@ -161,7 +161,7 @@ class _SearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tap(
     onTap: () => openPalette(context.window),
-    label: 'Search files, sessions, commands',
+    label: searchHint(context),
     builder: (context, s) => ExcludeSemantics(
       child: Container(
         height: 27,
@@ -177,7 +177,7 @@ class _SearchButton extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                wide ? 'Search files, sessions, commands' : 'Search',
+                wide ? searchHint(context) : 'Search',
                 style: Tx.rowMuted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../activity/activity.dart';
+import '../data/caps.dart';
 import '../chat/chat.dart';
 import '../devices/devices.dart';
 import '../dialogs/dialogs.dart';
@@ -18,8 +19,33 @@ import '../voice/voice.dart';
 import 'commands.dart';
 import 'window_commands.dart';
 
-Commands allCommands() {
-  final all = Commands();
+/// What the engine has to have for a command. The others work with any.
+const _needs = {
+  'file.new': Cap.files,
+  'file.newFolder': Cap.files,
+  'file.save': Cap.files,
+  'file.outline': Cap.files,
+  'file.preview': Cap.files,
+  'file.annotate': Cap.files,
+  'edit.findInFiles': Cap.files,
+  'edit.formatJson': Cap.files,
+  'edit.minifyJson': Cap.files,
+  'view.left': Cap.files,
+  'go.file': Cap.files,
+  'go.line': Cap.files,
+  'agent.newInTerminal': Cap.chat,
+  'session.resume': Cap.chat,
+  'chat.asTerminal': Cap.chat,
+  'chat.history': Cap.chat,
+  'agent.skills': Cap.chat,
+  'agent.setup': Cap.setup,
+  'chat.voice': Cap.voice,
+  'app.awake': Cap.awake,
+  'app.updates': Cap.update,
+};
+
+Commands allCommands([Caps? caps]) {
+  final all = Commands(caps, _needs);
   registerShellCommands(all);
   registerFilesCommands(all);
   registerChatCommands(all);
@@ -32,6 +58,7 @@ Commands allCommands() {
   registerDialogsCommands(all);
   registerGoCommands(all);
   registerWindowCommands(all);
+  assert(_needs.keys.every((id) => all.find(id) != null), 'a command is called otherwise');
   return all;
 }
 

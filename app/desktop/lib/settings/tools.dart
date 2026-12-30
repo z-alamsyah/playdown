@@ -79,7 +79,7 @@ class _TerminalSectionState extends State<TerminalSection> {
           ],
         ),
         const SetSwitch('Mark failed commands', ToolSettings.markFailed, note: 'New terminals only'),
-        const SetSwitch('Meters in the status bar', ToolSettings.meters),
+        if (context.can(Cap.load)) const SetSwitch('Meters in the status bar', ToolSettings.meters),
         if (context.read<Caps>().imports)
           SetRow(
             'playdown command',

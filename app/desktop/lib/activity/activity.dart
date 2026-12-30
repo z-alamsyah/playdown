@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../devices/devices.dart' show showDevice;
 import '../kit/kit.dart';
@@ -21,7 +22,11 @@ class ActivityColumn extends StatelessWidget {
   const ActivityColumn({super.key});
 
   @override
-  Widget build(BuildContext context) => const BlockColumn([_Others(), _Load(), _Limits()]);
+  Widget build(BuildContext context) => BlockColumn([
+    const _Others(),
+    if (context.can(Cap.load, context.win((w) => w.place?.node))) const _Load(),
+    if (context.can(Cap.limits)) const _Limits(),
+  ]);
 }
 
 class _Others extends StatelessWidget {

@@ -84,7 +84,8 @@ class LiveTerminals extends TerminalsCubit {
     return true;
   }
 
-  static final _empty = Terminal(maxLines: 1);
+  // As many lines as a screen can have: with fewer it fails when it gets smaller.
+  static final _empty = Terminal(maxLines: 1000);
 
   Engine _on(String id) => _engines.term(id).$1;
 
@@ -183,13 +184,14 @@ class _Terminals {
   }
 
   Term _term(Json r, Place place) {
-    final id = '${r['id']}';
+    final id = '${r['id']}', agent = r['agent'] == true;
     return Term(
       id: _engine.termId(id),
-      name: '${r['custom'] ?? r['title'] ?? r['label']}',
+      // The engine's own word for it is the shell it runs in.
+      name: '${r['custom'] ?? r['title'] ?? (agent ? 'claude' : r['label'])}',
       place: place,
       running: r['status'] == 'working' || r['status'] == 'blocked',
-      agent: r['agent'] == true,
+      agent: agent,
       usedOn: owner[id],
       exit: ended[id],
     );

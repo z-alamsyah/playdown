@@ -2,6 +2,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../data/caps.dart';
 import '../kit/kit.dart';
 import '../state/window.dart';
 import '../state/work.dart';
@@ -43,7 +44,7 @@ class _SessionsPageState extends State<SessionsPage> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final roomy = box.maxWidth >= 1160;
+      final history = context.can(Cap.chat), roomy = !history || box.maxWidth >= 1160;
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -56,7 +57,7 @@ class _SessionsPageState extends State<SessionsPage> {
                 ? HistoryColumn(onClose: () => setState(() => _history = false))
                 : _list(context, roomy),
           ),
-          if (roomy) const SizedBox(width: Sz.history, child: HistoryColumn()),
+          if (roomy && history) const SizedBox(width: Sz.history, child: HistoryColumn()),
         ],
       );
     },

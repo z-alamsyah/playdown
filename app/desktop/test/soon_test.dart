@@ -23,7 +23,9 @@ class _Engine extends EngineCubit {
   Future<void> goodbye({required bool keep}) async => kept = keep;
 }
 
-final _now = <Setup>[put<Caps>(const Caps(group: false))];
+final _now = <Setup>[
+  put<Caps>(Caps(without: const {Cap.group})),
+];
 
 void main() {
   testWindow('other computers are coming soon', (t) async {

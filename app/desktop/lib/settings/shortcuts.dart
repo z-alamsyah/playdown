@@ -6,6 +6,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../kit/kit.dart';
 import '../state/commands.dart';
+import '../state/window.dart';
 
 class ShortcutsSection extends StatefulWidget {
   const ShortcutsSection({super.key});
@@ -73,7 +74,9 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
   @override
   Widget build(BuildContext context) {
     final own = context.watch<ShortcutsCubit>(), q = _query.trim().toLowerCase();
-    final all = context.read<Commands>().all.where((c) => !c.hidden).toList();
+    final at = CommandContext(context.deps, context.windowId);
+    bool offered(Command c) => context.read<Commands>().offers(c.id, at);
+    final all = context.read<Commands>().all.where((c) => !c.hidden && offered(c)).toList();
     final shown = [
       for (final c in all)
         if ('${c.title} ${c.group} ${keysLabel(own.of(c))}'.toLowerCase().contains(q)) c,

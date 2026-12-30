@@ -44,7 +44,7 @@ List<Setup> engineSetups(EngineProgram program) => [
     d.onClose(all.dispose);
     return all;
   }),
-  make<Caps>((d) => LiveCaps(d.read<LocalEngine>())),
+  make<Caps>((d) => LiveCaps(d.read<Engines>())),
   make<SettingsCubit>((d) => LiveSettings(d.read<LocalEngine>(), d.read<Keep>())),
   make<AccessCubit>((d) => LiveAccess(d.read<Engines>(), d.read<DevicesCubit>(), d.read<SettingsCubit>().troubles.add)),
   make<AccountsCubit>((d) => LiveAccounts(d.read<LocalEngine>())),

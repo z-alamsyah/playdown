@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../files/compare.dart' show comparisonOf;
 import '../kit/kit.dart';
@@ -141,27 +142,28 @@ class _Right extends StatelessWidget {
             Text(near == 1 ? '1 device' : '$near devices'),
           ],
         ),
-        _Item(
-          menu: (context) => [
-            const MenuHead('Closing the lid still sleeps'),
-            for (final a in AwakePick.values)
+        if (context.can(Cap.awake))
+          _Item(
+            menu: (context) => [
+              const MenuHead('Closing the lid still sleeps'),
+              for (final a in AwakePick.values)
+                MenuItem(
+                  a.label,
+                  checked: a == settings.get(Settings.awake),
+                  onTap: () => settings.set(Settings.awake, a),
+                ),
+              const MenuLine(),
               MenuItem(
-                a.label,
-                checked: a == settings.get(Settings.awake),
-                onTap: () => settings.set(Settings.awake, a),
+                'Keep the screen on too',
+                checked: settings.get(Settings.awakeScreen),
+                onTap: () => settings.set(Settings.awakeScreen, !settings.get(Settings.awakeScreen)),
               ),
-            const MenuLine(),
-            MenuItem(
-              'Keep the screen on too',
-              checked: settings.get(Settings.awakeScreen),
-              onTap: () => settings.set(Settings.awakeScreen, !settings.get(Settings.awakeScreen)),
-            ),
-          ],
-          children: [
-            PdIcon(awake ? Ic.coffee : Ic.sleep, size: 14, color: awake ? PdColors.text : Ink.muted),
-            Text(awake ? 'Awake' : 'May sleep', style: awake ? ui(11.5) : null),
-          ],
-        ),
+            ],
+            children: [
+              PdIcon(awake ? Ic.coffee : Ic.sleep, size: 14, color: awake ? PdColors.text : Ink.muted),
+              Text(awake ? 'Awake' : 'May sleep', style: awake ? ui(11.5) : null),
+            ],
+          ),
         _Item(
           menu: (context) => [
             for (final t in ThemePick.values)
@@ -216,28 +218,34 @@ class _ColumnButton extends StatelessWidget {
   final String name, icon, command;
   final bool on, enabled, flip;
 
+  /// No files, no column for them.
+  bool _offered(BuildContext context) =>
+      command != 'view.left' || context.can(Cap.files, context.win((w) => w.place?.node));
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 1),
-    child: Tap(
-      onTap: enabled ? () => context.run(command) : null,
-      label: name,
-      tip: name,
-      keys: keysLabel(context.read<Commands>().find(command)?.shortcut),
-      selected: on,
-      radius: 4,
-      builder: (context, s) => Container(
-        width: 24,
-        height: 20,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on ? PdColors.highest : (s.hovered ? Ink.hover : null),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: PdIcon(icon, size: 15, flip: flip, color: on ? PdColors.text : (s.enabled ? Ink.muted : Ink.dim)),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => !_offered(context)
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 1),
+          child: Tap(
+            onTap: enabled ? () => context.run(command) : null,
+            label: name,
+            tip: name,
+            keys: keysLabel(context.read<Commands>().find(command)?.shortcut),
+            selected: on,
+            radius: 4,
+            builder: (context, s) => Container(
+              width: 24,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? PdColors.highest : (s.hovered ? Ink.hover : null),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: PdIcon(icon, size: 15, flip: flip, color: on ? PdColors.text : (s.enabled ? Ink.muted : Ink.dim)),
+            ),
+          ),
+        );
 }
 
 class _Line extends StatelessWidget {

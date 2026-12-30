@@ -52,8 +52,10 @@ class Asking {
   final bool isComputer;
 }
 
-/// How asking to join another computer ends without a yes.
-enum JoinEnd { denied, timeout, full, code, fingerprint, unreachable }
+/// How asking to join another computer ends without a yes, by the names of the
+/// contract (K6.6). [busy]: it is asked by another one just now. [self]: the
+/// address is of this Mac. [update]: the Playdown there is too old.
+enum JoinEnd { denied, timeout, full, code, fingerprint, unreachable, busy, self, update }
 
 /// This Mac asks another one to let it in.
 @immutable
@@ -182,6 +184,9 @@ class AccessCubit extends AppCubit<Access> {
     'WAITWAIT': JoinEnd.timeout,
     'PASTPAST': JoinEnd.code,
     'FAKEFAKE': JoinEnd.fingerprint,
+    'BUSYBUSY': JoinEnd.busy,
+    'SELFSELF': JoinEnd.self,
+    'OLDFOLKS': JoinEnd.update,
   };
 
   /// Whose [link] it is, as far as it says; ''.

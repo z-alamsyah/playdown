@@ -45,7 +45,7 @@ class MenuItem extends MenuEntry {
       keys: keysLabel(context.read<ShortcutsCubit>().of(c)),
       checked: c.checked?.call(at) ?? false,
       danger: danger,
-      onTap: c.isEnabled(at) ? () => all.run(id, at) : null,
+      onTap: all.isOn(c, at) ? () => all.run(id, at) : null,
     );
   }
 

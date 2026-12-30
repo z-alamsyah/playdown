@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../state/commands.dart';
@@ -31,6 +32,7 @@ List<PlatformMenuItem> buildMenus(BuildContext context) {
   final windows = context.watch<WindowsCubit>().state, deps = context.deps;
   final all = context.read<Commands>(), own = context.watch<ShortcutsCubit>();
   context.watch<SettingsCubit>();
+  context.watch<Caps>();
   final active = windows.all.any((w) => w.id == windows.active) ? windows.active : null;
   final at = active == null ? null : CommandContext(deps, active);
   // What is on and off changes with nearly everything a window does; the
@@ -38,7 +40,12 @@ List<PlatformMenuItem> buildMenus(BuildContext context) {
   if (at != null) {
     context.select(
       (WindowCubit _) => [
-        for (final c in all.all) ...[c.isEnabled(at), c.checked?.call(at) ?? false, mayRun(at, c.id)],
+        for (final c in all.all) ...[
+          all.isOn(c, at),
+          all.offers(c.id, at),
+          c.checked?.call(at) ?? false,
+          mayRun(at, c.id),
+        ],
       ].map((b) => b ? '1' : '0').join(),
       active,
     );
@@ -47,10 +54,10 @@ List<PlatformMenuItem> buildMenus(BuildContext context) {
   final used = <String>{};
   PlatformMenuItem? item(String id, {String? label}) {
     final c = all.find(id);
-    if (c == null) return null;
+    if (c == null || !all.offers(id, at)) return null;
     used.add(id);
     final on = at?.window.state != null && (c.checked?.call(at!) ?? false);
-    final enabled = at == null ? _alone.contains(id) : c.isEnabled(at) && mayRun(at, id);
+    final enabled = at == null ? _alone.contains(id) : all.isOn(c, at) && mayRun(at, id);
     return PlatformMenuItem(
       label: '${on ? '✓ ' : ''}${label ?? c.title}',
       shortcut: own.of(c),

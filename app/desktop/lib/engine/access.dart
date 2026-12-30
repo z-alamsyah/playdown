@@ -179,14 +179,13 @@ class LiveAccess extends AccessCubit {
   Future<void> join(String link, String code) async {
     final uri = Uri.tryParse(link.trim()), isLink = uri?.scheme == 'playdown';
     emit(state.copyWith(joining: () => Joining(name: whoAt(link))));
-    // The port is only said when it is another one.
-    final at = link.trim(), addr = RegExp(r':\d+$').hasMatch(at) ? at : '$at:7423';
+    final at = link.trim();
     try {
       await _engine.call<Object?>(
         'group_join',
         isLink && code == uri!.queryParameters['c']
             ? {'link': at}
-            : {'addr': isLink ? uri!.queryParameters['a'] : addr, 'code': code},
+            : {'addr': isLink ? uri!.queryParameters['a'] : at, 'code': code},
       );
     } on Refused {
       if (!isClosed) emit(state.copyWith(joining: () => null));

@@ -26,10 +26,11 @@ The first word is **your** name (`files`, `chat`, `sessions`, `devices`, `comman
 ```sh
 cargo build --features demo --manifest-path <playdown repo>/engine/Cargo.toml
 tool/demo.sh <playdown-engine>       # dist/Playdown.app on the engine's demo mode
+tool/real.sh <playdown-engine>       # the same on the engine itself: real terminals of this Mac
 PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 ```
 
-Demo mode has made-up projects and agents: no `claude`, none of your files, no port. The last line tests the data layer against it; without the variable those tests are left out.
+Demo mode has made-up projects and agents: no `claude`, none of your files, no port. The last line tests the data layer against it, and against the engine itself (`real_test.dart`); without the variable those tests are left out.
 
 Which engine it is, is a setting and never an `if` in the code: `PLAYDOWN_ENGINE_BIN` (else `playdown-engine` beside the app's binary, else the sample data) and `PLAYDOWN_ENGINE_HOME`. `lib/engine/` replaces the cubits and the `SessionSource` of `lib/state/` with ones that ask the engine over its socket (`contract/CONTRACT.md` in the playdown repo); widgets do not know the difference. Terminals and chats are attached only while they are shown.
 
@@ -208,7 +209,7 @@ Files that cannot be shown or saved like others are a `FileFact` (`lib/state/fil
 
 Not there yet: "Start at login" and "Opening…".
 
-`Caps` (`lib/data/caps.dart`) says what the engine can do. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
+`Caps` (`lib/data/caps.dart`) says what the engine can do, from `caps` in its `hello`. What it cannot do is hidden, not greyed: `if (context.can(Cap.files, place.node))` in `build`; a command says what it needs in `_needs` (`lib/commands/registration.dart`), a section of Settings in `_needs` (`lib/settings/settings.dart`). The engine of today has terminals, groups and remote access, no chats, files or meters: `test/caps_test.dart`. When it gets one of them, `real_test.dart` fails until it is looked at. Without `group`, other computers show "Coming soon" (`test/soon_test.dart`).
 
 Web links open in the browser (`openInBrowser`, `lib/state/links.dart`). Files dropped from Finder go to whoever registered with `FinderDrops` (`lib/state/drops.dart`); now only the chat.
 

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:playdown_mobile/data/link/link.dart';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../data/sample/data.dart' show thisNode;
 import '../state/sources.dart' show Refused;
@@ -16,7 +17,10 @@ import 'program.dart';
 /// The engine of one computer. Places and commands are the same on each.
 class Engine {
   Engine(this.node, this.link) {
-    link.on('hello', (e) => _home = '${e['home'] ?? _home}');
+    link.on('hello', (e) {
+      _home = '${e['home'] ?? _home}';
+      if ((e['engine'] as Map?)?['caps'] case final List<Object?> caps) _caps = {for (final c in caps) '$c'};
+    });
   }
 
   /// What a [Place] on it says: [thisNode], or its id in the group.
@@ -29,11 +33,28 @@ class Engine {
 
   bool get up => link.online && link.status.hello != null;
 
+  /// The groups of commands it has, for us; null until it says so.
+  Set<String>? _caps;
+
   /// Whether it has the group [cap] of commands, for us.
-  bool has(String cap) {
-    final caps = (link.status.hello?['engine'] as Map?)?['caps'];
-    return caps is List && caps.contains(cap);
-  }
+  bool has(String cap) => _caps?.contains(cap) ?? false;
+
+  /// The same for a part of the app. True until it says what it has.
+  bool can(Cap cap) =>
+      _caps == null ||
+      switch (cap) {
+        // Who may only look has no commands of a chat or a file, and still sees
+        // them: `row` is there with the chats, for everyone.
+        Cap.chat => has('chat') || has('row'),
+        Cap.files => has('files') || has('row'),
+        Cap.load => has('usage'),
+        Cap.group => has('group') && has('nodes'),
+        Cap.limits => has('quota'),
+        Cap.awake => has('awake'),
+        Cap.setup => has('setup'),
+        Cap.update => has('update'),
+        Cap.voice => has('voice'),
+      };
 
   /// Ids are unique on their own computer only. A terminal is known by its id
   /// alone in the app, so here one of another computer has that before it.

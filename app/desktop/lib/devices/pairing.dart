@@ -205,6 +205,9 @@ class _PairDialogState extends State<PairDialog> {
         JoinEnd.full => '$starts is full',
         JoinEnd.unreachable => '$starts did not answer',
         JoinEnd.fingerprint || JoinEnd.code => 'This is another computer',
+        JoinEnd.busy => '$starts is busy',
+        JoinEnd.self => 'That is this Mac',
+        JoinEnd.update => 'Update Playdown on $who',
       },
       actions: [
         Btn('Close', small: true, onTap: _close),
@@ -214,6 +217,9 @@ class _PairDialogState extends State<PairDialog> {
         JoinEnd.fingerprint => 'It is not the one the link was made on. Copy a new link there. The code was not sent.',
         JoinEnd.full => 'A master has 8 computers at most.',
         JoinEnd.unreachable => 'Check the address, and that remote access is on there.',
+        JoinEnd.busy => 'Another computer is asking to join it. Answer that one first.',
+        JoinEnd.self => 'Copy the link on the other computer.',
+        JoinEnd.update => 'It is too old for this Mac.',
         _ => 'This Mac has not joined, and nothing changed.',
       }, style: Tx.row),
     );

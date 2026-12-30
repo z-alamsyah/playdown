@@ -1,6 +1,8 @@
 // 'Open folder': the folders of a computer. The Mac's own file panel has no
 // folders of another computer, so the app has one list for all of them.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
@@ -92,11 +94,13 @@ class _FolderDialogState extends State<FolderDialog> {
     return path.isEmpty ? null : Place(_node, path);
   }
 
-  void _open({bool newWindow = false}) {
-    final place = _place, window = context.window, deps = context.deps;
-    if (place == null) return;
+  Future<void> _open({bool newWindow = false}) async {
+    final typed = _place, window = context.window, deps = context.deps;
+    if (typed == null) return;
     window.closePopup();
-    newWindow ? deps.read<WindowsCubit>().openWork(place) : openPlace(window, place, deps);
+    final place = await window.orSay(deps.read<PlacesCubit>().real(typed));
+    if (place == null) return;
+    newWindow ? deps.read<WindowsCubit>().openWork(place) : unawaited(openPlace(window, place, deps));
   }
 
   @override
