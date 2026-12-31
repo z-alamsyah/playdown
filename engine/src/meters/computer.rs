@@ -58,6 +58,11 @@ impl Computer {
             }
         }
         let ticks = Ticks::now();
+        // A Mac that is asked often, by whatever program, says the same as before
+        // for up to a second or two.
+        if let Some((_, _, said)) = last.as_ref().filter(|last| last.1 == ticks) {
+            return said.clone();
+        }
         let before = last.as_ref().and_then(|(_, ticks, _)| *ticks);
         let busy = ticks
             .zip(before)
@@ -255,8 +260,11 @@ mod tests {
         let computer = Computer::default();
         assert_eq!(computer.sample()["cpu_busy"], json!(null));
         assert_eq!(computer.sample()["cpu_busy"], json!(null), "too soon");
-        std::thread::sleep(Duration::from_millis(300));
-        let now = computer.sample();
+        let again = || {
+            std::thread::sleep(Duration::from_millis(300));
+            Some(computer.sample()).filter(|now| !now["cpu_busy"].is_null())
+        };
+        let now = (0..30).find_map(|_| again()).unwrap();
         let busy = now["cpu_busy"].as_f64().unwrap();
         assert!((0.0..=1.0).contains(&busy));
         assert!(now["cores"].as_u64().unwrap() > 0);

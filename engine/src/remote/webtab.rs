@@ -200,6 +200,7 @@ impl Chrome {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .kill_on_drop(true);
+        crate::proc::before_fork(); // Engine only
         // Chrome reads its orders from file 3 and answers on file 4.
         // SAFETY: only fcntl and dup2 run between fork and exec, and both may.
         unsafe {

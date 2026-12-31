@@ -60,6 +60,7 @@ fn process(home: &Home, program: &Path, args: &[&str]) -> std::io::Result<Begun>
         // One line comes back on it: ready, or why not.
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    crate::proc::before_fork();
     // A session of its own: closing the terminal, or Ctrl+C in it, is not
     // about the engine.
     // SAFETY: setsid is safe to call between fork and exec.

@@ -313,6 +313,7 @@ impl Turn<'_> {
         within: Duration,
         most: usize,
     ) -> Result<Output, String> {
+        crate::proc::before_fork();
         // SAFETY: a plain call that is allowed between fork and exec.
         unsafe {
             command.pre_exec(|| match libc::setsid() {

@@ -93,6 +93,7 @@ impl Pty {
             .stdout(Stdio::from(theirs.try_clone()?))
             .stderr(Stdio::from(theirs))
             .kill_on_drop(true);
+        crate::proc::before_fork();
         // SAFETY: only calls that are allowed between fork and exec.
         unsafe { command.pre_exec(become_its_own) };
         let child = command.spawn()?;

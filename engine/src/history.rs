@@ -335,6 +335,18 @@ mod tests {
             "of nothing else"
         );
 
+        // A Mac that is asked often how busy it is says the same for a while.
+        let is_there = || {
+            let said = history.history(None, "24h").unwrap();
+            !said["points"].as_array().unwrap().is_empty()
+        };
+        for _ in 0..30 {
+            if is_there() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(300));
+            history.look_at(std::slice::from_ref(&me), now);
+        }
         for (key, range, step) in [
             (Some("chat:me"), "1h", 5),
             (None, "24h", 60),

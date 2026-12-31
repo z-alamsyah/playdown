@@ -96,7 +96,7 @@ impl Family {
                 Some(Part::Claude | Part::Tool) => Part::Tool,
                 // What Claude Code let go of is still its work.
                 None if was == Some(Part::Tool) => Part::Tool,
-                _ if self.is_claude(pid, started) => Part::Claude,
+                _ if self.is_claude(pid, started, clock) => Part::Claude,
                 _ => Part::Own,
             };
             let took = procs::one(pid).filter(|(who, _)| *who == kin.who);
@@ -119,7 +119,7 @@ impl Family {
         }
     }
 
-    fn is_claude(&mut self, pid: Pid, started: u64) -> bool {
+    fn is_claude(&mut self, pid: Pid, started: u64, clock: u64) -> bool {
         let Some(name) = procs::short_name(pid) else {
             return false;
         };
@@ -129,7 +129,11 @@ impl Family {
             }
         }
         let is = procs::args(pid).is_some_and(|args| is_claude(&args));
-        self.known.insert(pid, (started, name, is));
+        // One that has only just begun may be about to turn into another program,
+        // and that can have the same name.
+        if is || started + 2 < clock {
+            self.known.insert(pid, (started, name, is));
+        }
         is
     }
 }
@@ -399,6 +403,7 @@ mod tests {
         use std::os::unix::process::CommandExt;
         let mut command = Command::new("/bin/sh");
         command.args(["-c", script]).stdin(Stdio::null());
+        crate::proc::before_fork();
         // SAFETY: only this one call between the two.
         unsafe {
             command.pre_exec(|| match libc::setsid() {

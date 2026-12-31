@@ -362,6 +362,7 @@ pub fn reopen(asker: libc::pid_t) {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
+    crate::proc::before_fork();
     // `launchd` ends what is left of the engine's own group.
     // SAFETY: setsid is safe to call between fork and exec.
     unsafe {

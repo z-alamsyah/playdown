@@ -6,6 +6,22 @@ use std::time::Duration;
 /// How long they get to end by themselves.
 pub const GRACE: Duration = Duration::from_secs(3);
 
+/// To be called before a program is started with a step of our own in between
+/// (`pre_exec`), which takes a `fork`. A Mac sets its notifications up when
+/// something in the process first needs them. A `fork` by another thread at that
+/// very moment makes a process that the system ends before the program runs, and
+/// nobody is told why. Once they are there, it cannot happen.
+pub fn before_fork() {
+    #[cfg(target_os = "macos")]
+    {
+        unsafe extern "C" {
+            fn notify_is_valid_token(token: libc::c_int) -> bool;
+        }
+        // SAFETY: a plain question, which sets them up or waits until they are.
+        unsafe { notify_is_valid_token(0) };
+    }
+}
+
 /// Everything in the session that process `leader` began, but not what has
 /// already ended. That also has the jobs a shell put in the background, and
 /// those it left behind when it ended. A program that began a session of its
