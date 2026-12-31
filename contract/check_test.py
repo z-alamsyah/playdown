@@ -245,6 +245,19 @@ class Programs(unittest.TestCase):
         self.assertEqual(self.result("# needs: socket\n# group: hold voice\n"), "SKIP")
         self.assertEqual(example("# start: --hold --x\n").start, ["--hold", "--x"])
 
+    def test_nothing_stays_of_one_that_does_not_start(self):
+        stopped = []
+
+        class Half(self.Kind):
+            def __init__(self, program, folder, example):
+                self.folder = folder
+                raise NotThere("later")
+
+            def stop(self):
+                stopped.append(self.folder)
+        self.assertEqual(check.one(Half, "", example(""), False), ("SKIP", "later"))
+        self.assertEqual([os.path.exists(folder) for folder in stopped], [False])
+
 
 class Files(unittest.TestCase):
     def test_reading_and_writing_an_example_changes_nothing(self):

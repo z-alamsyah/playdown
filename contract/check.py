@@ -545,6 +545,7 @@ class Engine:
     comes is the computer's owner. No port, so nobody pairs."""
     has = {"socket", "demo", "playdown"}
     name = NAME
+    sock, pid = "", None
 
     def __init__(self, program, folder, example):
         self.program = program
@@ -554,7 +555,6 @@ class Engine:
         if example.groups:
             lacks = example.groups - self.groups()
             if lacks:
-                self.stop()
                 raise NotThere(f"has no group {' and '.join(sorted(lacks))}")
 
     def begin(self, folder, example):
@@ -606,10 +606,13 @@ class Engine:
         return None
 
     def stop(self):
-        try:
-            self.run("stop")
-        except Differs as e:
-            print(e, file=sys.stderr)
+        if os.path.exists(self.sock):
+            try:
+                self.run("stop")
+            except Differs as e:
+                print(e, file=sys.stderr)
+        if not self.pid:
+            return
         # One that ends by itself (`engine_quit`) may need a moment more.
         end = time.time() + 2
         while time.time() < end:
@@ -1026,6 +1029,17 @@ def dumps(value):
 TARGETS = {"remote": Remote, "engine": Engine, "real": Real}
 
 
+def started(kind, program, folder, example):
+    """Nothing of it stays when it does not get to its end."""
+    target = kind.__new__(kind)
+    try:
+        target.__init__(program, folder, example)
+    except BaseException:
+        target.stop()
+        raise
+    return target
+
+
 def one(kind, program, example, record):
     lacks = example.needs - kind.has
     if lacks:
@@ -1034,7 +1048,7 @@ def one(kind, program, example, record):
     target = None
     try:
         try:
-            target = kind(program, folder, example)
+            target = started(kind, program, folder, example)
             for name, access in (("full", "full"), ("view", "view")):
                 if example.uses(name):
                     target.known[name] = target.pair(access)
