@@ -4,14 +4,15 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/caps.dart';
-import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
+import '../state/commands.dart';
 import '../state/links.dart';
 import '../state/settings.dart';
 import '../state/shell_command.dart';
 import '../state/tools.dart';
 import '../state/window.dart';
+import '../state/windows.dart';
 import '../state/work.dart';
 import 'parts.dart';
 
@@ -104,8 +105,10 @@ class UpdatesSection extends StatelessWidget {
 
   Future<void> _restart(BuildContext context) async {
     final window = context.window, updates = context.read<UpdatesCubit>(), engine = context.read<EngineCubit>();
-    final sessions = context.read<SessionsCubit>();
+    final sessions = context.read<SessionsCubit>(), native = context.read<NativeWindows>();
+    final here = CommandContext(context.deps, window.id);
     if (!await restartApp(window, updates.state.latest, updates.restartNote)) return;
+    if (updates.quits && !await settleUnsaved(here, 'Save changes before restarting?')) return;
     final busy = await window.orSay(updates.restart().then((ids) => (ids,)));
     if (busy == null) return;
     if (busy.$1 case final ids?) {
@@ -117,9 +120,9 @@ class UpdatesSection extends StatelessWidget {
         yes: 'Stop and restart',
         danger: true,
       );
-      if (yes) await window.did(updates.restart(force: true));
-      return;
+      if (!yes || await window.orSay(updates.restart(force: true).then((_) => true)) == null) return;
     }
+    if (updates.quits) return native.quit();
     // The new app brings a new engine, which waits its turn.
     if (sessions.state.isNotEmpty) engine.newer();
   }
@@ -171,27 +174,11 @@ class UpdatesSection extends StatelessWidget {
             children: [Btn('Restart to finish', small: true, kind: BtnKind.primary, onTap: () => _restart(context))],
           ),
         },
-        if (engine.state == EngineState.updateWaiting)
+        if (engine.isOld)
           SetRow(
             'Engine update',
             note: 'Waits until no sessions are open',
-            children: [
-              Btn(
-                'Restart engine',
-                small: true,
-                onTap: () async {
-                  final n = context.read<SessionsCubit>().state.where((s) => s.state == SessionState.work).length;
-                  final yes = await askFirst(
-                    window,
-                    title: 'Restart the engine?',
-                    text: n == 0 ? 'Chats can be resumed.' : '$n working sessions stop. Chats can be resumed.',
-                    yes: 'Restart',
-                    danger: true,
-                  );
-                  if (yes) startEngine(deps);
-                },
-              ),
-            ],
+            children: [Btn('Restart engine', small: true, onTap: () => restartEngine(deps, window))],
           ),
       ],
     );

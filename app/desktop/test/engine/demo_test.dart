@@ -234,6 +234,7 @@ void main() {
     expect(updates.state.step, UpdateStep.ready);
     // Not while something works.
     expect(await updates.restart(), isNotEmpty);
+    expect(updates.quits, isTrue);
     expect(engine.state, EngineState.ready);
   });
 
@@ -241,7 +242,7 @@ void main() {
     final setup = deps.read<SetupCubit>(), skills = deps.read<SkillsCubit>();
     SetupRow row(SetupKind kind, String name) => setup.state.rows.firstWhere((r) => r.kind == kind && r.name == name);
     await setup.refresh();
-    expect((setup.state.trouble, setup.state.keepsBackups), ('', false));
+    expect((setup.state.trouble, setup.state.keepsBackups), ('', true));
     expect(setup.state.agents.map((a) => a.id), containsAll(['claude', 'codex', 'opencode']));
     final open = setup.state.agents.firstWhere((a) => a.id == 'opencode');
     var r = row(SetupKind.skill, 'code-review');

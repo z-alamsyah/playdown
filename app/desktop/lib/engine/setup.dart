@@ -10,6 +10,7 @@ import '../state/setup.dart';
 import '../state/skills.dart';
 import '../state/sources.dart' show Refused;
 import 'group.dart';
+import 'lists.dart' show dayOfTime;
 import 'local.dart';
 
 const _long = Duration(minutes: 10);
@@ -37,7 +38,39 @@ class LiveSetup extends SetupCubit {
     // Of this computer only: the page is about what is installed here.
     _project = front?.node == thisNode ? front : null;
     if (_project == null) _inProject = false;
-    _show(await _engine.call<Json>('agentcfg_scan', _root));
+    final scan = await _engine.call<Json>('agentcfg_scan', _root);
+    await _readBackups();
+    _show(scan);
+  }
+
+  List<SetupBackup>? _backups;
+
+  Future<void> _readBackups() async {
+    try {
+      final all = await _engine.call<List<dynamic>>('agentcfg_backups');
+      _backups = [
+        for (final b in _rows(all))
+          (
+            id: '${b['id']}',
+            when: _time(DateTime.fromMillisecondsSinceEpoch((b['when'] as num).toInt())),
+            what: '${b['what']}',
+            files: [for (final f in b['files'] as List? ?? const []) '$f'],
+            rows: const [],
+          ),
+      ];
+    } on Refused {
+      _backups = null; // An engine that keeps none.
+    }
+  }
+
+  /// 'Today 10:42'
+  static String _time(DateTime t) => '${dayOfTime(t)} ${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+
+  @override
+  Future<String> restore(SetupBackup b) async {
+    final open = b.files.where(_isUnsaved).firstOrNull;
+    if (open != null) throw Refused('${open.split('/').last} is open with changes that are not saved');
+    return _done('agentcfg_restore', {'id': b.id});
   }
 
   @override
@@ -65,6 +98,8 @@ class LiveSetup extends SetupCubit {
           for (final r in _rows(scan['rules'])) _row(SetupKind.rule, r, agents),
           for (final r in _rows(scan['subagents'])) _row(SetupKind.subagent, r, agents),
         ],
+        backups: _backups ?? const [],
+        keepsBackups: _backups != null,
         project: _project?.name ?? '',
         inProject: _inProject,
         trouble: scan['supported'] == false ? 'Agent setup does not work on this computer.' : '',
@@ -171,6 +206,7 @@ class LiveSetup extends SetupCubit {
       await refresh();
       throw const Refused('The files changed in the meantime. Look again and repeat it.');
     }
+    await _readBackups();
     if (got['scan'] is Map<String, dynamic>) _show(got['scan'] as Json);
     return '${got['message']}';
   }

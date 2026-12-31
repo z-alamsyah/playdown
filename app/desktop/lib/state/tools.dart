@@ -163,6 +163,9 @@ class UpdatesCubit extends AppCubit<Update> {
     if (!isClosed) emit(state.copyWith(step: UpdateStep.ready));
   }
 
+  /// The app ends for a [restart], and is opened again by the engine.
+  bool get quits => false;
+
   /// Ids of the sessions at work, when that is why it did not; [force] ends
   /// them. Null: it restarts.
   Future<List<String>?> restart({bool force = false}) async {

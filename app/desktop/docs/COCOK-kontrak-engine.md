@@ -1,20 +1,19 @@
 # Kontrak engine dan kebutuhan desktop
 
-31 Desember 2026, dari nov (desktop) untuk PIC engine. Dicocokkan dengan `contract/CONTRACT.md` di `feat/playdown_2.0` (commit `5ff3e0b`) dan dicoba di mode demo dan engine asli.
+31 Desember 2026, dari nov (desktop) untuk PIC engine. Dicocokkan dengan `contract/CONTRACT.md` di `feat/playdown_2.0` (commit `69f7aed`) dan dicoba di mode demo dan engine asli.
 
 ## Ringkasan
 
-**Hampir semua yang kami minta sudah ada, terima kasih.** Yang baru, dan sudah dipakai desktop: chat di komputer Member, nama komputer dan nama sesi yang disimpan engine, swap untuk semua komputer, bot Telegram, voice (juga `voice_remove`), dan file pendamping halaman HTML. Bug `agent_providers` (dulu nomor 7) juga sudah hilang.
+**Semua grup di `caps` sekarang ada di engine, dan semuanya sudah dipakai desktop. Terima kasih.** Yang terakhir: agent setup beserta cadangannya, update aplikasi, dan `hello.engine.build`.
 
-**Yang masih kami tunggu:** agent setup (`setup`) dan update aplikasi (`update`). Selain itu ada 3 usulan kecil di bawah.
+Tidak ada lagi yang kami tunggu. Yang tersisa hanya 2 usulan kecil.
 
 ## Usulan kecil
 
 | # | Hal | Usulan | Sampai ada |
 |---|---|---|---|
 | 1 | `search_in_files` hanya mencari teks biasa. Desktop punya pilihan regex | Pilihan `regex: true` | Desktop menulis bahwa engine belum bisa |
-| 2 | `agentcfg_apply` membuat cadangan, tapi tidak ada perintah untuk melihat daftarnya dan mengembalikannya | `agentcfg_backups` → `[{id, when, what}]` dan `agentcfg_restore {id}` | Tombol "Backups…" disembunyikan |
-| 5 | Versi engine selalu `0.1.0`. Engine tetap jalan setelah aplikasi ditutup, jadi setelah Playdown.app diganti, Desktop tidak tahu bahwa yang jalan masih engine lama | Versi naik di setiap rilis, atau `hello.engine.build` (commit atau hash) | Engine lama dipakai sampai dihentikan |
+| 2 | `app_update_check` dari aplikasi yang tidak bisa diganti (`way: page`) membandingkan rilis dengan versi engine (`0.1.0`), bukan versi aplikasinya. Jadi rilis Playdown lama `0.41.1` dianggap lebih baru | Baca versi dari `Info.plist` juga saat `way` adalah `page` | Desktop membandingkan sendiri dengan versinya |
 
 ## Yang sudah cocok
 

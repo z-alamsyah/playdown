@@ -384,6 +384,9 @@ class EngineCubit extends AppCubit<EngineState> {
   /// A newer one is in place and waits until nothing is open.
   void newer() => show(EngineState.updateWaiting);
 
+  /// It is of before an update: [start] puts the one of this app in its place.
+  bool get isOld => state == EngineState.updateWaiting;
+
   /// With everything that works in it.
   Future<void> stop() async => show(EngineState.stopped);
 

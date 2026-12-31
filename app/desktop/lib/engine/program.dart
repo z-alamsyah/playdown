@@ -34,6 +34,19 @@ class EngineProgram {
   /// the app is gone.
   Future<void> start() => _run(['start', '--hold'], const Duration(seconds: 20));
 
+  /// Tells two of the same version apart; '' when it does not say.
+  Future<String> build() async {
+    final said = await _run(['--version'], const Duration(seconds: 5));
+    return RegExp(r'\((\w+)\)').firstMatch(said)?[1] ?? '';
+  }
+
+  /// Waits until none runs any more.
+  Future<void> ended() async {
+    for (var i = 0; i < 200 && FileSystemEntity.typeSync(socket) != FileSystemEntityType.notFound; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<String> log([int lines = 200]) => _run(['logs', '--lines', '$lines'], const Duration(seconds: 5));
 
   Future<String> _run(List<String> args, Duration within) async {

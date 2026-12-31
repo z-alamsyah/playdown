@@ -153,6 +153,8 @@ class LiveEngineCubit extends EngineCubit {
     onClose(_engine.link.on('trouble', _troubled));
     // Switched on in Settings, here or somewhere else.
     onClose(_engine.link.on('settings', (e) => e['key'] == 'keep' && e['value'] == true ? unawaited(menuBar()) : null));
+    onClose(_engine.link.on('sessions', (_) => _old && !_replaced ? _free() : null));
+    onClose(() => _freeSoon?.cancel());
     onClose(_engine.link.on('engine', (e) => e['stops'] == true ? _ended() : null));
   }
 
@@ -206,7 +208,53 @@ class LiveEngineCubit extends EngineCubit {
   /// The first thing that was not read yet.
   (EngineState, String)? get _first => _wrong.where((t) => !_read.contains(t)).firstOrNull;
 
-  void _calm() => isClosed ? null : show(_first?.$1 ?? EngineState.ready);
+  void _calm() =>
+      isClosed ? null : show(_first?.$1 ?? (_old && !_oldRead ? EngineState.updateWaiting : EngineState.ready));
+
+  // ---- an engine of before an update ----
+
+  /// What the program of this app calls itself. Asked for before an update can
+  /// put another one in its place.
+  late final Future<String> _own = _engine.program.build().then((b) => b, onError: (_) => '');
+
+  /// Another build runs. [_oldRead]: the person knows. [_replaced]: once is
+  /// enough, whatever comes after it.
+  bool _old = false, _oldRead = false, _replaced = false, _replacing = false;
+  Timer? _freeSoon;
+
+  @override
+  bool get isOld => _old;
+
+  /// Nothing is open in it any more, perhaps: then it can go without a question.
+  void _free() {
+    _freeSoon?.cancel();
+    _freeSoon = Timer(const Duration(seconds: 1), () async {
+      try {
+        final s = await _engine.call<Json>('engine_status');
+        if (s['sessions'] == 0 && !isClosed) await _replace();
+      } on Refused {
+        // The next time.
+      }
+    });
+  }
+
+  Future<void> _replace({bool force = false}) async {
+    if (_replacing) return;
+    _replacing = _replaced = true;
+    show(EngineState.starting);
+    try {
+      final got = await _engine.call<Json>('engine_stop', {if (force) 'force': true});
+      if (got['stops'] != true) return _calm();
+      _ended();
+      _old = false;
+      await _engine.program.ended();
+      if (!isClosed) await _launch();
+    } on Refused {
+      _calm();
+    } finally {
+      _replacing = false;
+    }
+  }
 
   @override
   String get troublePath => _engine.placeOf(_first?.$2 ?? '').path;
@@ -221,12 +269,14 @@ class LiveEngineCubit extends EngineCubit {
   @override
   void dismiss() {
     if (_isTrouble(state)) _read.add(_first!);
+    if (state == EngineState.updateWaiting) _oldRead = true;
     _calm();
   }
 
   @override
   Future<void> start() async {
-    if (_reviving) return;
+    if (_reviving || _replacing) return;
+    if (_old && _engine.link.online) return _replace(force: true);
     _revived.clear();
     show(EngineState.starting);
     await _launch();
@@ -267,6 +317,9 @@ class LiveEngineCubit extends EngineCubit {
       _started = started;
       _version = '${s['version']}';
       _about = '$_version · ${((s['memory'] as num) / 1048576).round()} MB';
+      final own = await _own;
+      _old = own.isNotEmpty && s['build'] != own;
+      if (_old && s['sessions'] == 0 && !_replaced && !isClosed) return await _replace();
     } on Refused {
       // An engine without `engine_status`.
     }
@@ -298,7 +351,7 @@ class LiveEngineCubit extends EngineCubit {
     _wanted = false;
     _started = null;
     _engine.link.disconnect();
-    if (!isClosed) show(EngineState.stopped);
+    if (!isClosed && !_replacing) show(EngineState.stopped);
   }
 
   @override

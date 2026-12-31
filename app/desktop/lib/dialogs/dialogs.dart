@@ -8,5 +8,5 @@ export 'engine_views.dart';
 export 'folder_dialog.dart' show openFolderDialog;
 export 'open_place.dart';
 export 'place_switcher.dart' show PlaceSwitcher, openPlaceSwitcher;
-export 'quit.dart' show QuitPick, QuitSettings, requestQuit;
+export 'quit.dart' show QuitPick, QuitSettings, requestQuit, settleUnsaved;
 export 'start.dart';

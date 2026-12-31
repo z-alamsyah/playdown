@@ -13,7 +13,9 @@ import 'package:playdown_desktop/kit/kit.dart' show IconBtn, Ring, Switcher;
 import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/commands.dart';
+import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/setup.dart';
+import 'package:playdown_desktop/state/tools.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart' show put;
@@ -26,6 +28,18 @@ class _Picks extends NativeWindows {
   bool get picksFolders => true;
   @override
   Future<String?> pickFolder() async => path;
+}
+
+class _Native extends NativeWindows {
+  int quits = 0;
+  @override
+  void quit() => quits++;
+}
+
+/// As the engine's: the app ends, and is opened again.
+class _Quits extends UpdatesCubit {
+  @override
+  bool get quits => true;
 }
 
 void main() {
@@ -380,6 +394,54 @@ void main() {
     await app.settle();
     expect(find.text('Playdown 1.1.0'), findsOneWidget);
     expect(find.text('Restart engine'), findsOneWidget);
+  });
+
+  testWindow('an update with an engine: typed text is asked about, then the app quits', (tester) async {
+    final native = _Native();
+    final app = await pumpWindow(
+      tester,
+      kind: WindowKind.settings,
+      setups: [put<UpdatesCubit>(_Quits()), put<NativeWindows>(native)],
+    );
+    app.read<WindowsCubit>().openSettings('Updates');
+    app.read<FilesCubit>().edit(webApp, 'package.json', 'typed');
+    await app.settle();
+    await tester.tap(find.text('Check for update'));
+    await app.settle(const Duration(seconds: 1));
+    await tester.tap(find.text('Update to 1.1.0'));
+    await app.settle(const Duration(seconds: 2));
+    Future<void> restart() async {
+      await tester.tap(find.text('Restart to finish'));
+      await app.settle();
+      await tester.tap(find.text('Restart'));
+      await app.settle();
+      expect(find.text('Save changes before restarting?'), findsOneWidget);
+    }
+
+    await restart();
+    await tester.tap(find.text('Cancel'));
+    await app.settle();
+    expect(native.quits, 0);
+    await restart();
+    await app.shot('settings-Updates-unsaved');
+    await tester.tap(find.text('Save all'));
+    await app.settle();
+    expect((native.quits, app.read<FilesCubit>().of(webApp).drafts.length), (1, 0));
+  });
+
+  testWindow('an engine of before an update: asked before it is replaced', (tester) async {
+    final app = await pumpWindow(tester), engine = app.read<EngineCubit>()..newer();
+    await app.settle();
+    await app.shot('engine-old');
+    await tester.tap(find.text('Restart now'));
+    await app.settle();
+    expect(find.text('Restart the engine?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await app.settle();
+    expect(engine.state, EngineState.updateWaiting);
+    await tester.tap(find.bySemanticsLabel('Close').first);
+    await app.settle();
+    expect(engine.state, EngineState.ready);
   });
 
   testWindow('agent setup: take, give back, add and restore', (tester) async {

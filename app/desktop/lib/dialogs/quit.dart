@@ -31,9 +31,9 @@ abstract final class QuitSettings {
   static const background = Setting<bool>('engine.background', true, keep: true);
 }
 
-/// Quits, after the questions of the design.
-Future<void> requestQuit(CommandContext c) async {
-  final native = c.deps.read<NativeWindows>(), window = c.window;
+/// Asks what becomes of typed text in all windows; false: go on as it is.
+Future<bool> settleUnsaved(CommandContext c, String title) async {
+  final window = c.window;
   final unsaved = [
     for (final MapEntry(key: place, value: f) in c.files.state.entries)
       for (final path in f.drafts.keys) (place, path),
@@ -41,20 +41,27 @@ Future<void> requestQuit(CommandContext c) async {
   if (unsaved.isNotEmpty) {
     final pick = await askChoice(
       window,
-      title: 'Save changes before quitting?',
+      title: title,
       child: _FileList(unsaved),
       choices: const ['Discard changes', 'Cancel', 'Save all'],
       danger: 'Discard changes',
     );
-    if (pick == null || pick == 'Cancel') return;
+    if (pick == null || pick == 'Cancel') return false;
     for (final (place, path) in unsaved) {
       if (pick != 'Save all') {
         c.files.discard(place, path);
       } else if (!await saveFile(c.files, window, place, path)) {
-        return;
+        return false;
       }
     }
   }
+  return true;
+}
+
+/// Quits, after the questions of the design.
+Future<void> requestQuit(CommandContext c) async {
+  final native = c.deps.read<NativeWindows>(), window = c.window;
+  if (!await settleUnsaved(c, 'Save changes before quitting?')) return;
 
   final busy = [
     for (final s in c.sessions.state)

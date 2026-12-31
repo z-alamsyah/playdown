@@ -333,6 +333,19 @@ class LiveUpdates extends UpdatesCubit {
 
   @override
   String get restartNote => 'Sessions stop; chats can be resumed.';
+  @override
+  bool get quits => true;
+
+  /// '1.10.0' comes after '1.9.2'.
+  static bool isNewer(String a, String b) {
+    List<int> parts(String v) => [for (final p in v.split(RegExp('[-+]')).first.split('.')) int.tryParse(p) ?? 0];
+    final x = parts(a), y = parts(b);
+    for (var i = 0; i < x.length || i < y.length; i++) {
+      final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+      if (d != 0) return d > 0;
+    }
+    return false;
+  }
 
   @override
   Future<void> check() async {
@@ -340,11 +353,18 @@ class LiveUpdates extends UpdatesCubit {
     try {
       final got = await _engine.call<Json>('app_update_check', const {}, const Duration(minutes: 1));
       if (isClosed) return;
-      emit(
-        got['newer'] == true
-            ? state.copyWith(step: UpdateStep.found, latest: '${got['latest']}', byHand: got['way'] != 'install')
-            : state.copyWith(step: UpdateStep.none, checked: true),
-      );
+      final latest = '${got['latest']}';
+      emit(switch (null) {
+        // Compared here too: an engine outside of an app does not know our version.
+        _ when !isNewer(latest, state.version) => state.copyWith(step: UpdateStep.none, checked: true),
+        _ when got['newer'] == true => state.copyWith(
+          step: UpdateStep.found,
+          latest: latest,
+          byHand: got['way'] != 'install',
+        ),
+        // In place already, and waiting for the restart.
+        _ => state.copyWith(step: UpdateStep.ready, latest: latest),
+      });
     } on Refused {
       if (!isClosed) emit(state.copyWith(step: UpdateStep.none));
       rethrow;

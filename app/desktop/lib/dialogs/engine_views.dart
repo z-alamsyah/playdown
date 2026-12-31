@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../kit/kit.dart';
 import '../state/links.dart';
 import '../state/lost.dart';
@@ -12,6 +13,23 @@ import '../state/window.dart';
 import '../state/work.dart';
 
 void startEngine(Deps deps) => deps.read<EngineCubit>().start();
+
+/// The one of this app in place of an older one that still runs.
+Future<void> restartEngine(Deps deps, WindowCubit window) async {
+  final n = deps.read<SessionsCubit>().state.where((s) {
+    return s.ref.node == thisNode && (s.state == SessionState.work || s.state == SessionState.ask);
+  }).length;
+  final yes = await askFirst(
+    window,
+    title: 'Restart the engine?',
+    text: n == 0
+        ? 'Terminals close. Chats can be resumed.'
+        : '$n working ${n == 1 ? 'session stops' : 'sessions stop'}. Chats can be resumed.',
+    yes: 'Restart',
+    danger: true,
+  );
+  if (yes) startEngine(deps);
+}
 
 /// Asks when sessions work; true once it is stopped.
 Future<bool> stopEngine(Deps deps, WindowCubit window) async {
@@ -89,7 +107,7 @@ class EngineBand extends StatelessWidget {
       EngineState.updateWaiting => (
         'An engine update is waiting until no sessions are open.',
         'Restart now',
-        () => startEngine(context.deps),
+        () => restartEngine(context.deps, context.window),
       ),
       EngineState.noAccess => (
         'Playdown cannot read “${engine.troublePath}”. Allow it under Files and Folders.',
@@ -107,7 +125,7 @@ class EngineBand extends StatelessWidget {
       text,
       children: [
         if (action != null) Btn(action, small: true, onTap: run),
-        if (action == null || s == EngineState.noAccess)
+        if (action == null || s == EngineState.noAccess || s == EngineState.updateWaiting)
           IconBtn(Ic.close, 'Close', size: 13, width: 22, height: 22, onTap: ready),
       ],
     );

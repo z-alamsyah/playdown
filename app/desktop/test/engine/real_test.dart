@@ -18,6 +18,7 @@ import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/settings.dart';
+import 'package:playdown_desktop/state/setup.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/tools.dart';
 import 'package:playdown_desktop/state/work.dart';
@@ -47,12 +48,8 @@ void main() {
 
   test('what it can do', () {
     final caps = deps.read<Caps>();
-    for (final c in [Cap.chat, Cap.awake, Cap.group, Cap.files, Cap.load, Cap.limits, Cap.voice]) {
+    for (final c in Cap.values) {
       expect(caps.has(c), isTrue, reason: c.name);
-    }
-    // Each of these is to be looked at here once the engine has it.
-    for (final c in [Cap.setup, Cap.update]) {
-      expect(caps.has(c), isFalse, reason: c.name);
     }
   });
 
@@ -121,6 +118,50 @@ void main() {
     File('$disk/site/css/look.css').writeAsStringSync('b{}');
     await until(() => touched.contains((shop, 'site/css/look.css')), 'the change of the style sheet');
     await stop.cancel();
+  });
+
+  // Nothing is deleted here: that goes to the real trash.
+  test('skills and rules of the agents, and back to before a change', () async {
+    final setup = deps.read<SetupCubit>(), files = deps.read<FilesCubit>(), home = demo.person.path;
+    File put(String path, String text) => File('$home/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(text);
+    put('.agents/skills/tidy/SKILL.md', '---\nname: tidy\ndescription: Tidies up\n---\nDo it.\n');
+    final rules = put('.claude/CLAUDE.md', '# Mine\n\n## Style\n\nPlain words.\n');
+    Directory('$home/.codex').createSync();
+    await setup.look(project: false);
+    SetupRow row(String name) => setup.state.rows.firstWhere((r) => r.name == name);
+    final claude = setup.state.agents.firstWhere((a) => a.id == 'claude');
+    expect((setup.state.trouble, setup.state.keepsBackups, setup.state.backups.length), ('', true, 0));
+    expect((row('tidy').marks['claude'], row('tidy').marks['codex']), (SetupMark.off, SetupMark.on));
+
+    await setup.apply(await setup.plan(GiveTo(row('tidy'), claude, on: true)));
+    expect((row('tidy').marks['claude'], Link('$home/.claude/skills/tidy').existsSync()), (SetupMark.on, true));
+
+    await setup.apply(await setup.plan(PutRule('Style', 'Short words.', const ['claude', 'codex'], row('Style'))));
+    expect((row('Style').text.trim(), row('Style').marks['codex']), ('Short words.', SetupMark.on));
+    expect(rules.readAsStringSync(), allOf(startsWith('# Mine'), contains('Short words.')));
+
+    // Changed by somebody else after it was planned.
+    final plan = await setup.plan(PutRule('Style', 'Few words.', const ['claude'], row('Style')));
+    rules.writeAsStringSync('${rules.readAsStringSync()}\n## Tests\n\nRun them.\n');
+    await expectLater(setup.apply(plan), throwsA(isA<Refused>()));
+    expect(row('Tests').marks['claude'], SetupMark.on);
+
+    final kept = setup.state.backups.first;
+    expect((kept.when.startsWith('Today '), kept.files.any((f) => f.endsWith('CLAUDE.md'))), (true, true));
+    final place = Place('mac', home);
+    files.edit(place, '.claude/CLAUDE.md', 'typed');
+    await expectLater(setup.restore(kept), throwsA(isA<Refused>()));
+    files.discard(place, '.claude/CLAUDE.md');
+    expect(await setup.restore(kept), startsWith('Restored'));
+    expect(rules.readAsStringSync(), contains('Plain words.'));
+  });
+
+  test('GitHub cannot be reached: it says so', () async {
+    final updates = deps.read<UpdatesCubit>();
+    await expectLater(updates.check(), throwsA(isA<Refused>()));
+    expect(updates.state.step, UpdateStep.none);
   });
 
   // whisper.cpp is made up. Nothing is installed or downloaded: that would be real.

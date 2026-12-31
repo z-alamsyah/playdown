@@ -77,7 +77,8 @@ class SetupRow {
   );
 }
 
-typedef SetupBackup = ({String when, String what, List<SetupRow> rows});
+/// What was there before a change. [rows]: of the sample, which has no files.
+typedef SetupBackup = ({String id, String when, String what, List<String> files, List<SetupRow> rows});
 
 @immutable
 class AgentSetup {
@@ -221,7 +222,7 @@ class SetupCubit extends AppCubit<AgentSetup> {
   );
 
   void _keep(String what, List<SetupRow> rows) {
-    _backups.insert(0, (when: 'Today 10:42', what: what, rows: state.rows));
+    _backups.insert(0, (id: '', when: 'Today 10:42', what: what, files: const [], rows: state.rows));
     state.inProject ? _project = rows : _global = rows;
     _show();
   }

@@ -58,7 +58,7 @@ class _Plan extends StatelessWidget {
         if (plan.lost.isNotEmpty) row('No longer read by: ${plan.lost.join(', ')}'),
         for (final w in plan.warnings) row(w, ui(12.5, color: Ink.warn)),
         const SizedBox(height: 6),
-        Text('Backup first, in ~/.playdown/backups/agentcfg', style: Tx.small),
+        Text('A copy is kept first', style: Tx.small),
       ],
     );
   }
@@ -115,7 +115,7 @@ void showBackups(WindowCubit window, SetupCubit setup) => window.open(
                     child: Row(
                       spacing: 10,
                       children: [
-                        SizedBox(width: 90, child: Text(b.when, style: Tx.rowMuted)),
+                        SizedBox(width: 108, child: Text(b.when, style: Tx.rowMuted)),
                         Expanded(
                           child: Text(b.what, style: Tx.row, maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
@@ -129,9 +129,9 @@ void showBackups(WindowCubit window, SetupCubit setup) => window.open(
                               text: 'As it was before: ${b.what}. The current files are backed up first.',
                               yes: 'Restore',
                             );
-                            if (yes) {
-                              await window.did(setup.restore(b), 'Done. Some agents only notice in a new session.');
-                            }
+                            if (!yes) return;
+                            final said = await window.orSay(setup.restore(b));
+                            if (said != null) window.toast(said);
                           },
                         ),
                       ],

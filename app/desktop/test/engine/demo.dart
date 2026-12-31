@@ -32,7 +32,8 @@ class Demo {
 
   /// [real]: the engine itself, with a shell of this Mac and a home folder of the
   /// test: `claude` there is made up, and so is Tailscale. [rest]: how long one
-  /// has nothing to do before it is ended.
+  /// has nothing to do before it is ended. [program]: another one than
+  /// [demoEngine], with [env].
   static Future<Demo> start({
     String scenario = '',
     bool real = false,
@@ -40,7 +41,10 @@ class Demo {
     IconAtLogin? icon,
     List<Setup> setups = const [],
     String claudeIn = '.local/bin',
+    String? program,
+    Map<String, String> env = const {},
   }) async {
+    final bin = program ?? demoEngine;
     if (real && madeUpClaude == null) fail('PLAYDOWN_TEST_CLAUDE is not set: <playdown repo>/engine/tests/claude.py');
     TestWidgetsFlutterBinding.ensureInitialized();
     HttpOverrides.global = null;
@@ -53,7 +57,7 @@ class Demo {
         : '--demo --scenario $scenario';
     final start = File('${home.path}/start.sh')
       ..writeAsStringSync(
-        '#!/bin/zsh\n${real ? await _person(home, claudeIn) : ''}${rest == null ? '' : 'export PLAYDOWN_ENGINE_REST_MS=${rest.inMilliseconds}\n'}if [[ \$1 == start ]]; then exec "$demoEngine" "\$@" $how; fi\nexec "$demoEngine" "\$@"\n',
+        '#!/bin/zsh\n${real ? await _person(home, claudeIn) : ''}${[for (final e in env.entries) 'export ${e.key}=${e.value}\n'].join()}${rest == null ? '' : 'export PLAYDOWN_ENGINE_REST_MS=${rest.inMilliseconds}\n'}if [[ \$1 == start ]]; then exec "$bin" "\$@" $how; fi\nexec "$bin" "\$@"\n',
       );
     Process.runSync('chmod', ['+x', start.path]);
     final deps = desktopDeps([...engineSetups(EngineProgram(start.path, home.path), icon: icon), ...setups]);
@@ -101,7 +105,9 @@ esac
 ''');
     final free = await ServerSocket.bind('127.0.0.1', 0), port = free.port;
     await free.close();
-    return 'export HOME=$person PLAYDOWN_ENGINE_TAILNET=$net PLAYDOWN_ENGINE_PORT=$port\n'
+    // Nobody listens at that address: GitHub is not asked by a test.
+    return 'export PLAYDOWN_ENGINE_UPDATES=http://127.0.0.1:9 PLAYDOWN_ENGINE_OPEN=/usr/bin/false\n'
+        'export HOME=$person PLAYDOWN_ENGINE_TAILNET=$net PLAYDOWN_ENGINE_PORT=$port\n'
         'unset CLAUDE_CONFIG_DIR CODEX_HOME\n';
   }
 
