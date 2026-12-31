@@ -2,6 +2,7 @@ name: Release
 
 # Build and publish desktop bundles when a version tag (vX.Y.Z) is pushed:
 #   git tag v0.6.1 && git push origin v0.6.1
+# From v2.0.0 on a tag is for desktop.yml, which has the Playdown with an engine.
 # Run it by hand (Actions > Release > Run workflow) for a dry run: every
 # bundle is built and kept as a workflow artifact, and nothing is released.
 #
@@ -13,7 +14,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*"
+      - "v[01].*"
   workflow_dispatch:
 
 permissions:

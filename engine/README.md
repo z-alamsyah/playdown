@@ -306,6 +306,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/main.rs` | The command line |
 | `src/engine.rs` | The running engine: lock, socket, ready, stop |
 | `src/local.rs` | The socket. The same connection code as for a phone |
+| `mac/` | Signing and packing Playdown.app for a release (`.github/workflows/desktop.yml`), and what programs in a terminal may ask for |
 | `src/before.rs` | What the Playdown before 2.0 knew, taken over once |
 | `src/desk.rs` | What is open: folders, their sessions, the lists of them |
 | `src/files.rs`, `src/files/` | Files: read and written, whole folders, searching, the trash, git, changes |

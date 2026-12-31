@@ -1,0 +1,211 @@
+name: Desktop
+
+# Playdown for a Mac from version 2 on: the app (app/desktop) with the engine
+# (engine/) inside.
+#
+#   - A tag v2.0.0 or later, on `main`: build, sign, and publish a release.
+#   - Run by hand (Actions > Desktop > Run workflow), and on the branch it is made
+#     in when what builds it changes: the same without the release. The files are
+#     kept with the run for 7 days.
+#
+# Before the tag, the version is changed in three places, which have to agree:
+# app/desktop/pubspec.yaml, appVersion in app/desktop/lib/state/work.dart, and
+# engine/Cargo.toml (with its Cargo.lock). Version 2 in the last one also gives the
+# engine the folder and the port of the Playdown before (engine/README.md).
+#
+# Linux and Windows have no app of version 2 yet. Their newest release stays the
+# last one with a file for them: that is what install.sh and Playdown look for.
+#
+# Signing secrets (Settings > Secrets > Actions):
+#   MAC_CERTIFICATE_BASE64    base64 of the .p12 of a "Developer ID Application"
+#   MAC_CERTIFICATE_PASSWORD  its password
+#   MAC_NOTARY_KEY_BASE64     base64 of the .p8 of a key of App Store Connect
+#   MAC_NOTARY_KEY_ID         its ID
+#   MAC_NOTARY_ISSUER         the ID of who issued it
+# Without them the app is signed ad hoc, as before version 2, and the run says so.
+#
+# Token and secrets: `build` runs third-party code (Dart and Swift packages, cargo
+# build scripts), so it gets a read-only token and no secrets. Only `sign` sees the
+# certificate, and it runs nothing but Apple's own tools and the engine, which says
+# its version. Only `release` can write, and it runs nothing but the GitHub CLI.
+on:
+  push:
+    tags:
+      - "v[2-9].*"
+      - "v[1-9][0-9]+.*"
+    branches:
+      - feat/playdown_2.0
+    paths:
+      - ".github/workflows/desktop.yml"
+      - "app/desktop/tool/build_app.sh"
+      - "engine/mac/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  FLUTTER_ZIP: https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.4-stable.zip
+  FLUTTER_SHA256: 1a2b7f8d79929ac65234d9e779f88be6f7ef94b1244abd694637c371ed72f8ed
+  # The phone app, whose chat and palettes the desktop app has (playdown-apps, main).
+  PHONE_APP: 00a20c73ab160e9433c8570da9f72a32c7cdfaa8
+
+jobs:
+  build:
+    runs-on: macos-latest # Apple Silicon
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: One version everywhere
+        env:
+          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+        run: |
+          app=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/desktop/pubspec.yaml)
+          shown=$(sed -n "s/^const appVersion = '\(.*\)';.*/\1/p" app/desktop/lib/state/work.dart)
+          engine=$(sed -n 's/^version = "\(.*\)"/\1/p' engine/Cargo.toml | sed -n 1p)
+          echo "app $app, shown as $shown, engine $engine, tag ${TAG:-none}"
+          [ -z "$TAG" ] && exit 0
+          [ "$app $shown $engine" = "${TAG#v} ${TAG#v} ${TAG#v}" ] ||
+            { echo "::error::these are not all ${TAG#v}"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::$TAG is not on main"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: z-alamsyah/playdown-apps
+          ref: ${{ env.PHONE_APP }}
+          path: app/playdown-mobile
+          persist-credentials: false
+
+      - name: Flutter
+        run: |
+          curl -fsSL "$FLUTTER_ZIP" -o "$RUNNER_TEMP/flutter.zip"
+          echo "$FLUTTER_SHA256  $RUNNER_TEMP/flutter.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/flutter.zip" -d "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/flutter.zip"
+          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics --enable-macos-desktop
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+
+      - name: Build
+        working-directory: app/desktop
+        env:
+          FLUTTER: ${{ runner.temp }}/flutter/bin/flutter
+        run: |
+          "$FLUTTER" pub get --enforce-lockfile
+          tool/build_app.sh
+
+      # The Playdown before 2 asks the app it has just installed for its version, and
+      # takes no answer for a failed update.
+      - name: It says its version
+        working-directory: app/desktop
+        env:
+          RELEASE: ${{ startsWith(github.ref, 'refs/tags/') }}
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw dist/Playdown.app/Contents/Info.plist)
+          said=$(perl -e 'alarm 20; exec @ARGV' dist/Playdown.app/Contents/MacOS/Playdown --version 2>/dev/null) || true
+          [ "$said" = "playdown $version" ] && exit 0
+          echo "::warning::Playdown --version says \"$said\", not \"playdown $version\""
+          [ "$RELEASE" = false ]
+
+      # As a tar: an artifact keeps neither links nor what may be run.
+      - run: tar -C app/desktop/dist -czf app.tar.gz Playdown.app && tar -C app/desktop/dist -czf symbols.tar.gz symbols
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: "*.tar.gz"
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: engine/mac
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: built
+
+      - name: Sign and pack
+        env:
+          CERTIFICATE: ${{ secrets.MAC_CERTIFICATE_BASE64 }}
+          PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          KEY: ${{ secrets.MAC_NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER }}
+        run: |
+          set -euo pipefail
+          tar -C built -xzf built/app.tar.gz
+          if [ -n "$CERTIFICATE" ]; then
+            chain="$RUNNER_TEMP/sign.keychain-db"
+            pass=$(uuidgen)
+            printf %s "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/sign.p12"
+            security create-keychain -p "$pass" "$chain"
+            security set-keychain-settings -lut 7200 "$chain"
+            security unlock-keychain -p "$pass" "$chain"
+            security import "$RUNNER_TEMP/sign.p12" -P "$PASSWORD" -t cert -f pkcs12 -k "$chain" -T /usr/bin/codesign
+            rm "$RUNNER_TEMP/sign.p12"
+            security set-key-partition-list -S apple-tool:,apple: -k "$pass" "$chain" > /dev/null
+            security list-keychains -d user -s "$chain"
+            CODESIGN_IDENTITY=$(security find-identity -v -p codesigning "$chain" | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | sed -n 1p)
+            [ -n "$CODESIGN_IDENTITY" ] || { echo "::error::no Developer ID Application in the certificate"; exit 1; }
+            NOTARY_KEY="$RUNNER_TEMP/notary.p8"
+            printf %s "$KEY" | base64 --decode > "$NOTARY_KEY"
+            export CODESIGN_IDENTITY NOTARY_KEY
+          else
+            echo "::warning::no certificate: signed ad hoc"
+          fi
+          unset CERTIFICATE PASSWORD KEY
+          engine/mac/package.sh built/Playdown.app out
+
+      - name: Take the certificate away
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/sign.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/sign.p12" "$RUNNER_TEMP/notary.p8"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playdown-mac
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: playdown-mac
+          path: assets
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [ -s "assets/Playdown_${TAG#v}_aarch64.dmg" ] && [ -s assets/Playdown_aarch64.app.tar.gz ]
+          # A draft until both files are there.
+          gh release create "$TAG" assets/* --repo "$REPO" --verify-tag --latest \
+            --title "Playdown $TAG" --notes "See the assets below to download and install."
