@@ -609,6 +609,8 @@ Errors: `quota-axi is not installed`, `already running`, `stopped`, `this provid
 | `agentcfg_plan` | `{root?, intent}` | What a change would do. Nothing is touched |
 | `agentcfg_apply` | `{root?, intent, token}`, with the `token` of the plan | `{scan, message, touched}`; `touched`: files with a new text |
 | `agentcfg_rule_diff` | `{root?, title, a, b}`: the `mark` of two texts | `[path, path]`: two files to compare |
+| `agentcfg_backups` | | `[{id, when, what, files}]`, the newest first, at most 50: what the files of a change had before it. `when` is Unix milliseconds, `what` the change in words, `files` their paths |
+| `agentcfg_restore` | `{root?, id}` | As `agentcfg_apply`. All files of that change get the text they had. One that was not there goes to the Trash |
 | `agentcfg_repo_fetch` | `{root?, source}`: `owner/repo` or a git address | `{session, url, commit, skills}` |
 | `agentcfg_repo_install` | `{root?, session, picks, replace}`; `picks`: names | As `agentcfg_apply` |
 | `agentcfg_repo_cancel` | `{session?}` | `null`. Without `session` it stops the fetch, with it the list is thrown away |
@@ -638,6 +640,8 @@ Errors: `quota-axi is not installed`, `already running`, `stopped`, `this provid
 - **The plan** is `{steps, after, lost, warnings, blocked, destructive, simple, ok, writes, token}`. `after` and `lost` are names of agents. `blocked` says why it cannot be done. `simple`: it can be done without asking. `ok` is the word for the button. `writes` are the files with a new text: ask first when one of them is open with changes that are not saved.
 - The files may have changed since the plan: then `agentcfg_apply` answers `changed-on-disk`. Ask for the plan again.
 - A skill of a repository: `{name, description, dir, files, more, blocked, installed}`. `files` is `[{path, size, script, link}]`, `more` how many were left out. `installed` says what would change, `{dir, changed, added, removed}`, or `null`.
+- **Backups are of files with rules**, of the person's own and of all projects. What a restore writes over is kept as well, so it can be taken back too. Skills have none: what goes away is in the Trash.
+- A fetched copy waits for an install for half an hour. Then it is gone, as after `agentcfg_repo_cancel`.
 - Other errors are sentences for the person, as now.
 
 **`voice`**

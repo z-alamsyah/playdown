@@ -3,9 +3,9 @@
 //! ones. What can be large is written straight into the answer, so that it is in
 //! memory once.
 
-mod git;
+pub(crate) mod git;
 mod search;
-mod trash;
+pub(crate) mod trash;
 mod tree;
 mod watch;
 

@@ -15,6 +15,7 @@ use crate::meters::Meters;
 use crate::outbox::Answer;
 use crate::remote::bridge::{self, Hub, Request};
 use crate::settings::Settings;
+use crate::setup::Setup;
 use crate::store::{self, Found, Kept, Kind, Store, Workspace};
 use crate::term::{now_ms, Shell};
 use crate::voice::Voice;
@@ -188,6 +189,7 @@ pub struct Desk {
     files: Files,
     meters: Meters,
     voice: Voice,
+    setup: Setup,
     history: History,
     awake: Awake,
 }
@@ -219,6 +221,7 @@ impl Running {
         tokio::join!(
             self.desk.meters.end(),
             self.desk.voice.end(),
+            self.desk.setup.end(),
             hub.terminals.end(),
             hub.chats.end()
         );
@@ -238,6 +241,7 @@ impl Desk {
         let desk = Arc::new(Desk {
             files: Files::new(person.clone(), hub.clone()),
             voice: Voice::new(home.dir(), &person, env.clone()),
+            setup: Setup::new(home.dir(), &person, env.clone()),
             meters: Meters::new(home, &person, settings.clone(), env),
             history: History::new(store.clone(), hub.clone()),
             awake: Awake::new(settings.clone()),
@@ -586,6 +590,8 @@ impl Desk {
                 self.meters.answer(cmd, &args, open).await
             } else if Voice::knows(cmd) && !look_only {
                 self.voice.answer(cmd, args).await
+            } else if Setup::knows(cmd) && !look_only {
+                self.setup.answer(cmd, args).await
             } else if matches!(cmd, "ui_row" | "ui_kids") {
                 self.texts(cmd, &args, long).await
             } else {

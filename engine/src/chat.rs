@@ -21,7 +21,7 @@ mod run;
 mod said;
 mod seen;
 mod shape;
-mod skills;
+pub(crate) mod skills;
 mod talk;
 mod text;
 mod tools;

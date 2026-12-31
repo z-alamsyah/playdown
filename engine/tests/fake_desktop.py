@@ -1050,9 +1050,25 @@ class Scope:
         plan, new = self.plan(intent)
         if plan["token"] != token:
             raise RpcError(CHANGED)
-        before, self.state = self.files(), new.state
+        before = self.files()
+        if plan["writes"]:
+            now = max(int(time.time() * 1000), BACKUPS[0]["when"] + 1 if BACKUPS else 0)
+            BACKUPS.insert(0, {"id": str(now), "when": now, "what": "; ".join(s for s in plan["steps"] if ": change" in s),
+                               "files": plan["writes"], "scope": self, "state": copy.deepcopy(self.state)})
+        self.state = new.state
         self.write(before)
         return {"scan": self.scan(), "message": "Done. Some agents only notice in a new session.", "touched": plan["writes"]}
+
+    def restore(self, backup):
+        """Everything as it was then: more than the engine does, which only knows the files."""
+        at, before = backup["scope"], backup["scope"].files()
+        if at.state == backup["state"]:
+            raise RpcError("Those files are as they were then.")
+        at.state = copy.deepcopy(backup["state"])
+        at.write(before)
+        files = at.files()
+        return {"scan": self.scan(), "message": f"Restored {', '.join(show(f) for f in backup['files'])}.",
+                "touched": [f for f in backup["files"] if f in files]}
 
     def skill(self, name):
         found = next((s for s in self.state["skills"] if s["name"] == name), None)
@@ -1179,6 +1195,8 @@ USER.state["rules"] = [
     {"title": "Commits", "in": {USER.rule_file("claude"): "One change, one commit.", USER.rule_file("opencode"): "Small commits."}},
 ]
 PROJECTS = {}
+# What was there before each change, the newest first.
+BACKUPS = []
 
 
 def scope(a):
@@ -1214,6 +1232,20 @@ async def agentcfg_rule_diff(a):
         out.append(f"{DIR}/.playdown/compare/{mark(rule['title'])} - {n}.md")
         put_file(out[-1], text + "\n")
     return out
+
+
+@command()
+async def agentcfg_backups(a):
+    return [{key: b[key] for key in ("id", "when", "what", "files")} for b in BACKUPS[:50]]
+
+
+@command()
+async def agentcfg_restore(a):
+    at, ident = scope(a), arg(a, "id", str)
+    found = next((b for b in BACKUPS if b["id"] == ident), None)
+    if found is None:
+        raise RpcError("That backup is not there any more.")
+    return at.restore(found)
 
 
 fetching = Job()

@@ -268,8 +268,14 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   with a memory of its own.
 - **HTML preview:** a page gets files from its own folder, of the kinds that pages
   are made of, 10 MB each at most.
-- **Not there yet:** skills and rules, updates. `caps` says so, and what is asked
-  for all the same is answered with `not in this engine yet`.
+- **Agent setup:** one table of the skills, rules and subagents that Claude Code,
+  Codex, OpenCode, Copilot CLI and Antigravity read, worked out from their files
+  each time it is asked for. A change is planned first, and done only when the
+  files are still as they were. Folders go to the Trash, and rule files are kept in
+  `backups/agentcfg` before they change, the last 50 changes. Skills can come from
+  a git repository, over https or ssh, with the person's own git.
+- **Not there yet:** updates. `caps` says so, and what is asked for all the same is
+  answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone.
@@ -300,6 +306,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/procs.rs` | The processes of this computer: what each one works and takes, who started whom |
 | `src/history.rs`, `src/history/` | What each session takes: its processes, the points of the graphs, Session Detail |
 | `src/env.rs` | What a terminal of the person has: the environment, and where their programs are |
+| `src/setup.rs`, `src/setup/` | Skills, rules and subagents of the agents, and changing them |
 | `src/voice.rs` | Speech to text: whisper.cpp, its models, a recording |
 | `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
 | `src/chat.rs`, `src/chat/` | The chats: what Claude Code says and is told, what clients are shown of it, its files on disk |

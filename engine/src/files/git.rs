@@ -12,7 +12,8 @@ const LONGEST: Duration = Duration::from_secs(10);
 /// The most files with a mark.
 const MARKED: usize = 5000;
 
-fn git() -> Option<PathBuf> {
+/// Git of this computer.
+pub fn program() -> Option<PathBuf> {
     let git = tool::find("git")?;
     if !cfg!(target_os = "macos") || git != Path::new("/usr/bin/git") {
         return Some(git);
@@ -28,19 +29,24 @@ fn git() -> Option<PathBuf> {
     tools.into_iter().find(|git| git.is_file())
 }
 
-async fn ask(folder: &Path, what: &[&str]) -> Result<Output, String> {
-    let git = git().ok_or("git was not found on this computer")?;
+/// It asks nobody, and takes nothing for its own that is meant for another.
+pub fn command(git: &Path) -> Command {
     let mut command = Command::new(git);
     command
-        .current_dir(folder)
         // No lock, no process of its own that watches the folder.
         .args(["--no-optional-locks", "-c", "core.fsmonitor=false"])
-        .args(what)
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("LC_ALL", "C");
     for of_another in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
         command.env_remove(of_another);
     }
+    command
+}
+
+async fn ask(folder: &Path, what: &[&str]) -> Result<Output, String> {
+    let git = program().ok_or("git was not found on this computer")?;
+    let mut command = command(&git);
+    command.current_dir(folder).args(what);
     tool::run(&mut command, LONGEST, super::MOST_TEXT as usize).await
 }
 
@@ -229,7 +235,7 @@ mod tests {
     async fn a_folder_that_git_looks_after() {
         let place = Place::new("git");
         let git = |what: &[&str]| {
-            let mut git = std::process::Command::new(git().expect("git"));
+            let mut git = std::process::Command::new(program().expect("git"));
             let said = git
                 .current_dir(&place.0)
                 .args(["-c", "user.name=x", "-c", "user.email=x@example.com"])

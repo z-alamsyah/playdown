@@ -16,7 +16,7 @@ const PLUGINS: u64 = 4 << 20;
 
 /// A field of what stands between the two `---` at the top, in YAML: a word or a
 /// quoted text, which may go on in the lines below when those are indented.
-fn field(lines: &[&str], name: &str) -> Option<String> {
+pub(crate) fn field(lines: &[&str], name: &str) -> Option<String> {
     let of = |line: &&str| line.strip_prefix(name)?.strip_prefix(':').map(str::len);
     let at = lines.iter().position(|line| of(line).is_some())?;
     let first = lines[at][name.len() + 1..].trim();
@@ -36,7 +36,7 @@ fn field(lines: &[&str], name: &str) -> Option<String> {
 }
 
 /// The name and the description at the top of a file.
-fn about(text: &str) -> (Option<String>, Option<String>) {
+pub(crate) fn about(text: &str) -> (Option<String>, Option<String>) {
     let mut lines = text.trim_start_matches('\u{feff}').lines();
     if lines.next().map(str::trim_end) != Some("---") {
         return (None, None);
@@ -45,7 +45,8 @@ fn about(text: &str) -> (Option<String>, Option<String>) {
     (field(&lines, "name"), field(&lines, "description"))
 }
 
-fn entries(folder: &Path) -> Vec<PathBuf> {
+/// What is in a folder, in an order that stays the same.
+pub(crate) fn entries(folder: &Path) -> Vec<PathBuf> {
     let all = fs::read_dir(folder).into_iter().flatten().flatten();
     let mut all: Vec<PathBuf> = all.map(|entry| entry.path()).collect();
     all.sort();
@@ -118,8 +119,9 @@ impl Found {
     }
 }
 
-/// What the person has installed, and where that is.
-fn plugins(claude: &Path) -> Vec<(String, PathBuf)> {
+/// The plugins that the person has installed, as `<name>@<where it is from>`, and
+/// where each of them is.
+pub(crate) fn installed(claude: &Path) -> Vec<(String, PathBuf)> {
     let file = claude.join("plugins/installed_plugins.json");
     let good = fs::metadata(&file).is_ok_and(|about| about.len() <= PLUGINS);
     let said = fs::read(&file).ok().filter(|_| good);
@@ -131,9 +133,7 @@ fn plugins(claude: &Path) -> Vec<(String, PathBuf)> {
         .flat_map(|(key, of)| {
             let one = std::slice::from_ref(of);
             let of = of.as_array().map_or(one, Vec::as_slice).iter();
-            // `<name>@<where it is from>`
-            let name = key.split('@').next().unwrap_or(key);
-            of.filter_map(|of| Some((name.to_string(), of["installPath"].as_str()?.into())))
+            of.filter_map(|of| Some((key.clone(), of["installPath"].as_str()?.into())))
         })
         .collect();
     plugins.sort();
@@ -148,8 +148,8 @@ pub fn list(root: Option<&Path>, claude: &Path, person: &Path) -> Value {
         found.own(&root.join(".claude"), &root.join(".agents"), "project");
     }
     found.own(claude, &person.join(".agents"), "user");
-    for (name, folder) in plugins(claude) {
-        let scope = format!("plugin:{name}");
+    for (key, folder) in installed(claude) {
+        let scope = format!("plugin:{}", key.split('@').next().unwrap_or(&key));
         found.skills(&folder.join("skills"), &scope);
         found.texts(&folder.join("agents"), "agent", 1, &scope);
         found.texts(&folder.join("commands"), "command", 1, &scope);

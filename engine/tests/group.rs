@@ -185,7 +185,7 @@ fn the_master_opens_a_terminal_on_a_member_and_never_the_other_way() {
     let node = row["node"].clone();
     let groups = [
         "chat", "detail", "engine", "files", "limits", "lost", "preview", "quota", "row",
-        "settings", "terminal", "usage",
+        "settings", "setup", "terminal", "usage",
     ];
     assert_eq!(row["caps"], caps(&groups));
     let home = server.net.place.person();

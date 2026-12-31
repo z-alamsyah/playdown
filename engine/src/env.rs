@@ -114,14 +114,9 @@ impl Env {
         self.folder(CODEX, person, ".codex").await
     }
 
-    /// What the person has set for an agent, or the usual one.
     async fn folder(&self, name: &str, person: &Path, usual: &str) -> PathBuf {
-        let vars = self.last().await;
-        let of_shell = vars.as_ref().and_then(|vars| get(vars, name));
-        let own = of_shell.map(OsString::from).or(std::env::var_os(name));
-        own.map(PathBuf::from)
-            .filter(|own| own.is_absolute())
-            .unwrap_or_else(|| person.join(usual))
+        let own = folder(self.last().await.as_ref(), name);
+        own.unwrap_or_else(|| person.join(usual))
     }
 
     pub async fn end(&self) {
@@ -170,7 +165,14 @@ impl Program {
     }
 }
 
-fn get<'a>(vars: &'a Vars, name: &str) -> Option<&'a OsStr> {
+/// A folder that the person has set, for an agent say.
+pub fn folder(vars: Option<&Vars>, name: &str) -> Option<PathBuf> {
+    let of_shell = vars.and_then(|vars| get(vars, name));
+    let own = of_shell.map(OsString::from).or(std::env::var_os(name));
+    own.map(PathBuf::from).filter(|own| own.is_absolute())
+}
+
+pub fn get<'a>(vars: &'a Vars, name: &str) -> Option<&'a OsStr> {
     let var = vars.iter().find(|(key, _)| key == name);
     var.map(|(_, value)| value.as_os_str())
 }

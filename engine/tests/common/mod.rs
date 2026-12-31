@@ -48,6 +48,9 @@ impl Place {
             // Never those of whoever runs the tests.
             .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("CODEX_HOME")
+            .env_remove("COPILOT_HOME")
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_DATA_HOME")
             .env("PLAYDOWN_ENGINE_HOME", &self.0)
             // Without a port of a test's own there is no Tailscale either.
             .env("PLAYDOWN_ENGINE_TAILNET", self.tailnet())
@@ -380,8 +383,8 @@ impl Desktop {
         let hello = desktop.event("hello").unwrap();
         let all = [
             "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
-            "preview", "quota", "remote", "row", "settings", "telegram", "terminal", "usage",
-            "voice",
+            "preview", "quota", "remote", "row", "settings", "setup", "telegram", "terminal",
+            "usage", "voice",
         ];
         assert_eq!(hello["engine"]["caps"], caps(&all));
         desktop

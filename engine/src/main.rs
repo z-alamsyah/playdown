@@ -43,6 +43,7 @@ mod procs;
 mod remote;
 mod scenario;
 mod settings;
+mod setup;
 mod store;
 mod telegram;
 mod term;

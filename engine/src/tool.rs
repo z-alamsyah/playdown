@@ -104,7 +104,7 @@ fn start(command: &mut Command, reads: Stdio) -> Result<Child, String> {
         .map_err(|e| e.to_string())
 }
 
-fn too_long(within: Duration) -> String {
+pub fn too_long(within: Duration) -> String {
     format!("no answer within {} seconds", within.as_secs())
 }
 

@@ -194,7 +194,7 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let hello = new.event("hello").unwrap();
     let groups = [
         "chat", "detail", "engine", "files", "limits", "lost", "nodes", "preview", "quota", "row",
-        "settings", "terminal", "usage",
+        "settings", "setup", "terminal", "usage",
     ];
     assert_eq!(hello["engine"]["caps"], caps(&groups));
     let opened = new.ask("term_open", json!({ "ws": folder }));

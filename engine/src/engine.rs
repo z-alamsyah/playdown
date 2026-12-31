@@ -55,6 +55,7 @@ const GROUPS: &[&str] = &[
     "remote",
     "row",
     "settings",
+    "setup",
     "telegram",
     "terminal",
     "usage",
