@@ -8,6 +8,7 @@ import 'dart:io' hide Process;
 import 'dart:io' as io show Process;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/engine/engine.dart' show LocalEngine;
 import 'package:playdown_desktop/engine/tools.dart' show LiveUpdates;
 import 'package:playdown_desktop/state/tools.dart';
 import 'package:playdown_desktop/state/work.dart';
@@ -100,5 +101,51 @@ void main() {
     // It waits for the app that asked, which is this test: so nothing is opened.
     expect(File('${opens.path}.with').existsSync(), isFalse);
     await demo.end();
+  });
+
+  test('an app that cannot be replaced: compared by its own version, and fetched by hand', () async {
+    final dir = Directory('/tmp').createTempSync('pd-u'), at = dir.resolveSymbolicLinksSync();
+    HttpOverrides.global = null;
+    var latest = '0.41.1';
+    final github = await HttpServer.bind('127.0.0.1', 0), web = 'http://127.0.0.1:${github.port}';
+    github.listen((ask) {
+      ask.response
+        ..write(
+          jsonEncode({
+            'tag_name': 'v$latest',
+            'assets': [
+              {
+                'name': 'Playdown_aarch64.app.tar.gz',
+                'size': 1000,
+                'digest': 'sha256:${'0' * 64}',
+                'browser_download_url': '$web/file',
+              },
+            ],
+          }),
+        )
+        ..close();
+    });
+    final app = _app('$at/Applications', '1.0.0');
+    _run('chmod', ['555', '$at/Applications']);
+    addTearDown(() async {
+      await github.close(force: true);
+      _run('chmod', ['755', '$at/Applications']);
+      dir.deleteSync(recursive: true);
+    });
+    final demo = await Demo.start(
+      real: true,
+      program: '$app/Contents/MacOS/playdown-engine',
+      env: {'PLAYDOWN_ENGINE_UPDATES': web},
+    );
+    addTearDown(demo.end);
+    final updates = demo.deps.read<UpdatesCubit>();
+    // Of the Playdown before 2.0: newer than the engine's 0.1.0, not than the app.
+    final said = await demo.deps.read<LocalEngine>().call<Map<String, dynamic>>('app_update_check');
+    expect((said['way'], said['newer']), ('page', false));
+    await updates.check();
+    expect(updates.state.step, UpdateStep.none);
+    latest = '9.9.9';
+    await updates.check();
+    expect((updates.state.step, updates.state.latest, updates.state.byHand), (UpdateStep.found, '9.9.9', true));
   });
 }

@@ -18,7 +18,7 @@ Tidak ada yang menahan pekerjaan kami.
 | Hal | Usulan |
 |---|---|
 | Mencari di isi file dengan regex | Pilihan `regex: true` di `search_in_files` |
-| `app_update_check` dengan `way: page` membandingkan rilis dengan versi engine (`0.1.0`), jadi Playdown lama `0.41.1` dianggap lebih baru | Baca versi aplikasi dari `Info.plist` juga saat itu |
+| `start --demo` kadang berhenti menjawab, 5 dari sekitar 30 kali tes desktop, saat `usage_history` dengan beberapa demo sekaligus. Engine-nya diam, CPU 0%, koneksi baru juga tidak dijawab. Engine tanpa `--demo` tidak pernah begitu | Dugaan: `fake_bridge.py` menunggu `drain()` sementara `bridge.rs` menunggu `write_all`, jadi tidak ada yang membaca |
 
 ## Sudah selesai
 
@@ -33,3 +33,4 @@ Tidak ada yang menahan pekerjaan kami.
 | Update aplikasi, dan `build` untuk membedakan engine | `69f7aed` |
 | Engine 2.0 menggantikan yang lama dan mengambil setelannya. Desktop mengambil tema, layout, shortcut, folder terakhir, dan catatan file | `60d413f` |
 | Build dan rilis untuk Mac. `Playdown --version` dijawab aplikasi | `72ce794` |
+| Cek update memakai versi aplikasi, juga saat tidak bisa diganti | `7b608ab` |

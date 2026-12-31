@@ -13,7 +13,7 @@ Tidak ada lagi yang kami tunggu. Yang tersisa hanya 2 usulan kecil.
 | # | Hal | Usulan | Sampai ada |
 |---|---|---|---|
 | 1 | `search_in_files` hanya mencari teks biasa. Desktop punya pilihan regex | Pilihan `regex: true` | Desktop menulis bahwa engine belum bisa |
-| 2 | `app_update_check` dari aplikasi yang tidak bisa diganti (`way: page`) membandingkan rilis dengan versi engine (`0.1.0`), bukan versi aplikasinya. Jadi rilis Playdown lama `0.41.1` dianggap lebih baru | Baca versi dari `Info.plist` juga saat `way` adalah `page` | Desktop membandingkan sendiri dengan versinya |
+| 2 | `start --demo` kadang berhenti menjawab, 5 dari sekitar 30 kali tes desktop, saat `usage_history` dengan beberapa demo sekaligus. Engine-nya diam, CPU 0%, koneksi baru juga tidak dijawab. Engine tanpa `--demo` tidak pernah begitu | Dugaan: `fake_bridge.py` menunggu `drain()` sementara `bridge.rs` menunggu `write_all`, jadi tidak ada yang membaca | Tes diulang |
 
 ## Yang sudah cocok
 
