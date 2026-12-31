@@ -2,6 +2,7 @@
 //! have them, ended when they take too long, and never left behind.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::process::Stdio;
@@ -82,7 +83,7 @@ pub fn find(name: &str) -> Option<PathBuf> {
 /// Run it to its end, for at most `most` bytes. `Err`: it did not start, or did
 /// not end `within` this time, and is gone. It has nobody to ask.
 pub async fn run(command: &mut Command, within: Duration, most: usize) -> Result<Output, String> {
-    let mut child = start(command)?;
+    let mut child = start(command, Stdio::null())?;
     let ended = tokio::time::timeout(within, hear(&mut child, most))
         .await
         .unwrap_or_else(|_| Err(too_long(within)));
@@ -93,9 +94,9 @@ pub async fn run(command: &mut Command, within: Duration, most: usize) -> Result
     ended
 }
 
-fn start(command: &mut Command) -> Result<Child, String> {
+fn start(command: &mut Command, reads: Stdio) -> Result<Child, String> {
     command
-        .stdin(Stdio::null())
+        .stdin(reads)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
@@ -276,8 +277,31 @@ impl Turn<'_> {
         within: Duration,
         most: usize,
     ) -> Result<Output, String> {
-        self.see_to(start(command.process_group(0))?, within, most)
-            .await
+        let child = start(command.process_group(0), Stdio::null())?;
+        self.see_to(child, within, most).await
+    }
+
+    /// The same for one that reads this file.
+    pub async fn run_on(
+        &self,
+        file: std::fs::File,
+        command: &mut Command,
+        within: Duration,
+        most: usize,
+    ) -> Result<Output, String> {
+        let child = start(command.process_group(0), file.into())?;
+        self.see_to(child, within, most).await
+    }
+
+    /// Work that is no program: until it is done, or someone stops it.
+    pub async fn or_stopped<T>(
+        &self,
+        work: impl Future<Output = Result<T, String>>,
+    ) -> Result<T, String> {
+        tokio::select! {
+            done = work => done,
+            _ = self.0.until(State::Stopping) => Err(STOPPED.into()),
+        }
     }
 
     /// The same for an interactive shell. It gets a session of its own: in the
@@ -296,7 +320,8 @@ impl Turn<'_> {
                 _ => Ok(()),
             });
         }
-        self.see_to(start(command)?, within, most).await
+        self.see_to(start(command, Stdio::null())?, within, most)
+            .await
     }
 
     /// `child` is the first of its group.

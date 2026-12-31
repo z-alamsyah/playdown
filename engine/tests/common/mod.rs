@@ -380,7 +380,8 @@ impl Desktop {
         let hello = desktop.event("hello").unwrap();
         let all = [
             "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
-            "quota", "remote", "row", "settings", "telegram", "terminal", "usage",
+            "preview", "quota", "remote", "row", "settings", "telegram", "terminal", "usage",
+            "voice",
         ];
         assert_eq!(hello["engine"]["caps"], caps(&all));
         desktop

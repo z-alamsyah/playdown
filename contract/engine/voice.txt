@@ -40,3 +40,16 @@ desktop ← {
       },
       "rid": 9
     }
+desktop → {"op":"rpc","rid":10,"cmd":"voice_remove","args":{"what":"model","model":"ggml-large-v3-turbo-q5_0.bin"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 10}
+desktop → {"op":"rpc","rid":11,"cmd":"voice_remove","args":{"what":"model"}}
+desktop ← {"ev": "rpc_result", "error": "no such model", "ok": false, "rid": 11}
+desktop → {"op":"rpc","rid":12,"cmd":"voice_remove","args":{"what":"cli"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 12}
+desktop → {"op":"rpc","rid":13,"cmd":"voice_status","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"cli": null, "models": [], "models_dir": "${home}/.playdown/models", "installing": false, "downloading": false, "brew": true},
+      "rid": 13
+    }

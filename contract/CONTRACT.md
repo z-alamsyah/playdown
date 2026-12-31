@@ -649,9 +649,10 @@ Errors: `quota-axi is not installed`, `already running`, `stopped`, `this provid
 | `voice_download_model` | | The name of the model |
 | `voice_download_progress` | | `{done, total}` in bytes |
 | `voice_setup_stop` | `{job}`: `install`, `download` | `null`. What was running is answered with the error `stopped` |
+| `voice_remove` | `{what: "cli"}`, or `{what: "model", model?}`: the name of one. Without it, the one that can be downloaded | `null` |
 | `voice_transcribe` | `{dataBase64, model, lang?}`: a WAV of 16 kHz, mono, 16 bits. Without `lang` the language is found out | The text, empty when nothing was said |
 
-Desktop records, as macOS gives the microphone to an app with a window. The recording is not kept. Errors: `already running`, `stopped`, `whisper-cli is not installed`, `no such model`, `not a recording of 16 kHz, mono, 16 bits`.
+Desktop records, as macOS gives the microphone to an app with a window. The recording is not kept: the engine hands it to whisper in a file without a name, which is gone when that ends. At most 4 minutes of it. Homebrew installs and removes `whisper-cli`; one that came another way is not removed. Errors: `already running`, `stopped`, `whisper-cli is not installed`, `no such model`, `not a recording of 16 kHz, mono, 16 bits`. Others are sentences for the person.
 
 **`update`**
 

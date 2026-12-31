@@ -193,8 +193,8 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     let mut new = net.phone(&more).unwrap();
     let hello = new.event("hello").unwrap();
     let groups = [
-        "chat", "detail", "engine", "files", "limits", "lost", "nodes", "quota", "row", "settings",
-        "terminal", "usage",
+        "chat", "detail", "engine", "files", "limits", "lost", "nodes", "preview", "quota", "row",
+        "settings", "terminal", "usage",
     ];
     assert_eq!(hello["engine"]["caps"], caps(&groups));
     let opened = new.ask("term_open", json!({ "ws": folder }));

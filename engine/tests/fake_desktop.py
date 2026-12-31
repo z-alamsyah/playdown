@@ -1322,6 +1322,19 @@ async def voice_setup_stop(a):
     job.stop()
 
 
+@command()
+async def voice_remove(a):
+    what, model = arg(a, "what", str), arg(a, "model", str, MODEL)
+    if what == "cli":
+        voice["cli"] = None
+    elif what != "model":
+        raise RpcError(BAD)
+    elif model not in voice["models"]:
+        raise RpcError("no such model")
+    else:
+        voice["models"].remove(model)
+
+
 def is_recording(data):
     """16 kHz, mono, 16 bits, 8 MB at most: what whisper takes."""
     if not 44 <= len(data) <= 8 * MiB or data[:4] != b"RIFF" or data[8:16] != b"WAVEfmt ":

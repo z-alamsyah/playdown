@@ -50,6 +50,7 @@ const GROUPS: &[&str] = &[
     "limits",
     "lost",
     "nodes",
+    "preview",
     "quota",
     "remote",
     "row",
@@ -57,6 +58,7 @@ const GROUPS: &[&str] = &[
     "telegram",
     "terminal",
     "usage",
+    "voice",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq)]

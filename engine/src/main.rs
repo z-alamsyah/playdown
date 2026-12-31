@@ -47,6 +47,7 @@ mod store;
 mod telegram;
 mod term;
 mod tool;
+mod voice;
 mod ws;
 
 use devices_cli::Change;

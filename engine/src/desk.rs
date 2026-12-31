@@ -17,6 +17,7 @@ use crate::remote::bridge::{self, Hub, Request};
 use crate::settings::Settings;
 use crate::store::{self, Found, Kept, Kind, Store, Workspace};
 use crate::term::{now_ms, Shell};
+use crate::voice::Voice;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -186,6 +187,7 @@ pub struct Desk {
     unsaved: Notify,
     files: Files,
     meters: Meters,
+    voice: Voice,
     history: History,
     awake: Awake,
 }
@@ -214,7 +216,12 @@ impl Running {
         let _ = self.stop.send(());
         let _ = self.keeping.await;
         let hub = &self.desk.hub;
-        tokio::join!(self.desk.meters.end(), hub.terminals.end(), hub.chats.end());
+        tokio::join!(
+            self.desk.meters.end(),
+            self.desk.voice.end(),
+            hub.terminals.end(),
+            hub.chats.end()
+        );
     }
 }
 
@@ -230,6 +237,7 @@ impl Desk {
         open.take_in(found);
         let desk = Arc::new(Desk {
             files: Files::new(person.clone(), hub.clone()),
+            voice: Voice::new(home.dir(), &person, env.clone()),
             meters: Meters::new(home, &person, settings.clone(), env),
             history: History::new(store.clone(), hub.clone()),
             awake: Awake::new(settings.clone()),
@@ -576,6 +584,8 @@ impl Desk {
             let result = if Meters::knows(cmd) {
                 let open = look_only.then(|| self.roots());
                 self.meters.answer(cmd, &args, open).await
+            } else if Voice::knows(cmd) && !look_only {
+                self.voice.answer(cmd, args).await
             } else if matches!(cmd, "ui_row" | "ui_kids") {
                 self.texts(cmd, &args, long).await
             } else {

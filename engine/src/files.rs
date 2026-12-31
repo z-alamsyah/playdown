@@ -28,6 +28,8 @@ use watch::Watches;
 const MOST_TEXT: u64 = 16 << 20;
 /// The largest picture.
 const MOST_PICTURE: u64 = 25 << 20;
+/// The largest file of an HTML page.
+const MOST_OF_PAGE: u64 = 10 << 20;
 /// The largest file that counts as a text for an editor.
 const MOST_OPENED: u64 = 2 << 20;
 /// Most entries of one folder in a list, and most that are looked at for it.
@@ -148,6 +150,7 @@ impl Files {
 enum Kind {
     /// It looks at these of its arguments.
     Looks(&'static [&'static str]),
+    /// It is not for a client that may only look.
     Changes,
 }
 
@@ -166,23 +169,28 @@ fn kind(cmd: &str) -> Option<Kind> {
         "git_head_content" => Kind::Looks(&["root", "path"]),
         "fs_unwatch" => Kind::Looks(&[]),
         "write_file" | "fs_write_stamped" | "create_file" | "create_dir" | "rename_path"
-        | "delete_path" | "import_file" | "path_info" | "copy_into" => Kind::Changes,
+        | "delete_path" | "import_file" | "path_info" | "copy_into" | "html_preview_file" => {
+            Kind::Changes
+        }
         _ => return None,
     })
 }
 
 /// About how large the answer will be, to have room for it.
 fn weight(cmd: &str, args: &Value) -> u64 {
-    let size = || {
-        let path = args["path"].as_str().unwrap_or_default();
-        fs::metadata(path).map_or(0, |m| m.len())
-    };
+    let arg = |name: &str| Path::new(args[name].as_str().unwrap_or_default());
+    let size_of = |path: &Path| fs::metadata(path).map_or(0, |m| m.len());
+    let size = || size_of(arg("path"));
     match cmd {
         "read_file" | "fs_read_stamped" => size().min(MOST_TEXT),
         "read_image_data_url" => size().min(MOST_PICTURE) / 3 * 4,
         // Not known before.
         "list_dir_tree" => 3 << 20,
         "git_status" => 1 << 20,
+        "html_preview_file" => {
+            let file = arg("page").with_file_name(arg("path"));
+            size_of(&file).min(MOST_OF_PAGE) / 3 * 4
+        }
         // As large as it is now, and there twice for a moment.
         "git_head_content" => 2 * size().min(MOST_TEXT),
         _ => 0,
@@ -274,6 +282,10 @@ fn call(
         "copy_into" => {
             let given = |name: &str| args[name].as_str().map(Path::new).ok_or("bad arguments");
             say(out, json!(copy_into(given("src")?, given("dir")?)?));
+        }
+        "html_preview_file" => {
+            let given = |name: &str| args[name].as_str().ok_or("bad arguments");
+            read_of_page(Path::new(given("page")?), Path::new(given("path")?), out)?;
         }
         _ => return Err(format!("not available remotely: {cmd}")),
     }
@@ -501,11 +513,69 @@ fn read_picture(path: &Path, out: &mut String) -> Result<(), String> {
     *out += "\"data:";
     *out += picture_type(path);
     *out += ";base64,";
-    let mut to = EncoderStringWriter::from_consumer(&mut *out, &B64);
-    io::copy(&mut file, &mut to).map_err(|e| e.to_string())?;
-    to.into_inner();
+    encode(&mut file, out)?;
     out.push('"');
     Ok(())
+}
+
+fn encode(file: &mut impl Read, out: &mut String) -> Result<(), String> {
+    let mut to = EncoderStringWriter::from_consumer(out, &B64);
+    io::copy(file, &mut to).map_err(|e| e.to_string())?;
+    to.into_inner();
+    Ok(())
+}
+
+/// A file that belongs to an HTML page: in its folder, wherever links lead, and
+/// of a kind that pages are made of. The page runs its own scripts, and must not
+/// get at anything else with them.
+fn read_of_page(page: &Path, path: &Path, out: &mut String) -> Result<(), String> {
+    const NO_FILE: &str = "no such file";
+    const OUTSIDE_OF_PAGE: &str = "outside the folder of the page";
+    let is_page = page.is_absolute()
+        && matches!(page_type(page), Some("text/html"))
+        && fs::metadata(page).is_ok_and(|meta| meta.is_file());
+    let folder = page.parent().filter(|_| is_page);
+    let folder = folder.and_then(|folder| fs::canonicalize(folder).ok());
+    let folder = folder.ok_or("no such page")?;
+    if path.is_absolute() {
+        return Err(OUTSIDE_OF_PAGE.into());
+    }
+    // Before it is looked for: what is outside is not even said to be there.
+    if !tidy_of(&folder.join(path)).starts_with(&folder) {
+        return Err(OUTSIDE_OF_PAGE.into());
+    }
+    let file = fs::canonicalize(folder.join(path)).map_err(|_| NO_FILE)?;
+    if !file.starts_with(&folder) {
+        return Err(OUTSIDE_OF_PAGE.into());
+    }
+    if !file.is_file() {
+        return Err(NO_FILE.into());
+    }
+    let kind = page_type(&file).ok_or("not a file for a page")?;
+    let mut file = open(&file, MOST_OF_PAGE, "too large")?;
+    let size = file.metadata().map_or(0, |m| m.len()) as usize;
+    out.reserve_exact(size.div_ceil(3) * 4 + 96);
+    *out += &format!(r#"{{"mime":"{kind}","dataBase64":""#);
+    encode(&mut (&mut file).take(MOST_OF_PAGE), out)?;
+    *out += "\"}";
+    Ok(())
+}
+
+/// What a page may be made of. Not files without an ending, such as keys.
+fn page_type(path: &Path) -> Option<&'static str> {
+    let kind = path.extension()?.to_str()?.to_lowercase();
+    Some(match kind.as_str() {
+        "html" | "htm" => "text/html",
+        "css" => "text/css",
+        "js" | "mjs" => "text/javascript",
+        "json" | "map" => "application/json",
+        "txt" | "csv" | "md" => "text/plain",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "ttf" => "font/ttf",
+        "otf" => "font/otf",
+        _ => Some(picture_type(path)).filter(|kind| kind.starts_with("image/"))?,
+    })
 }
 
 fn picture_type(path: &Path) -> &'static str {
@@ -542,8 +612,8 @@ fn leads_to(raw: &str, base: Option<&str>, person: &Path) -> Value {
     }
 }
 
-/// Without `.` and `..`, as lists spell it: so one file has one path.
-fn tidy(full: &Path) -> PathBuf {
+/// Without `.` and `..`, by what is written only.
+fn tidy_of(full: &Path) -> PathBuf {
     let mut tidy = PathBuf::new();
     for part in full.components() {
         if part == Component::ParentDir {
@@ -552,6 +622,12 @@ fn tidy(full: &Path) -> PathBuf {
             tidy.push(part);
         }
     }
+    tidy
+}
+
+/// The same, as lists spell it: so one file has one path.
+fn tidy(full: &Path) -> PathBuf {
+    let tidy = tidy_of(full);
     // After a link `..` leads somewhere else than the text says.
     match (fs::canonicalize(full), fs::canonicalize(&tidy)) {
         (Ok(a), Ok(b)) if a == b => tidy,
@@ -796,6 +872,59 @@ pub mod tests {
             json!({ "src": place.0.join("from"), "dir": place.0 }),
         );
         assert_eq!(no, Err("no such file".into()));
+    }
+
+    #[test]
+    fn a_page_gets_what_is_its_own_and_nothing_else() {
+        let place = Place::new("page");
+        let page = place.with("site/index.HTML", "<p>");
+        place.with("site/css/shop.css", "p {}");
+        place.with("site/id_rsa", "key");
+        place.with("site/page.php", "code");
+        place.with("site-2/a.css", "of another");
+        place.with("secret.txt", "secret");
+        let link = |to: &str, name: &str| {
+            std::os::unix::fs::symlink(place.0.join(to), place.0.join(name)).unwrap();
+        };
+        link("secret.txt", "site/notes.txt");
+        link("site/css", "site/style");
+        let ask = |page: &Path, path: &str| {
+            let args = json!({ "page": page, "path": path });
+            super::weight("html_preview_file", &args);
+            super::tests::ask("html_preview_file", args)
+        };
+        let css = json!({ "mime": "text/css", "dataBase64": "cCB7fQ==" });
+        for path in ["css/shop.css", "./css/../css/shop.css", "style/shop.css"] {
+            assert_eq!(ask(&page, path), Ok(css.clone()), "{path}");
+        }
+        assert_eq!(ask(&page, "index.HTML").unwrap()["mime"], "text/html");
+        let outside = "outside the folder of the page";
+        for (path, why) in [
+            ("../secret.txt", outside),
+            ("../not-there.txt", outside),
+            ("../site-2/a.css", outside),
+            ("/etc/hosts", outside),
+            ("notes.txt", outside),
+            ("gone.css", "no such file"),
+            ("css", "no such file"),
+            ("", "no such file"),
+            ("id_rsa", "not a file for a page"),
+            ("page.php", "not a file for a page"),
+        ] {
+            assert_eq!(ask(&page, path), Err(why.into()), "{path}");
+        }
+        let large = place.with("site/large.png", "");
+        let file = File::options().write(true).open(&large).unwrap();
+        file.set_len(MOST_OF_PAGE + 1).unwrap();
+        assert_eq!(ask(&page, "large.png"), Err("too large".into()));
+        for page in ["secret.txt", "site/gone.html", "site"] {
+            let no = ask(&place.0.join(page), "css/shop.css");
+            assert_eq!(no, Err("no such page".into()));
+        }
+        assert_eq!(
+            ask(Path::new("index.html"), "a.css"),
+            Err("no such page".into())
+        );
     }
 
     #[test]

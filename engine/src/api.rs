@@ -116,6 +116,7 @@ const COMMANDS: &[(&str, &str, For)] = &[
     ("voice", "voice_download_model", For::Socket),
     ("voice", "voice_download_progress", For::Socket),
     ("voice", "voice_install_cli", For::Socket),
+    ("voice", "voice_remove", For::Socket),
     ("voice", "voice_setup_stop", For::Socket),
     ("voice", "voice_status", For::Socket),
     ("voice", "voice_transcribe", For::Socket),
