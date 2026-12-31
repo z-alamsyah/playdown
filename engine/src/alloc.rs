@@ -170,13 +170,15 @@ mod tests {
 
     #[test]
     fn a_large_block_goes_back_at_once() {
+        if !crate::memory::alone("alloc::tests::a_large_block_goes_back_at_once") {
+            return;
+        }
         let filled = || vec![7u8; 64 << 20];
         drop(filled());
         let before = crate::memory::used();
         let kept = filled();
         assert!(crate::memory::used() > before + (50 << 20));
         drop(kept);
-        // Other tests take some of their own at the same time.
-        assert!(crate::memory::used() < before + (40 << 20));
+        assert!(crate::memory::used() < before + (8 << 20));
     }
 }

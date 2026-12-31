@@ -60,10 +60,33 @@ pub fn installed() -> u64 {
     pages.max(0) as u64 * page.max(0) as u64
 }
 
+/// For a test that looks at the memory of its process: the others, at the same
+/// time in the same one, take some as well. The test, by its full name, is done
+/// once more in a process of its own. True: this is that one.
+#[cfg(test)]
+pub(crate) fn alone(test: &str) -> bool {
+    const ENV: &str = "PLAYDOWN_TEST_ALONE";
+    if std::env::var_os(ENV).is_some() {
+        return true;
+    }
+    let done = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", test])
+        .env(ENV, "1")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&done.stdout);
+    assert!(done.status.success(), "{said}");
+    assert!(said.contains("1 passed"), "no test {test}: {said}");
+    false
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn it_grows_with_what_is_kept() {
+        if !super::alone("memory::tests::it_grows_with_what_is_kept") {
+            return;
+        }
         let before = super::used();
         assert!((500_000..2_000_000_000).contains(&before), "{before}");
         let kept = vec![7u8; 64 << 20];

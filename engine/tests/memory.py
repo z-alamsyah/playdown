@@ -14,6 +14,10 @@ nothing to do may not use more than 0.5 % of a core.
 The limits are a promise (PLAN 5.1): what does not fit is made smaller, the
 limit is not raised. Everything is in a temporary folder; ~/.playdown* is not
 touched. Standard library only.
+
+U6 and U7 are of the icon in the menu bar, which is built from the source in
+app/desktop (Xcode's command line tools): on macOS only. It is in the menu bar
+for as long as that takes, and tells nothing.
 """
 import base64, concurrent.futures, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
 
@@ -133,8 +137,9 @@ class Engine:
             raise SystemExit(f"the engine did not start: {said}")
         self.pid = self.child.pid
         # What it took before that which is measured, and the others it needs.
-        self.before, self.others = 0, []
+        self.before, self.others, self.icon = 0, [], None
         self.process = (Mac if sys.platform == "darwin" else Linux)(self.pid)
+        self.counted = [self.process]
 
     def connect(self, path="/ws?engine=1", port=None):
         """A client that was greeted: on the socket, or over the port."""
@@ -169,7 +174,49 @@ class Engine:
         self.child.terminate()
         self.child.wait(20)
         self.child.stdout.close()
+        if self.icon:
+            self.icon.ends()
         shutil.rmtree(self.folder)
+
+
+class Icon:
+    """The icon in the menu bar, as it is while the windows are closed. It ends
+    with its engine."""
+    built = None
+
+    def __init__(self, engine):
+        app = f"{engine.folder}/Playdown.app/Contents"
+        if not Icon.built:
+            Icon.built = tempfile.mkdtemp(prefix="pdm.", dir="/tmp")
+            source = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../app/desktop/macos/MenuBar/build.sh")
+            subprocess.run(["sh", source, Icon.built], check=True, capture_output=True)
+        shutil.copytree(Icon.built, app)
+        settings = f"{engine.folder}/app/settings.json"
+        os.mkdir(os.path.dirname(settings))
+        with open(settings, "w", encoding="ascii") as f:
+            json.dump({"set.notify.ask": False, "set.notify.done": False}, f)
+        self.child = subprocess.Popen([f"{app}/Helpers/PlaydownMenuBar.app/Contents/MacOS/playdown-menubar",
+                                       engine.sock, settings], env=engine.env)
+        self.process, engine.icon = Mac(self.child.pid), self
+        # What it leaves in the person's own folder for such files (main.swift).
+        temporary = os.confstr(65537)   # _CS_DARWIN_USER_TEMP_DIR
+        self.lock = f"{temporary}playdown-menubar{engine.sock.replace('/', '-')}.lock"
+
+    def ends(self):
+        try:
+            self.child.wait(5)
+        except subprocess.TimeoutExpired:
+            self.child.kill()
+            self.child.wait()
+            raise SystemExit("the icon stayed after its engine")
+        finally:
+            if os.path.exists(self.lock):
+                os.remove(self.lock)
+
+    @staticmethod
+    def forget():
+        if Icon.built:
+            shutil.rmtree(Icon.built)
 
 
 class Client:
@@ -512,6 +559,27 @@ def u5(engine):
     return desktop, chats, reading, others
 
 
+def u6(engine):
+    """The icon in the menu bar, 6 chats that work."""
+    engine.counted = [Icon(engine).process]
+    chats = Chats(engine, 2, 1_000)
+    for id in chats.ids:
+        chats.say({"op": "ui_attach", "id": id, "v": 2, "have": []})
+    for _ in range(20):
+        chats.turns += 1
+        chats.all_say("Hello")
+        answered(chats, chats.ids, chats.turns)
+        for term in [chats.open() for _ in range(3)]:
+            chats.close(term)
+    return chats
+
+
+def u7(engine):
+    """As U4, with the icon in the menu bar."""
+    engine.counted.append(Icon(engine).process)
+    return u4(engine)
+
+
 def u8(engine):
     """More as a Master: 5 Members, 10 phones."""
     engine.run("remote", "on")
@@ -580,15 +648,17 @@ def u11(engine):
     return desktop, member, u3(engine, (node, other.home))
 
 
-CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), "U5": (u5, 100), "U8": (u8, 15),
-              "U9": (u9, 3), "U11": (u11, 115)}
+CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), "U5": (u5, 100), "U6": (u6, 15),
+              "U7": (u7, 115), "U8": (u8, 15), "U9": (u9, 3), "U11": (u11, 115)}
+if sys.platform != "darwin":
+    del CONDITIONS["U6"], CONDITIONS["U7"]
 
 
 def used(engine, seconds):
     """Percent of a core in that time."""
-    before, start = engine.process.cpu(), time.time()
+    before, start = sum(p.cpu() for p in engine.counted), time.time()
     time.sleep(seconds)
-    return 100 * (engine.process.cpu() - before) / (time.time() - start)
+    return 100 * (sum(p.cpu() for p in engine.counted) - before) / (time.time() - start)
 
 
 def measure(name, program, limit):
@@ -601,7 +671,8 @@ def measure(name, program, limit):
         while used(engine, 1) > IDLE_CPU and time.time() < end:
             pass
         cpu = used(engine, IDLE_FOR)
-        now, top = (is_ - engine.before for is_ in (engine.process.now(), engine.process.highest()))
+        now = sum(p.now() for p in engine.counted) - engine.before
+        top = sum(p.highest() for p in engine.counted) - engine.before
         zombies = [child for child in engine.children() if "Z" in child[1]]
         del clients
     finally:
@@ -625,5 +696,8 @@ if __name__ == "__main__":
     if not args:
         sys.exit(__doc__)
     print(f"{'':4} {'':45} {'highest':>8} {'limit':>8} {'now':>8} {'CPU %':>7}  (MB)")
-    results = [measure(name, os.path.abspath(args[0]), limits[name]) for name in args[1:] or CONDITIONS]
+    try:
+        results = [measure(name, os.path.abspath(args[0]), limits[name]) for name in args[1:] or CONDITIONS]
+    finally:
+        Icon.forget()
     sys.exit(0 if all(results) else 1)

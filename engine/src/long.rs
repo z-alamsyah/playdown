@@ -254,6 +254,9 @@ mod tests {
 
     #[test]
     fn two_files_are_not_there_twice() {
+        if !crate::memory::alone("long::tests::two_files_are_not_there_twice") {
+            return;
+        }
         let file = "eA==".repeat(8 << 20);
         let text = json!({ "files": [{ "data": file }, { "data": file }] }).to_string();
         let (mut req, long) = read(&text).unwrap();
@@ -271,8 +274,8 @@ mod tests {
             over.store(true, Relaxed);
         });
         assert!(req["files"][1]["data"] == file && req["files"][0]["data"] == file);
-        // Other tests take some of their own at the same time.
-        assert!(most.into_inner() < before + (24 << 20));
+        let more = most.into_inner().saturating_sub(before);
+        assert!(more < 24 << 20, "{more}");
     }
 
     #[test]

@@ -287,7 +287,8 @@ cargo test --features demo        # unit tests, and the real program in temporar
 cargo test files::trash -- --ignored   # on a Mac: the trash, on a small disk image of its own
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
 # tests/systemd_check.sh: installed on Linux, and there after a restart. Only in CI
-cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit
+cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit.
+                                  # On a Mac also the icon in the menu bar, for which it needs Xcode's command line tools
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 ../contract/check.py real target/debug/playdown-engine      # and the engine itself
 cargo clippy --all-targets --features demo -- -D warnings
