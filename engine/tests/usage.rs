@@ -81,6 +81,7 @@ fn a_session_says_what_it_takes_and_what_of_it_claude_runs() {
     assert!(seen["mem"].as_u64() > seen["tool_mem"].as_u64(), "{seen}");
     let whole = point(&mut desktop, None, |_| true);
     assert!(whole["cpu"].as_f64() > Some(0.0) && whole["mem"].as_u64() > Some(100 << 20));
+    assert!(whole["swap"].is_u64() && seen["swap"].is_null(), "{whole}");
 
     let detail = desktop.ask("session_detail", json!({ "id": id }));
     let claude = json!({ "session_id": TALK, "model": "claude-x", "cost_usd": 0.5 });

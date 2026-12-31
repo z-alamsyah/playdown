@@ -525,10 +525,10 @@ CPU is in cores (`1.5` is one and a half), memory in bytes. Here and in `usage`.
 | `usage_watch` | `{id?, on}` | `null`. For this connection, and for several at once if asked for each |
 | `usage_clear` | | `null`. Of the whole computer and of all sessions |
 
-- A point: `{t, cpu, cpu_max, mem, mem_max, tool_cpu?, tool_mem?}`. `t` is Unix seconds, `cpu` and `mem` are the average of that `step`, `..._max` the highest value in it.
+- A point: `{t, cpu, cpu_max, mem, mem_max, tool_cpu?, tool_mem?, swap?}`. `t` is Unix seconds, `cpu` and `mem` are the average of that `step`, `..._max` the highest value in it.
 - Points begin with the second look, up to 10 seconds after a session was opened. Those of a terminal go with it, those of a chat are there when it is opened again.
 - When the engine was off or the computer asleep there are no points, and none of the whole computer either while no session was open and nobody watched it. Two that are further apart than `step` have a gap between them: do not draw a line across it.
-- The event has `point` with a `step` of 5.
+- The event has `point` with a `step` of 5. Of the whole computer it also has `swap`: the bytes of memory that are on the disk now. `usage_history` does not have it.
 
 Error: `no such session`.
 

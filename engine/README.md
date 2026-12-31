@@ -207,6 +207,8 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
     a conversation.
   - Files of a message go to `uploads`, only for this person, and are removed after
     three days.
+  - A name that a person gives a chat stays with its conversation, also when it is
+    closed. The engine keeps it (`src/chat/names.rs`), not Claude Code's files.
   - A message can wait for the end of a turn (`"queue": true`). The engine sends it
     then, also with nobody there.
   - A chat becomes a terminal and back, with the same conversation in Claude Code.
@@ -280,6 +282,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/meters.rs`, `src/meters/` | This computer, what the agents used, their accounts and plan limits, quota-axi |
 | `src/procs.rs` | The processes of this computer: what each one works and takes, who started whom |
 | `src/history.rs`, `src/history/` | What each session takes: its processes, the points of the graphs, Session Detail |
+| `src/env.rs` | What a terminal of the person has: the environment, and where their programs are |
 | `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
 | `src/chat.rs`, `src/chat/` | The chats: what Claude Code says and is told, what clients are shown of it, its files on disk |
 | `src/desk/chats.rs` | Chats among the sessions: opening, forks, from a terminal and back |

@@ -169,8 +169,13 @@ impl History {
         let of = id.map(String::from);
         if self.hub.watched.is(&of) {
             let mut event = json!({ "ev": "usage", "point": Point::of(t, sample).said() });
-            if let Some(id) = id {
-                event["id"] = id.into();
+            match id {
+                Some(id) => event["id"] = id.into(),
+                None => {
+                    if let Some(swap) = computer::swap() {
+                        event["point"]["swap"] = swap.into();
+                    }
+                }
             }
             let _ = self.hub.news.send(News {
                 to: For::All,

@@ -37,6 +37,11 @@ pub fn memory() -> (Option<u64>, Option<u64>) {
     os::memory()
 }
 
+/// What of the memory is on the disk, in bytes.
+pub fn swap() -> Option<u64> {
+    os::swap()
+}
+
 /// Closer together they say nothing, and several clients ask at once.
 const APART: Duration = Duration::from_millis(250);
 
@@ -106,12 +111,26 @@ mod os {
         })
     }
 
-    fn number<T: Copy + Default>(name: &CStr) -> Option<T> {
-        let (mut value, mut size) = (T::default(), size_of::<T>());
-        let to = std::ptr::from_mut(&mut value).cast();
-        // SAFETY: writes at most `size` bytes, and says how many.
-        let read = unsafe { libc::sysctlbyname(name.as_ptr(), to, &mut size, null_mut(), 0) };
+    /// Of numbers that the system has under a name.
+    trait Plain: Copy {}
+    impl Plain for i32 {}
+    impl Plain for u64 {}
+    impl Plain for libc::xsw_usage {}
+
+    fn number<T: Plain>(name: &CStr) -> Option<T> {
+        // SAFETY: a `Plain` one may be all zeros. The system writes at most `size`
+        // bytes into it, and says how many.
+        let (read, size, value) = unsafe {
+            let (mut value, mut size) = (zeroed::<T>(), size_of::<T>());
+            let to = std::ptr::from_mut(&mut value).cast();
+            let read = libc::sysctlbyname(name.as_ptr(), to, &mut size, null_mut(), 0);
+            (read, size, value)
+        };
         (read == 0 && size == size_of::<T>()).then_some(value)
+    }
+
+    pub fn swap() -> Option<u64> {
+        number::<libc::xsw_usage>(c"vm.swapusage").map(|swap| swap.xsu_used)
     }
 
     /// As Activity Monitor says it: what programs have, what the system needs for
@@ -155,6 +174,10 @@ mod os {
         super::meminfo(&read_to_string("/proc/meminfo").unwrap_or_default())
     }
 
+    pub fn swap() -> Option<u64> {
+        super::swapped(&read_to_string("/proc/meminfo").ok()?)
+    }
+
     pub fn pressure() -> Option<&'static str> {
         None
     }
@@ -177,15 +200,24 @@ fn stat(text: &str) -> Option<Ticks> {
 
 #[cfg(any(target_os = "linux", test))]
 fn meminfo(text: &str) -> (Option<u64>, Option<u64>) {
-    let of = |name: &str| {
-        let line = text.lines().find_map(|line| line.strip_prefix(name))?;
-        let kilobytes: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
-        Some(kilobytes * 1024)
-    };
-    let total = of("MemTotal:");
-    let free = of("MemAvailable:");
+    let total = bytes_of(text, "MemTotal:");
+    let free = bytes_of(text, "MemAvailable:");
     let used = total.zip(free).map(|(all, free)| all.saturating_sub(free));
     (total, used)
+}
+
+/// 0 on a computer that has no place for it.
+#[cfg(any(target_os = "linux", test))]
+fn swapped(text: &str) -> Option<u64> {
+    let free = bytes_of(text, "SwapFree:")?;
+    Some(bytes_of(text, "SwapTotal:")?.saturating_sub(free))
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn bytes_of(text: &str, name: &str) -> Option<u64> {
+    let line = text.lines().find_map(|line| line.strip_prefix(name))?;
+    let kilobytes: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
+    Some(kilobytes * 1024)
 }
 
 #[cfg(test)]
@@ -212,6 +244,10 @@ mod tests {
         assert_eq!(meminfo(text), (Some(16000 * 1024), Some(12000 * 1024)));
         assert_eq!(meminfo("MemTotal: 10 kB\n"), (Some(10 * 1024), None));
         assert_eq!(meminfo(""), (None, None));
+        let text = "SwapCached: 9 kB\nSwapTotal:  300 kB\nSwapFree:  100 kB\n";
+        assert_eq!(swapped(text), Some(200 * 1024));
+        assert_eq!(swapped("SwapTotal: 0 kB\nSwapFree: 0 kB\n"), Some(0));
+        assert_eq!(swapped("MemTotal: 10 kB\n"), None);
     }
 
     #[test]
@@ -227,5 +263,6 @@ mod tests {
         let (total, used) = (now["mem_total"].as_u64(), now["mem_used"].as_u64());
         assert!(used.unwrap() > 0 && used < total, "{now}");
         assert_eq!(now["pressure"].is_string(), cfg!(target_os = "macos"));
+        assert!(swap().is_some());
     }
 }

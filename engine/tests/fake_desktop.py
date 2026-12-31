@@ -1462,7 +1462,8 @@ async def tick():
                 OPENED.setdefault(row["id"], now)
             for row in [None] + rows:
                 of = {"id": row["id"]} if row else {}
-                await fake.to_all({"ev": "usage", **of, "point": point(row, now - now % 5, 5)})
+                swap = {} if row else {"swap": 1_288_490_189}
+                await fake.to_all({"ev": "usage", **of, "point": {**point(row, now - now % 5, 5), **swap}})
             await awake_changed()
         except Exception:
             traceback.print_exc()
