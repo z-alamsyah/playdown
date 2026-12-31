@@ -15,6 +15,7 @@ use crate::remote::bridge::Hub;
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::read::DecoderReader;
 use base64::write::EncoderStringWriter;
+use search::What;
 use serde_json::{json, Value};
 use std::fs::{self, File, Metadata};
 use std::io::{self, ErrorKind, Read};
@@ -225,7 +226,11 @@ fn call(
         }
         "read_image_data_url" => read_picture(Path::new(arg("path")?), out)?,
         "search_in_files" => {
-            let (root, what) = (arg("root")?, arg("query")?);
+            let (root, query) = (arg("root")?, arg("query")?);
+            let what = match args["regex"].as_bool() {
+                Some(true) => What::expression(query)?,
+                _ => What::words(query),
+            };
             say(out, search::search(Path::new(root), what, links));
         }
         "write_file" => {

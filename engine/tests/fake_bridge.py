@@ -1890,8 +1890,22 @@ def image_data_url(p):
     return f"data:{mime};base64," + base64.b64encode(open(p, "rb").read()).decode()
 
 
-def search(root, query):
+def expression(query):
+    """What a line is asked, for `regex: true`. The engine reads expressions with regex-lite, which has less than Python."""
+    no = "cannot search for this expression: "
+    if re.search(r"\(\?<?[=!]", query):
+        raise RpcError(no + "look-around is not supported")
+    if re.search(r"\\[1-9]", query):
+        raise RpcError(no + "backreferences are not supported")
+    try:
+        return re.compile(query, re.IGNORECASE | re.ASCII).search
+    except re.error as e:
+        raise RpcError(no + str(e))
+
+
+def search(root, query, regex=False):
     q = query.lower()
+    is_in = expression(query) if regex else lambda line: q in line.lower()
     if not q.strip():
         return []
     out, stack = [], [root]
@@ -1914,7 +1928,7 @@ def search(root, query):
             except (OSError, UnicodeDecodeError):
                 continue
             for i, line in enumerate(text.splitlines()):
-                if q in line.lower():
+                if is_in(line):
                     out.append({"path": fp, "line": i, "text": line.strip()[:200]})
                     if len(out) >= SEARCH_MOST:
                         return out
@@ -2167,7 +2181,7 @@ def run_call(cmd, a, key):
         dest = unique_path(d, name)
         open(dest, "wb").write(raw); print("UPLOAD", dest, len(raw), flush=True); return dest
     if cmd == "read_image_data_url": return image_data_url(arg(a, "path"))
-    if cmd == "search_in_files": return search(arg(a, "root"), arg(a, "query"))
+    if cmd == "search_in_files": return search(arg(a, "root"), arg(a, "query"), a.get("regex") is True)
     if cmd == "is_git_repo":
         p = arg(a, "path")
         return bool(shutil.which("git")) and os.path.isdir(p) and git(p, "rev-parse", "--is-inside-work-tree", check_ok=False).returncode == 0

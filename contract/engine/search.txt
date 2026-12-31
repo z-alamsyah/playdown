@@ -1,0 +1,24 @@
+# Searching the files of a folder for an expression.
+# needs: socket
+# group: files
+# file: find/a.ts "import { a } from \"./a\";\n  export const One = a(1);\nexport const two = a(22);\n"
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"search_in_files","args":{"root":"${home}/find","query":"const \\w+ = a\\(\\d+\\);$","regex":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": [{"path": "${home}/find/a.ts", "line": 1, "text": "export const One = a(1);"}, {"path": "${home}/find/a.ts", "line": 2, "text": "export const two = a(22);"}], "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"search_in_files","args":{"root":"${home}/find","query":"^export|ONE","regex":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": [{"path": "${home}/find/a.ts", "line": 1, "text": "export const One = a(1);"}, {"path": "${home}/find/a.ts", "line": 2, "text": "export const two = a(22);"}], "rid": 2}
+
+# Without it they are words.
+desktop → {"op":"rpc","rid":3,"cmd":"search_in_files","args":{"root":"${home}/find","query":"const \\w+"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": [], "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"search_in_files","args":{"root":"${home}/find","query":"a(1)","regex":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": [{"path": "${home}/find/a.ts", "line": 1, "text": "export const One = a(1);"}], "rid": 4}
+
+# One that cannot be used says why.
+desktop → {"op":"rpc","rid":5,"cmd":"search_in_files","args":{"root":"${home}/find","query":"a(?=b)","regex":true}}
+desktop ← {"ev": "rpc_result", "error": "cannot search for this expression: look-around is not supported", "ok": false, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"search_in_files","args":{"root":"${home}/find","query":"a(b","regex":true}}
+desktop ← {"ev": "rpc_result", "error": "${why:text}", "ok": false, "rid": 6}

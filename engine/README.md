@@ -234,7 +234,8 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
     reaches it, and no setting changes that.
   - It opens and closes with Tailscale, and every connection ends with it. Why it
     is closed is in `remote` on the command line, and in the line `network`.
-- **Files:** lists, reading and writing, searching, changes as they happen, and what
+- **Files:** lists, reading and writing, searching for words or an expression
+  (`regex: true`), changes as they happen, and what
   git says of them.
   - A text is opened up to 16 MB, a picture up to 25 MB. Large answers wait for each
     other, so that they stay within the memory the engine may take. One that has to

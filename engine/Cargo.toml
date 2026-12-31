@@ -45,6 +45,9 @@ if-addrs = "0.16"
 # To look through the files of Claude Code quickly. Already in the tree
 # (serde_json uses it).
 memchr = "2"
+# Searching files for an expression. Small, and brings nothing with it; a pattern
+# cannot make it slower than its length times that of the text.
+regex-lite = "0.1"
 # Tells of changes in folders that a client watches.
 notify = "9"
 # Telegram bot (long polling). rustls so Linux builds don't need OpenSSL.

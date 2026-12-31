@@ -229,7 +229,7 @@ Through the unix socket, or from a device with full access over Tailscale. A loo
 | `chat` | `session_fork` `{id, k?}` → `{id}` | A fork of an open session or of a past one. With `k` (the key of a turn) it has the conversation **before** that message, as `fork` in `ui_open`. Without `k`, all of it |
 | `lost` | `sessions_lost`, `sessions_reopen` `{ids}` | What was open when the engine ended the last time, and opening it again |
 | `settings` | `settings_get`, `settings_set` `{key, value}` | The settings of sessions, which the engine keeps. A secret is never sent |
-| `files` | `path_info` `{path, base?}` | Where a path leads that stands in a text |
+| `files` | `path_info` `{path, base?}`, and `regex` in `search_in_files` | Where a path leads that stands in a text; searching files for an expression |
 | `preview` | `html_preview_file` `{page, path}` | A file that belongs to an HTML page |
 | `awake` | `keep_awake_get`, `keep_awake_set` | Keeps the computer awake. Not there where it cannot be done, as on Linux |
 | `quota` | `quota_...`, `agent_folder_add`, `agent_folders_found`, `claude_meter_connect` | Installs, connects and reads the quota of accounts through **quota-axi**, as now |
@@ -559,8 +559,13 @@ Error: `no such session`.
 |---|---|---|
 | `path_info` | `{path, base?}`. `path` may begin with `~/`, or be relative to `base` | `{path, dir}`, with the whole path. `null`: nothing is there |
 | `copy_into` | `{src, dir}` | The path of the copy. A name that is taken gets a number |
+| `search_in_files` | `{root, query, regex: true}` | As in K5: at most 500 lines, `[{path, line, text}]`. `query` is an expression here. Without `regex: true` it is words, as always |
 
 Errors of `copy_into`: `no such folder`, `no such file`.
+
+- An expression is looked for in each line by itself, in upper or lower case: `^` and `$` are the ends of the line, with the spaces that `text` leaves out. A client that wants it more exact looks through the lines it gets. As there are never more than 500, some may be missing then.
+- `\w`, `\d`, `\s` and `\b`, and upper and lower case, only know the letters of ASCII. There is no `(?=`, `(?!`, `(?<=`, `(?<!`, `\1` or `\p{...}`.
+- Error: `cannot search for this expression: ...`, with the reason. Also for one that is too large (about 600 letters).
 
 **`preview`:** `html_preview_file` `{page, path}` → `{mime, dataBase64}`. `page` is the HTML file, `path` a file beside it, relative to its folder. Desktop shows the page in a web view without a network, and asks for each file that the page wants. Only what a web page is made of is sent, and nothing outside the folder of the page, also not through a link.
 
