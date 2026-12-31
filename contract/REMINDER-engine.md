@@ -1,6 +1,6 @@
 # Yang masih ditunggu desktop dari engine
 
-31 Desember 2026, dari nov (desktop) untuk PIC engine. Dicek terhadap engine `69f7aed` di branch `feat/playdown_2.0`.
+31 Desember 2026, dari nov (desktop) untuk PIC engine. Dicek terhadap engine `522443f` di branch `feat/playdown_2.0`.
 
 ## Ringkasan
 
@@ -10,15 +10,6 @@
 
 - **Rilis 2.0:** `desktop.yml` sudah membuat rilisnya. Yang belum: secret untuk tanda tangan dan notarisasi Apple, dan kapan versi naik ke 2.0.0 di tiga file sekaligus.
 - **`PHONE_APP` di `desktop.yml`:** tampilan chat yang baru butuh perubahan kecil di `playdown-apps`. Setelah itu masuk, commit yang dipatok perlu dinaikkan. Kami kabari.
-
-## Usulan kecil
-
-Tidak ada yang menahan pekerjaan kami.
-
-| Hal | Usulan |
-|---|---|
-| Mencari di isi file dengan regex | Pilihan `regex: true` di `search_in_files` |
-| `start --demo` kadang berhenti menjawab, 5 dari sekitar 30 kali tes desktop, saat `usage_history` dengan beberapa demo sekaligus. Engine-nya diam, CPU 0%, koneksi baru juga tidak dijawab. Engine tanpa `--demo` tidak pernah begitu | Dugaan: `fake_bridge.py` menunggu `drain()` sementara `bridge.rs` menunggu `write_all`, jadi tidak ada yang membaca |
 
 ## Sudah selesai
 
@@ -34,3 +25,5 @@ Tidak ada yang menahan pekerjaan kami.
 | Engine 2.0 menggantikan yang lama dan mengambil setelannya. Desktop mengambil tema, layout, shortcut, folder terakhir, dan catatan file | `60d413f` |
 | Build dan rilis untuk Mac. `Playdown --version` dijawab aplikasi | `72ce794` |
 | Cek update memakai versi aplikasi, juga saat tidak bisa diganti | `7b608ab` |
+| Mencari di isi file dengan regex | `522443f` |
+| `start --demo` tidak lagi berhenti menjawab | `7b49278` |

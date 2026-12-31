@@ -46,6 +46,11 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
+	<!-- For the programs in a terminal: without these macOS refuses them, and does not ask. -->
+	<key>NSAppleEventsUsageDescription</key>
+	<string>A program in a Playdown terminal wants to control another app.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>A program in a Playdown terminal wants to use the camera.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Playdown writes down what you say. It is recorded only while you hold right Option or the microphone is on, and stays on this Mac.</string>
 	<key>NSMainNibFile</key>

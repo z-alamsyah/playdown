@@ -17,6 +17,9 @@ class FindOptions {
     regex: regex ?? this.regex,
   );
 
+  /// What the engine is asked for. It only knows whole words in an expression.
+  String sent(String query) => regex && wholeWord ? '\\b(?:$query)\\b' : query;
+
   /// Null: nothing to look for, or an expression that cannot be read.
   RegExp? pattern(String query) {
     if (query.isEmpty) return null;
@@ -67,6 +70,9 @@ class SearchState {
   /// What the engine found for [query] and [options]; null: it looks in memory.
   List<FileHits>? found;
 
+  /// Why the engine does not look for this expression.
+  String? refused;
+
   /// It is still looking.
   bool busy = false;
 
@@ -97,15 +103,21 @@ List<FileHits> searchFiles(FolderFiles files, String query, FindOptions options)
   return out;
 }
 
-/// The lines the engine found, as hits. It finds words in any case and its
-/// lines begin at the first letter; files with typed text are looked through
-/// here.
+/// The lines the engine found, as hits. It finds words in any case, and its
+/// lines begin at the first letter and end after 200: what it found outside of
+/// that is a hit without a mark. Files with typed text are looked through here.
 List<FileHits> hitsOf(List<FoundLine> lines, FolderFiles files, String query, FindOptions options) {
   final p = options.pattern(query), by = <String, List<SearchHit>>{};
   if (p == null) return const [];
+  // The engine looked for just this, so each of its lines counts.
+  final exact = !options.matchCase && (options.regex || !options.wholeWord);
   var left = mostHits;
   for (final l in lines) {
     if (files.isUnsaved(l.path)) continue;
+    if (exact && !p.hasMatch(l.text)) {
+      if (left-- > 0) (by[l.path] ??= []).add(SearchHit(l.line, l.text, 0, 0));
+      continue;
+    }
     for (final m in p.allMatches(l.text)) {
       if (m.end == m.start || left-- <= 0) continue;
       (by[l.path] ??= []).add(SearchHit(l.line, l.text, m.start, m.end));

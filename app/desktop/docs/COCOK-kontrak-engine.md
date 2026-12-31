@@ -1,19 +1,12 @@
 # Kontrak engine dan kebutuhan desktop
 
-31 Desember 2026, dari nov (desktop) untuk PIC engine. Dicocokkan dengan `contract/CONTRACT.md` di `feat/playdown_2.0` (commit `69f7aed`) dan dicoba di mode demo dan engine asli.
+31 Desember 2026, dari nov (desktop) untuk PIC engine. Dicocokkan dengan `contract/CONTRACT.md` di `feat/playdown_2.0` (commit `522443f`) dan dicoba di mode demo dan engine asli.
 
 ## Ringkasan
 
 **Semua grup di `caps` sekarang ada di engine, dan semuanya sudah dipakai desktop. Terima kasih.** Yang terakhir: agent setup beserta cadangannya, update aplikasi, dan `hello.engine.build`.
 
-Tidak ada lagi yang kami tunggu. Yang tersisa hanya 2 usulan kecil.
-
-## Usulan kecil
-
-| # | Hal | Usulan | Sampai ada |
-|---|---|---|---|
-| 1 | `search_in_files` hanya mencari teks biasa. Desktop punya pilihan regex | Pilihan `regex: true` | Desktop menulis bahwa engine belum bisa |
-| 2 | `start --demo` kadang berhenti menjawab, 5 dari sekitar 30 kali tes desktop, saat `usage_history` dengan beberapa demo sekaligus. Engine-nya diam, CPU 0%, koneksi baru juga tidak dijawab. Engine tanpa `--demo` tidak pernah begitu | Dugaan: `fake_bridge.py` menunggu `drain()` sementara `bridge.rs` menunggu `write_all`, jadi tidak ada yang membaca | Tes diulang |
+Tidak ada lagi yang kami tunggu. Kedua usulan kecil juga sudah selesai: pencarian regex (`522443f`, sudah dipakai desktop) dan `start --demo` yang berhenti menjawab (`7b49278`).
 
 ## Yang sudah cocok
 

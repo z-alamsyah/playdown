@@ -65,6 +65,25 @@ void main() {
     expect(o.fill(o.pattern(r'(\w)\.(\w)')!.firstMatch('a.b')!, r'$2.$1'), 'b.a');
   });
 
+  test('lines of the engine become hits', () {
+    final files = FolderFiles(saved: {'a.ts': ''});
+    List<(int, int, int)> hits(String query, FindOptions o, String text) => [
+      for (final f in hitsOf([(path: 'a.ts', line: 3, text: text)], files, query, o))
+        for (final h in f.hits) (h.line, h.start, h.end),
+    ];
+    const words = FindOptions(), regex = FindOptions(regex: true);
+    expect(hits('one', words, 'one One'), [(3, 0, 3), (3, 4, 7)]);
+    expect(hits(r'one$', regex, 'one One'), [(3, 4, 7)]);
+    // In the spaces before the text, or behind the part that is sent.
+    expect(hits(r'^\s+one', regex, 'one'), [(3, 0, 0)]);
+    expect(hits('two', words, 'one'), [(3, 0, 0)]);
+    // The engine does not know of these.
+    expect(hits('one', const FindOptions(matchCase: true), 'ONE'), isEmpty);
+    expect(hits('one', const FindOptions(wholeWord: true), 'ones'), isEmpty);
+    expect(const FindOptions(regex: true, wholeWord: true).sent('a|b'), r'\b(?:a|b)\b');
+    expect(const FindOptions(wholeWord: true).sent('a.b'), 'a.b');
+  });
+
   test('the two sides of a comparison', () {
     final rows = diffLines(['# Wave 1', '', 'one', 'No'], ['# Wave 2', '', 'one', 'x', 'y']);
     expect([for (final r in rows) (r.left, r.right)], [(0, 0), (1, 1), (2, 2), (3, 3), (null, 4)]);

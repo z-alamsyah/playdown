@@ -67,22 +67,33 @@ class _SearchTabState extends State<SearchTab> {
   /// The engine looks through the disk, a moment after the last letter.
   void _ask(SearchState s, {bool now = false}) {
     _soon?.cancel();
-    s.busy = false;
+    s
+      ..busy = false
+      ..refused = null;
     final desk = _desk, place = widget.place, query = s.query, options = s.options;
     if (!desk.files.onDisk) return;
-    s.found = query.trim().isEmpty || options.regex ? const [] : s.found;
-    if (query.trim().isEmpty || options.regex) return;
+    if (query.trim().isEmpty || options.pattern(query) == null) {
+      s.found = const [];
+      return;
+    }
     s.busy = true;
     _soon = Timer(now ? Duration.zero : const Duration(milliseconds: 200), () async {
       var found = const <FileHits>[];
+      String? refused;
       try {
-        found = hitsOf(await desk.files.linesWith(place, query), desk.files.of(place), query, options);
+        final lines = await desk.files.linesWith(place, options.sent(query), regex: options.regex);
+        found = hitsOf(lines, desk.files.of(place), query, options);
       } on Refused catch (e) {
-        if (mounted) context.window.toast(e.words, bad: true);
+        if (options.regex) {
+          refused = e.words;
+        } else if (mounted) {
+          context.window.toast(e.words, bad: true);
+        }
       }
       if (s.query != query || s.options != options) return;
       s
         ..busy = false
+        ..refused = refused
         ..found = found;
       desk.searchChanged();
     });
@@ -194,8 +205,8 @@ class _SearchTabState extends State<SearchTab> {
                         ? 'This expression cannot be read.'
                         : s.busy && n == 0
                         ? 'Searching…'
-                        : s.found != null && s.options.regex
-                        ? 'The engine cannot search with expressions yet.'
+                        : s.refused != null
+                        ? s.refused!
                         : n == 0
                         ? 'No results.'
                         : n >= mostHits

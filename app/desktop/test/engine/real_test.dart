@@ -100,6 +100,10 @@ void main() {
     await until(() => File('$disk/moved.ts').existsSync(), 'the moved file');
     final lines = await files.linesWith(shop, 'cart');
     expect({for (final l in lines) (l.path, l.line)}, {('moved.ts', 1), ('src/list.ts', 2)});
+    final found = await files.linesWith(shop, r'\b(?:cart = [1])\b$', regex: true);
+    expect([for (final l in found) (l.path, l.line)], [('src/list.ts', 2)]);
+    final no = throwsA(isA<Refused>().having((e) => e.words, 'words', contains('look-around')));
+    await expectLater(files.linesWith(shop, 'a(?=b)', regex: true), no);
   });
 
   test('an HTML page gets the files beside it, and nothing else', () async {

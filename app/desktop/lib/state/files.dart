@@ -187,8 +187,8 @@ class FilesCubit extends AppCubit<Map<Place, FolderFiles>> {
   /// Not everything is in memory: [linesWith] looks through the disk.
   bool get onDisk => false;
 
-  /// Lines with [words], capitals or not.
-  Future<List<FoundLine>> linesWith(Place p, String words) async => const [];
+  /// Lines with [words], capitals or not. With [regex] they are an expression.
+  Future<List<FoundLine>> linesWith(Place p, String words, {bool regex = false}) async => const [];
 
   /// Told by the disk; null: gone. The one that shows the files listens.
   void Function(Place p, String path, String? now)? onOutside;

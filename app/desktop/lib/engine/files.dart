@@ -348,8 +348,9 @@ class LiveFiles extends FilesCubit {
   void _say(String words) => troubles.isClosed ? null : troubles.add(words);
 
   @override
-  Future<List<FoundLine>> linesWith(Place p, String words) async {
-    final got = await _on(p).call<List<dynamic>>('search_in_files', {'root': _on(p).pathOf(p), 'query': words});
+  Future<List<FoundLine>> linesWith(Place p, String words, {bool regex = false}) async {
+    final got = await _on(p)
+        .call<List<dynamic>>('search_in_files', {'root': _on(p).pathOf(p), 'query': words, if (regex) 'regex': true});
     return [
       for (final l in got)
         if (l is Map) (path: _within(p, '${l['path']}'), line: (l['line'] as int) + 1, text: '${l['text']}'),
