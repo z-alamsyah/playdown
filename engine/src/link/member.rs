@@ -52,7 +52,8 @@ impl Caller {
             let mut changed = self.group.watch();
             let (mut joining, mut calls) = (JoinSet::new(), JoinSet::new());
             loop {
-                if calls.is_empty() && self.group.belongs_to().is_some() {
+                // Not while it joins: the Master does not know it yet.
+                if calls.is_empty() && joining.is_empty() && self.group.belongs_to().is_some() {
                     calls.spawn(self.clone().call());
                 }
                 tokio::select! {
@@ -154,6 +155,10 @@ impl Caller {
         if self.group.joined(wanted.serial, to) {
             self.api.close_to_devices();
             let _ = say(&mut wire, json!({ "done": true })).await;
+            // The Master ends this once it has written down its new Member. A
+            // call before that would be from someone it does not know, and it
+            // would say that this computer was taken out.
+            let _ = hear_soon(&mut wire).await;
         }
         Ok(())
     }
@@ -327,5 +332,68 @@ fn answer(said: Option<Value>) -> Result<Value, String> {
         Some(why @ ("code" | "denied" | "timeout" | "full" | "busy" | "update")) => Err(why.into()),
         Some(_) => Err("denied".into()),
         None => Ok(said),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::home::{of_a_test, Home};
+    use crate::remote::webtab::WebTab;
+    use tokio::net::TcpListener;
+
+    fn key(name: &str) -> Arc<Key> {
+        let dir = of_a_test(&format!("member-{name}"));
+        Arc::new(Key::of(&Home::choose(Some(dir), None, false).unwrap()).unwrap())
+    }
+
+    /// A Master that takes its time to write down who joined.
+    #[tokio::test]
+    async fn a_new_member_calls_when_its_master_knows_it() {
+        let api = crate::api::tests::api("member-joins", &["group"]);
+        let dir = of_a_test("member-joins");
+        let hub = crate::remote::bridge::without_sessions();
+        let ours = key("joins");
+        let file = dir.join("group.json");
+        let (group, wants) = Group::load(ours.fingerprint.clone(), &["group"], file, hub.clone());
+        let web = WebTab::new(dir.join("web"), Some(dir.join("no-browser")));
+        let state = AppState::new("t".into(), hub, false, api.control.clone(), web, None);
+        let caller = Caller {
+            key: ours,
+            api,
+            group: group.clone(),
+            state,
+        };
+        let member = caller.keep(wants);
+
+        let (master, port) = (
+            key("master"),
+            TcpListener::bind("127.0.0.1:0").await.unwrap(),
+        );
+        let addr = port.local_addr().unwrap().to_string();
+        let called = || async {
+            let (tls, _) = master.accept(port.accept().await.unwrap().0).await.unwrap();
+            let mut wire = wire(tls, Role::Server).await;
+            let first = hear_soon(&mut wire).await.unwrap();
+            (wire, first)
+        };
+        let join = json!({ "addr": addr, "code": "K7Q29XMF" });
+        group.ask("join", &join).unwrap();
+        let (mut wire, first) = called().await;
+        assert!(first["join"].is_object(), "{first}");
+        let us = json!({ "name": "Master", "seal": sealed("master", "one") });
+        say(&mut wire, us).await.unwrap();
+        assert!(hear_soon(&mut wire).await.unwrap()["secret"].is_string());
+        say(&mut wire, json!({ "secret": "one" })).await.unwrap();
+        let yes = json!({ "yes": { "name": "Master" } });
+        say(&mut wire, yes).await.unwrap();
+        assert_eq!(hear_soon(&mut wire).await, Some(json!({ "done": true })));
+        assert!(group.belongs_to().is_some());
+        let early = tokio::time::timeout(Duration::from_millis(300), port.accept()).await;
+        assert!(early.is_err(), "it called before it was known");
+        drop(wire);
+        let (_wire, first) = called().await;
+        assert!(first["member"].is_object(), "{first}");
+        member.abort();
     }
 }
