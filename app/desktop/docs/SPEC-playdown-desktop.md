@@ -250,7 +250,7 @@ Gangguan di satu komputer tidak memengaruhi yang lain.
 | Satu window ditutup | Sesi tetap jalan |
 | Cmd+Q atau window terakhir (bawaan) | Desktop keluar tanpa bertanya, engine dan sesi tetap jalan (mode Engine), dan ikon Playdown tetap ada di menu bar macOS |
 | Desktop dimatikan paksa atau crash | Sama: engine dan ikon tetap jalan. Ikon adalah program kecil tersendiri (`macos/MenuBar`), bukan bagian dari proses desktop |
-| Ikon di menu bar | Jumlah sesi, **Open Playdown**, dan **Stop engine** (bertanya dulu bila ada yang bekerja). Angka di sebelah ikon: berapa yang menunggu jawaban. Hilang saat engine berhenti |
+| Ikon di menu bar | Jumlah sesi, **Open Playdown**, dan **Stop engine** (bertanya dulu bila ada yang bekerja). Angka di sebelah ikon: berapa yang menunggu jawaban. Hilang saat engine dihentikan. Kalau engine crash, ikon tetap ada dengan tanda peringatan dan **Start engine**; ikon tidak pernah menyalakan engine sendiri |
 | Cmd+Q atau window terakhir, "Keep running after quitting" dimatikan | Tanpa ikon. Mengirim `engine_quit`; bila ada sesi yang bekerja, tampil konfirmasi: berhenti, batal, atau **Tetap jalan di belakang** |
 | Cmd+Q, engine dijalankan lewat CLI, saat login, atau systemd | Sama: `engine_quit` hanya melepas pegangan desktop, tanpa konfirmasi |
 | Sesi di komputer lain sedang bekerja | Tetap jalan, dan tidak ikut dihitung di konfirmasi |

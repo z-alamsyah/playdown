@@ -1,7 +1,8 @@
 // The icon in the menu bar: what is left of Playdown when its windows are
 // closed or the app was killed. A program of its own, as the app's memory is
-// given back then. It holds nothing: it ends with the engine, and when "Keep
-// running after quitting" is switched off.
+// given back then. It holds nothing: it ends when the engine is stopped, and
+// when "Keep running after quitting" is switched off. When the engine crashed it
+// stays, says so, and can start it again; by itself it never does.
 //
 //   playdown-menubar <path of engine.sock> [<settings of the app>] [--login]
 //
@@ -20,7 +21,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
 
   private let socket: String
   private let settings: String?
-  /// Seconds without an engine before this ends.
+  /// Seconds without an engine before it counts as crashed.
   private var patience: Int
   /// The status of each session, to see it change.
   private var was: [String: String] = [:]
@@ -30,6 +31,9 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
   private var node: String?
   private var sessions = 0, working = 0, asking = 0
   private var missed = 0
+  /// It was there, or had to come at login, and is not; and it is being started.
+  private var crashed = false, starting = false
+  private var next: DispatchWorkItem?
   private var asked: ((_ result: Any?, _ error: String?) -> Void)?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -47,16 +51,65 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
   // MARK: the engine
 
   private func connect() {
+    next?.cancel()
+    next = nil
+    guard wire.peer == nil else { return }
     if !wire.connect(socket) { again() }
   }
 
   /// The connection broke without a goodbye. An engine that crashed is started
-  /// again by the app, when that is open; else there is nothing to show.
+  /// again by the app, when that is open; else the icon says it.
   private func again() {
     asked = nil
     missed += 1
-    guard missed <= patience else { return NSApp.terminate(nil) }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.connect() }
+    if missed > patience, !crashed {
+      // It never was there, or Playdown was removed: nothing to show.
+      guard item != nil || atLogin, FileManager.default.isExecutableFile(atPath: engine) else {
+        return NSApp.terminate(nil)
+      }
+      crashed = true
+      was = [:]
+      (sessions, working, asking) = (0, 0, 0)
+      item == nil ? show() : count()
+    }
+    let then = DispatchWorkItem { [weak self] in self?.connect() }
+    next = then
+    DispatchQueue.main.asyncAfter(deadline: .now() + (crashed ? 5 : 1), execute: then)
+  }
+
+  private var engine: String {
+    let named = ProcessInfo.processInfo.environment["PLAYDOWN_ENGINE_BIN"] ?? ""
+    return named.isEmpty ? Self.app.appendingPathComponent("Contents/MacOS/playdown-engine").path : named
+  }
+
+  /// As the app does it. It stays when it was to keep running, else it ends
+  /// after a minute without the app.
+  @objc private func startEngine() {
+    starting = true
+    let p = Process(), said = NSTemporaryDirectory() + "playdown-menubar-\(getpid()).txt"
+    FileManager.default.createFile(atPath: said, contents: nil)
+    p.executableURL = URL(fileURLWithPath: engine)
+    p.arguments = ["start", "--hold"]
+    p.environment = ProcessInfo.processInfo.environment.merging(
+      ["PLAYDOWN_ENGINE_HOME": (socket as NSString).deletingLastPathComponent]
+    ) { $1 }
+    p.standardOutput = FileHandle.nullDevice
+    p.standardError = FileHandle(forWritingAtPath: said)
+    let done = { [weak self] (trouble: String?) in
+      let words = (try? String(contentsOfFile: said, encoding: .utf8)) ?? ""
+      try? FileManager.default.removeItem(atPath: said)
+      guard let self = self else { return }
+      self.starting = false
+      self.connect()
+      guard let trouble = trouble else { return }
+      let last = words.split(separator: "\n").last.map(String.init)
+      self.say("The engine did not start", last ?? trouble)
+    }
+    p.terminationHandler = { p in
+      let code = p.terminationStatus
+      DispatchQueue.main.async { done(code == 0 ? nil : "It ended with exit code \(code).") }
+    }
+    do { try p.run() } catch { done(error.localizedDescription) }
   }
 
   private func hear(_ e: [String: Any]) {
@@ -65,7 +118,8 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
       missed = 0
       patience = 10
       node = (e["engine"] as? [String: Any])?["node"] as? String
-      if item == nil { show() }
+      crashed = false
+      item == nil ? show() : count()
     case "sessions":
       // Those of other computers come with their `node`: they go on by themselves.
       if let of = e["node"] as? String, of != node { return }
@@ -158,8 +212,19 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
     count()
   }
 
-  /// The number beside the icon: how many wait for an answer.
+  /// The number beside the icon: how many wait for an answer. Or a warning.
   private func count() {
+    if crashed {
+      let sign = NSTextAttachment()
+      sign.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+        .withSymbolConfiguration(
+          .init(pointSize: 11, weight: .regular).applying(.init(paletteColors: [.black, .systemYellow])))
+      let title = NSMutableAttributedString(string: " ")
+      title.append(NSAttributedString(attachment: sign))
+      item?.button?.attributedTitle = title
+      item?.button?.setAccessibilityLabel("Playdown, the engine is not running")
+      return
+    }
     item?.button?.title = asking > 0 ? " \(asking)" : ""
     item?.button?.setAccessibilityLabel(asking > 0 ? "Playdown, \(asking) need you" : "Playdown")
   }
@@ -193,6 +258,19 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
+    if crashed {
+      menu.addItem(
+        withTitle: starting ? "Starting the engine…" : "The engine stopped unexpectedly", action: nil, keyEquivalent: ""
+      ).isEnabled = false
+      menu.addItem(.separator())
+      let start = menu.addItem(withTitle: "Start engine", action: #selector(startEngine), keyEquivalent: "")
+      start.target = self
+      start.isEnabled = !starting
+      menu.addItem(withTitle: "Open Playdown", action: #selector(open), keyEquivalent: "").target = self
+      menu.addItem(withTitle: "Hide this icon", action: #selector(NSApplication.terminate), keyEquivalent: "").target =
+        NSApp
+      return
+    }
     var words = ["\(sessions) \(sessions == 1 ? "session" : "sessions")"]
     if working > 0 { words.append("\(working) working") }
     if asking > 0 { words.append("\(asking) \(asking == 1 ? "needs" : "need") you") }
