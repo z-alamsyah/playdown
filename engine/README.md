@@ -4,9 +4,9 @@ The part of Playdown 2.0 that keeps running without a window. It owns the
 sessions (terminals, chats, folders, meters); Playdown Desktop, phones and
 browsers only show them.
 
-**Now:** terminals, chats with Claude Code, files, meters, remote access over
-Tailscale (a phone or a browser opens a session without Playdown Desktop), and
-groups of computers. What is missing is under "The engine itself". For building
+**What it does:** terminals, chats with Claude Code, files, meters, remote access
+over Tailscale (a phone or a browser opens a session without Playdown Desktop),
+and groups of computers. More of it is under "The engine itself". For building
 Playdown Desktop there is a demo mode with made-up content, which has all of it.
 
 One binary, no telemetry. macOS and Linux.
@@ -54,7 +54,8 @@ is, `loginctl disable-linger` takes it back). After a crash systemd starts it ag
 
 - Without lingering `start` runs a plain process: systemd would end it with your last
   login. Most systems let a plain process go on, but not after a restart.
-- `stop` ends the terminals. What you let go of in one (tmux, `nohup`) goes on.
+- `stop` ends the terminals and what runs in them, also with `nohup`. What went
+  its own way, as tmux and `setsid` do, goes on.
 - A newer one: the same command again. The one that runs goes on until you
   `stop` and `start` it.
 - Fedora and others with SELinux were not tried out yet.
@@ -196,7 +197,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 
 ## The engine itself
 
-`start` without `--demo` is the engine as it will be, as far as it is there today:
+`start` without `--demo` is the engine itself:
 
 - **Terminals**, with the person's own shell: folders, tabs, their order, names,
   titles and status. `PLAYDOWN_ENGINE_HOME=/tmp/pde playdown-engine start --hold` is
@@ -285,7 +286,8 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   The one of before stays in `.Playdown.app.update` beside it until the next start.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
-  `stop` does this for all of them, and is done when they are gone.
+  `stop` does this for all of them, and is done when they are gone. What began a
+  session of its own, as tmux does, is not a part of the terminal any more.
 
 ## Develop
 

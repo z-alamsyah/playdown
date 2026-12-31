@@ -13,8 +13,8 @@ pub const AT_START: &str = "Start with the computer";
 
 /// How the service is run.
 const RUN: &[(&str, &str)] = &[
-    // The engine ends its sessions itself. What a person let go of in one (tmux,
-    // nohup) goes on without it, as it does without the terminal elsewhere.
+    // The engine ends its sessions itself. What went its own way in one, as tmux
+    // does, goes on without it, as it does without the terminal elsewhere.
     ("KillMode", "process"),
     // One program that took too much memory is not the end of all others.
     ("OOMPolicy", "continue"),

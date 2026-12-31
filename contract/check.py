@@ -704,7 +704,8 @@ class Real(Engine):
         """What the examples call by a name."""
         if not self.port:
             return {}
-        urls = self.line(lambda e: e["event"] == "urls")["urls"]
+        # Without an address until the port is open.
+        urls = self.line(lambda e: e["event"] == "urls" and e["urls"])["urls"]
         return {"site": SITE, "run": re.search(r"#t=([0-9a-f]+)", urls[0]["url"])[1]}
 
     def connect(self, path=None):
