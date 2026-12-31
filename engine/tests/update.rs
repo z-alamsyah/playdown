@@ -206,6 +206,19 @@ fn an_app_replaces_itself_and_opens_again() {
     let said = run(&engine, "start --hold");
     assert!(said.contains("made way"), "{said}");
     assert_eq!(place.status()["mode"], "engine");
+
+    // Where it may not be replaced, the version is still the app's.
+    drop(desktop);
+    place.ok("stop");
+    let may = |mode| fs::set_permissions(old.parent().unwrap(), fs::Permissions::from_mode(mode));
+    may(0o555).unwrap();
+    run(&engine, "start");
+    let found = json!({ "latest": "9.9.9", "newer": false, "way": "page" });
+    assert_eq!(
+        Desktop::open(&place).ask("app_update_check", json!({})),
+        found
+    );
+    may(0o755).unwrap();
 }
 
 /// Not a test of its own: what Playdown Desktop does for the one above, in a

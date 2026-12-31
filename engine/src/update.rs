@@ -44,7 +44,9 @@ const BY_HAND: &str = "this copy of Playdown cannot replace itself: get the new 
 
 pub struct Updates {
     from: String,
-    /// The app that this engine is in, when it can be replaced.
+    /// The app that this engine is in.
+    here: Option<PathBuf>,
+    /// The same, when it can be replaced.
     app: Option<PathBuf>,
     installs: Job,
 }
@@ -56,7 +58,8 @@ struct Release {
 
 impl Updates {
     pub fn new() -> Updates {
-        let app = app_here().filter(|app| is_replaceable(app));
+        let here = app_here();
+        let app = here.clone().filter(|app| is_replaceable(app));
         if let Some(app) = app.clone() {
             tokio::spawn(off_the_loop(move || clear(&beside(&app))));
         }
@@ -64,6 +67,7 @@ impl Updates {
         let of_a_test = of_a_test.ok().filter(|_| cfg!(feature = "demo"));
         Updates {
             from: of_a_test.unwrap_or(RELEASES.into()),
+            here,
             app,
             installs: Job::default(),
         }
@@ -95,7 +99,7 @@ impl Updates {
 
     /// The version on disk. After an update it is not the one that runs.
     async fn in_place(&self) -> String {
-        match &self.app {
+        match &self.here {
             Some(app) => version_of(app).await.unwrap_or(VERSION.into()),
             None => VERSION.into(),
         }
