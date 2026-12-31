@@ -15,6 +15,8 @@ engine=${1:-${ENGINE_SOURCE:-../../engine}}
 # Release: without the demo. For the same macOS as the app.
 MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --release --locked --manifest-path $engine/Cargo.toml --target-dir ${ENGINE_TARGET:-build/engine} \
   --target aarch64-apple-darwin &
+# What it kept of the last build has no symbols with it.
+rm -rf .dart_tool/flutter_build
 $flutter build macos --release --suppress-analytics --split-debug-info=build/symbols
 wait $!
 app=build/macos/Build/Products/Release/Playdown.app
