@@ -6,6 +6,7 @@
 //! No other network gets in, and there is no setting for one.
 
 use crate::api::Api;
+use crate::home::BESIDE;
 use crate::link::master::Computers;
 use crate::remote::https::{self, State};
 use crate::remote::web::{routes, AppState};
@@ -23,8 +24,8 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, watch};
 use tokio::task::{JoinHandle, JoinSet};
 
-/// Beside the Playdown before 2.0, which has 7423.
-const PORT: u16 = 7424;
+/// Phones know the one of the Playdown before 2.0, which is 7423.
+const PORT: u16 = if BESIDE { 7424 } else { 7423 };
 
 /// How often it is looked at whether Tailscale came or went.
 const LOOK_EVERY: Duration = Duration::from_secs(3);
@@ -477,14 +478,18 @@ mod tests {
     #[test]
     fn an_address_without_a_port_has_that_of_an_engine() {
         for (addr, with) in [
-            ("100.64.0.9", "100.64.0.9:7424"),
-            ("100.64.0.9:7", "100.64.0.9:7"),
-            ("mini", "mini:7424"),
-            ("mini.example.ts.net:7424", "mini.example.ts.net:7424"),
-            ("fd7a:115c:a1e0::1", "[fd7a:115c:a1e0::1]:7424"),
-            ("[fd7a:115c:a1e0::1]:9", "[fd7a:115c:a1e0::1]:9"),
+            ("100.64.0.9", "100.64.0.9:"),
+            ("mini", "mini:"),
+            ("fd7a:115c:a1e0::1", "[fd7a:115c:a1e0::1]:"),
         ] {
-            assert_eq!(with_port(addr), with);
+            assert_eq!(with_port(addr), format!("{with}{PORT}"));
+        }
+        for addr in [
+            "100.64.0.9:7",
+            "mini.example.ts.net:7",
+            "[fd7a:115c:a1e0::1]:9",
+        ] {
+            assert_eq!(with_port(addr), addr);
         }
     }
 

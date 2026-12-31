@@ -171,6 +171,16 @@ fn shown(key: &str, value: Value) -> Value {
     }
 }
 
+/// What of these is a setting, and another one than when nobody chose.
+pub fn good(chosen: Map<String, Value>) -> Map<String, Value> {
+    let good = chosen.into_iter().filter_map(|(key, value)| {
+        let kind = kind(&key)?;
+        let value = (kind.clean)(&value).filter(|value| *value != (kind.default)())?;
+        Some((key, value))
+    });
+    good.collect()
+}
+
 pub struct Settings {
     path: PathBuf,
     /// What the file has: only what someone chose, and also what this version

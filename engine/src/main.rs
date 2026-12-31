@@ -4,6 +4,7 @@
 mod alloc;
 mod api;
 mod awake;
+mod before;
 mod chat;
 mod client;
 #[cfg(feature = "demo")]
@@ -118,9 +119,9 @@ OPTIONS:
   --help            Show this help
 
 ENVIRONMENT:
-  PLAYDOWN_ENGINE_HOME  The engine's folder (default: ~/.playdown-next, or
-                        ~/.playdown-demo with --demo); its socket is
-                        engine.sock in there
+  PLAYDOWN_ENGINE_HOME  The engine's folder (default: ~/.playdown-next, from
+                        version 2 on ~/.playdown/engine, and with --demo
+                        ~/.playdown-demo); its socket is engine.sock in there
 ";
 
 /// How long an engine may take to be ready, or to stop.

@@ -6,6 +6,18 @@ use std::path::{Path, PathBuf};
 /// Names the engine's folder.
 pub const ENV: &str = "PLAYDOWN_ENGINE_HOME";
 
+/// This engine is used beside the Playdown before 2.0, with a folder and a port
+/// of its own. From version 2.0.0 on it takes the place of that one, and what
+/// that one knew is taken over (`before.rs`).
+pub const BESIDE: bool = is_beside(env!("CARGO_PKG_VERSION_MAJOR"));
+const fn is_beside(major: &str) -> bool {
+    matches!(major.as_bytes(), [b'0' | b'1'])
+}
+
+/// The folder in the person's home.
+pub const IN_PLACE: &str = ".playdown/engine";
+pub const USUAL: &str = if BESIDE { ".playdown-next" } else { IN_PLACE };
+
 /// The longest path a unix socket may have on macOS (Linux takes 4 more).
 const SOCK_MOST: usize = 103;
 
@@ -15,8 +27,7 @@ pub struct Home {
 }
 
 impl Home {
-    /// The folder from the environment, or the usual one. While the Playdown
-    /// before 2.0 is still in use the engine has a folder beside `~/.playdown`.
+    /// The folder from the environment, or the usual one.
     pub fn find(demo: bool) -> Result<Home, String> {
         let person = std::env::var_os("HOME")
             .map(PathBuf::from)
@@ -34,11 +45,7 @@ impl Home {
     ) -> Result<Home, String> {
         let dir = match (given, &person) {
             (Some(dir), _) => dir,
-            (None, Some(person)) => person.join(if demo {
-                ".playdown-demo"
-            } else {
-                ".playdown-next"
-            }),
+            (None, Some(person)) => person.join(if demo { ".playdown-demo" } else { USUAL }),
             (None, None) => {
                 return Err(format!(
                     "HOME is not set: name the engine's folder in {ENV}"
@@ -148,10 +155,6 @@ impl Home {
     pub fn meters(&self) -> PathBuf {
         self.dir.join("meters")
     }
-    /// Programs that the person had the engine install.
-    pub fn tools(&self) -> PathBuf {
-        self.dir.join("tools")
-    }
     /// Files that came with messages of a chat.
     pub fn uploads(&self) -> PathBuf {
         self.dir.join("uploads")
@@ -199,7 +202,7 @@ mod tests {
     fn the_usual_folders_stay_out_of_the_old_playdowns() {
         assert_eq!(
             choose(None, false).unwrap().sock(),
-            Path::new("/Users/me/.playdown-next/engine.sock")
+            Path::new("/Users/me").join(USUAL).join("engine.sock")
         );
         assert_eq!(
             choose(None, true).unwrap().sock(),
@@ -209,6 +212,12 @@ mod tests {
             choose(Some("/tmp/e"), true).unwrap().sock(),
             Path::new("/tmp/e/engine.sock")
         );
+    }
+
+    #[test]
+    fn version_2_takes_the_place_of_the_one_before() {
+        assert!(is_beside("0") && is_beside("1"));
+        assert!(!is_beside("2") && !is_beside("3") && !is_beside("10"));
     }
 
     #[test]

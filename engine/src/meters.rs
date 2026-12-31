@@ -50,6 +50,8 @@ pub struct Meters {
 impl Meters {
     pub fn new(home: &Home, person: &Path, settings: Arc<Settings>, env: Arc<Env>) -> Meters {
         let line = StatusLine::new(home.meters(), home.programs().join("pd-meter"));
+        // Of every Playdown of this person, like the voice models.
+        let tools = person.join(".playdown/tools");
         Meters {
             person: person.into(),
             settings,
@@ -58,7 +60,7 @@ impl Meters {
             usage: Arc::default(),
             line: Arc::new(line),
             accounts: Accounts::default(),
-            quota: Arc::new(Quota::new(home.tools(), person.into(), env.clone())),
+            quota: Arc::new(Quota::new(tools, person.into(), env.clone())),
             env,
         }
     }

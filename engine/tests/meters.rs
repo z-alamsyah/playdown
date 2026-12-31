@@ -256,5 +256,7 @@ fn quota_axi_is_there_once_it_is_wanted_and_ends_with_the_engine() {
     });
     place.ok("stop");
     assert!(gone_within(pid, Duration::from_secs(5)));
-    assert!(!place.0.join("tools/quota-axi.part").exists());
+    let tools = place.person().join(".playdown/tools");
+    assert!(tools.join("quota-axi").exists());
+    assert!(!tools.join("quota-axi.part").exists());
 }

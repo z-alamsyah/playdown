@@ -709,8 +709,12 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | Used by | Folder | Port |
 |---|---|---|
 | Demo mode | `~/.playdown-demo/` | None |
-| The engine beside the Tauri version | `~/.playdown-next/` | 7424 |
-| The engine after the Tauri version, and on Linux without a screen | `~/.playdown/engine/` | 7423 |
+| An engine before version 2.0.0: beside the Tauri version | `~/.playdown-next/` | 7424 |
+| From version 2.0.0 on: in the place of the Tauri version | `~/.playdown/engine/` | 7423 |
+
+- **The version alone decides.** Desktop does not have to know the folder: without `PLAYDOWN_ENGINE_HOME`, `status --json` says in `sock` where the socket is, also while no engine runs.
+- **What the Tauri version knew** is taken over once, when an engine starts in `~/.playdown/engine/` for the first time: `agentCommand`, `agentFolders`, `meterProviders`, `shellIntegration`, `remoteAccess`, `remoteHttps`, the Telegram bot, the paired devices, the bookmarks of the Web tab, and where skills came from. Its files stay as they are. Theme, layout, shortcuts and annotations are Desktop's to take over, from `~/Library/Application Support/id.alamsyah.playdown/`.
+- With `--view-only` in the arguments of its companion, the devices are taken over as ones that may only look, and the Telegram bot is not.
 
 **The demo mode** has made-up projects, terminals and chats. It does not run `claude`, reads none of the person's files and opens no port. It is held against the same examples as the engine, so what Desktop is built on is what is checked.
 

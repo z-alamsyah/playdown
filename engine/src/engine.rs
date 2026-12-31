@@ -2,6 +2,7 @@
 //! and serves until it is told to stop.
 
 use crate::api::{Api, Parts};
+use crate::before;
 use crate::desk::{self, Desk};
 use crate::group::{Group, Wanted};
 use crate::home::Home;
@@ -100,6 +101,9 @@ pub fn run(demo: bool, for_desktop: bool, scenario: Option<Scenario>) -> Result<
         std::env::set_current_dir(home.dir())
             .map_err(|e| format!("cannot use {}: {e}", home.dir().display()))?;
         version::build();
+        if let (false, Some(person)) = (demo, std::env::var_os("HOME")) {
+            before::take_over(&home, person.as_ref());
+        }
         let mode = match (demo, for_desktop) {
             (true, _) => Mode::Demo,
             (_, true) => Mode::Default,

@@ -87,8 +87,14 @@ playdown-engine group remove <id>           # on the Master
   keeps nothing of a file, nor of a chat.
 
 Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
-`PLAYDOWN_ENGINE_HOME`. It is separate from `~/.playdown`, so it can run beside
-the Playdown you use now.
+`PLAYDOWN_ENGINE_HOME`. It is separate from that of the Playdown you use now, so
+the two can run beside each other. They share the voice models and quota-axi in
+`~/.playdown`.
+
+**From version 2.0.0 on** the folder is `~/.playdown/engine` and the port 7423: the
+version in `Cargo.toml` alone decides (`BESIDE` in `src/home.rs`). At the first start
+there it takes over what the Playdown before knew, such as its settings and the
+paired devices (`src/before.rs`), and leaves the files of that one as they are.
 
 | File | What |
 |---|---|
@@ -242,7 +248,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - Meters: what the agents used comes from the files they write themselves, plan
   limits from Claude's status line (`shell/pd-meter`, when the person connects it)
   or from quota-axi. That one is installed only when asked for, into
-  `tools/quota-axi`, needs Node.js 22.19 or later, and runs only for one answer at a time.
+  `~/.playdown/tools`, needs Node.js 22.19 or later, and runs only for one answer at a time.
 - What each session takes of the processor and of the memory is measured every five
   seconds as long as one is open, and kept in `state.db` for a week. All that a
   session began counts, also what came and went between two looks and what was left
@@ -300,6 +306,7 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/main.rs` | The command line |
 | `src/engine.rs` | The running engine: lock, socket, ready, stop |
 | `src/local.rs` | The socket. The same connection code as for a phone |
+| `src/before.rs` | What the Playdown before 2.0 knew, taken over once |
 | `src/desk.rs` | What is open: folders, their sessions, the lists of them |
 | `src/files.rs`, `src/files/` | Files: read and written, whole folders, searching, the trash, git, changes |
 | `src/ws.rs` | The engine's end of a WebSocket: large files go through it without copies that stay |

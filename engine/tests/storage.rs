@@ -5,6 +5,7 @@ mod common;
 use common::*;
 use serde_json::{json, Value};
 use std::collections::HashSet;
+use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -259,4 +260,89 @@ fn a_folder_it_may_not_open_is_said_until_it_may() {
         over,
         json!({ "ev": "trouble", "kind": kind, "path": path, "over": true })
     );
+}
+
+/// The folder that version 2 has is given by hand here.
+#[test]
+fn what_the_playdown_before_knew_is_taken_over_once() {
+    let place = Place::new("before");
+    let engine = place.person().join(".playdown/engine");
+    let run = |line: &str| {
+        let mut command = place.command(line);
+        let out = command.env("PLAYDOWN_ENGINE_HOME", &engine).output();
+        let out = out.unwrap();
+        assert!(out.status.success(), "{line}: {out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let write = |path: PathBuf, value: Value| {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, value.to_string()).unwrap();
+        path
+    };
+    let read = |path: PathBuf| -> Value {
+        assert_eq!(std::fs::metadata(&path).unwrap().mode() & 0o777, 0o600);
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    };
+    let desktops = if cfg!(target_os = "macos") {
+        "Library/Application Support"
+    } else {
+        ".local/share"
+    };
+    let desktops = place.person().join(desktops).join("id.alamsyah.playdown");
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+    let device = |id: u64, name: &str| {
+        json!({
+            "id": format!("{id:016x}"), "name": name, "key": "ab".repeat(32), "created": now,
+            "seen": now, "kind": "app", "access": "full", "platform": "iOS 12.5", "via": "tailscale",
+        })
+    };
+    let devices = json!({ "v": 1, "devices": [device(1, "My iPad"), device(2, "My phone")] });
+    let theirs = place.person().join(".playdown");
+    let olds = [
+        write(
+            desktops.join("settings.json"),
+            json!({ "agentCommand": "claude --verbose", "remoteAccess": true, "theme": "dark" }),
+        ),
+        write(theirs.join("remote-devices.json"), devices.clone()),
+        write(theirs.join("web-bookmarks.json"), json!([])),
+    ];
+    // Damaged: said, and nothing else is the worse for it.
+    std::fs::write(theirs.join("skills.json"), "{").unwrap();
+    let before = olds.each_ref().map(|path| std::fs::read(path).unwrap());
+
+    run("start --hold");
+    let list = run("devices");
+    assert!(
+        list.contains("My iPad") && list.contains("My phone"),
+        "{list}"
+    );
+    assert_eq!(
+        read(engine.join("settings.json")),
+        json!({ "agentCommand": "claude --verbose", "remoteAccess": true })
+    );
+    assert_eq!(read(engine.join("devices.json")), devices);
+    assert_eq!(read(engine.join("web-bookmarks.json")), json!([]));
+    let log = run("logs");
+    assert!(log.contains("devices, bookmarks, settings"), "{log}");
+    assert!(log.contains("skills.json left out: it is damaged"), "{log}");
+
+    // What the person does from here on counts.
+    run(&format!("devices revoke {:016x}", 1));
+    run("stop");
+    std::fs::remove_file(engine.join("settings.json")).unwrap();
+    run("start --hold");
+    let list = run("devices");
+    assert!(
+        !list.contains("My iPad") && list.contains("My phone"),
+        "{list}"
+    );
+    assert!(!engine.join("settings.json").exists());
+    run("stop");
+    let after = olds.each_ref().map(|path| std::fs::read(path).unwrap());
+    assert_eq!(before, after, "its own files are as they were");
+
+    // One beside it begins with nothing.
+    place.ok("start --hold");
+    assert!(!place.ok("devices").contains("My phone"));
+    assert!(!place.0.join("devices.json").exists());
 }
