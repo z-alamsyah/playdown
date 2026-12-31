@@ -293,6 +293,8 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 cargo test --features demo        # unit tests, and the real program in temporary folders
 cargo test files::trash -- --ignored   # on a Mac: the trash, on a small disk image of its own
 tests/demo_check.sh               # the demo through its socket, every group of tests/ws_check.py
+tests/page.py target/debug/playdown-engine [folder]   # the browser page in a real Chrome, with a group of two engines.
+                                  # Puts pictures of it in the folder. The page has to stay ES2019 without flex `gap`: Safari 12
 # tests/systemd_check.sh: installed on Linux, and there after a restart. Only in CI
 cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit.
                                   # On a Mac also the icon in the menu bar, for which it needs Xcode's command line tools

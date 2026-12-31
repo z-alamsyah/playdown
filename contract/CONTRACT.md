@@ -15,7 +15,7 @@ What Playdown Desktop, the phone app and the browser page say to `playdown-engin
 ## K1. Rules
 
 1. **The format is what app 1.2.1 uses now.** No new format, no new `proto`, no translator.
-2. App 1.2.1 **and the browser page**, unchanged, work fully with the engine. Both get exactly the messages they get today, without one more field or event.
+2. App 1.2.1 **and the browser page of `playdown-remote` 0.12.1**, unchanged, work fully with the engine. Both get exactly the messages they get today, without one more field or event. The page that the engine itself serves is that one, and knows a group besides: it connects with `engine=1` and says everything else the way it always did.
 3. Desktop uses the same messages as the phone. Its way is always the unix socket of the engine on its own computer.
 4. What is needed besides is a **new `rpc` command** or a **new event** (K6), and only for a client that connects with `engine=1`. Fields, ops and events that exist keep their meaning and are not removed.
 5. A client ignores fields and events it does not know. App 1.2.1 does.
@@ -175,7 +175,7 @@ Examples: `frozen/rpc/`. A reason that comes from the system (`No such file or d
 
 ## K6. What is new
 
-Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never get it.**
+Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page of `playdown-remote` 0.12.1 never get it.**
 
 **A client asks for it with `engine=1` in the address of `/ws`:** `ws://localhost/ws?engine=1` for Desktop, or `ws://100.x.y.z:7423/ws?dt=<token>&engine=1` for a later phone app. Only that connection gets `engine` in `hello`, and the events of K6:
 
@@ -318,12 +318,14 @@ The exact content of a command is settled **before** its group is built, by addi
 **When the connection to a Member breaks:**
 
 - An `rpc` that was not answered ends with `offline`. It may have been done all the same.
-- A `ui_send` without its `ui_ack` is sent again with the same `cid` when the computer is back, as after a connection of its own that was lost.
+- A `ui_send` that no turn has the `cid` of yet, and no `ui_ack` either, is sent again with the same `cid` when the computer is back, as after a connection of its own that was lost.
 - `nodes` says `offline`. The client keeps the last lists of that computer, if it wants to show them.
 - When it is back, `nodes` says `online` and its lists come again, whole. What was attached or watched there has to be asked for again.
 - It can also be `offline` for a moment for one client only, when just that client's part of the connection broke. For the client it is the same.
 
-Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of today never see one.
+Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2.1 and the browser page of `playdown-remote` 0.12.1 never see one.
+
+The engine's own page (`engine/src/remote/page.html`) does all of this, and can be read as an example: IDs of other computers get the computer in front where they come in (`arrived`) and lose it where they go out (`say`).
 
 ### K6.6 The groups, one by one
 

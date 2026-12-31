@@ -53,6 +53,13 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
+  /* Which computer it runs on, when there are several. */
+  .where {
+    flex-shrink: 0; max-width: 45vw; margin-left: 8px; padding: 1px 7px; border: 1px solid #30363d; border-radius: 5px;
+    color: #8d96a0; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .where.off { border-color: rgba(210, 153, 34, .5); color: #d29922; }
+
   /* ---- session list (page 1) ---- */
   #viewList { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px; }
   .sect { margin-bottom: 20px; }
@@ -289,6 +296,26 @@
   .mt-part { margin-top: 14px; padding-top: 11px; border-top: 1px solid #30363d; }
   .ver { color: #484f58; font-size: 11px; text-align: center; padding: 14px 0 4px; }
   .ver button { background: none; border: 0; padding: 0; color: #6e7681; font: inherit; text-decoration: underline; cursor: pointer; }
+  /* One computer of several, above what is on it. */
+  .comp { display: flex; align-items: center; min-height: 36px; margin: 22px 2px 10px; }
+  .comp:first-child { margin-top: 2px; }
+  .comp .nm { font-size: 16px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .comp .st { flex-shrink: 0; margin-left: 9px; color: #8d96a0; font-size: 12.5px; }
+  .comp .st.off { color: #d29922; }
+  .comp button {
+    flex-shrink: 0; margin-left: auto; padding: 7px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 9px;
+    color: #8d96a0; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .comp button:active { background: #21262d; color: #e6edf3; }
+  .quiet { margin: 0 2px 10px; color: #6e7681; font-size: 13px; }
+  .gone { opacity: .5; }
+  .gone .row { cursor: default; }
+  .which { display: flex; margin-bottom: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .which button {
+    flex-shrink: 0; margin-right: 8px; padding: 7px 13px; background: #161b22; border: 1px solid #30363d; border-radius: 9px;
+    color: #8d96a0; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .which button.on { border-color: #58a6ff; background: #17304f; color: #e6edf3; }
   /* Above a list that is still showing while the computer cannot be reached. */
   .away {
     margin-bottom: 14px; padding: 10px 12px; background: #161b22; border: 1px solid #30363d;
@@ -810,7 +837,7 @@
     <button class="back" id="back">‹</button>
     <span class="conn" id="conn"></span>
     <span class="brand" id="brand">Playdown</span>
-    <span id="hdrSession"><span id="hdrDot" class="dot"></span><span class="nm" id="hdrName"></span><span class="badge hide" id="hdrBadge">UI</span></span>
+    <span id="hdrSession"><span id="hdrDot" class="dot"></span><span class="nm" id="hdrName"></span><span class="badge hide" id="hdrBadge">UI</span><span class="where hide" id="hdrWhere"></span></span>
     <span class="count" id="count"></span>
   </header>
 
@@ -971,6 +998,59 @@
   const $ = (id) => document.getElementById(id);
   const online = () => ws && ws.readyState === 1;
 
+  // ---- the computers of a group ----
+  // This page is let in by one computer. When that one leads a group, the
+  // others are reached through it: what comes from one of them says so in
+  // `node`, and what is for one of them is sent with it. An id is only unique
+  // on its own computer. So in this page an id from another computer has that
+  // computer in front, from where it comes in (`arrived`) to where it goes
+  // out (`say`), and nothing in between has to know.
+  const SEP = "\n"; // in no id
+  const nodeOf = (id) => { const i = String(id || "").indexOf(SEP); return i < 0 ? "" : id.slice(0, i); };
+  const afar = (node, id) => (node && typeof id === "string" ? node + SEP + id : id);
+  // key: "" is the computer that this page came from, and always the first.
+  const ALONE = [{ key: "", name: "", status: "online", home: "", view_only: false }];
+  let computers = ALONE;
+  let lists = {}, folders = {}; // the sessions and the open folders, by computer
+  const several = () => computers.length > 1;
+  const computer = (key) => computers.filter((c) => c.key === key)[0];
+  const nameOf = (key) => { const c = computer(key); return (c && c.name) || "This computer"; };
+  const reached = (key) => { const c = computer(key); return !!(online() && c && c.status === "online"); };
+  const homeOf = (key) => { const c = computer(key); return (c && c.home) || ""; };
+  // Whether only looking is allowed: here, or on that computer.
+  const lookOnly = (key) => { const c = computer(key); return VIEW_ONLY || !!(c && c.view_only); };
+  // The same two for the terminal or chat on screen.
+  const here = () => reached(nodeOf(current));
+  const looking = () => lookOnly(nodeOf(current));
+  function awayText(key) {
+    if (!online()) return "Not connected to Playdown";
+    const c = computer(key);
+    return nameOf(key) + (c && c.status === "update" ? " needs an update of Playdown" : " is offline");
+  }
+
+  function say(msg, node) {
+    const out = Object.assign({}, msg);
+    let to = node || "";
+    const strip = (o, k) => {
+      const at = nodeOf(o[k]);
+      if (at) { to = at; o[k] = o[k].slice(at.length + SEP.length); }
+    };
+    strip(out, "id"); strip(out, "ws");
+    if (out.fork) { out.fork = Object.assign({}, out.fork); strip(out.fork, "id"); }
+    if (to) out.node = to;
+    ws.send(JSON.stringify(out));
+  }
+  function arrived(ev) {
+    const node = ev.node;
+    if (!node) return;
+    ev.id = afar(node, ev.id);
+    // In the list of past sessions `id` is Claude's own, and `rid` the tab it is open in.
+    for (const s of ev.sessions || []) {
+      if (ev.ev === "ui_history") s.rid = afar(node, s.rid);
+      else { s.id = afar(node, s.id); s.ws = afar(node, s.ws); }
+    }
+  }
+
   function b64ToBytes(b64) {
     const bin = atob(b64);
     const out = new Uint8Array(bin.length);
@@ -1018,8 +1098,8 @@
   let ctrlArmed = false;
 
   function sendRaw(d) {
-    if (VIEW_ONLY || !current || !online()) return;
-    ws.send(JSON.stringify({ op: "input", id: current, data: strToB64(d) }));
+    if (!current || !here() || looking()) return;
+    say({ op: "input", id: current, data: strToB64(d) });
   }
   function sendData(d) {
     sendRaw(d);
@@ -1031,10 +1111,10 @@
   // reflow to phone width instead of wrapping 200-col desktop output.
   let resizeTimer;
   function sendResize() {
-    if (VIEW_ONLY || !current || !online() || !term) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      ws.send(JSON.stringify({ op: "resize", id: current, cols: term.cols, rows: term.rows }));
+      if (!current || !here() || looking() || !term) return;
+      say({ op: "resize", id: current, cols: term.cols, rows: term.rows });
     }, 250);
   }
 
@@ -1309,7 +1389,7 @@
   // altScreen(): full-screen TUI without its own scrollback.
   const mouseOn = () => {
     const mt = term.modes && term.modes.mouseTrackingMode;
-    return mt && mt !== "none" && !VIEW_ONLY;
+    return mt && mt !== "none" && !looking();
   };
   const altScreen = () => term.buffer.active.type === "alternate";
   function cellPos(x, y) {
@@ -1365,7 +1445,7 @@
       wheelAcc += lines;
       if (!wheelRaf) wheelRaf = requestAnimationFrame(flushWheel);
     } else if (altScreen()) {
-      if (VIEW_ONLY) return;
+      if (looking()) return;
       const key = lines > 0 ? "\x1b[B" : "\x1b[A";
       sendRaw(key.repeat(Math.min(4, Math.abs(lines))));
     } else {
@@ -1688,7 +1768,7 @@
   function hidePasteTip() { $("pasteTip").classList.add("hide"); }
   function pasteToTerm() {
     hidePasteTip();
-    if (VIEW_ONLY || !term) return;
+    if (looking() || !term) return;
     pasteText({
       note: "Pasted text goes straight to the terminal, without Enter.",
       put: (t) => term.paste(t), back: () => term.focus(), enter: () => sendData("\r"),
@@ -1902,6 +1982,15 @@
       add(url);
       return rows;
     }
+    // Of another computer of the group this page knows no address.
+    if (nodeOf(current)) {
+      const copy = el("button", { textContent: "Copy" });
+      copy.onclick = () => copyText(url, copy);
+      const what = el("span", { className: "lk", textContent: url });
+      what.appendChild(el("small", { textContent: `Only works on ${nameOf(nodeOf(current))} itself.` }));
+      rows.push(el("div", { className: "lkrow" }, [what, copy]));
+      return rows;
+    }
     const was = url.replace(/^https?:\/\//, "").split("/")[0];
     const here = location.hostname;
     add(onHost(url, here), `Was ${was} on the computer. Opens only if that server accepts outside connections.`);
@@ -2042,11 +2131,12 @@
   // sessions"); everything in it is text a model wrote, so it is only ever put
   // in the page with textContent - never innerHTML.
   const chat = { id: null, turns: [], meta: null, cmds: [], pending: [], offset: 0, nodes: [], opened: new Set(), stick: true, seen: false, wait: false, steps: {}, asked: {}, starts: {}, rx: 0, parts: false, older: 0, ask: 0, bad: 0 };
-  let wantNewChat = false, wantUi = true, knownIds = null, newTimer;
+  let wantNewChat = false, wantUi = true, wantOn = "", knownIds = null, newTimer;
   // Ask Playdown to open something and jump to the session that appears.
-  function expectNew(req) {
+  function expectNew(req, node) {
     forking = null;
-    if (!online()) return;
+    wantOn = node || nodeOf(req.fork && req.fork.id);
+    if (!reached(wantOn)) return;
     wantNewChat = true;
     wantUi = !req.terminal; // Resume can open the session in a terminal instead
     knownIds = sessions.map((x) => x.id);
@@ -2055,7 +2145,7 @@
       wantNewChat = false; knownIds = null;
       if (forking) { forking = null; flash("Playdown did not open the fork."); }
     }, 20000);
-    ws.send(JSON.stringify(req));
+    say(req, wantOn);
   }
 
   function isUi(s) { return s && s.kind === "claude-ui"; }
@@ -2399,7 +2489,7 @@
       const showing = isOpen(lk, false);
       const b = ce("button", "wall", showing ? "Hide steps" : "Show all " + (a.tc || "") + " steps");
       b.onclick = () => {
-        if (!showing && !(online() && chat.id)) { flash("Not connected to Playdown"); return; }
+        if (!showing && !(here() && chat.id)) { flash(awayText(nodeOf(chat.id))); return; }
         if (!showing) delete chat.asked[sk];
         flip(lk, showing);
         renderTurnsFrom(0, true);
@@ -2433,11 +2523,11 @@
   // in a row; each answer that arrives starts the count again, so a running agent's open list
   // keeps refreshing).
   function askSteps(t, a, sk) {
-    if (!online() || !chat.id) return;
+    if (!here() || !chat.id) return;
     const q = chat.asked[sk] || { t: 0, n: 0, tc: 0 };
     if (Date.now() - q.t < 4000 || q.n >= 3) return;
     chat.asked[sk] = { t: Date.now(), n: q.n + 1, tc: a.tc };
-    ws.send(JSON.stringify({ op: "ui_steps", id: chat.id, tool: t.id, agent: a.aid }));
+    say({ op: "ui_steps", id: chat.id, tool: t.id, agent: a.aid });
     setTimeout(() => { if (!chat.steps[sk] && chat.asked[sk]) renderTurnsFrom(0, false); }, 4500);
   }
   function onSteps(ev) {
@@ -2737,13 +2827,13 @@
   const picks = {}; // `${req}:${qIndex}` -> [labels]
   let pendSig = "";
   function sendUi(obj) {
-    if (VIEW_ONLY || !online() || !chat.id) return;
+    if (!chat.id || !here() || looking()) return;
     obj.id = chat.id;
-    ws.send(JSON.stringify(obj));
+    say(obj);
   }
   function permNode(p) {
     const box = ce("div", "perm");
-    const ro = VIEW_ONLY;
+    const ro = looking();
     if (p.q) {
       box.appendChild(ce("div", "pt", "Claude has a question"));
       p.q.forEach((q, qi) => {
@@ -2915,7 +3005,7 @@
         sendUi({ op: "ui_mode", mode: mo[0] });
         closeSheet();
       };
-      if (VIEW_ONLY) b.disabled = true;
+      if (looking()) b.disabled = true;
       kids.push(b);
     }
     openSheet("Mode", kids);
@@ -2931,7 +3021,7 @@
         const b = ce("button", "mrow" + (on ? " on" : ""), (on ? "✓ " : "") + c.t);
         if (c.s) b.appendChild(ce("small", "", c.s));
         b.onclick = () => { sendUi({ op: "ui_model", model: c.v }); closeSheet(); };
-        if (VIEW_ONLY) b.disabled = true;
+        if (looking()) b.disabled = true;
         kids.push(b);
       }
     };
@@ -2943,7 +3033,7 @@
     const lv = m.levels.concat([["auto", "Auto"]]);
     for (const l of lv) {
       const b = ce("button", (l[0] === "auto" ? !m.effort : m.effort === l[0]) ? "on" : "", l[1]);
-      b.disabled = VIEW_ONLY || m.busy;
+      b.disabled = looking() || m.busy;
       b.onclick = () => { sendUi({ op: "ui_effort", level: l[0] }); closeSheet(); };
       seg.appendChild(b);
     }
@@ -2951,7 +3041,7 @@
     if (m.ultraOk) {
       const u = ce("button", "mrow" + (m.ultra ? " on" : ""), (m.ultra ? "✓ " : "") + "Ultracode " + (m.ultra ? "on" : "off"));
       u.appendChild(ce("small", "", "Tap to turn " + (m.ultra ? "off" : "on")));
-      u.disabled = VIEW_ONLY || m.busy;
+      u.disabled = looking() || m.busy;
       u.onclick = () => { sendUi({ op: "ui_effort", level: "ultracode", on: !m.ultra }); closeSheet(); };
       kids.push(u);
     }
@@ -2966,11 +3056,8 @@
       if (busy) sendUi({ op: "ui_interrupt" });
       return;
     }
-    if (!online()) { flash("Not connected: your message was kept."); return; }
-    sendUi({
-      op: "ui_send", text,
-      files: chat.files.map((f) => ({ name: f.name, mime: f.mime, data: f.data })),
-    });
+    if (!here()) { flash(awayText(nodeOf(chat.id)) + ": your message was kept."); return; }
+    post(text, chat.files);
     ta.value = "";
     chat.files = [];
     drawChips();
@@ -2979,6 +3066,37 @@
     drawBar();
     drawCmds();
   }
+  // What was sent and is not in its chat yet. The computer remembers `cid`:
+  // after a lost connection the same message is sent once more, and is only
+  // taken when it did not arrive the first time. It has arrived when a turn
+  // has its `cid`; a `ui_ack` says that it was not sent.
+  const mail = {};
+  function post(text, files) {
+    const id = chat.id;
+    const cid = "m-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    const m = { text, files, msg: { op: "ui_send", id, cid, text, files: files.map((f) => ({ name: f.name, mime: f.mime, data: f.data })) } };
+    mail[id] = m;
+    say(m.msg);
+  }
+  const SEND_NO = {
+    busy: "Claude is still working", queued: "Another message is waiting", readonly: "This chat can only be looked at",
+    gone: "This chat is closed", big: "Too much to send at once",
+  };
+  function onSent(ev) {
+    const m = mail[ev.id];
+    if (!m || m.msg.cid !== ev.cid) return;
+    delete mail[ev.id];
+    // Back into the text box, unless something new is in it already.
+    const on = chat.id === ev.id, free = on && !$("cin").value && !chat.files.length;
+    if (free) {
+      $("cin").value = m.text;
+      chat.files = m.files;
+      drawChips(); growInput(); drawBar();
+    } else if (!on && !drafts[ev.id]) drafts[ev.id] = m.text;
+    const why = ev.why === "offline" || ev.why === "update" ? awayText(nodeOf(ev.id)) : SEND_NO[ev.why] || "Playdown did not take it";
+    if (on) flash(why + ": your message was not sent.");
+  }
+
   // ---- "/" commands: the list opens when a "/" starts a word anywhere in the text ----
   // Not inside a word or a path ("and/or", "src/lib", "https://").
   function slashAt() {
@@ -3190,7 +3308,7 @@
     v.onclick = closePic;
     v.appendChild(im); v.appendChild(note); v.appendChild(x);
     $("viewChat").appendChild(v);
-    if (online() && chat.id) ws.send(JSON.stringify({ op: "ui_pic", id: chat.id, k, n }));
+    if (here() && chat.id) say({ op: "ui_pic", id: chat.id, k, n });
   }
   function onPic(ev) {
     if (ev.id !== chat.id || ev.k !== pic.k || ev.n !== pic.n || !$("viewer") || !PIC_TYPE.test(ev.mime)) return;
@@ -3209,7 +3327,7 @@
   const FIRST_TURNS = 20, OLDER_TURNS = 20;
   // Watch the chat. `anew`: as if nothing of it were here.
   function attachChat(anew) {
-    if (!online() || !chat.id) return;
+    if (!here() || !chat.id) return;
     const have = [];
     if (!anew) {
       for (let i = Math.max(0, chat.turns.length - 50); i < chat.turns.length; i++) {
@@ -3221,7 +3339,7 @@
     chat.asked = {};
     chat.older = 0;
     chat.ask = Date.now();
-    ws.send(JSON.stringify({ op: "ui_attach", id: chat.id, v: 2, first: Math.max(FIRST_TURNS, have.length), have }));
+    say({ op: "ui_attach", id: chat.id, v: 2, first: Math.max(FIRST_TURNS, have.length), have });
   }
   // What is here does not fit what came: ask again, with nothing the second
   // time, and not over and over.
@@ -3356,10 +3474,10 @@
     b.disabled = !!chat.older;
   }
   function loadOlder() {
-    if (!chat.parts || chat.wait || chat.older || !(chat.offset > 0) || !online()) return;
+    if (!chat.parts || chat.wait || chat.older || !(chat.offset > 0) || !here()) return;
     const id = chat.id, asked = chat.older = Date.now();
     drawOlder();
-    ws.send(JSON.stringify({ op: "ui_page", id, before: chat.offset, n: OLDER_TURNS, have: [] }));
+    say({ op: "ui_page", id, before: chat.offset, n: OLDER_TURNS, have: [] });
     setTimeout(() => {
       if (chat.id !== id || chat.older !== asked) return;
       chat.older = 0;
@@ -3369,10 +3487,10 @@
   }
   // All of a turn that came without its first rows.
   function askWhole(ix, b) {
-    if (!online() || chat.wait) return flash("Not connected to Playdown");
+    if (!here() || chat.wait) return flash(here() ? "Not connected to Playdown" : awayText(nodeOf(chat.id)));
     b.disabled = true;
     b.textContent = "Loading earlier steps…";
-    ws.send(JSON.stringify({ op: "ui_page", id: chat.id, before: ix + 1, n: 1, have: [], whole: true }));
+    say({ op: "ui_page", id: chat.id, before: ix + 1, n: 1, have: [], whole: true });
     setTimeout(() => { if (b.parentNode) { b.disabled = false; b.textContent = "Show earlier steps"; } }, 10000);
   }
   let movedAt = 0, touching = false, restTimer;
@@ -3413,7 +3531,7 @@
     unloaded: "What came before this message is not loaded in Playdown. Fork from a later message.",
     empty: "Send a message first: this session has nothing to fork yet.",
   };
-  function canFork(t) { return !VIEW_ONLY && !!(chat.meta && chat.meta.fork) && !!t.k && t.div == null; }
+  function canFork(t) { return !looking() && !!(chat.meta && chat.meta.fork) && !!t.k && t.div == null; }
   function askFork(t) {
     openSheet("Fork the session?", [
       el("div", { className: "note", textContent: "Opens a new chat that keeps everything before this message. The message goes back into the text box, so you can change it first. This chat stays as it is." }),
@@ -3424,7 +3542,7 @@
     ]);
   }
   function fork(t) {
-    if (!online() || !chat.id) return flash("Not connected to Playdown");
+    if (!here() || !chat.id) return flash(awayText(nodeOf(chat.id)));
     const row = sessions.filter((x) => x.id === chat.id)[0];
     const cid = "fork-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
     const req = { op: "ui_open", fork: { id: chat.id, k: t.k }, cid };
@@ -3438,6 +3556,7 @@
     };
   }
   function onAck(ev) {
+    onSent(ev);
     if (!forking || ev.cid !== forking.cid || ev.ok) return;
     forking = null;
     wantNewChat = false; knownIds = null;
@@ -3474,6 +3593,8 @@
   function showChat(draw) {
     const first = !chat.seen;
     chat.seen = true;
+    const sent = mail[chat.id];
+    if (sent && chat.turns.some((t) => t.cid === sent.msg.cid)) delete mail[chat.id];
     // Decide "following the bottom" before anything resizes the scroll area.
     chat.stick = first || nearBottom();
     $("chatMain").className = chat.links ? "links" : "";
@@ -3518,7 +3639,7 @@
       $("pend").innerHTML = "";
     }
     current = id;
-    $("composer").style.display = VIEW_ONLY ? "none" : "block";
+    $("composer").style.display = looking() ? "none" : "block";
     renderHeader();
     attachChat();
   }
@@ -3528,7 +3649,7 @@
     if (chat.id && $("cin").value) drafts[chat.id] = $("cin").value;
     $("cin").value = "";
     drawCmds();
-    if (online() && chat.id) ws.send(JSON.stringify({ op: "ui_detach", id: chat.id }));
+    if (here() && chat.id) say({ op: "ui_detach", id: chat.id });
     chat.id = null;
     $("viewChat").style.display = "none";
     $("cin").blur();
@@ -3572,7 +3693,7 @@
 
 
   // ---- resume a past Claude session ----
-  let histUi = null, histData = null, histTimer;
+  let histUi = null, histData = null, histOn = "", histTimer;
   function ago(sec) {
     const d = Math.max(0, Date.now() / 1000 - sec);
     if (d < 90) return "just now";
@@ -3580,8 +3701,8 @@
     if (d < 129600) return Math.round(d / 3600) + " h ago";
     return Math.round(d / 86400) + " d ago";
   }
-  function openHistory() {
-    histData = null;
+  function openHistory(node) {
+    histData = null; histOn = node;
     const q = ce("input", "field");
     q.placeholder = "Search past sessions";
     q.style.marginBottom = "10px";
@@ -3590,8 +3711,8 @@
     q.oninput = drawHistory;
     openSheet("Resume a Claude session", [q, list]);
     drawHistory();
-    if (!online()) { list.textContent = "Not connected to the computer."; return; }
-    ws.send(JSON.stringify({ op: "ui_history" }));
+    if (!reached(node)) { list.textContent = awayText(node) + "."; return; }
+    say({ op: "ui_history" }, node);
     clearTimeout(histTimer);
     histTimer = setTimeout(() => {
       if (!histData && histUi) histUi.list.textContent = "No answer. Is Playdown open on a folder?";
@@ -3626,7 +3747,7 @@
   function resumeSession(h, inTerminal) {
     closeSheet();
     if (h.rid && !inTerminal) return openChat(h.rid); // already open on the computer
-    expectNew({ op: "ui_open", resume: h.id, title: h.t, terminal: !!inTerminal });
+    expectNew({ op: "ui_open", resume: h.id, title: h.t, terminal: !!inTerminal }, histOn);
   }
 
   function name(s) { return s.custom || s.title || s.label; }
@@ -3644,9 +3765,37 @@
     return el;
   }
 
-  function sendOp(obj) {
-    if (VIEW_ONLY || !online()) return;
-    ws.send(JSON.stringify(obj));
+  function sendOp(obj, node) {
+    const on = node || nodeOf(obj.id);
+    if (!lookOnly(on) && reached(on)) say(obj, on);
+  }
+
+  // What can be started on a computer: the buttons above a list of one, and
+  // behind "+ New" when there are several.
+  const STARTS = [
+    { label: "+ agent", name: "Agent", go: (node) => sendOp({ op: "open", agent: true }, node) },
+    { label: "+ terminal", name: "Terminal", go: (node) => sendOp({ op: "open", agent: false }, node) },
+    { label: "+ Claude chat", name: "Claude chat", go: (node) => expectNew({ op: "ui_open" }, node) },
+    { label: "↺ Resume a Claude session", name: "Resume a Claude session", go: openHistory, wide: true },
+  ];
+  function startOn(node) {
+    openSheet("New on " + nameOf(node), STARTS.map((s) => el("button", {
+      className: "mrow", textContent: s.name, onclick: () => { closeSheet(); s.go(node); },
+    })));
+  }
+  function startButtons() {
+    return el("div", { className: "actions" }, STARTS.map((s) => el("button", {
+      className: s.wide ? "wide2" : "", textContent: s.label, onclick: () => s.go(""),
+    })));
+  }
+
+  // The heading of one computer of several. `button`: what can be done there.
+  function compHead(c, button) {
+    const kids = [ce("span", "nm", nameOf(c.key))];
+    if (c.status === "offline" || c.status === "update") kids.push(ce("span", "st off", c.status === "update" ? "Needs an update" : "Offline"));
+    else if (c.view_only && !VIEW_ONLY) kids.push(ce("span", "st", "Look only"));
+    if (button) kids.push(button);
+    return el("div", { className: "comp" }, kids);
   }
 
   function renderList() {
@@ -3660,42 +3809,39 @@
     if (gate === "unreachable" && sessions.length) root.appendChild(el("div", { className: "away", textContent: UNREACHABLE + " Trying again…" }));
     const hint = installHint();
     if (hint) root.appendChild(hint);
-    if (!VIEW_ONLY && online()) {
-      const acts = document.createElement("div");
-      acts.className = "actions";
-      const mk = (label, agent) => {
-        const b = document.createElement("button");
-        b.textContent = label;
-        b.onclick = () => sendOp({ op: "open", agent });
-        acts.appendChild(b);
-      };
-      mk("+ agent", true);
-      mk("+ terminal", false);
-      const c = document.createElement("button");
-      c.textContent = "+ Claude chat";
-      c.onclick = () => expectNew({ op: "ui_open" });
-      acts.appendChild(c);
-      const r = document.createElement("button");
-      r.className = "wide2";
-      r.textContent = "↺ Resume a Claude session";
-      r.onclick = openHistory;
-      acts.appendChild(r);
-      root.appendChild(acts);
+    if (several()) {
+      for (const c of computers) {
+        const can = reached(c.key) && !lookOnly(c.key);
+        root.appendChild(compHead(c, can && el("button", { textContent: "+ New", onclick: () => startOn(c.key) })));
+        const list = lists[c.key] || [];
+        // Out of reach: what it had last, but there is nothing to open.
+        const box = reached(c.key) ? root : root.appendChild(ce("div", "gone"));
+        if (list.length) drawSessions(box, list);
+        else if (reached(c.key)) root.appendChild(ce("div", "quiet", "No sessions."));
+      }
+      root.appendChild(footer());
+      return;
     }
+    if (!VIEW_ONLY && online()) root.appendChild(startButtons());
     if (!sessions.length) {
       const d = document.createElement("div");
       d.className = "empty";
       d.textContent = expired
-        ? "This link has expired - Playdown starts a new one each run. Scan the QR again in Playdown → Settings → Remote."
-        : gate === "nolink" ? "Open this page from the QR code in Playdown → Settings → Remote."
+        ? "This link has expired: there is a new one each time Playdown starts. Copy it on the computer, in Playdown under Devices → Pair a device → Browser."
+        : gate === "nolink" ? "This address needs a link. Copy it on the computer, in Playdown under Devices → Pair a device → Browser."
         : gate === "unreachable" ? UNREACHABLE + " Trying again…"
         : online() ? "No sessions in Playdown." : "Connecting…";
       root.appendChild(d);
       if (way === "device") root.appendChild(footer()); // Forget stays in reach
       return;
     }
+    drawSessions(root, sessions);
+    root.appendChild(footer());
+  }
+
+  function drawSessions(root, list) {
     for (const sect of STATUS_SECTIONS) {
-      const items = sessions.filter((s) => s.status === sect.key);
+      const items = list.filter((s) => s.status === sect.key);
       if (!items.length) continue;
       const box = document.createElement("div");
       box.className = "sect";
@@ -3722,7 +3868,7 @@
           meta.appendChild(sub);
         }
         b.appendChild(meta);
-        if (!VIEW_ONLY) {
+        if (!lookOnly(nodeOf(s.id)) && reached(nodeOf(s.id))) {
           const x = document.createElement("button");
           x.className = "x";
           x.textContent = "✕";
@@ -3734,17 +3880,19 @@
           };
           b.appendChild(x);
         }
-        b.onclick = () => (isUi(s) ? openChat(s.id) : openSession(s.id));
+        b.onclick = () => {
+          if (nodeOf(s.id) && !reached(nodeOf(s.id))) return;
+          if (isUi(s)) openChat(s.id); else openSession(s.id);
+        };
         box.appendChild(b);
       }
       root.appendChild(box);
     }
-    root.appendChild(footer());
   }
 
   // The version and, for a paired device, its name and the way out.
   function footer() {
-    const ver = el("div", { className: "ver" }, [`playdown-remote v${VERSION}`]);
+    const ver = el("div", { className: "ver" }, [`Playdown ${VERSION}`]);
     if (way === "device" && device) {
       ver.appendChild(document.createTextNode(` · This device: ${device.name} · `));
       ver.appendChild(el("button", { textContent: "Forget", onclick: forget }));
@@ -3766,6 +3914,11 @@
       $("hdrDot").className = "hide";
       $("hdrBadge").className = "badge hide";
     }
+    // Which of several computers this is on, and that it went away.
+    const on = inTerm ? nodeOf(current) : files.node;
+    const away = !!on && online() && !reached(on);
+    $("hdrWhere").className = "where" + (several() && (inTerm || inside) ? "" : " hide") + (away ? " off" : "");
+    $("hdrWhere").textContent = nameOf(on) + (away ? ", offline" : "");
     if (inTerm) {
       const s = sessions.find((x) => x.id === current);
       $("hdrName").textContent = s ? name(s) : "";
@@ -3786,7 +3939,7 @@
       if (!term) initTerm();
       if (fresh) {
         term.reset();
-        if (online()) ws.send(JSON.stringify({ op: "attach", id }));
+        if (here()) say({ op: "attach", id });
         // After the scrollback replay lands, the resize's SIGWINCH makes the
         // TUI redraw itself at phone width.
         sendResize();
@@ -3868,7 +4021,7 @@
     hideTabViews();
     $(TABS[key].view).style.display = TABS[key].flex ? "flex" : "block";
     if (key === "list") renderList();
-    if (key === "files") renderFiles(files.at[files.dir]);
+    if (key === "files") renderFiles(files.at[spot(files.dir)]);
     if (key === "meters") renderMeters();
     refreshTab();
     renderHeader();
@@ -3888,13 +4041,15 @@
   // only inside the folders that are open in Playdown.
   const asks = {};
   let lastAsk = 0;
-  function rpc(cmd, args, ms) {
+  // `node`: the computer that is asked, when it is another one.
+  function rpc(cmd, args, ms, node) {
     return new Promise((done, fail) => {
       if (!online()) return fail(new Error(UNREACHABLE));
+      if (!reached(node || "")) return fail(new Error(awayText(node) + "."));
       const id = ++lastAsk;
       const late = () => { delete asks[id]; fail(new Error("Playdown did not answer. Try again, or update Playdown on the computer.")); };
       asks[id] = { done: done, fail: fail, timer: setTimeout(late, ms || 15000) };
-      ws.send(JSON.stringify({ op: "rpc", rid: id, cmd: cmd, args: args || {} }));
+      say({ op: "rpc", rid: id, cmd: cmd, args: args || {} }, node);
     });
   }
   function onAnswer(ev) {
@@ -3905,6 +4060,7 @@
     if (ev.ok) return a.done(ev.result);
     const why = String(ev.error || "Playdown could not do that.");
     a.fail(new Error(
+      ev.node && (ev.why === "offline" || ev.why === "update") ? awayText(ev.node) + "." :
       /^not available/.test(why) ? "Playdown on the computer is too old for this. Update it there."
       : /^outside the folders/.test(why) ? "This leads outside the folders that are open in Playdown."
       : why));
@@ -4144,10 +4300,11 @@
     if (marks.length) head.appendChild(el("button", { textContent: web.editing ? "Done" : "Edit", onclick: () => { web.editing = !web.editing; drawWeb(); } }));
     box.appendChild(head);
     box.appendChild(cards);
+    const who = several() ? nameOf("") : "the computer"; // never one of the others
     const texts = marks.length
-      ? ["Pages here are opened by your computer, so its VPN and localhost work. Only this tab reaches them."]
-      : ["Type an address above. It opens in a browser on the computer, so a site that needs the computer's VPN works here, and so does localhost. In any other tab of this phone those sites stay closed.",
-        "Logins stay on the computer, apart from the browser you use there: log in here once."];
+      ? [`Pages here are opened by ${several() ? who : "your computer"}, so its VPN and localhost work. Only this tab reaches them.`]
+      : [`Type an address above. It opens in a browser on ${who}, so a site that needs its VPN works here, and so does localhost. In any other tab of this phone those sites stay closed.`,
+        `Logins stay on ${who}, apart from the browser you use there: log in here once.`];
     for (const t of texts) box.appendChild(ce("p", "", t));
   }
   // `m`: the bookmark to change; without it a new one, filled in from `page`.
@@ -4565,46 +4722,51 @@
   const FIRST_ROWS = 400;      // rows and characters drawn at once: an old
   const FIRST_TEXT = 200000;   // tablet takes long over more
   const BIG_PICTURE = 5 * 1024 * 1024; // asked before it is loaded
-  let homeDir = "";
-  let places = []; // the folders open in Playdown
-  // dir: the folder on screen ("": the list of places), root: its place,
+  let places = []; // the folders open in Playdown, on every computer
+  // node: the computer, dir: the folder on screen ("": the list of places), root: its place,
   // open: the file on screen, seen: rows by folder, at: how far down each was.
-  const files = { dir: "", root: "", open: null, seen: {}, at: {}, why: "", all: false, run: 0 };
+  const files = { node: "", dir: "", root: "", open: null, seen: {}, at: {}, why: "", all: false, run: 0 };
 
   const lastName = (path) => path.split("/").filter(Boolean).pop() || path;
-  const tilde = (path) => (homeDir && (path + "/").indexOf(homeDir + "/") === 0 ? "~" + path.slice(homeDir.length) : path);
+  function tilde(path, node) {
+    const home = homeOf(node);
+    return home && (path + "/").indexOf(home + "/") === 0 ? "~" + path.slice(home.length) : path;
+  }
+  // What `seen` and `at` go by: two computers can have a folder of the same name.
+  const spot = (dir) => (dir ? files.node + SEP + dir : "");
 
-  function setPlaces(list) {
+  function setPlaces() {
     places = [];
-    for (const w of list) {
+    for (const c of computers) for (const w of folders[c.key] || []) {
       const root = String(w.root || "").replace(/(.)\/+$/, "$1");
-      if (root && !places.some((p) => p.root === root)) places.push({ root: root, name: w.name || lastName(root), branch: w.branch || "" });
+      const known = places.some((p) => p.node === c.key && p.root === root);
+      if (root && !known) places.push({ node: c.key, root: root, name: w.name || lastName(root), branch: w.branch || "" });
     }
-    if (files.root && !places.some((p) => p.root === files.root)) {
+    if (files.root && !places.some((p) => p.node === files.node && p.root === files.root)) {
       // Closed on the computer: it cannot be read any more.
-      files.dir = files.root = ""; files.open = null; files.why = "";
+      files.node = files.dir = files.root = ""; files.open = null; files.why = "";
       if (view === "files") { renderFiles(0); renderHeader(); }
     } else if (view === "files" && !files.dir) renderFiles();
   }
 
   function keepPlace() {
-    if (!files.open) files.at[files.dir] = $("viewFiles").scrollTop;
+    if (!files.open) files.at[spot(files.dir)] = $("viewFiles").scrollTop;
   }
 
   function openDir(dir) {
     keepPlace();
     files.dir = dir; files.open = null; files.why = ""; files.all = false;
-    if (!dir) files.root = "";
-    renderFiles(files.at[dir]);
+    if (!dir) files.node = files.root = "";
+    renderFiles(files.at[spot(dir)]);
     renderHeader();
     if (dir) loadDir();
   }
 
   function loadDir() {
-    const dir = files.dir, run = ++files.run;
-    rpc("list_dir", { path: dir }).then((rows) => {
-      const same = !files.why && JSON.stringify(rows) === JSON.stringify(files.seen[dir]);
-      files.seen[dir] = rows;
+    const dir = files.dir, key = spot(dir), run = ++files.run;
+    rpc("list_dir", { path: dir }, 0, files.node).then((rows) => {
+      const same = !files.why && JSON.stringify(rows) === JSON.stringify(files.seen[key]);
+      files.seen[key] = rows;
       if (run !== files.run || files.dir !== dir || files.open) return;
       files.why = "";
       if (!same) renderFiles();
@@ -4619,7 +4781,7 @@
   function filesUp() {
     if (files.open) {
       files.open = null;
-      renderFiles(files.at[files.dir]);
+      renderFiles(files.at[spot(files.dir)]);
       renderHeader();
       loadDir();
     } else if (files.dir === files.root) openDir("");
@@ -4628,7 +4790,7 @@
 
   function openFile(row) {
     keepPlace();
-    files.open = { path: row.path, name: row.name, size: row.size, text: null, pic: "", why: "", ask: false, raw: false, all: false, busy: false };
+    files.open = { node: files.node, path: row.path, name: row.name, size: row.size, text: null, pic: "", why: "", ask: false, raw: false, all: false, busy: false };
     renderFiles(0);
     renderHeader();
     loadFile(files.open);
@@ -4639,12 +4801,12 @@
     f.busy = true; f.why = ""; f.ask = false;
     if (sure) renderFiles();
     try {
-      const now = await rpc("stat", { path: f.path });
+      const now = await rpc("stat", { path: f.path }, 0, f.node);
       f.size = now.size;
       if (PICTURE.test(f.name)) {
         if (now.size > BIG_PICTURE && !sure && !f.pic) f.ask = true;
-        else f.pic = await rpc("read_image_data_url", { path: f.path }, 60000);
-      } else if (now.text) f.text = await rpc("read_file", { path: f.path }, 60000);
+        else f.pic = await rpc("read_image_data_url", { path: f.path }, 60000, f.node);
+      } else if (now.text) f.text = await rpc("read_file", { path: f.path }, 60000, f.node);
       else f.why = "This file cannot be shown here: it is not text, or it is over 2 MB.";
     } catch (e) { f.why = e.message; }
     f.busy = false;
@@ -4669,22 +4831,32 @@
   }
 
   function crumb(path, buttons) {
-    return el("div", { className: "crumb" }, [ce("span", "", tilde(path))].concat(buttons));
+    return el("div", { className: "crumb" }, [ce("span", "", tilde(path, files.node))].concat(buttons));
   }
 
   function drawPlaces(root) {
+    if (several()) {
+      for (const c of computers) {
+        root.appendChild(compHead(c));
+        const there = places.filter((p) => p.node === c.key);
+        if (reached(c.key)) there.forEach((p) => root.appendChild(placeRow(p)));
+        if (reached(c.key) && !there.length) root.appendChild(ce("div", "quiet", "No folder is open."));
+      }
+      return;
+    }
     if (!places.length) {
       root.appendChild(ce("div", "empty", online() ? "No folder is open in Playdown. Open one on the computer and it shows here." : UNREACHABLE));
       return;
     }
-    for (const p of places) {
-      const go = () => { files.root = p.root; openDir(p.root); };
-      root.appendChild(fileRow(p.name, tilde(p.root) + (p.branch ? " · " + p.branch : ""), true, go));
-    }
+    for (const p of places) root.appendChild(placeRow(p));
+  }
+  function placeRow(p) {
+    const go = () => { keepPlace(); files.node = p.node; files.root = p.root; openDir(p.root); };
+    return fileRow(p.name, tilde(p.root, p.node) + (p.branch ? " · " + p.branch : ""), true, go);
   }
 
   function drawDir(root) {
-    const rows = files.seen[files.dir];
+    const rows = files.seen[spot(files.dir)];
     root.appendChild(crumb(files.dir, [el("button", { textContent: "Refresh", onclick: loadDir })]));
     if (files.why) root.appendChild(ce("div", "away", files.why));
     if (!rows) {
@@ -4733,29 +4905,42 @@
   // (Playdown reads them no more often than that).
   const CPU_KEPT = 60; // readings: the last 2 minutes
   const meters = {
+    node: "", // the computer they are of
     sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, run: 0, timer: 0,
     cpu: [], cpuAt: 0, procs: null, by: "cpu", open: false, terms: [], termsAt: 0, box: null,
   };
 
+  function metersOf(node) {
+    if (meters.node === node) return;
+    Object.assign(meters, {
+      node: node, sys: null, why: "", limits: null, limitsWhy: "", limitsAt: 0, cpu: [], cpuAt: 0, procs: null, terms: [], termsAt: 0,
+    });
+    $("viewMeters").scrollTop = 0;
+    renderMeters();
+    askMeters();
+  }
+
   function askMeters() {
     clearTimeout(meters.timer);
-    const run = ++meters.run;
+    const run = ++meters.run, node = meters.node;
+    // An answer of the computer that was looked at before is not for this one.
+    const mine = (then) => (r) => { if (meters.node === node) then(r); };
     const on = () => run === meters.run && view === "meters" && !document.hidden;
     if (!on()) return;
-    const asked = [rpc("sys_sample").then((r) => {
+    const asked = [rpc("sys_sample", {}, 0, node).then(mine((r) => {
       meters.sys = r; meters.why = "";
       if (typeof r.cpu_busy !== "number") return;
       // After a while on another tab the line would join two far moments.
       if (Date.now() - meters.cpuAt > 10000) meters.cpu = [];
       meters.cpuAt = Date.now();
       meters.cpu = meters.cpu.concat(Math.max(0, Math.min(1, r.cpu_busy))).slice(-CPU_KEPT);
-    }, (e) => { meters.why = e.message; })];
+    }), mine((e) => { meters.why = e.message; }))];
     if (meters.open) asked.push(askProcs());
     if (Date.now() - meters.termsAt > 10000) {
       meters.termsAt = Date.now();
-      const ids = sessions.filter((s) => !isUi(s)).map((s) => s.id);
+      const ids = (lists[node] || []).filter((s) => !isUi(s)).map((s) => s.id.slice(node ? node.length + SEP.length : 0));
       // An older Playdown or none of these terminals: the part is left out.
-      if (ids.length) asked.push(rpc("agent_meters", { ids: ids }).then((r) => { meters.terms = r || []; }, () => { meters.terms = []; }));
+      if (ids.length) asked.push(rpc("agent_meters", { ids: ids }, 0, node).then(mine((r) => { meters.terms = r || []; }), mine(() => { meters.terms = []; })));
       else meters.terms = [];
     }
     Promise.all(asked).then(() => {
@@ -4764,19 +4949,20 @@
       // A first answer has no CPU share yet: that takes two readings.
       const top = meters.open && meters.procs && meters.procs.rows && meters.procs.rows[0];
       const first = (meters.sys && meters.sys.cpu_busy === null) || (top && top.cpu === null);
-      if (online()) meters.timer = setTimeout(askMeters, first ? 1000 : 2000);
+      if (reached(node)) meters.timer = setTimeout(askMeters, first ? 1000 : 2000);
     });
     if (Date.now() - meters.limitsAt < 60000) return;
     meters.limitsAt = Date.now();
-    rpc("limits", {}, 20000).then((r) => { meters.limits = r; meters.limitsWhy = ""; }, (e) => {
+    rpc("limits", {}, 20000, node).then(mine((r) => { meters.limits = r; meters.limitsWhy = ""; }), mine((e) => {
       meters.limitsWhy = e.message;
-      if (!online()) meters.limitsAt = 0; // ask again as soon as it is back
-    }).then(() => { if (view === "meters") renderMeters(); });
+      if (!reached(node)) meters.limitsAt = 0; // ask again as soon as it is back
+    })).then(() => { if (view === "meters") renderMeters(); });
   }
 
   function askProcs() {
-    const by = meters.by;
-    return rpc("top_processes", { by: by, limit: 10 }).then((r) => { if (by === meters.by) meters.procs = r; }, (e) => { meters.procs = { why: e.message }; });
+    const by = meters.by, node = meters.node;
+    const mine = (then) => (r) => { if (meters.node === node && meters.by === by) then(r); };
+    return rpc("top_processes", { by: by, limit: 10 }, 0, node).then(mine((r) => { meters.procs = r; }), mine((e) => { meters.procs = { why: e.message }; }));
   }
 
   const percent = (share) => (typeof share === "number" ? Math.round(Math.max(0, Math.min(1, share)) * 100) + "%" : "…");
@@ -4902,7 +5088,7 @@
     const k = (n) => (n < 1000 ? String(n) : n < 1000000 ? Math.round(n / 1000) + "k" : (n / 1000000).toFixed(1) + "M");
     const part = ce("div", "mt-part");
     for (const m of meters.terms) {
-      const s = sessions.find((x) => x.id === m.id);
+      const s = sessions.find((x) => x.id === afar(meters.node, m.id));
       if (!s || !m.context_size || typeof m.context_used !== "number") continue;
       const share = Math.min(1, m.context_used / m.context_size), fill = ce("i");
       fill.style.width = share * 100 + "%";
@@ -4920,7 +5106,7 @@
   // drawn anew before the finger is up would be lost.
   function metersBox() {
     if (meters.box) return meters.box;
-    const b = meters.box = { why: ce("div"), empty: ce("div", "empty", "Loading…"), sys: ce("div"), procs: ce("div"), plans: ce("div") };
+    const b = meters.box = { pick: ce("div"), why: ce("div"), empty: ce("div", "empty", "Loading…"), sys: ce("div"), procs: ce("div"), plans: ce("div") };
     const chev = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>';
     b.fold = el("button", { className: "mt-fold", onclick: () => { meters.open = !meters.open; meters.procs = null; renderMeters(); askMeters(); } });
     b.fold.innerHTML = chev;
@@ -4933,13 +5119,26 @@
       el("div", { className: "mt-head" }, [b.fold, b.seg]), b.procs,
       el("div", { className: "mt-head" }, [ce("h2", "", "PLAN LIMITS")]), b.plans,
     ]);
-    $("viewMeters").appendChild(el("div", {}, [b.why, b.empty, b.rest]));
+    $("viewMeters").appendChild(el("div", {}, [b.pick, b.why, b.empty, b.rest]));
     return b;
+  }
+
+  // Which computer, when there are several. Drawn anew only when they change.
+  function drawPick(box) {
+    const sig = JSON.stringify([meters.node, computers.map((c) => [c.key, c.name])]);
+    if (box.sig === sig) return;
+    box.sig = sig;
+    box.className = several() ? "which" : "hide";
+    box.innerHTML = "";
+    for (const c of computers) box.appendChild(el("button", {
+      className: c.key === meters.node ? "on" : "", textContent: nameOf(c.key), onclick: () => metersOf(c.key),
+    }));
   }
 
   function renderMeters() {
     const b = metersBox(), l = meters.limits;
     const known = meters.sys || l;
+    drawPick(b.pick);
     b.why.className = meters.why ? "away" : "hide";
     b.why.textContent = meters.why;
     b.empty.className = known || meters.why ? "hide" : "empty";
@@ -5138,7 +5337,7 @@
   // Leave whatever was open and ask for a code. `code`: one to try right away.
   function showPair(note, code) {
     way = ""; device = null; gate = "pair"; pairNote = note || "";
-    sessions = []; current = null;
+    forgetAll();
     // No look is due any more: what it finds would only draw this form again.
     clearTimeout(enterTimer);
     if (ws) { ws.onclose = null; try { ws.close(); } catch (e) { /* already closed */ } }
@@ -5170,7 +5369,7 @@
     root.appendChild(el("div", { className: "pair" }, [
       el("h2", { textContent: "Pair this device" }),
       why,
-      el("p", { textContent: "On your computer, open pairing: in Playdown under Settings → Remote → Pair a device, or type pair in the terminal where playdown-remote runs. Then type the 6-digit code here." }),
+      el("p", { textContent: "On your computer, open pairing: in Playdown under Devices → Pair a device, or with playdown-engine pair in a terminal. Then type the 6-digit code here." }),
       input, button, msg,
     ]));
     pairEls = { input: input, button: button, msg: msg, why: why };
@@ -5289,6 +5488,7 @@
     clearTimeout(quietTimer); clearInterval(askTimer);
     failAsks();
     $("conn").classList.remove("up");
+    notHeard();
     // It did not answer more than once: say so now, not after one more try.
     gate = "unreachable";
     if (view === "list") renderList();
@@ -5299,32 +5499,103 @@
     if (!document.hidden && way === "device" && online()) stillThere(ws, 1);
   });
 
+  // --- what the computers have ---
+  function forgetAll() {
+    computers = ALONE; lists = {}; folders = {};
+    sessions = []; places = []; current = null;
+  }
+
+  // Without a connection nothing is known of the others until `nodes` comes again.
+  function notHeard() {
+    computers = computers.map((c) => (c.key ? Object.assign({}, c, { status: "" }) : c));
+  }
+
+  function gotSessions(node, list) {
+    lists[node] = list;
+    sessions = [];
+    for (const c of computers) sessions = sessions.concat(lists[c.key] || []);
+    if (current && !sessions.some((s) => s.id === current)) {
+      current = null;
+      if (term) term.reset();
+      if (view === "term" || view === "chat") goBack();
+    }
+    // "+ Claude chat": open the session Playdown just made.
+    if (wantNewChat && knownIds) {
+      // Only the kind asked for, and there: a tab opened on the computer meanwhile is not it.
+      const fresh = sessions.filter((x) => knownIds.indexOf(x.id) < 0 && isUi(x) === wantUi && nodeOf(x.id) === wantOn)[0];
+      if (fresh) {
+        wantNewChat = false; knownIds = null;
+        const f = forking;
+        forking = null;
+        if (f) { drafts[fresh.id] = f.text; if (f.note) flash(f.note); }
+        if (isUi(fresh)) openChat(fresh.id); else openSession(fresh.id);
+      }
+    }
+    if (view === "list") renderList();
+    renderHeader();
+  }
+
+  function gotNodes(rows) {
+    const was = computers;
+    const self = rows.filter((r) => r.self), others = rows.filter((r) => !r.self);
+    computers = self.concat(others).map((r) => ({
+      key: r.self ? "" : r.node, name: r.name || "", status: r.status, view_only: !!r.view_only,
+      home: r.self ? homeOf("") : r.home || "",
+    }));
+    for (const key of Object.keys(lists)) if (!computer(key)) { delete lists[key]; delete folders[key]; }
+    if (!computer(meters.node)) metersOf("");
+    gotSessions("", lists[""] || []);
+    setPlaces();
+    if (view === "meters") renderMeters();
+    if (view === "chat") { // it may be look-only from now on, or no longer
+      $("composer").style.display = looking() ? "none" : "block";
+      drawPending(true);
+    }
+    for (const c of computers) {
+      const before = was.filter((w) => w.key === c.key)[0];
+      if (c.key && c.status === "online" && !(before && before.status === "online")) back(c.key);
+    }
+  }
+
+  // A computer can be reached (again). It has forgotten what was watched there.
+  function back(node) {
+    // It may have been sent, or not: the computer knows by its `cid`.
+    for (const id of Object.keys(mail)) if (nodeOf(id) === node) say(mail[id].msg);
+    if (current && nodeOf(current) === node) {
+      if (view === "chat") attachChat();
+      if (view === "term" && term) {
+        // A terminal is sent only to a connection that opened it, and this
+        // one is new: start it over from the replay.
+        term.reset();
+        say({ op: "attach", id: current });
+        sendResize();
+      }
+    }
+    if ((view === "files" && files.node === node) || (view === "meters" && meters.node === node)) refreshTab();
+  }
+
   function connect() {
     let opened = false;
     // The link of this run carries its token. A paired device sends none: the
     // browser adds its cookie.
-    const how = way === "token" ? `?token=${token}` : "";
+    // `engine`: this page knows what is new since Playdown 2.
+    const how = way === "token" ? `?engine=1&token=${token}` : "?engine=1";
     const sock = ws = new WebSocket(`${SECURE ? "wss" : "ws"}://${location.host}/ws${how}`);
     // The computer answered a moment ago, but may be gone by now: a
     // connection that does not open is not waited for forever either.
     const opening = way === "device" ? setTimeout(() => { if (sock.readyState === 0) lost(sock); }, 8000) : 0;
     ws.onopen = () => {
       clearTimeout(opening); heard(sock); keepAsking(sock);
-      opened = true; $("conn").classList.add("up"); ws.send(JSON.stringify({ op: "sessions" }));
-      // A dropped connection forgets what we watched: ask for the chat again.
-      if (view === "chat" && chat.id) attachChat();
-      // A terminal is sent only to a connection that opened it, and this
-      // one is new: start it over from the replay.
-      if (view === "term" && current && term) {
-        term.reset();
-        ws.send(JSON.stringify({ op: "attach", id: current }));
-        sendResize();
-      }
+      opened = true; $("conn").classList.add("up"); say({ op: "sessions" });
+      // The others say with `nodes` when they can be reached.
+      rpc("nodes_watch", { on: true }).catch(() => { /* a computer without a group */ });
+      back("");
     };
     ws.onclose = async () => {
       clearTimeout(opening); clearTimeout(quietTimer); clearInterval(askTimer);
       failAsks();
       $("conn").classList.remove("up");
+      notHeard();
       // A paired device asks the computer first: it may have been removed there.
       if (way === "device") { whenSeen(enterSoon); return; }
       // Refused before it ever opened: either the server is down (keep
@@ -5345,40 +5616,26 @@
       let ev;
       try { ev = JSON.parse(m.data); } catch { return; }
       if (ev.ev === "pong") return; // the answer to "still there?": hearing it was the point
+      arrived(ev);
       if (ev.ev === "hello") {
         if (stalePage(ev.version, ev.view_only)) return;
         tsHost = ev.tailscale || "";
-        homeDir = ev.home || "";
+        computers = computers.map((c) => (c.key ? c : Object.assign({}, c, { home: ev.home || "" })));
         webNo = ev.web || "";
-        refreshTab(); // it may have asked while the computer was away
+        // It may have asked while the computer was away.
+        if (!(view === "files" ? files.node : view === "meters" ? meters.node : "")) refreshTab();
         // Renamed on the computer since this page last asked.
         if (device && ev.device && ev.device !== device.name) {
           device.name = ev.device;
           if (view === "list") renderList();
         }
       } else if (ev.ev === "sessions") {
-        sessions = ev.sessions || [];
-        if (current && !sessions.some((s) => s.id === current)) {
-          current = null;
-          if (term) term.reset();
-          if (view === "term" || view === "chat") goBack();
-        }
-        // "+ Claude chat": open the session Playdown just made.
-        if (wantNewChat && knownIds) {
-          // Only the kind asked for: a tab opened on the computer meanwhile is not it.
-          const fresh = sessions.filter((x) => knownIds.indexOf(x.id) < 0 && isUi(x) === wantUi)[0];
-          if (fresh) {
-            wantNewChat = false; knownIds = null;
-            const f = forking;
-            forking = null;
-            if (f) { drafts[fresh.id] = f.text; if (f.note) flash(f.note); }
-            if (isUi(fresh)) openChat(fresh.id); else openSession(fresh.id);
-          }
-        }
-        if (view === "list") renderList();
-        renderHeader();
+        gotSessions(ev.node || "", ev.sessions || []);
+      } else if (ev.ev === "nodes") {
+        gotNodes(ev.nodes || []);
       } else if (ev.ev === "workspaces") {
-        setPlaces(ev.workspaces || []);
+        folders[ev.node || ""] = ev.workspaces || [];
+        setPlaces();
       } else if (ev.ev === "rpc_result") {
         onAnswer(ev);
       } else if (ev.ev === "ui") {
@@ -5393,7 +5650,7 @@
         onSteps(ev);
       } else if (ev.ev === "ui_history") {
         // With `q` it answers an app that asked for a list of its own.
-        if (ev.q) return;
+        if (ev.q || (ev.node || "") !== histOn) return;
         histData = ev;
         drawHistory();
       } else if ((ev.ev === "scrollback" || ev.ev === "output") && ev.id === current && term) {
@@ -5404,8 +5661,7 @@
 
   function showExpired() {
     expired = true;
-    sessions = [];
-    current = null;
+    forgetAll();
     if (view !== "list") goBack();
     else renderList();
     renderHeader();

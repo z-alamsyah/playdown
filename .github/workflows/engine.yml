@@ -41,6 +41,8 @@ jobs:
       - run: cargo clippy --locked --all-targets --features demo -- -D warnings
       - run: cargo test --locked --features demo -- --include-ignored
       - run: tests/demo_check.sh
+      # The browser page, in the Chrome that the runner has.
+      - run: tests/page.py target/debug/playdown-engine
       # How much memory it may take: the limits are in tests/memory.py.
       - run: cargo build --locked --release --features demo
       - run: tests/memory.py target/release/playdown-engine

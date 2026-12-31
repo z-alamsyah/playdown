@@ -199,7 +199,7 @@ impl Nodes {
         for node in gone {
             self.end_all(&node);
         }
-        let mut nodes = self.group.nodes(self.rights);
+        let mut nodes = self.group.nodes(self.rights, self.through.view_only);
         for row in &mut nodes {
             if row["node"]
                 .as_str()

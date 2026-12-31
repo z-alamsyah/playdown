@@ -485,8 +485,10 @@ impl Group {
         })
     }
 
-    /// The computers that a client with `rights` may open here.
-    pub fn nodes(&self, rights: For) -> Vec<Value> {
+    /// The computers that a client with `rights` may open here. `looks`: it may
+    /// only look here. A browser page types although its `rights`, which are
+    /// for `rpc`, say no more than that.
+    pub fn nodes(&self, rights: For, looks: bool) -> Vec<Value> {
         let rights = |view: bool| {
             if rights < most(view) {
                 rights
@@ -511,7 +513,7 @@ impl Group {
                 "platform": member.about.platform,
                 "status": member.status(),
                 "self": false,
-                "view_only": rights < For::Full,
+                "view_only": looks || member.view,
                 "home": there.and_then(|there| there.home.clone()),
                 "caps": there.map_or(Vec::new(), |there| crate::api::caps(&there.groups, rights)),
             })
@@ -1104,7 +1106,7 @@ mod tests {
     async fn a_member_has_what_it_and_the_client_both_allow() {
         let (group, _wants) = group("rights");
         group.add(&key(THERE), "Server", About::this_computer());
-        let row = |rights| group.nodes(rights)[1].clone();
+        let row = |rights| group.nodes(rights, false)[1].clone();
         assert_eq!(row(For::Socket)["status"], "offline");
         assert_eq!(row(For::Socket)["caps"], json!([]));
         let first = group.connected(THERE, online(false));
@@ -1112,9 +1114,12 @@ mod tests {
         assert_eq!(row(For::Socket)["caps"], json!(["limits", "settings"]));
         assert_eq!(row(For::Full), row(For::Socket));
         assert_eq!(row(For::All)["caps"], json!(["limits"]));
-        assert_eq!(row(For::All)["view_only"], true);
+        // As a browser page has it, which types all the same.
+        assert_eq!(row(For::All)["view_only"], false);
+        assert_eq!(group.nodes(For::All, true)[1]["view_only"], true);
         let again = group.connected(THERE, online(true));
         assert_eq!(row(For::Socket), row(For::All));
+        assert_eq!(row(For::Socket)["view_only"], true);
         assert_eq!(state(&group)["computers"][1]["access"], "view");
         // The end of a connection that another one replaced means nothing.
         group.lost(THERE, first, false);
@@ -1176,7 +1181,7 @@ mod tests {
             group.ask("rename", &args)
         };
         let names = |group: &Group| -> Vec<Value> {
-            let nodes = group.nodes(For::Socket);
+            let nodes = group.nodes(For::Socket, false);
             nodes.iter().map(|node| node["name"].clone()).collect()
         };
         let own = names(&group)[0].clone();
@@ -1252,7 +1257,11 @@ mod tests {
         assert!(group.joined(second.serial, master()));
         assert_eq!(state(&group)["role"], "member");
         assert!(!group.gave_up(second.serial));
-        assert_eq!(group.nodes(For::Socket).len(), 1, "it sees only itself");
+        assert_eq!(
+            group.nodes(For::Socket, false).len(),
+            1,
+            "it sees only itself"
+        );
         group.removed();
         assert_eq!(state(&group)["role"], "standalone");
     }
