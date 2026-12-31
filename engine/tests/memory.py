@@ -299,9 +299,15 @@ def u2(engine):
 
 
 def for_phones(desktop):
-    """The address of a connection over the port."""
-    lines = desktop.ask("remote_state")["lines"]
-    urls = next(line for line in lines if line["event"] == "urls")["urls"]
+    """The address of a connection over the port. The port may still be in use
+    by another program, for a moment."""
+    end = time.time() + 20
+    while True:
+        lines = desktop.ask("remote_state")["lines"]
+        urls = next(line for line in lines if line["event"] == "urls")["urls"]
+        if urls or time.time() > end:
+            break
+        time.sleep(0.2)
     return "/ws?token=" + urls[0]["url"].partition("#t=")[2]
 
 

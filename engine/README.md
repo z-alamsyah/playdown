@@ -301,6 +301,7 @@ tests/page.py target/debug/playdown-engine [folder]   # the browser page in a re
 cargo build --release --features demo && tests/memory.py <the program>   # what it may take: CI refuses what is over a limit.
                                   # On a Mac also the icon in the menu bar, for which it needs Xcode's command line tools
 tests/long_run.py <the program>   # a day of work: it may not take more and more. `--hours 1 --every 0` for a shorter one.
+tests/speed.py <the program>   # how long a person waits for it.
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 ../contract/check.py real target/debug/playdown-engine      # and the engine itself
 cargo clippy --all-targets --features demo -- -D warnings
