@@ -60,8 +60,8 @@ class _AccountsSectionState extends State<AccountsSection> {
     if (yes) await window.did(accounts.remove(a));
   }
 
-  Widget _provider(Provider p) => SetRow(
-    p.name,
+  Widget _provider(Provider p, [String? name]) => SetRow(
+    name ?? p.name,
     value: p.on && p.locked
         ? 'Login is in the Keychain'
         : p.on
@@ -117,19 +117,20 @@ class _AccountsSectionState extends State<AccountsSection> {
           ),
         },
         if (claude == ClaudeState.ready) ...[
-          if (line)
-            for (final l in limits.state)
-              SetRow(
-                l.name,
-                value: l.note,
-                children: [
-                  SizedBox(width: 180, child: Bar(l.left / 100, low: l.left < 20)),
-                  SizedBox(
-                    width: 62,
-                    child: Text('${l.left}% left', style: Tx.row, textAlign: TextAlign.right),
-                  ),
-                ],
-              ),
+          for (final l in limits.state)
+            SetRow(
+              l.name,
+              value: l.note,
+              children: [
+                SizedBox(width: 180, child: Bar(l.left / 100, low: l.left < 20)),
+                SizedBox(
+                  width: 62,
+                  child: Text('${l.left}% left', style: Tx.row, textAlign: TextAlign.right),
+                ),
+              ],
+            ),
+          if (reader)
+            if (now.quota case final quota?) _provider(quota, 'Plan limits with quota-axi'),
           SetRow(
             'Plan limits in the status line',
             note: 'Edits ~/.claude/settings.json, keeps a backup',

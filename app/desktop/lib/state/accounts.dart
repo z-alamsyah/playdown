@@ -48,6 +48,7 @@ class Accounts {
     this.account = '',
     this.plan = '',
     this.statusLine = false,
+    this.quota,
     this.extra = const [],
     this.found = const [],
     this.providers = const [],
@@ -69,6 +70,9 @@ class Accounts {
 
   /// Claude Code tells its limits through its status line.
   final bool statusLine;
+
+  /// The same account, read by quota-axi; null when that is not known.
+  final Provider? quota;
   final List<ExtraAccount> extra;
 
   /// Folders that look like an account and are not in [extra].
@@ -96,6 +100,7 @@ class Accounts {
     String? account,
     String? plan,
     bool? statusLine,
+    Provider? quota,
     List<ExtraAccount>? extra,
     List<String>? found,
     List<Provider>? providers,
@@ -110,6 +115,7 @@ class Accounts {
     account: account ?? this.account,
     plan: plan ?? this.plan,
     statusLine: statusLine ?? this.statusLine,
+    quota: quota ?? this.quota,
     extra: extra ?? this.extra,
     found: found ?? this.found,
     providers: providers ?? this.providers,
@@ -141,6 +147,7 @@ class AccountsCubit extends AppCubit<Accounts> {
     account: 'dina@example.com',
     plan: samplePlan,
     statusLine: true,
+    quota: const Provider('claude', 'Claude Code', found: true),
     extra: const [ExtraAccount('work', '~/.claude-work', signedIn: true)],
     found: const ['~/.claude-client'],
     providers: [

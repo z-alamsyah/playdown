@@ -12,6 +12,7 @@ import '../dialogs/pointed.dart';
 import '../kit/kit.dart';
 import '../sessions/actions.dart';
 import '../sessions/filter_column.dart' show sessionGroups;
+import '../state/accounts.dart';
 import '../state/own_use.dart';
 import '../state/window.dart';
 import '../state/windows.dart' show WindowsCubit;
@@ -269,10 +270,18 @@ class _Limits extends StatelessWidget {
     final front = context.win((w) => w.session);
     final chat = front == null ? null : context.select((SessionsCubit c) => c.find(front));
     final left = chat?.contextLeft, none = limits.state.isEmpty;
+    final why = context.select(
+      (AccountsCubit c) => switch (c.state) {
+        Accounts(quota: Provider(on: true, locked: true)) => 'Login is in the Keychain.',
+        Accounts(quota: Provider(on: true, :final note)) => note.isEmpty ? 'Reading…' : note,
+        Accounts(statusLine: true) => 'Shown after the next answer in a terminal.',
+        _ => 'Not connected.',
+      },
+    );
     return Block(
       id: 'limits',
       title: 'Limits',
-      link: none ? 'Connect' : null,
+      link: none ? (why == 'Not connected.' ? 'Connect' : 'Details') : null,
       onLink: () => context.read<WindowsCubit>().openSettings('Accounts and limits'),
       note: limits.state.isEmpty ? '' : '${limits.state.first.left}% left',
       aside: none ? null : limits.plan,
@@ -283,7 +292,7 @@ class _Limits extends StatelessWidget {
           if (none && left == null)
             SizedBox(
               width: double.infinity,
-              child: Text('Not connected.', style: Tx.rowMuted),
+              child: Text(why, style: Tx.rowMuted),
             ),
           for (final l in limits.state) _LimitRow(l.name, l.note, l.left),
         ],

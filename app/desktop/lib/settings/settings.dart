@@ -112,7 +112,11 @@ const List<(String, List<_Section>)> _sections = [
         'Accounts and limits',
         Ic.robot,
         [
-          'Claude Code account', '5-hour limit', 'Weekly limit', 'Plan limits in the status line', //
+          'Claude Code account',
+          '5-hour limit',
+          'Weekly limit',
+          'Plan limits in the status line',
+          'Plan limits with quota-axi', //
           'Extra accounts', 'Codex', 'Cursor', 'Other providers', 'Limit reader',
         ],
         AccountsSection(),

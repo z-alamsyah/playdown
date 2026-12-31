@@ -9,6 +9,7 @@ import 'package:playdown_desktop/devices/devices.dart' show showDevice;
 import 'package:playdown_desktop/kit/kit.dart' show Btn, Switcher;
 import 'package:playdown_desktop/sessions/sessions.dart' show openNewAgent;
 import 'package:playdown_desktop/commands/commands.dart' show openPalette;
+import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/windows.dart';
@@ -31,7 +32,10 @@ void main() {
     final app = await pumpWindow(
       t,
       place: const Place('mac', '~/code/other'),
-      setups: [put<LimitsCubit>(LimitsCubit.of(const []))],
+      setups: [
+        put<LimitsCubit>(LimitsCubit.of(const [])),
+        put<AccountsCubit>(AccountsCubit.of(const Accounts(claude: ClaudeState.ready))),
+      ],
     );
     // The sample has so many sessions that it is below the window.
     await t.scrollUntilVisible(
@@ -43,6 +47,27 @@ void main() {
     await app.shot('no-limits');
     expect(find.text('Not connected.'), findsOneWidget);
     await t.tap(find.text('Connect'));
+    await app.settle();
+    expect(app.read<WindowsCubit>().state.settings, 'Accounts and limits');
+  });
+
+  testWindow('limits that are connected and not there yet: why', (t) async {
+    const locked = Provider('claude', 'Claude Code', on: true, locked: true);
+    final app = await pumpWindow(
+      t,
+      place: const Place('mac', '~/code/other'),
+      setups: [
+        put<LimitsCubit>(LimitsCubit.of(const [])),
+        put<AccountsCubit>(AccountsCubit.of(const Accounts(claude: ClaudeState.ready, reader: true, quota: locked))),
+      ],
+    );
+    await t.scrollUntilVisible(
+      find.text('Login is in the Keychain.'),
+      200,
+      scrollable: find.descendant(of: find.byType(ActivityColumn), matching: find.byType(Scrollable)).first,
+    );
+    await app.settle();
+    await t.tap(find.text('Details'));
     await app.settle();
     expect(app.read<WindowsCubit>().state.settings, 'Accounts and limits');
   });

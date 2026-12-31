@@ -420,6 +420,14 @@ class LiveLimits extends LimitsCubit {
     onClose(_engine.link.on('hello', (_) => unawaited(look())));
     final often = Timer.periodic(const Duration(minutes: 3), (_) => _engine.up ? unawaited(look()) : null);
     onClose(often.cancel);
+    // Connected, disconnected or allowed just now.
+    (bool, bool?, bool?) how(Accounts a) => (a.statusLine, a.quota?.on, a.quota?.locked);
+    var was = how(_accounts.state);
+    final sub = _accounts.stream.listen((a) {
+      if (was == (was = how(a))) return;
+      if (_engine.up) unawaited(look());
+    });
+    onClose(sub.cancel);
   }
 
   final LocalEngine _engine;

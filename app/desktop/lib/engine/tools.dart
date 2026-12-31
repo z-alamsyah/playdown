@@ -35,6 +35,7 @@ class LiveAccounts extends AccountsCubit {
     // `agent_providers` looks in the usual places only, and says more of the account.
     final asked = _engine.call<Json>('claude_status').then<Json>((s) => s, onError: (_) => const <String, dynamic>{});
     final all = _rowsOf(await _engine.call<Object?>('agent_providers')), status = await asked;
+    final read = await _settings().then((s) => s['meterProviders'], onError: (_) => null);
     final c = all.where((p) => p['id'] == 'claude').firstOrNull;
     if (isClosed || c == null) return;
     if (c['login_cmd'] is String) _login = c['login_cmd'] as String;
@@ -48,9 +49,27 @@ class LiveAccounts extends AccountsCubit {
         account: '${c['account'] ?? ''}',
         plan: plan.isEmpty ? '' : '${plan[0].toUpperCase()}${plan.substring(1)} plan',
         statusLine: c['connected'] == true,
+        // More of it is known after [check].
+        quota: state.quota == null && read is List && read.contains('claude')
+            ? const Provider('claude', 'Claude Code', on: true)
+            : null,
       ),
     );
   }
+
+  Provider _provider(Object? id, Object? name, List<String> on, List<Json> auth, List<Json> read) {
+    final row = read.where((r) => r['id'] == id && r['folder'] == null).firstOrNull;
+    return Provider(
+      '$id',
+      '$name',
+      found: auth.any((a) => a['id'] == id && a['folder'] == null && a['state'] != 'none'),
+      on: on.contains(id),
+      note: _note(row),
+      locked: row != null && _locked(row),
+    );
+  }
+
+  static bool _locked(Json row) => row['reason'] == 'keychain_access_required';
 
   Future<Json> _settings() => _engine.call<Json>('settings_get');
 
@@ -81,7 +100,6 @@ class LiveAccounts extends AccountsCubit {
     }
     if (isClosed) return;
     bool there(Json a) => a['state'] != 'none';
-    bool locked(Json r) => r['reason'] == 'keychain_access_required';
     emit(
       state.copyWith(
         extra: [
@@ -90,25 +108,18 @@ class LiveAccounts extends AccountsCubit {
               accountName(f),
               _short(f),
               signedIn: auth.any((a) => a['folder'] == f && there(a)),
-              locked: read.any((r) => r['folder'] == f && locked(r)),
+              locked: read.any((r) => r['folder'] == f && _locked(r)),
             ),
         ],
         found: [
           for (final f in _folders(found))
             if (!own.contains(f)) _short(f),
         ],
+        quota: _provider('claude', 'Claude Code', on, auth, read),
         // Claude has a place of its own above.
         providers: [
           for (final p in _rowsOf(status['providers']))
-            if (p['id'] != 'claude')
-              Provider(
-                '${p['id']}',
-                '${p['name']}',
-                found: auth.any((a) => a['id'] == p['id'] && there(a)),
-                on: on.contains(p['id']),
-                note: _note(read.where((r) => r['id'] == p['id'] && r['folder'] == null).firstOrNull),
-                locked: read.any((r) => r['id'] == p['id'] && r['folder'] == null && locked(r)),
-              ),
+            if (p['id'] != 'claude') _provider(p['id'], p['name'], on, auth, read),
         ]..sort((a, b) => (b.on || b.found ? 1 : 0) - (a.on || a.found ? 1 : 0)),
         reader: reader,
         readerVersion: '${status['installed'] ?? status['version'] ?? ''}',

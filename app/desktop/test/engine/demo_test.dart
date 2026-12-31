@@ -183,6 +183,14 @@ void main() {
     expect((a.providers.first.id, a.providers.first.found), ('codex', true));
     await accounts.connect(a.providers.first, on: true);
     expect(accounts.state.providers.first.note, '5 hours 72% left');
+
+    // The default account too, which has a place of its own.
+    expect((a.quota!.found, a.quota!.on), (true, false));
+    await accounts.connect(a.quota!, on: true);
+    expect(accounts.state.quota!.on, isTrue);
+    expect(accounts.state.quota!.note, contains('% left'));
+    await accounts.connect(a.quota!, on: false);
+    expect(accounts.state.quota!.on, isFalse);
     // Cursor keeps its login in the Keychain, and nobody has allowed it yet.
     Provider cursor() => accounts.state.providers.firstWhere((p) => p.id == 'cursor');
     await accounts.connect(cursor(), on: true);
@@ -205,7 +213,8 @@ void main() {
     await accounts.connect(accounts.state.providers.first, on: false);
     await accounts.installReader(on: false);
     expect(accounts.state.reader, isFalse);
-  });
+    // The demo takes two seconds for each time that the limits are read.
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   test('speech to text and updates', () async {
     final voice = deps.read<VoiceCubit>(), updates = deps.read<UpdatesCubit>();
