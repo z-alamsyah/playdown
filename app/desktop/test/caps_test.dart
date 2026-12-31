@@ -21,7 +21,7 @@ final _few = <Setup>[
   put<Caps>(
     Caps(
       without: const {Cap.chat, Cap.files, Cap.load, Cap.limits, Cap.awake, Cap.setup, Cap.update, Cap.voice},
-      imports: false,
+      imports: '',
     ),
   ),
 ];

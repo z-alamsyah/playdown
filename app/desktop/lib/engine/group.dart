@@ -13,7 +13,7 @@ import 'local.dart';
 
 /// What the engines can do, by their own words.
 class LiveCaps extends Caps {
-  LiveCaps(this._engines) : super(imports: false) {
+  LiveCaps(this._engines, String imports) : super(imports: imports) {
     onClose(_engines.each((e) => [e.link.on('hello', (_) => isClosed ? null : emit(state + 1))]));
   }
 

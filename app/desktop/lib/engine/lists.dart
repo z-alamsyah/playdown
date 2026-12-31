@@ -6,7 +6,9 @@ import 'dart:async';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../state/accounts.dart';
+import '../state/keep.dart';
 import '../state/work.dart';
 import 'group.dart';
 import 'local.dart';
@@ -14,7 +16,7 @@ import 'names.dart';
 
 /// The folders that are open in the engine, and those opened here.
 class LivePlaces extends PlacesCubit {
-  LivePlaces(this._engines) : super.of(const []) {
+  LivePlaces(this._engines, this._keep) : super.of(const []) {
     final stop = _engines.each(
       (e) => [
         e.link.on('workspaces', (_) => _follow()),
@@ -31,7 +33,17 @@ class LivePlaces extends PlacesCubit {
   }
 
   final Engines _engines;
-  final _own = <Place>[], _forgotten = <Place>{};
+  final Keep _keep;
+  final _forgotten = <Place>{};
+  late final _own = [for (final f in _before) Place(thisNode, f)];
+
+  /// The recent folders of the Playdown before 2.0; the engine knows only its own.
+  static const kept = 'folders';
+  List<String> get _before => [
+    if (_keep[kept] case final List<Object?> all)
+      for (final f in all)
+        if (f is String) f,
+  ];
 
   void _follow() {
     final there = [
@@ -83,6 +95,7 @@ class LivePlaces extends PlacesCubit {
   void forget(Place p) {
     _own.remove(p);
     _forgotten.add(p);
+    if (p.node == thisNode && _before.contains(p.path)) _keep[kept] = [..._before]..remove(p.path);
     _follow();
   }
 }

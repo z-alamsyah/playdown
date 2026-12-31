@@ -40,6 +40,7 @@ import 'shell_command.dart';
 import 'terminals.dart';
 import 'tools.dart';
 
+export 'before.dart';
 export 'local.dart';
 export 'program.dart';
 
@@ -52,7 +53,7 @@ List<Setup> engineSetups(EngineProgram program, {IconAtLogin? icon}) => [
     d.onClose(all.dispose);
     return all;
   }),
-  make<Caps>((d) => LiveCaps(d.read<Engines>())),
+  make<Caps>((d) => LiveCaps(d.read<Engines>(), d.read<Keep>().took)),
   make<SettingsCubit>((d) => LiveSettings(d.read<LocalEngine>(), d.read<Keep>())),
   make<AccessCubit>((d) => LiveAccess(d.read<Engines>(), d.read<DevicesCubit>(), d.read<SettingsCubit>().troubles.add)),
   make<AccountsCubit>((d) => LiveAccounts(d.read<LocalEngine>())),
@@ -100,9 +101,9 @@ List<Setup> engineSetups(EngineProgram program, {IconAtLogin? icon}) => [
     return s;
   }),
   make<TerminalsCubit>((d) => LiveTerminals(d.read<Engines>())),
-  make<FilesCubit>((d) => LiveFiles(d.read<Engines>())),
+  make<FilesCubit>((d) => LiveFiles(d.read<Engines>())..keep = d.read<Keep>()),
   make<DevicesCubit>((d) => LiveDevices(d.read<Engines>(), d.read<Keep>())),
-  make<PlacesCubit>((d) => LivePlaces(d.read<Engines>())),
+  make<PlacesCubit>((d) => LivePlaces(d.read<Engines>(), d.read<Keep>())),
   make<HistoryCubit>((d) => LiveHistory(d.read<Engines>(), d.read<SessionNames>())),
   make<LoadsCubit>((d) => LiveLoads(d.read<Engines>())),
   make<LimitsCubit>((d) => LiveLimits(d.read<LocalEngine>(), d.read<AccountsCubit>())),

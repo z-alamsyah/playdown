@@ -18,6 +18,16 @@ private class PlainColours: FlutterDartProject {
 /// One Flutter engine; Dart makes the windows (lib/shell/windows.dart).
 @main
 class AppDelegate: FlutterAppDelegate {
+  /// `Playdown --version`, as the Playdown before 2.0 answers it: its updater and
+  /// the release ask the new one. Before there is an app, so nothing is shown.
+  static func main() {
+    if CommandLine.arguments.count == 2, ["--version", "-V", "-v"].contains(CommandLine.arguments[1]) {
+      print("playdown \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
+      exit(0)
+    }
+    exit(NSApplicationMain(CommandLine.argc, CommandLine.unsafeArgv))
+  }
+
   private var engine: FlutterEngine?
   private var channel: FlutterMethodChannel?
   private var styles: [WindowStyle] = []

@@ -9,6 +9,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
 import '../data/sample/files.dart';
+import 'keep.dart';
 
 @immutable
 class FileEntry {
@@ -129,6 +130,9 @@ class FilesCubit extends AppCubit<Map<Place, FolderFiles>> {
       });
 
   FilesCubit.of(super.all);
+
+  /// Where the notes on files stay (FilesDesk).
+  Keep keep = Keep();
 
   static final _none = FolderFiles();
 

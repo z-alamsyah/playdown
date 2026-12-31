@@ -54,13 +54,13 @@ class StartScreen extends StatelessWidget {
               ),
           ],
         ),
-        if (recent.isNotEmpty || claude || imports) const _Rule(),
+        if (recent.isNotEmpty || claude || imports.isNotEmpty) const _Rule(),
         if (recent.isNotEmpty) ...[
           const _Head('Recent'),
           for (final p in recent) PlaceCard(p, computer: many ? devices.nameOf(p.node) : null),
         ],
         if (claude) ...[const _Head('This Mac'), const _ClaudeLine()],
-        if (imports) const _Line(Ic.check, 'Settings copied from the old Playdown', 'Theme, shortcuts, 2 devices'),
+        if (imports.isNotEmpty) _Line(Ic.check, 'Settings copied from the old Playdown', imports),
         const _Rule(top: 18, bottom: 9),
         const _Keys([
           ('Open folder', 'place.open'),

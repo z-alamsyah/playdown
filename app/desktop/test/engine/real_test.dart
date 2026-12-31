@@ -450,4 +450,11 @@ void main() {
     expect(text(id), contains('\nbefore'));
     hide();
   });
+
+  test('it says which folder is its own, also when none runs', () {
+    const person = '/tmp/pd-nobody';
+    final mine = EngineProgram.find({'HOME': person, 'PLAYDOWN_ENGINE_BIN': demoEngine!})!.home;
+    expect(['$person/.playdown-next', '$person/.playdown/engine'], contains(mine));
+    expect(Directory(person).existsSync(), false);
+  });
 }

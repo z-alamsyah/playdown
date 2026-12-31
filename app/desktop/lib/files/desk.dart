@@ -75,6 +75,16 @@ class FilesDesk extends ChangeNotifier {
     files.moves.addListener(_moved);
     files.stream.listen((_) => _follow());
     files.onOutside = changedOutside;
+    if (files.keep[kept] case final Map<String, Object?> all) {
+      for (final MapEntry(:key, value: those) in all.entries) {
+        final list = [
+          for (final n in those is List ? those : const [])
+            if (n case {'line': final int line, 'quote': final String quote, 'text': final String text})
+              Note(line: line, quote: quote, text: text),
+        ];
+        if (list.isNotEmpty) _notes[key] = list..sort((a, b) => a.line.compareTo(b.line));
+      }
+    }
   }
 
   static final _all = Expando<FilesDesk>();
@@ -84,7 +94,9 @@ class FilesDesk extends ChangeNotifier {
 
   final FilesCubit files;
   final Map<(Place, String), EditorDoc> _docs = {};
-  final Map<(Place, String), List<Note>> _notes = {};
+
+  /// By computer and whole path, so that they are there from any folder around it.
+  final Map<String, List<Note>> _notes = {};
   final Map<(Place, String), DiskNews> _disk = {};
   final Map<Place, SearchState> _searches = {};
 
@@ -145,10 +157,25 @@ class FilesDesk extends ChangeNotifier {
 
   // ---- notes ----
 
-  List<Note> notes(Place p, String path) => _notes[(p, path)] ?? const [];
+  static const kept = 'notes';
+  static String _whole(Place p, String path) => '${p.node} ${isElsewhere(path) ? path : '${p.path}/$path'}';
+
+  List<Note> notes(Place p, String path) => _notes[_whole(p, path)] ?? const [];
+
+  void _keepNotes() {
+    final all = {
+      for (final MapEntry(:key, :value) in _notes.entries)
+        if (value.any((n) => n.text.isNotEmpty))
+          key: [
+            for (final n in value)
+              if (n.text.isNotEmpty) {'line': n.line, 'quote': n.quote, 'text': n.text},
+          ],
+    };
+    files.keep[kept] = all.isEmpty ? null : all;
+  }
 
   Note addNote(Place p, String path, {required int line, required String quote}) {
-    final all = _notes[(p, path)] ??= [];
+    final all = _notes[_whole(p, path)] ??= [];
     final there = all.where((n) => n.line == line && n.quote == quote).firstOrNull;
     if (there != null) return there;
     final note = Note(line: line, quote: quote);
@@ -163,6 +190,7 @@ class FilesDesk extends ChangeNotifier {
     n.text = text.trim();
     // A note without words is no note.
     if (n.text.isEmpty) return removeNote(n);
+    _keepNotes();
     notifyListeners();
   }
 
@@ -170,11 +198,13 @@ class FilesDesk extends ChangeNotifier {
     for (final l in _notes.values) {
       l.remove(n);
     }
+    _keepNotes();
     notifyListeners();
   }
 
   void clearNotes(Place p, String path) {
-    _notes.remove((p, path));
+    _notes.remove(_whole(p, path));
+    _keepNotes();
     notifyListeners();
   }
 
@@ -252,7 +282,13 @@ class FilesDesk extends ChangeNotifier {
     }
 
     move(_docs, (d, to) => d.path = to);
-    move(_notes);
+    final above = _whole(place, '');
+    for (final key in _notes.keys.where((k) => k.startsWith(above)).toList()) {
+      final to = at(key.substring(above.length));
+      final those = _notes.remove(key)!;
+      if (to != null) _notes[_whole(place, to)] = those;
+    }
+    _keepNotes();
     move(_disk);
     move(_onDisk);
     final open = _open[place];

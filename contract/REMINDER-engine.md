@@ -8,8 +8,8 @@
 
 ## Perlu diputuskan bersama
 
-- **Rilis 2.0:** dari mana diunduh, dan siapa yang menandatangani aplikasinya. Engine mencari file berakhiran `_aarch64.app.tar.gz` di rilis `z-alamsyah/playdown`.
-- **Playdown lama ke 2.0:** apakah Playdown 0.41 boleh memperbarui diri ke 2.0, dan siapa yang menyalin setelannya.
+- **Rilis 2.0:** `desktop.yml` sudah membuat rilisnya. Yang belum: secret untuk tanda tangan dan notarisasi Apple, dan kapan versi naik ke 2.0.0 di tiga file sekaligus.
+- **`PHONE_APP` di `desktop.yml`:** tampilan chat yang baru butuh perubahan kecil di `playdown-apps`. Setelah itu masuk, commit yang dipatok perlu dinaikkan. Kami kabari.
 
 ## Usulan kecil
 
@@ -31,3 +31,5 @@ Tidak ada yang menahan pekerjaan kami.
 | File pendamping halaman HTML | `5ff3e0b` |
 | Agent setup, termasuk melihat dan mengembalikan cadangan | `b759eff` |
 | Update aplikasi, dan `build` untuk membedakan engine | `69f7aed` |
+| Engine 2.0 menggantikan yang lama dan mengambil setelannya. Desktop mengambil tema, layout, shortcut, folder terakhir, dan catatan file | `60d413f` |
+| Build dan rilis untuk Mac. `Playdown --version` dijawab aplikasi | `72ce794` |

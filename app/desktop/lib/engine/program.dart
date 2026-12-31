@@ -2,10 +2,12 @@
 // answers on (contract/CONTRACT.md, K7).
 //
 // PLAYDOWN_ENGINE_BIN names the program, else it is the one inside the app.
-// PLAYDOWN_ENGINE_HOME is the folder of its data. A script that adds --demo
+// PLAYDOWN_ENGINE_HOME is the folder of its data, else the engine says which: it
+// goes with its version (from 2.0.0 on the place of the old one). A script that adds --demo
 // makes it the demo mode: nothing here knows the difference.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:playdown_mobile/data/link/link.dart';
@@ -19,11 +21,23 @@ class EngineProgram {
   /// has no sample: it says that its engine is missing.
   static EngineProgram? find([Map<String, String>? env]) {
     env ??= Platform.environment;
-    final home = env['PLAYDOWN_ENGINE_HOME'] ?? '${env['HOME']}/.playdown-next';
     final named = env['PLAYDOWN_ENGINE_BIN'];
-    if (named != null && named.isNotEmpty) return EngineProgram(named, home);
     final inside = '${File(Platform.resolvedExecutable).parent.path}/playdown-engine';
-    return !withSample || File(inside).existsSync() ? EngineProgram(inside, home) : null;
+    final bin = named != null && named.isNotEmpty ? named : inside;
+    if (bin == inside && withSample && !File(inside).existsSync()) return null;
+    final home = env['PLAYDOWN_ENGINE_HOME'];
+    return EngineProgram(bin, home != null && home.isNotEmpty ? home : _home(bin, env));
+  }
+
+  /// A few milliseconds, also while none runs.
+  static String _home(String bin, Map<String, String> env) {
+    try {
+      final said = Process.runSync(bin, ['status', '--json'], environment: env, includeParentEnvironment: false);
+      if (jsonDecode('${said.stdout}') case {'sock': final String sock}) return File(sock).parent.path;
+    } catch (_) {
+      // Missing or broken: starting it says so.
+    }
+    return '${env['HOME']}/.playdown-next';
   }
 
   final String bin, home;

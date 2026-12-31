@@ -32,6 +32,10 @@ class Keep {
   Timer? _soon;
   bool _closed = false;
 
+  /// What came from the Playdown before 2.0 just now ('Theme, shortcuts'), for
+  /// the start screen.
+  String took = '';
+
   Object? operator [](String key) => _all[key];
 
   void operator []=(String key, Object? value) {

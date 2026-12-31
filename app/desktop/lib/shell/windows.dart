@@ -47,7 +47,13 @@ void runPlaydown() {
   final deps = desktopDeps([
     make<NativeWindows>(_MacWindows.new),
     // The sample and the engine each have their own folders and tabs.
-    make<Keep>((_) => Keep(Keep.place(engine == null ? 'desktop' : 'engine'))),
+    make<Keep>((_) {
+      final keep = Keep(Keep.place(engine == null ? 'desktop' : 'engine')), person = Platform.environment['HOME'];
+      if (engine != null && person != null) {
+        takeOver(keep, person: person, home: engine.home, commands: allCommands);
+      }
+      return keep;
+    }),
     // The sample never listens.
     if (engine != null) ...[
       ...engineSetups(engine, icon: IconAtLogin.find()),

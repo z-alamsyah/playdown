@@ -135,17 +135,20 @@ class ShortcutsCubit extends AppCubit<Map<String, SingleActivator?>> {
   @override
   void emit(Map<String, SingleActivator?> state) {
     super.emit(state);
-    _keep['shortcuts'] = {
-      for (final MapEntry(:key, :value) in state.entries)
-        key: value == null
-            ? null
-            : {
-                'key': value.trigger.keyId,
-                'with':
-                    '${value.control ? 'c' : ''}${value.alt ? 'a' : ''}${value.shift ? 's' : ''}${value.meta ? 'm' : ''}',
-              },
-    };
+    _keep['shortcuts'] = plain(state);
   }
+
+  /// As they are kept.
+  static Map<String, Object?> plain(Map<String, SingleActivator?> all) => {
+    for (final MapEntry(:key, :value) in all.entries)
+      key: value == null
+          ? null
+          : {
+              'key': value.trigger.keyId,
+              'with':
+                  '${value.control ? 'c' : ''}${value.alt ? 'a' : ''}${value.shift ? 's' : ''}${value.meta ? 'm' : ''}',
+            },
+  };
 
   SingleActivator? of(Command c) => state.containsKey(c.id) ? state[c.id] : c.shortcut;
 

@@ -34,6 +34,7 @@ Tidak ada lagi yang kami tunggu. Yang tersisa hanya 2 usulan kecil.
 
 ## Cara Desktop menyambung
 
+0. Menanyakan folder engine lewat `playdown-engine status --json` (`sock`), kecuali `PLAYDOWN_ENGINE_HOME` ada. Kalau folder itu `~/.playdown/engine`, setelan tampilan Playdown lama diambil sekali.
 1. Menjalankan `playdown-engine start --hold` (`PLAYDOWN_ENGINE_BIN`), lalu membuka `ws://localhost/ws?engine=1` lewat `engine.sock`.
 2. Membaca `hello.engine.caps`, mengirim `engine_hold`, lalu `client_limits` `long` sebelum chat pertama.
 3. Satu koneksi untuk semua window. Terminal dan chat hanya di-attach saat tab-nya terlihat.

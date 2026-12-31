@@ -89,7 +89,7 @@ void _sample(Deps deps) {
     ..lazy<LimitsCubit>((_) => LimitsCubit())
     ..lazy<PlacesCubit>((d) => PlacesCubit(group: d.read<Caps>().group))
     ..lazy<EngineCubit>((_) => EngineCubit())
-    ..lazy<FilesCubit>((_) => FilesCubit())
+    ..lazy<FilesCubit>((d) => FilesCubit()..keep = d.read<Keep>())
     ..lazy<TerminalsCubit>((d) => TerminalsCubit(d.read<FilesCubit>()));
 }
 

@@ -42,12 +42,12 @@ enum Cap {
 /// What the engine of each computer can do. This one is the sample: all of it,
 /// but for [without].
 class Caps extends AppCubit<int> {
-  Caps({this.without = const {}, this.imports = true}) : super(0);
+  Caps({this.without = const {}, this.imports = 'Theme, shortcuts, 2 devices'}) : super(0);
 
   final Set<Cap> without;
 
-  /// It takes over the settings of the old Playdown.
-  final bool imports;
+  /// What was taken over from the old Playdown; '' for nothing.
+  final String imports;
 
   /// Also while it has not said it yet: hardly anything is missing as a rule.
   bool has(Cap cap, [String? node]) => !without.contains(cap);
