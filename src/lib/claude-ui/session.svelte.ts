@@ -20,7 +20,7 @@ import {
   type Line,
   type PermissionRequest,
 } from "./protocol";
-import { withFiles } from "./tools";
+import { splitAttached, withFiles } from "./tools";
 import { mayRest, ties } from "./idle";
 
 /** How long to wait for Claude to take up a finished background agent (it starts in about 0.1 s). */
@@ -254,7 +254,9 @@ export class ClaudeUiSession {
       throw e;
     } finally {
       this.starting = false;
-      this.emitStatus();
+      // Written while Claude was starting up: nothing else sends it, as Claude
+      // says nothing more until it gets a message.
+      if (!this.flush()) this.emitStatus();
     }
   }
 
@@ -313,7 +315,9 @@ export class ClaudeUiSession {
     if (!t && !images.length) return;
     if (!this.titled && !t.startsWith("/")) {
       this.titled = true;
-      this.hooks.title(t.split("\n")[0].slice(0, 60));
+      // Only files: their names, not the paths Claude gets.
+      const { body, files } = splitAttached(t);
+      this.hooks.title((body.trim() ? t.split("\n")[0] : files.map((f) => f.name).join(", ")).slice(0, 60));
     }
     this.trackCommand(t);
     this.chat.addUser(t, images, cid);
@@ -462,7 +466,9 @@ export class ClaudeUiSession {
       this.awaitWake(!this.chat.stopRequested); // stopped by you: nothing follows
     }
     if (line.type === "result") {
-      if (line.is_error || (line.subtype && line.subtype !== "success")) this.holdQueued();
+      // A stop held what was waiting then; what was written since goes now.
+      const stopped = this.chat.stopRequested && line.subtype === "error_during_execution";
+      if (!stopped && (line.is_error || (line.subtype && line.subtype !== "success"))) this.holdQueued();
       // With a message waiting there is no "finished" in between.
       if (!this.flush()) this.hooks.status(this.status === "idle" ? "done" : this.status);
       void this.refreshTitle();

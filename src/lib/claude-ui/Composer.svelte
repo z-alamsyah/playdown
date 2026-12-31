@@ -364,9 +364,11 @@
   {/if}
 
   {#if session.queued}
+    {@const names = [...session.queued.images.map((im) => im.name), ...session.queued.files.map(fileName)]}
     <div class="cu-queued">
       <span class="cu-queued-label">Sends when Claude is done</span>
-      <span class="cu-queued-text" title={session.queued.text}>{session.queued.text.trim() || "Attachments"}</span>
+      <span class="cu-queued-text" title={session.queued.text}>{session.queued.text.trim()}</span>
+      {#if names.length}<span class="cu-queued-label" title={names.join("\n")}>{names.length} attachment{names.length > 1 ? "s" : ""}</span>{/if}
       <button class="cu-queued-x" onclick={unqueue} title="Put it back in the box">Cancel</button>
     </div>
   {/if}
