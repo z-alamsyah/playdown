@@ -8,7 +8,7 @@ desktop ← {
       "ev": "hello",
       "addrs": "${addrs:addrs}",
       "device": null,
-      "engine": {"api": 1, "caps": "${caps:list}", "node": "${node:id}", "version": "${version:version}"},
+      "engine": {"api": 1, "build": "${build:text}", "caps": "${caps:list}", "node": "${node:id}", "version": "${version:version}"},
       "home": "${home}",
       "playdown": true,
       "proto": 12,

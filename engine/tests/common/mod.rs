@@ -8,6 +8,7 @@ pub mod chat;
 pub mod telegram;
 
 use serde_json::{json, Value};
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::PermissionsExt;
@@ -41,7 +42,12 @@ impl Place {
     }
 
     pub fn command(&self, line: &str) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_playdown-engine"));
+        self.command_of(env!("CARGO_BIN_EXE_playdown-engine"), line)
+    }
+
+    /// Of an engine that is somewhere else.
+    pub fn command_of(&self, program: impl AsRef<OsStr>, line: &str) -> Command {
+        let mut command = Command::new(program);
         command
             .args(line.split_whitespace())
             .env("HOME", self.person())
@@ -56,8 +62,10 @@ impl Place {
             .env("PLAYDOWN_ENGINE_TAILNET", self.tailnet())
             // Nor the real Telegram: nobody listens there.
             .env("PLAYDOWN_ENGINE_TELEGRAM", "http://127.0.0.1:9")
-            // Nor a real browser.
-            .env("PLAYDOWN_ENGINE_BROWSER", self.0.join("browser"));
+            // Nor a real browser, GitHub, or an app that is opened.
+            .env("PLAYDOWN_ENGINE_BROWSER", self.0.join("browser"))
+            .env("PLAYDOWN_ENGINE_UPDATES", "http://127.0.0.1:9")
+            .env("PLAYDOWN_ENGINE_OPEN", "/usr/bin/false");
         command
     }
 
@@ -271,10 +279,11 @@ impl Terminal {
     }
 }
 
-/// These groups, and those that only a Mac has.
+/// These groups, without those that only a Mac has when this is none.
 pub fn caps(all: &[&str]) -> Value {
-    let mac = cfg!(target_os = "macos").then_some("awake");
-    json!(mac.iter().chain(all).collect::<Vec<_>>())
+    let of_a_mac = |group: &str| matches!(group, "awake" | "update");
+    let there = |group: &&&str| cfg!(target_os = "macos") || !of_a_mac(group);
+    json!(all.iter().filter(there).collect::<Vec<_>>())
 }
 
 pub fn until(what: &str, mut done: impl FnMut() -> bool) {
@@ -382,9 +391,9 @@ impl Desktop {
         let mut desktop = Client(Desktop::stream(place));
         let hello = desktop.event("hello").unwrap();
         let all = [
-            "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
-            "preview", "quota", "remote", "row", "settings", "setup", "telegram", "terminal",
-            "usage", "voice",
+            "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "lost",
+            "nodes", "preview", "quota", "remote", "row", "settings", "setup", "telegram",
+            "terminal", "update", "usage", "voice",
         ];
         assert_eq!(hello["engine"]["caps"], caps(&all));
         desktop

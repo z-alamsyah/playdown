@@ -19,7 +19,7 @@ mod system;
 mod system;
 
 use crate::home::{self, Home};
-use crate::{chat, engine, life, port, telegram};
+use crate::{chat, engine, life, port, telegram, update};
 use std::io::{BufRead, BufReader};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -199,6 +199,8 @@ fn of_a_test() -> impl Iterator<Item = (&'static str, String)> {
         port::PORT_ENV,
         port::TAILNET_ENV,
         telegram::AT_ENV,
+        update::FROM_ENV,
+        update::OPEN_ENV,
     ];
     let known = known.into_iter().filter(|_| cfg!(feature = "demo"));
     known.filter_map(|name| Some((name, std::env::var(name).ok()?)))

@@ -17,7 +17,7 @@ use crate::remote::web::AppState;
 use crate::remote::webtab::WebTab;
 use crate::scenario::Scenario;
 use crate::settings::Settings;
-use crate::{launch, local, log, port, telegram};
+use crate::{launch, local, log, port, telegram, update, version};
 use rand::RngCore;
 use serde_json::json;
 use std::io::Write;
@@ -58,6 +58,8 @@ const GROUPS: &[&str] = &[
     "setup",
     "telegram",
     "terminal",
+    #[cfg(target_os = "macos")]
+    "update",
     "usage",
     "voice",
 ];
@@ -97,6 +99,7 @@ pub fn run(demo: bool, for_desktop: bool, scenario: Option<Scenario>) -> Result<
         log::init(home.log()).map_err(|e| format!("cannot write {}: {e}", home.log().display()))?;
         std::env::set_current_dir(home.dir())
             .map_err(|e| format!("cannot use {}: {e}", home.dir().display()))?;
+        version::build();
         let mode = match (demo, for_desktop) {
             (true, _) => Mode::Demo,
             (_, true) => Mode::Default,
@@ -236,7 +239,7 @@ async fn serve(
         Ok(()) => {
             log::line(&format!(
                 "[engine] {} started, {} mode",
-                env!("CARGO_PKG_VERSION"),
+                version::VERSION,
                 api.mode().name()
             ));
             tell(READY);
@@ -273,6 +276,9 @@ async fn serve(
         let _ = std::fs::remove_file(&sock);
     }
     source.stop(ours).await;
+    if let Some(asker) = api.reopens() {
+        update::reopen(asker);
+    }
     match &ended {
         Ok(()) => log::line("[engine] stopped"),
         Err(why) => log::line(&format!("[engine] stopped: {why}")),

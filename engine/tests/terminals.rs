@@ -273,6 +273,9 @@ fn a_flood_arrives_and_who_cannot_keep_up_gets_the_end_of_it() {
     let from = Instant::now();
     let out = term.run(desktop, "seq -f %.0f 1 1000000");
     eprintln!("6.9 MB in {:?}", from.elapsed());
+    // On a busy computer this one falls behind as well. What it gets then ends
+    // with the modes of the terminal, such as the one that bash turns on.
+    let out = out.replace("\x1b[?1034h", "");
     let last: Vec<&str> = out.trim().lines().rev().take(3).collect();
     assert_eq!(last, ["1000000", "999999", "999998"]);
     // It answers all the while, and the slow one has the end of it as well.

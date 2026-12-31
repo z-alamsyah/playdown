@@ -639,7 +639,8 @@ class Real(Engine):
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "SHELL": "/bin/sh",
                     "PLAYDOWN_ENGINE_HOME": f"{folder}/engine",
                     # Not the real one: nobody listens there.
-                    "PLAYDOWN_ENGINE_TELEGRAM": "http://127.0.0.1:9"}
+                    "PLAYDOWN_ENGINE_TELEGRAM": "http://127.0.0.1:9",
+                    "PLAYDOWN_ENGINE_UPDATES": "http://127.0.0.1:9", "PLAYDOWN_ENGINE_OPEN": "/usr/bin/false"}
         if example.name in self.of_a_mac and sys.platform != "darwin":
             raise NotThere("as a Mac says it")
         if "fresh" in example.needs:

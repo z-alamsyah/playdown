@@ -11,13 +11,11 @@
 //! Playdown before 2.0, which has them in the same folder.
 
 use crate::desk::off_the_loop;
+use crate::download::Published;
 use crate::env::{Env, Program};
-use crate::tool::{self, Job, Turn};
-use axum::body::Bytes;
+use crate::tool::{Job, Turn};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::read::DecoderReader;
-use reqwest::{header, StatusCode};
-use ring::digest::{Context, SHA256};
 use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, Write};
@@ -25,7 +23,6 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::mpsc;
 
 const BAD: &str = "bad arguments";
 const NO_CLI: &str = "whisper-cli is not installed";
@@ -33,6 +30,7 @@ const NO_MODEL: &str = "no such model";
 const NO_RECORDING: &str = "not a recording of 16 kHz, mono, 16 bits";
 const NO_BREW: &str = "Homebrew is needed for whisper.cpp: get it from brew.sh, then try again";
 
+const MODEL: &str = "the model";
 const CLI: &str = "whisper-cli";
 const FORMULA: &str = "whisper.cpp";
 /// About 4 minutes.
@@ -50,9 +48,7 @@ const MOST_TEXT: usize = 1 << 20;
 /// that it is published with; none of them comes from a client.
 struct Model {
     file: &'static str,
-    from: String,
-    bytes: u64,
-    sha256: String,
+    published: Published,
 }
 
 impl Default for Model {
@@ -60,9 +56,12 @@ impl Default for Model {
         let file = "ggml-large-v3-turbo-q5_0.bin";
         Model {
             file,
-            from: format!("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/{file}"),
-            bytes: 574_041_195,
-            sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2".into(),
+            published: Published {
+                what: MODEL,
+                from: format!("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/{file}"),
+                bytes: 574_041_195,
+                sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2".into(),
+            },
         }
     }
 }
@@ -105,7 +104,7 @@ impl Voice {
             "voice_download_model" => self.fetch().await,
             "voice_download_progress" => {
                 let done = self.fetched.load(Ordering::Relaxed);
-                Ok(json!({ "done": done, "total": self.model.bytes }))
+                Ok(json!({ "done": done, "total": self.model.published.bytes }))
             }
             "voice_setup_stop" => {
                 match args["job"].as_str() {
@@ -193,7 +192,10 @@ impl Voice {
         let turn = self.fetches.begin()?;
         self.fetched.store(0, Ordering::Relaxed);
         let part = self.models.join(format!("{}.part", self.model.file));
-        let done = self.fetch_to(&part, &turn).await;
+        let done = match fs::create_dir_all(&self.models) {
+            Ok(()) => self.model.published.save(&part, &turn, &self.fetched).await,
+            Err(e) => Err(format!("could not save {MODEL}: {e}")),
+        };
         let model = self.models.join(self.model.file);
         let done = off_the_loop(move || {
             let done = done.and_then(|()| fs::rename(&part, model).map_err(|e| e.to_string()));
@@ -204,35 +206,6 @@ impl Voice {
         });
         done.await??;
         Ok(json!(self.model.file))
-    }
-
-    async fn fetch_to(&self, part: &Path, turn: &Turn<'_>) -> Result<(), String> {
-        let (to, mut from) = mpsc::channel::<Bytes>(8);
-        let (part, fetched) = (part.to_path_buf(), self.fetched.clone());
-        let writes = off_the_loop(move || {
-            fs::create_dir_all(part.parent().unwrap_or(&part))?;
-            let (mut file, mut sum) = (File::create(&part)?, Context::new(&SHA256));
-            while let Some(bytes) = from.blocking_recv() {
-                file.write_all(&bytes)?;
-                sum.update(&bytes);
-                fetched.fetch_add(bytes.len() as u64, Ordering::Relaxed);
-            }
-            file.sync_all()?;
-            Ok::<_, io::Error>(sum.finish())
-        });
-        // `to` goes with this, also when it is stopped: that ends the file.
-        let fetches = turn.or_stopped(self.model.receive(to));
-        let (came, sum) = tokio::join!(fetches, writes);
-        // A full disk ends both; why is known here only.
-        let sum = sum?.map_err(|e| format!("could not save the model: {e}"))?;
-        came.map_err(|why| match why == tool::STOPPED {
-            true => why,
-            false => format!("could not fetch the model: {why}"),
-        })?;
-        let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
-        (hex == self.model.sha256)
-            .then_some(())
-            .ok_or("what came is not the model that was published".into())
     }
 
     async fn transcribe(&self, mut args: Value) -> Result<Value, String> {
@@ -289,87 +262,6 @@ fn is_of_brew(cli: &Path) -> bool {
     let at = fs::canonicalize(cli).unwrap_or_default();
     let mut folders = at.iter().skip_while(|folder| *folder != "Cellar");
     folders.nth(1).is_some_and(|name| name == FORMULA)
-}
-
-impl Model {
-    /// All of it. A connection that breaks is made anew, and goes on from there.
-    async fn receive(&self, to: mpsc::Sender<Bytes>) -> Result<(), String> {
-        let client = reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(30))
-            .read_timeout(Duration::from_secs(60))
-            .https_only(self.from.starts_with("https:"))
-            .build()
-            .map_err(|e| e.to_string())?;
-        let (mut have, mut left) = (0, 3);
-        loop {
-            let before = have;
-            match self.receive_from(&client, &mut have, &to).await {
-                Ok(()) => return Ok(()),
-                Err(Broken::ForGood(why)) => return Err(why),
-                Err(Broken::Off(why)) => {
-                    // Only so often in a row without anything new.
-                    left = if have > before { 3 } else { left - 1 };
-                    if left == 0 {
-                        return Err(why);
-                    }
-                }
-            }
-            tokio::time::sleep(Duration::from_secs(1)).await;
-        }
-    }
-
-    async fn receive_from(
-        &self,
-        client: &reqwest::Client,
-        have: &mut u64,
-        to: &mpsc::Sender<Bytes>,
-    ) -> Result<(), Broken> {
-        let mut ask = client.get(&self.from);
-        if *have > 0 {
-            ask = ask.header(header::RANGE, format!("bytes={have}-"));
-        }
-        let mut answer = ask.send().await.map_err(Broken::off)?;
-        let status = answer.status();
-        let goes_on = status == StatusCode::PARTIAL_CONTENT;
-        if status.is_server_error() {
-            return Err(Broken::Off(format!("the server answered {status}")));
-        }
-        if !status.is_success() || goes_on != (*have > 0) {
-            return Err(Broken::ForGood(format!("the server answered {status}")));
-        }
-        while let Some(bytes) = answer.chunk().await.map_err(Broken::off)? {
-            *have += bytes.len() as u64;
-            if *have > self.bytes {
-                break;
-            }
-            // Nobody writes any more: why is said there.
-            to.send(bytes)
-                .await
-                .map_err(|_| Broken::ForGood("it was not saved".into()))?;
-        }
-        match (*have).cmp(&self.bytes) {
-            std::cmp::Ordering::Equal => Ok(()),
-            std::cmp::Ordering::Less => Err(Broken::Off("the connection was closed".into())),
-            std::cmp::Ordering::Greater => Err(Broken::ForGood("it is too large".into())),
-        }
-    }
-}
-
-enum Broken {
-    /// It may work the next time.
-    Off(String),
-    ForGood(String),
-}
-
-impl Broken {
-    fn off(e: reqwest::Error) -> Broken {
-        // The reason is at the end of what led to it.
-        let mut why: &dyn std::error::Error = &e;
-        while let Some(source) = why.source() {
-            why = source;
-        }
-        Broken::Off(why.to_string())
-    }
 }
 
 fn is_model(name: &str) -> bool {
@@ -577,15 +469,18 @@ mod tests {
     }
 
     fn voice(folder: &Path, from: String, bytes: u64) -> Voice {
-        let sum = ring::digest::digest(&SHA256, b"hello model");
+        let sum = ring::digest::digest(&ring::digest::SHA256, b"hello model");
         let sha256 = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
         let env = Arc::new(Env::without_a_shell());
         let mut voice = Voice::new(folder, folder, env);
         voice.model = Model {
             file: "model.bin",
-            from,
-            bytes,
-            sha256,
+            published: Published {
+                what: MODEL,
+                from,
+                bytes,
+                sha256,
+            },
         };
         voice
     }
@@ -624,7 +519,7 @@ mod tests {
             slow.fetches.stop();
         };
         let (ended, ()) = tokio::join!(slow.fetch(), stop);
-        assert_eq!(ended.unwrap_err(), tool::STOPPED);
+        assert_eq!(ended.unwrap_err(), crate::tool::STOPPED);
         assert_eq!(fs::read_dir(&models).unwrap().count(), 0);
         fs::remove_dir_all(folder).unwrap();
     }

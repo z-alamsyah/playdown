@@ -10,6 +10,7 @@ desktop ← {
       "ev": "rpc_result",
       "ok": true,
       "result": {
+        "build": "${build:text}",
         "memory": "${memory:int}",
         "mode": "${mode:text}",
         "sessions": "${sessions:int}",

@@ -75,6 +75,10 @@ impl Life {
         inner.alone = None;
     }
 
+    pub fn is_held(&self) -> bool {
+        !self.inner.lock().unwrap().held.is_empty()
+    }
+
     /// The connection says goodbye. `busy`: the sessions at work; they are
     /// only in the way when this would end the engine.
     pub fn quit(&self, conn: u64, force: bool, busy: impl FnOnce() -> Vec<String>) -> Quit {

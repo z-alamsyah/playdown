@@ -180,11 +180,12 @@ Everything new is a new `cmd` or `ev`. **App 1.2.1 and the browser page never ge
 **A client asks for it with `engine=1` in the address of `/ws`:** `ws://localhost/ws?engine=1` for Desktop, or `ws://100.x.y.z:7423/ws?dt=<token>&engine=1` for a later phone app. Only that connection gets `engine` in `hello`, and the events of K6:
 
 ```json
-{ "ev": "hello", "proto": 12, "engine": { "version": "0.3.0", "api": 1, "node": "8bc910cfbfea8dd9", "caps": ["hold", "terminal"] } }
+{ "ev": "hello", "proto": 12, "engine": { "version": "0.3.0", "build": "4f1c09ab52de", "api": 1, "node": "8bc910cfbfea8dd9", "caps": ["hold", "terminal"] } }
 ```
 
 - `caps` names the groups that are there **and that this connection may use**. Desktop **hides** what belongs to a group that is not named. That way the demo mode, and an engine that is not finished, can be used.
 - `api` goes up only for a change that is not compatible. Desktop supports the current number and the one before it.
+- `build` tells two engines of the same version apart. It is made from the bytes of the program: another build has another one.
 - `node` is the ID of the computer connected to (K6.5): 16 hexadecimal digits, the same after every start.
 - `playdown-remote` 0.12.1 ignores `engine=1` and answers `hello` without `engine`. Desktop takes it for an engine without any group. That is for development only.
 - Without `engine=1` a command of K6 is answered like one that is not known (K5).
@@ -330,10 +331,11 @@ Without `nodes_watch` no message has a `node`, except `hello.engine`. So app 1.2
 
 | `cmd` | `args` | `result` |
 |---|---|---|
-| `engine_status` | | `{version, mode, started, memory, sessions}`; `mode` as in K7, `started` in Unix seconds, `memory` in bytes (the engine alone), `sessions` how many |
+| `engine_status` | | `{version, build, mode, started, memory, sessions}`; `build` as in `hello`, `mode` as in K7, `started` in Unix seconds, `memory` in bytes (the engine alone), `sessions` how many |
 | `engine_log` | `{lines?}`, 100 when not given, 5,000 at most | `{text}` |
 | `engine_mode` | `{keep?, login?}`, at least one | `null`. Changes the settings of these names. `login` is a LaunchAgent on a Mac, and on Linux a service of `systemd --user` that starts with the computer. What the system has counts, also after the person took it away there. When the system refuses, `error` says why, in words for people |
 | `engine_stop` | `{force?}` | `{stops: true}`, and it ends. `{busy: [id]}` when something is at work and `force` is not given |
+| `engine_stop` | `{unused: true}` | `{stops: true}`, and it ends, only when no session is open and no Desktop holds it. Otherwise `{stops: false}` |
 
 **`group`**
 
@@ -666,6 +668,12 @@ Desktop records, as macOS gives the microphone to an app with a window. The reco
 | `app_update_install` | | The version that is in place now. It counts after a restart |
 | `app_update_restart` | `{force?}` | As `engine_stop`. The new Playdown opens once the engine and Desktop have ended |
 
+- **Where it comes from:** the releases of `z-alamsyah/playdown` on GitHub, the newest one with a file whose name ends in `_aarch64.app.tar.gz`. In it is `Playdown.app`, with the engine in `Contents/MacOS/playdown-engine`. Nothing is looked for without `app_update_check`.
+- **What is checked:** the checksum that GitHub has of the file, the signature of the app, that a developer whom Apple knows is still the same one, the version in `Info.plist`, and that the new engine runs here.
+- **The whole app is replaced**, in one step. The engine and Desktop go on with their files of before until the restart. After `app_update_install` the installed version is the new one, so `newer` is false.
+- **`app_update_restart`:** Desktop quits after `{stops: true}`. The app is opened as soon as both have ended; when Desktop is still there after 30 seconds, it is not.
+- `way` is `page` for a copy that cannot be replaced: one that is not in an app, was opened where it was downloaded to, or is in a folder this person may not write in.
+
 In the demo mode nothing is installed, fetched or opened, whatever a command is called; `quota`, `setup` and `voice` change only the made-up home folder, and `app_update_restart` just ends the engine.
 
 **Commands that take long** (`..._install...`, `voice_download_model`, `agentcfg_repo_fetch`, `quota_read`) are answered when they are done, and nothing else waits for them. They go on when the connection is lost: `quota_status` and `voice_status` say whether something still runs.
@@ -687,7 +695,9 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | `playdown-engine remote [on \| off \| https on \| https off]` | The settings `remoteAccess` and `remoteHttps`, and how that went |
 | `playdown-engine pair` | Opens pairing, shows the codes, and asks at the terminal who may come in. Ends with the first device |
 | `playdown-engine devices [revoke <id> \| rename <id> <name> \| access <id> full\|view]` | The paired devices |
-| `playdown-engine --version` | The version |
+| `playdown-engine --version` | The version, and the `build` in brackets: `playdown-engine 0.3.0 (4f1c09ab52de)` |
+
+**An engine of before an update** goes on with its sessions. `start` replaces it with the program that `start` is of once no session is open in it and no Desktop holds it. It runs as before: in Engine mode if it was. Until then Desktop talks to the old one, and can tell by `hello.engine.build`.
 
 `start` does not change the mode of an engine that runs already; `playdown-engine mode on` and `engine_mode` do. An engine that a person started with `start` stays in Engine mode until it is stopped, whatever `keep` says. `engine/README.md` says which of these are there today.
 

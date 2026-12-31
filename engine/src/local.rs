@@ -65,7 +65,7 @@ impl Peer {
     fn who(self) -> Who {
         let engine = std::process::id() as libc::pid_t;
         match self.0 {
-            Some(pid) if !crate::proc::is_inside(pid, engine) => Who::Owner,
+            Some(pid) if !crate::proc::is_inside(pid, engine) => Who::Owner(pid),
             _ => Who::Session,
         }
     }

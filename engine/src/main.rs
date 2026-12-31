@@ -10,6 +10,7 @@ mod client;
 mod demo;
 mod desk;
 mod devices_cli;
+mod download;
 mod engine;
 mod env;
 mod files;
@@ -48,6 +49,8 @@ mod store;
 mod telegram;
 mod term;
 mod tool;
+mod update;
+mod version;
 mod voice;
 mod ws;
 
@@ -61,6 +64,7 @@ use serde_json::json;
 use settings::Settings;
 use std::io::Write;
 use std::time::{Duration, Instant};
+use version::VERSION;
 
 const HELP: &str = "playdown-engine: keeps Playdown's sessions running without a window
 
@@ -289,7 +293,7 @@ fn main() {
             Ok(())
         }
         Task::Version => {
-            say(&format!("playdown-engine {}", env!("CARGO_PKG_VERSION")));
+            say(&format!("playdown-engine {VERSION} ({})", version::build()));
             Ok(())
         }
         Task::Run { hold, scenario } => engine::run(demo, hold, scenario),
@@ -330,6 +334,9 @@ fn complain(text: &str) {
 fn start(home: &Home, demo: bool, hold: bool, scenario: Option<Scenario>) -> Result<(), String> {
     home.create()?;
     let _turn = turn(home)?;
+    // One that goes on without Playdown Desktop is followed by one that does.
+    let before = make_way(home);
+    let hold = hold && before.is_none_or(|on| on.mode != engine::Mode::Engine.name());
     if already_on(home)? {
         return Ok(());
     }
@@ -360,6 +367,38 @@ fn start(home: &Home, demo: bool, hold: bool, scenario: Option<Scenario>) -> Res
     Err(format!(
         "the engine did not start: {why}\nplaydown-engine logs shows more"
     ))
+}
+
+/// An engine goes on when Playdown was updated without it. Once nobody uses the old
+/// one any more, it ends for this one, which is told how that ran.
+fn make_way(home: &Home) -> Option<lock::Running> {
+    let Seen::On(on) = settled(home, READY_WITHIN) else {
+        return None;
+    };
+    let another = on.version == VERSION && on.build != version::build();
+    let older = another || version::is_newer(VERSION, &on.version);
+    // Without a build it is of a time when it did not know the question.
+    if !older || on.build.is_empty() {
+        return None;
+    }
+    let said = client::ask(home, "engine_stop", json!({ "unused": true })).ok()?;
+    let gone = said["stops"] == true && is_gone(home, STOPPED_WITHIN);
+    gone.then(|| {
+        say(&format!("playdown-engine {} made way", on.version));
+        on
+    })
+}
+
+/// Waits for the engine that runs to end.
+fn is_gone(home: &Home, within: Duration) -> bool {
+    let end = Instant::now() + within;
+    while Instant::now() < end {
+        if lock::look(&home.lock()) == Seen::Off {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    false
 }
 
 /// Whether an engine runs already; one that is just starting is waited for.
@@ -457,25 +496,15 @@ fn stop(home: &Home) -> Result<(), String> {
         // SAFETY: a plain signal to the process that holds the lock.
         unsafe { libc::kill(on.pid as libc::pid_t, signal) }
     };
-    let gone = |within: Duration| {
-        let end = Instant::now() + within;
-        while Instant::now() < end {
-            if lock::look(&home.lock()) == Seen::Off {
-                return true;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        false
-    };
     signal(libc::SIGTERM);
-    if gone(STOPPED_WITHIN) {
+    if is_gone(home, STOPPED_WITHIN) {
         say("playdown-engine stopped");
         return Ok(());
     }
     // The system may start one again that did not end by itself.
     launch::forget(home);
     signal(libc::SIGKILL);
-    if gone(Duration::from_secs(2)) {
+    if is_gone(home, Duration::from_secs(2)) {
         say("playdown-engine did not stop by itself and was ended");
         return Ok(());
     }

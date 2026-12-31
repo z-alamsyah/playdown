@@ -19,6 +19,7 @@ use crate::remote::devices::now;
 use crate::remote::https::State;
 use crate::settings::{self, By, Settings};
 use crate::telegram;
+use crate::version;
 use crate::ws::Room;
 use axum::extract::ws::Utf8Bytes;
 use serde_json::{json, Value};
@@ -219,6 +220,8 @@ pub struct Api {
     /// A setting of `By::Socket` changed: who may come in, and how.
     access: watch::Sender<()>,
     ended: Notify,
+    /// Who wants Playdown to be opened again after this.
+    reopens: Mutex<Option<libc::pid_t>>,
     guests: AtomicUsize,
     guest_left: Notify,
     next: AtomicU64,
@@ -257,6 +260,7 @@ impl Api {
             telegram: Mutex::default(),
             access: watch::Sender::new(()),
             ended: Notify::new(),
+            reopens: Mutex::default(),
             guests: AtomicUsize::new(0),
             guest_left: Notify::new(),
             next: AtomicU64::new(1),
@@ -278,6 +282,7 @@ impl Api {
             conn: self.next.fetch_add(1, Ordering::Relaxed),
             rights,
             session: false,
+            process: None,
             news: self.hub.news.subscribe(),
             watched: HashSet::new(),
             nodes: self
@@ -324,7 +329,8 @@ impl Api {
     pub fn sign(&self) -> std::io::Result<()> {
         self.lock.lock().unwrap().write(&Running {
             pid: std::process::id(),
-            version: env!("CARGO_PKG_VERSION").into(),
+            version: version::VERSION.into(),
+            build: version::build().into(),
             mode: self.mode().name().into(),
         })
     }
@@ -336,6 +342,13 @@ impl Api {
 
     pub fn end(&self) {
         self.ended.notify_one();
+    }
+
+    /// Whether Playdown is to be opened again after this engine, and the program
+    /// that asked for it.
+    pub fn reopens(&self) -> Option<libc::pid_t> {
+        let asker = self.reopens.lock().unwrap().take();
+        asker.filter(|_| self.mode != Mode::Demo)
     }
 
     /// The engine ends on purpose. Without this a client would take the broken
@@ -394,6 +407,12 @@ impl Api {
                 .flatten()
         };
         self.sessions().iter().filter_map(of).collect()
+    }
+
+    /// Not even one that nobody was told of yet.
+    fn has_no_sessions(&self) -> bool {
+        let hub = &self.hub;
+        hub.terminals.is_empty() && hub.chats.is_empty() && self.sessions().is_empty()
     }
 
     fn sessions(&self) -> Vec<Value> {
@@ -544,6 +563,8 @@ pub struct Guest {
     rights: For,
     /// It runs inside one of the engine's own sessions.
     pub session: bool,
+    /// The program at the other end, when it is on this computer.
+    pub process: Option<libc::pid_t>,
     news: broadcast::Receiver<News>,
     /// Whose CPU and memory it is told of.
     watched: HashSet<Series>,
@@ -566,7 +587,8 @@ impl Guest {
     /// The `engine` part of `hello`.
     pub fn hello(&self) -> Value {
         json!({
-            "version": env!("CARGO_PKG_VERSION"),
+            "version": version::VERSION,
+            "build": version::build(),
             "api": VERSION,
             "node": self.api.node,
             "caps": caps(self.api.groups, self.rights),
@@ -711,17 +733,28 @@ impl Guest {
                 Quit::GoesOn => Reply::Is(Ok(json!({ "stops": false }))),
                 Quit::Ends => Reply::Last(json!({ "stops": true })),
             },
-            // After an update the new Playdown opens once this one has ended.
+            // For a newer one, which nobody has to wait for.
+            "engine_stop" if args["unused"] == true => {
+                match !api.life.is_held() && api.has_no_sessions() {
+                    true => Reply::Last(json!({ "stops": true })),
+                    false => Reply::Is(Ok(json!({ "stops": false }))),
+                }
+            }
             "engine_stop" | "app_update_restart" => {
                 let busy = if force { Vec::new() } else { api.busy() };
                 if busy.is_empty() {
+                    if cmd == "app_update_restart" {
+                        let asker = self.process.unwrap_or(std::process::id() as libc::pid_t);
+                        *api.reopens.lock().unwrap() = Some(asker);
+                    }
                     Reply::Last(json!({ "stops": true }))
                 } else {
                     Reply::Is(Ok(json!({ "busy": busy })))
                 }
             }
             "engine_status" => Reply::Is(Ok(json!({
-                "version": env!("CARGO_PKG_VERSION"),
+                "version": version::VERSION,
+                "build": version::build(),
                 "mode": api.mode().name(),
                 "started": api.started,
                 "memory": crate::memory::used(),

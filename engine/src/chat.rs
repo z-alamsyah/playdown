@@ -366,6 +366,10 @@ impl Chats {
         }
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.all.lock().unwrap().is_empty()
+    }
+
     pub fn get(&self, id: &str) -> Option<Arc<Chat>> {
         self.all.lock().unwrap().get(id).cloned()
     }

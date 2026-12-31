@@ -18,6 +18,7 @@ use crate::settings::Settings;
 use crate::setup::Setup;
 use crate::store::{self, Found, Kept, Kind, Store, Workspace};
 use crate::term::{now_ms, Shell};
+use crate::update::Updates;
 use crate::voice::Voice;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -190,6 +191,7 @@ pub struct Desk {
     meters: Meters,
     voice: Voice,
     setup: Setup,
+    updates: Updates,
     history: History,
     awake: Awake,
 }
@@ -222,6 +224,7 @@ impl Running {
             self.desk.meters.end(),
             self.desk.voice.end(),
             self.desk.setup.end(),
+            self.desk.updates.end(),
             hub.terminals.end(),
             hub.chats.end()
         );
@@ -242,6 +245,7 @@ impl Desk {
             files: Files::new(person.clone(), hub.clone()),
             voice: Voice::new(home.dir(), &person, env.clone()),
             setup: Setup::new(home.dir(), &person, env.clone()),
+            updates: Updates::new(),
             meters: Meters::new(home, &person, settings.clone(), env),
             history: History::new(store.clone(), hub.clone()),
             awake: Awake::new(settings.clone()),
@@ -592,6 +596,8 @@ impl Desk {
                 self.voice.answer(cmd, args).await
             } else if Setup::knows(cmd) && !look_only {
                 self.setup.answer(cmd, args).await
+            } else if Updates::knows(cmd) && !look_only {
+                self.updates.answer(cmd).await
             } else if matches!(cmd, "ui_row" | "ui_kids") {
                 self.texts(cmd, &args, long).await
             } else {

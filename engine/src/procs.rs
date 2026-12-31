@@ -60,6 +60,11 @@ pub fn cwd(pid: libc::pid_t) -> Option<std::path::PathBuf> {
     os::cwd(pid).filter(|cwd| cwd.is_absolute())
 }
 
+/// Where the program is that it runs.
+pub fn program(pid: libc::pid_t) -> Option<String> {
+    os::path(pid)
+}
+
 pub struct Reading {
     pub at: Instant,
     pub all: HashMap<Who, Proc>,

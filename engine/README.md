@@ -274,8 +274,9 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   files are still as they were. Folders go to the Trash, and rule files are kept in
   `backups/agentcfg` before they change, the last 50 changes. Skills can come from
   a git repository, over https or ssh, with the person's own git.
-- **Not there yet:** updates. `caps` says so, and what is asked for all the same is
-  answered with `not in this engine yet`.
+- **Updates**, on a Mac: a newer Playdown is fetched from the releases on GitHub only
+  when it is asked for, checked, and put in the place of the whole app in one step.
+  The one of before stays in `.Playdown.app.update` beside it until the next start.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone.
@@ -309,6 +310,8 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/env.rs` | What a terminal of the person has: the environment, and where their programs are |
 | `src/setup.rs`, `src/setup/` | Skills, rules and subagents of the agents, and changing them |
 | `src/voice.rs` | Speech to text: whisper.cpp, its models, a recording |
+| `src/update.rs`, `src/version.rs` | A newer Playdown: fetched, checked, put in place, opened again. Which engine this is |
+| `src/download.rs` | A file from the network that has to be the one that was published |
 | `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
 | `src/chat.rs`, `src/chat/` | The chats: what Claude Code says and is told, what clients are shown of it, its files on disk |
 | `src/desk/chats.rs` | Chats among the sessions: opening, forks, from a terminal and back |
@@ -342,7 +345,9 @@ They have a Tailscale of their own, too: in a build with `--features demo`,
 `PLAYDOWN_ENGINE_TAILNET` names a folder with a made-up `tailscale` command and the
 `addresses` it gave out, and `PLAYDOWN_ENGINE_PORT` another port. The real one is
 never asked, let alone changed. In the same way `PLAYDOWN_ENGINE_TELEGRAM` is where
-Telegram is, and `PLAYDOWN_ENGINE_BROWSER` what runs for the Web tab.
+Telegram is, `PLAYDOWN_ENGINE_BROWSER` what runs for the Web tab,
+`PLAYDOWN_ENGINE_UPDATES` where the releases are, and `PLAYDOWN_ENGINE_OPEN` what
+opens the app after an update.
 
 `start` runs `playdown-engine run` in a session of its own and waits for one line
 from it: `ready`, `busy` (another engine has the folder), or why it cannot run.

@@ -261,7 +261,8 @@ pub(crate) enum Who {
     Device(DeviceInfo),
     /// A program of the person this engine runs as, on this computer, through
     /// the engine's own socket. Nothing to pair, and it may do everything.
-    Owner,
+    /// Its process.
+    Owner(libc::pid_t),
     /// Engine only: as `Owner`, but it runs inside one of the engine's own
     /// sessions (`local.rs`): it may look only.
     Session,
@@ -969,7 +970,11 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
     // The page, on the link of this run or as a paired device: it only looks,
     // and only into the folders open in Playdown (`RPC_PAGE`).
     let session = matches!(who, Who::Session);
-    let owner = session || matches!(who, Who::Owner);
+    let process = match who {
+        Who::Owner(process) => Some(process),
+        _ => None,
+    };
+    let owner = session || process.is_some();
     let through = match &who {
         Who::Through(through) => Some(through.clone()),
         _ => None,
@@ -980,7 +985,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
             let page = d.kind != Kind::App;
             (Some(d), page)
         }
-        Who::Owner | Who::Session => (None, false),
+        Who::Owner(_) | Who::Session => (None, false),
         Who::Through(through) => (None, through.page),
     };
     // Fixed for the life of this connection: when what the device may do is
@@ -1044,6 +1049,7 @@ pub(crate) async fn client(socket: Halves, st: AppState, who: Who, via: &'static
             Through { page, view_only, desktop: owner, by: by.clone() },
         );
         guest.session = session;
+        guest.process = process;
         guest
     });
     let mut hello = serde_json::json!({

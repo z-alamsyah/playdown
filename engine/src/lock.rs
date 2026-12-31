@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 pub struct Running {
     pub pid: u32,
     pub version: String,
+    /// Empty: from before there was one.
+    pub build: String,
     pub mode: String,
 }
 
@@ -53,7 +55,10 @@ impl Lock {
 
     /// Ready: say who we are.
     pub fn write(&mut self, on: &Running) -> std::io::Result<()> {
-        let text = json!({ "pid": on.pid, "version": on.version, "mode": on.mode }).to_string();
+        let text = json!({
+            "pid": on.pid, "version": on.version, "build": on.build, "mode": on.mode
+        });
+        let text = text.to_string();
         self.0.set_len(0)?;
         self.0.seek(SeekFrom::Start(0))?;
         self.0.write_all(text.as_bytes())
@@ -122,6 +127,7 @@ pub fn look(path: &Path) -> Seen {
         Some(pid) => Seen::On(Running {
             pid,
             version: word("version"),
+            build: word("build"),
             mode: word("mode"),
         }),
         None => Seen::Starting,
@@ -145,6 +151,7 @@ mod tests {
         let me = Running {
             pid: std::process::id(),
             version: "1.2.3".into(),
+            build: "0123456789ab".into(),
             mode: "engine".into(),
         };
         lock.write(&me).unwrap();
