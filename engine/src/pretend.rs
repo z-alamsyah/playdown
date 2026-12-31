@@ -1,6 +1,6 @@
 //! The demo's remote access. Pairing, the list of devices and what is said
 //! about them are the real ones (`remote::control`); made up are only the
-//! addresses, as no port is open, and the phones: a few seconds after pairing
+//! addresses, as no port is open, the bot, and the phones: a few seconds after pairing
 //! was opened one asks to be let in, and once let in it is online. The code after
 //! that is used by a computer (`pretend_group.rs`).
 
@@ -11,6 +11,7 @@ use crate::remote::control::{Asked, Control, Decision};
 use crate::remote::devices::{now, Online};
 use crate::remote::https::State;
 use crate::remote::web::ANSWER_WITHIN;
+use crate::telegram;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -34,11 +35,15 @@ const PHONES: [(&str, &str); 4] = [
 /// How long a person takes to scan the code.
 const SCANS_AFTER: Duration = Duration::from_secs(5);
 const HTTPS_AFTER: Duration = Duration::from_secs(1);
+const BOT: &str = "made_up_bot";
+const BOT_AFTER: Duration = Duration::from_secs(1);
 
 pub fn pretend(api: Arc<Api>, group: Arc<Group>, server: String) -> JoinHandle<()> {
     tokio::spawn(async move {
         let control = api.control.clone();
         let mut news = api.listen();
+        let mut access = api.access();
+        let mut bot: Option<AbortHandle> = None;
         let mut tasks = JoinSet::new();
         let mut on = false;
         let mut https: Option<AbortHandle> = None;
@@ -73,6 +78,26 @@ pub fn pretend(api: Arc<Api>, group: Arc<Group>, server: String) -> JoinHandle<(
             }
             on = want;
 
+            // Telegram is not asked either: every token is a good one.
+            let set = |key| api.settings.get(key) != "";
+            match (set("telegramToken") && set("telegramChat"), &bot) {
+                (true, None) => {
+                    api.set_telegram(telegram::State::Starting);
+                    let api = api.clone();
+                    bot = Some(tasks.spawn(async move {
+                        tokio::time::sleep(BOT_AFTER).await;
+                        let bot = BOT.into();
+                        api.set_telegram(telegram::State::Ready { bot });
+                    }));
+                }
+                (false, Some(task)) => {
+                    task.abort();
+                    bot = None;
+                    api.set_telegram(telegram::State::Off);
+                }
+                _ => {}
+            }
+
             let devices = if on {
                 control.devices.snapshot()
             } else {
@@ -106,7 +131,7 @@ pub fn pretend(api: Arc<Api>, group: Arc<Group>, server: String) -> JoinHandle<(
             }
             while tasks.try_join_next().is_some() {}
             tokio::select! {
-                _ = api.access_changed.notified() => {}
+                _ = access.changed() => {}
                 heard = news.recv() => {
                     if matches!(heard, Err(RecvError::Closed)) {
                         return;

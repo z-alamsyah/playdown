@@ -123,6 +123,7 @@ pub fn keep(api: Arc<Api>, state: AppState, computers: Arc<Computers>) -> JoinHa
         job: JoinSet::new(),
     };
     tokio::spawn(async move {
+        let mut access = keeper.api.access();
         loop {
             keeper.look().await;
             let again = async {
@@ -132,7 +133,7 @@ pub fn keep(api: Arc<Api>, state: AppState, computers: Arc<Computers>) -> JoinHa
                 }
             };
             tokio::select! {
-                _ = keeper.api.access_changed.notified() => {}
+                _ = access.changed() => {}
                 _ = again => {}
             }
         }

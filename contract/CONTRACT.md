@@ -248,6 +248,7 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `usage` | `usage_clear` | Removes the CPU and RAM history of this computer |
 | `engine` | `engine_mode` `{keep, login}`, `engine_stop` `{force}` | Engine mode and start at login; stopping |
 | `settings` | `settings_set` for remote, HTTPS and Telegram | The settings of access |
+| `telegram` | No command: the settings `telegramToken` and `telegramChat`, and a line in `remote_state` | A bot of the person's own that tells them when an agent needs them, or is done |
 | `remote` | `remote_state`, `remote_pair`, `remote_decide`, `remote_access`, `remote_revoke`, `remote_rename` | `args` are those of the "Supervisor protocol" |
 | `files` | `copy_into` `{src, dir}` | Copies a file of this computer into a folder |
 | `voice` | `voice_...` | Speech to text, with whisper.cpp on this computer |
@@ -281,7 +282,7 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `session_info` | `{id, now?, model?, context_left?, failed?, queued?}`: what a list can say of a session besides its row (below) | Everyone |
 | `trouble` | `{kind, path?}`: something is wrong with the engine. With `over: true`: not anymore (below) | Clients with full access |
 | `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
-| `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", and `network`. With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
+| `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", `network`, and `telegram` (K6.6). With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
 | `group` | `{state}`: something in the group changed. `{request}` and `{request_end}`: a computer asks to join. `{join}`: how it goes, on the computer that joins | The unix socket only |
 
 - **`term_owner`, `term_end`, `session_info` and `trouble` hold until the next one** about the same thing. A client that connects gets those that hold, right after `workspaces`.
@@ -453,6 +454,22 @@ Errors: `no such workspace`, `no such folder`, `no such session`.
 - **Only Tailscale gets in.** `addrs` never has a `lan`. Without Tailscale there is no `url`, no code and no QR.
 - `decide` without `access` lets a device in look-only.
 - With `group`, an open `pairing` also has `computer: {code, link}`, for a computer that joins. The code is the one of `app`. The link is the one of `app` with `f` added, the fingerprint of this computer. The QR and the link for a phone do not have it.
+
+**`telegram`** has no command. The bot works while `telegramToken` and `telegramChat` are set, also without remote access, without Desktop, and after a restart. On a Member it does not: its Master's bot tells of the sessions there too, and a token is refused as `remoteAccess` is.
+
+How it is comes as a line, last in `remote_state` and in the event `remote`:
+
+| `state` | With | |
+|---|---|---|
+| `off` | | No token, or a Member |
+| `starting` | | It asks Telegram who it is |
+| `ready` | `bot` | Its name in Telegram, without `@` |
+| `error` | `error`, `hint` | Text for people: the token or the chat is wrong, there is no chat yet, Telegram cannot be reached, another program uses the same bot |
+
+- A new token or chat gets a first message there, so the person sees that it works.
+- Desktop sets the chat before the token, or both right after each other.
+- With a token and no chat the bot answers whoever writes to it with the ID of that chat, and does nothing else.
+- It writes when a session becomes `blocked` or `done`, with what a terminal shows or a chat asks. Secrets are masked as far as they can be told from other text. Buttons answer a terminal with a key, and a chat with yes or no. `/status`, `/tail 1` and `/send 1 text` are for the rest.
 
 **`chat`**
 

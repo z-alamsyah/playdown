@@ -4,10 +4,11 @@
 
 mod common;
 
-use common::{b64, caps, network, unb64, until, Desktop, Net};
+use common::{alive, b64, caps, gone_within, network, unb64, until, Desktop, Net, Phone};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream, UdpSocket};
+use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, Instant};
 
 fn body(mut stream: TcpStream) -> Value {
@@ -242,6 +243,62 @@ fn a_phone_is_let_in_at_a_terminal_and_removed_there() {
     until("the port", || net.connect().is_ok());
     let refused = net.phone(token).err().unwrap();
     assert!(refused.starts_with("HTTP/1.1 401"), "{refused}");
+}
+
+/// The one of the Web tab. It ends when its pipe does, so nothing else may have
+/// an end of that.
+#[test]
+fn the_browser_ends_with_the_engine() {
+    for how in [libc::SIGTERM, libc::SIGKILL] {
+        let net = Net::new("browser", "127.0.0.1");
+        net.ok("start");
+        net.ok("remote on");
+        let made_up = net.place.0.join("browser");
+        std::fs::write(&made_up, "#!/bin/sh\necho $$ >$0.pid\nexec cat <&3 >&4\n").unwrap();
+        let may_run = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(&made_up, may_run).unwrap();
+        let pid = |name: &str| {
+            let mut pid = 0;
+            until(name, || {
+                let said = std::fs::read_to_string(net.place.0.join(name)).unwrap_or_default();
+                pid = said.trim().parse().unwrap_or(0);
+                pid > 0
+            });
+            pid
+        };
+
+        let mut desktop = Desktop::connect(&net.place);
+        let mut page = String::new();
+        until("its address", || {
+            let state = desktop.ask("remote_state", json!({})).to_string();
+            let token = state.split("#t=").nth(1);
+            let token = token.and_then(|rest| rest.split('"').next());
+            page = format!("/web?token={}", token.unwrap_or_default());
+            token.is_some()
+        });
+        let mut page = Phone::at(net.connect().unwrap(), &page).unwrap();
+        page.say(json!({ "op": "size", "w": 390, "h": 700, "dpr": 2 }));
+        page.say(json!({ "op": "open", "url": "localhost:1" }));
+        let browser = pid("browser.pid");
+
+        // Something that was started after it, and goes on without a terminal.
+        let folder = json!({ "path": net.place.person() });
+        desktop.ask("workspace_open", folder);
+        let term = desktop.ask("term_open", json!({}))["id"].clone();
+        let file = net.place.0.join("sleeps");
+        let types = format!(
+            "(trap '' HUP TERM; exec sleep 30) & echo $! >{}\r",
+            file.display()
+        );
+        desktop.say(json!({ "op": "input", "id": term, "data": b64(&types) }));
+        let sleeps = pid("sleeps");
+
+        assert!(alive(browser));
+        unsafe { libc::kill(net.place.pid(), how) };
+        let gone = gone_within(browser, Duration::from_secs(5));
+        unsafe { libc::kill(sleeps, libc::SIGKILL) };
+        assert!(gone, "after signal {how}");
+    }
 }
 
 #[test]

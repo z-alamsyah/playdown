@@ -184,8 +184,9 @@ impl Caller {
     fn hello(&self, view: bool, called: &Called) -> Value {
         let mut about = json!({});
         About::this_computer().put_in(&mut about);
-        // The other computers are the Master's to show.
-        let groups = self.api.groups().iter().filter(|group| **group != "nodes");
+        // The other computers are the Master's to show, and the bot is its own.
+        let not_here = |group: &&&str| !matches!(**group, "nodes" | "telegram");
+        let groups = self.api.groups().iter().filter(not_here);
         json!({ "member": {
             "v": VERSION,
             "about": about,

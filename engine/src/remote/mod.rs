@@ -8,7 +8,7 @@
 //! For that the files keep their names, and their lines are not reformatted.
 //!
 //! The port is the engine's own (`port.rs`): Tailscale only, never the network
-//! this computer is on. Telegram is built and tested but not started yet.
+//! this computer is on. Telegram is the engine's own too (`telegram.rs`).
 
 pub(crate) mod bridge;
 pub(crate) mod control;
@@ -20,9 +20,8 @@ pub(crate) mod pairing;
 mod parts;
 mod proxy;
 mod quiet;
-mod redact;
+pub(crate) mod redact;
 pub(crate) mod shape;
-mod telegram;
 mod tunnel;
 pub(crate) mod web;
 mod webmarks;

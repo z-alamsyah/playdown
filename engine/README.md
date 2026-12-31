@@ -250,8 +250,19 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - **Keep awake** (`keep_awake_set`, on a Mac): always, for some minutes, or as long as
   an agent works and five minutes more. The choice is kept, minutes are not. With the
   lid closed the Mac sleeps all the same.
-- **Not there yet:** Telegram, the browser tab,
-  voice, skills and rules, HTML previews, updates. `caps` says so, and what is asked
+- **Telegram:** a bot of your own (make one with @BotFather) writes to you when an
+  agent needs you or is done. `telegram on` asks for its token and your chat.
+  - Buttons answer: a key for a terminal, yes or no for a chat. `/status` lists the
+    sessions, `/tail 1` shows what is in one, `/send 1 text` types into it.
+  - Nothing comes in from outside: the engine asks Telegram. It needs no Tailscale
+    and no `remote on`. Only the chat you named is listened to. In a group chat that
+    is everyone in it.
+  - What it sends passes through Telegram's servers. Tokens and passwords are masked
+    first (`src/remote/redact.rs`), as far as they look like one.
+  - One bot for each computer. In a group the Master's tells of the Members too.
+- **The browser tab** of the page runs a Chrome that is installed here, without a
+  window and with a profile of its own. It ends with the engine.
+- **Not there yet:** voice, skills and rules, HTML previews, updates. `caps` says so, and what is asked
   for all the same is answered with `not in this engine yet`.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
@@ -304,7 +315,8 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/memory.rs` | How much memory the engine uses |
 | `src/demo.rs`, `src/pretend.rs`, `src/pretend_group.rs`, `src/scenario.rs` | Demo mode (`--features demo`): its content, its remote access, its group, its troubles |
 | `src/port.rs` | The port: open with Tailscale, for nobody else; the HTTPS address |
-| `src/devices_cli.rs`, `src/group_cli.rs` | `remote`, `pair`, `devices` and `group` on the command line |
+| `src/telegram.rs`, `src/telegram/` | The bot: what it says and does, Telegram itself, and the sessions as it has them |
+| `src/devices_cli.rs`, `src/group_cli.rs` | `remote`, `pair`, `devices`, `telegram` and `group` on the command line |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
 The tests never run the real `claude`: `tests/claude.py` stands in for it, and does as
@@ -314,7 +326,8 @@ it is told (`run <command>`, `wait`, `crash`). How the real one speaks is in
 They have a Tailscale of their own, too: in a build with `--features demo`,
 `PLAYDOWN_ENGINE_TAILNET` names a folder with a made-up `tailscale` command and the
 `addresses` it gave out, and `PLAYDOWN_ENGINE_PORT` another port. The real one is
-never asked, let alone changed.
+never asked, let alone changed. In the same way `PLAYDOWN_ENGINE_TELEGRAM` is where
+Telegram is, and `PLAYDOWN_ENGINE_BROWSER` what runs for the Web tab.
 
 `start` runs `playdown-engine run` in a session of its own and waits for one line
 from it: `ready`, `busy` (another engine has the folder), or why it cannot run.

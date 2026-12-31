@@ -17,7 +17,7 @@ use crate::remote::web::AppState;
 use crate::remote::webtab::WebTab;
 use crate::scenario::Scenario;
 use crate::settings::Settings;
-use crate::{launch, local, log, port};
+use crate::{launch, local, log, port, telegram};
 use rand::RngCore;
 use serde_json::json;
 use std::io::Write;
@@ -32,6 +32,10 @@ use tokio::task::JoinHandle;
 /// these, or why it cannot run.
 pub const READY: &str = "ready";
 pub const BUSY: &str = "busy";
+
+/// For the tests, in development builds only: what to run instead of the
+/// person's browser.
+pub const BROWSER_ENV: &str = "PLAYDOWN_ENGINE_BROWSER";
 
 /// What the engine has of CONTRACT.md K6 so far.
 const GROUPS: &[&str] = &[
@@ -50,6 +54,7 @@ const GROUPS: &[&str] = &[
     "remote",
     "row",
     "settings",
+    "telegram",
     "terminal",
     "usage",
 ];
@@ -290,10 +295,7 @@ fn look_at_login(home: &Home, settings: &Settings) {
 /// What there is around this computer: a network with phones and other
 /// computers, or what the demo makes up of it.
 enum Around {
-    Network {
-        port: JoinHandle<()>,
-        caller: JoinHandle<()>,
-    },
+    Network([JoinHandle<()>; 3]),
     #[cfg(feature = "demo")]
     MadeUp {
         phones: JoinHandle<()>,
@@ -304,11 +306,13 @@ enum Around {
 impl Around {
     fn network(caller: Caller, wants: UnboundedReceiver<Wanted>) -> Around {
         let (key, api) = (caller.key.clone(), caller.api.clone());
-        let computers = Computers::new(key, api.clone(), caller.group.clone());
-        Around::Network {
-            port: port::keep(api, caller.state.clone(), computers),
-            caller: caller.keep(wants),
-        }
+        let (group, state) = (caller.group.clone(), caller.state.clone());
+        let computers = Computers::new(key, api.clone(), group.clone());
+        Around::Network([
+            port::keep(api.clone(), state.clone(), computers),
+            telegram::keep(api, group, state),
+            caller.keep(wants),
+        ])
     }
 
     #[cfg(feature = "demo")]
@@ -329,8 +333,8 @@ impl Around {
     #[cfg_attr(not(feature = "demo"), allow(unused_variables))]
     async fn stop(self, tidy: bool) {
         match self {
-            Around::Network { port, caller } => {
-                for task in [port, caller] {
+            Around::Network(tasks) => {
+                for task in tasks {
                     task.abort();
                     let _ = task.await;
                 }
@@ -436,7 +440,8 @@ pub(crate) fn state(
     // Port 0: where it is comes from whoever opens one (`Control::is_at`).
     let control = Control::new(true, false, token.clone(), 0, devices, https::State::Off);
     // Nothing runs until a browser page opens an address in it.
-    let web = WebTab::new(home.web_profile(), None);
+    let browser = std::env::var_os(BROWSER_ENV).filter(|_| cfg!(feature = "demo"));
+    let web = WebTab::new(home.web_profile(), browser.map(PathBuf::from));
     let state = AppState::new(token, hub.clone(), false, control, web, person);
     (state, broken)
 }

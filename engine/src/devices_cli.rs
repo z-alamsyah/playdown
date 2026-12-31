@@ -1,4 +1,4 @@
-//! `remote`, `pair` and `devices`: who may come in, at a terminal. For a
+//! `remote`, `pair`, `devices` and `telegram`: who may come in, at a terminal. For a
 //! computer without a screen this and `group_cli.rs` is all there is.
 
 use crate::client::{ask, Talk};
@@ -18,17 +18,21 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const UP_WITHIN: Duration = Duration::from_secs(15);
 const HTTPS_WITHIN: Duration = Duration::from_secs(45);
 
-/// `remote`: `set` is a setting to change first.
-pub fn remote(home: &Home, set: Option<(&str, bool)>) -> Result<(), String> {
-    if let Some((key, on)) = set {
-        home.create()?;
-        let _turn = turn(home)?;
-        if is_on(home) {
-            let args = json!({ "key": key, "value": on });
-            ask(home, "settings_set", args)?;
-        } else {
-            Settings::load(home.settings()).set(key, &on.into())?;
-        }
+/// Change a setting, whether the engine runs or not.
+fn set(home: &Home, key: &str, value: Value) -> Result<(), String> {
+    home.create()?;
+    let _turn = turn(home)?;
+    if is_on(home) {
+        ask(home, "settings_set", json!({ "key": key, "value": value })).map(drop)
+    } else {
+        Settings::load(home.settings()).set(key, &value).map(drop)
+    }
+}
+
+/// `remote`: `wanted` is a setting to change first.
+pub fn remote(home: &Home, wanted: Option<(&str, bool)>) -> Result<(), String> {
+    if let Some((key, on)) = wanted {
+        set(home, key, on.into())?;
     }
     if !is_on(home) {
         let settings = Settings::load(home.settings());
@@ -55,6 +59,52 @@ pub fn remote(home: &Home, set: Option<(&str, bool)>) -> Result<(), String> {
         say("Let a phone, tablet or browser in: playdown-engine pair");
     }
     Ok(())
+}
+
+/// `telegram`: `on` asks for the bot and the chat first. The token is a secret, so
+/// it is not on the command line, where the shell would keep it.
+pub fn telegram(home: &Home, on: Option<bool>) -> Result<(), String> {
+    match on {
+        Some(true) => {
+            let token = asks("The token of your bot, from @BotFather: ")?;
+            if token.is_empty() {
+                return Err("nothing was changed".into());
+            }
+            let chat = asks("The ID of your chat (empty: write to the bot, it answers with it): ")?;
+            set(home, "telegramChat", chat.into())?;
+            set(home, "telegramToken", token.into())?;
+        }
+        Some(false) => {
+            set(home, "telegramToken", "".into())?;
+            set(home, "telegramChat", "".into())?;
+        }
+        None => {}
+    }
+    let there = Settings::load(home.settings()).get("telegramToken") != "";
+    if !there || !is_on(home) {
+        say(match there {
+            true => "Telegram: on\nThe engine is not running: playdown-engine start",
+            false => "Telegram: off",
+        });
+        return Ok(());
+    }
+    // It waits a moment after a change.
+    std::thread::sleep(Duration::from_secs(1));
+    let mut talk = Talk::open(home)?;
+    let state = settled(&mut talk, "telegram", UP_WITHIN, |state| {
+        state == "starting"
+    })?;
+    say(&format!("Telegram: {}", in_words(&state)));
+    Ok(())
+}
+
+fn asks(question: &str) -> Result<String, String> {
+    let _ = write!(std::io::stdout(), "{question}");
+    let _ = std::io::stdout().flush();
+    let mut line = String::new();
+    let read = std::io::stdin().read_line(&mut line);
+    read.map_err(|e| format!("cannot read what you type: {e}"))?;
+    Ok(line.trim().to_string())
 }
 
 /// One line of `remote_state`, once it is not on its way any more.
@@ -92,6 +142,7 @@ pub fn text<'a>(line: &'a Value, key: &str) -> &'a str {
 
 fn in_words(line: &Value) -> String {
     match text(line, "state") {
+        "ready" if line["event"] == "telegram" => format!("@{}", text(line, "bot")),
         "ready" => text(line, "url").to_string(),
         "error" => format!("not there. {} {}", text(line, "error"), text(line, "hint")),
         other => other.to_string(),

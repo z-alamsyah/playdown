@@ -44,6 +44,7 @@ mod remote;
 mod scenario;
 mod settings;
 mod store;
+mod telegram;
 mod term;
 mod tool;
 mod ws;
@@ -84,6 +85,8 @@ COMMANDS:
   devices access ID full|view
                     Remove one, give it another name, or change what it may do.
                     The beginning of its ID is enough
+  telegram          Whether a bot of yours tells you when an agent needs you
+  telegram on|off   Change that. It asks for the token and the chat
   group             The computers of a group: one of them, the Master, opens the
                     others, its Members. pair lets a computer in as well
   group join LINK
@@ -141,6 +144,9 @@ enum Task {
         set: Option<(&'static str, bool)>,
     },
     Pair,
+    Telegram {
+        set: Option<bool>,
+    },
     Devices {
         change: Option<(String, Change)>,
     },
@@ -176,6 +182,7 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
         },
         Some("remote") => Task::Remote { set: None },
         Some("pair") => Task::Pair,
+        Some("telegram") => Task::Telegram { set: None },
         Some("group") => match args.peek() {
             Some(&"invite") => {
                 args.next();
@@ -207,8 +214,9 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
                     .parse()
                     .map_err(|_| format!("--lines needs a number, not \"{n}\""))?;
             }
-            ("on", Task::Mode { set, .. }) if set.is_none() => *set = Some(true),
-            ("off", Task::Mode { set, .. }) if set.is_none() => *set = Some(false),
+            ("on" | "off", Task::Mode { set, .. } | Task::Telegram { set }) if set.is_none() => {
+                *set = Some(arg == "on");
+            }
             ("--login", Task::Mode { set, login }) if *set == Some(true) => *login = true,
             ("https", Task::Remote { set: set @ None }) => {
                 *set = Some(("remoteHttps", on_or_off(args.next())?));
@@ -294,6 +302,9 @@ fn main() {
         }
         Task::Remote { set } => Home::find(demo).and_then(|home| devices_cli::remote(&home, set)),
         Task::Pair => Home::find(demo).and_then(|home| devices_cli::pair(&home)),
+        Task::Telegram { set } => {
+            Home::find(demo).and_then(|home| devices_cli::telegram(&home, set))
+        }
         Task::Devices { change } => {
             Home::find(demo).and_then(|home| devices_cli::devices(&home, change))
         }

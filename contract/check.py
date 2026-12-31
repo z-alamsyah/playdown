@@ -33,7 +33,7 @@ BY_ITSELF = {"sessions", "workspaces", "output", "ui", "fs_change", "session_inf
 # These too, whole every time: a device or a computer comes, goes or is changed,
 # an address is there, a session is at something else.
 # Where an example names one, it waits for the one that is as described.
-LISTS = {"remote devices", "remote urls", "remote network", "group state", "nodes", "session_info"}
+LISTS = {"remote devices", "remote urls", "remote network", "remote telegram", "group state", "nodes", "session_info"}
 
 
 def kind_of(message):
@@ -637,7 +637,9 @@ class Real(Engine):
         self.sock, self.home = f"{folder}/engine/engine.sock", f"{folder}/home"
         os.mkdir(self.home)
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "SHELL": "/bin/sh",
-                    "PLAYDOWN_ENGINE_HOME": f"{folder}/engine"}
+                    "PLAYDOWN_ENGINE_HOME": f"{folder}/engine",
+                    # Not the real one: nobody listens there.
+                    "PLAYDOWN_ENGINE_TELEGRAM": "http://127.0.0.1:9"}
         if example.name in self.of_a_mac and sys.platform != "darwin":
             raise NotThere("as a Mac says it")
         if "fresh" in example.needs:

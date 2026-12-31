@@ -5,6 +5,7 @@
 mod common;
 
 use common::chat::{with_claude, Chat};
+use common::telegram::{Telegram, CHAT, TOKEN};
 use common::{b64, caps, network, unb64, until, Client, Desktop, Net};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -698,6 +699,53 @@ fn a_chat_of_a_member_goes_on_from_the_master() {
     phone.say(json!({ "op": "ui_send", "id": id, "cid": "p-1", "text": "No", "node": node }));
     let no = phone.event("ui_ack").unwrap();
     assert_eq!((&no["ok"], &no["why"]), (&json!(false), &json!("readonly")));
+}
+
+#[test]
+fn the_bot_of_the_master_tells_of_a_member_too() {
+    let mut telegram = Telegram::new();
+    let net = Net::new("mini-bot", "127.0.0.1");
+    let mut start = net.command("start");
+    start.env("PLAYDOWN_ENGINE_TELEGRAM", &telegram.at);
+    assert!(start.output().unwrap().status.success());
+    let desktop = Desktop::connect(&net.place);
+    let mut mini = Computer { net, desktop };
+    let mut set = |key: &str, value: Value| {
+        let args = json!({ "key": key, "value": value });
+        mini.desktop.ask("settings_set", args);
+    };
+    set("telegramChat", json!(CHAT.to_string()));
+    set("telegramToken", json!(TOKEN));
+    set("remoteAccess", json!(true));
+    network(&mut mini.desktop, "ready");
+    telegram.message();
+
+    let mut server = Computer::with_claude("srv-bot");
+    server.net.ok("group rename this server");
+    join(&mut mini, &mut server);
+    // It has no bot of its own.
+    let own = json!({ "key": "telegramToken", "value": TOKEN });
+    let no = server.desktop.refused("settings_set", own);
+    assert!(no.starts_with("this computer is a Member of"), "{no}");
+
+    let chat = server.desktop.ask("chat_open", json!({}))["id"].clone();
+    let says = json!({ "op": "ui_send", "id": chat, "text": "run echo $((40 + 2))" });
+    server.desktop.say(says);
+    let asks = telegram.message();
+    let said = asks["text"].as_str().unwrap();
+    assert!(said.contains("</b> on server needs you\n"), "{said}");
+    assert_eq!(telegram.presses(&asks, "Allow"), "Sent: Allow");
+    let done = telegram.message()["text"].take();
+    let done = done.as_str().unwrap();
+    assert!(done.ends_with("</b> on server is done"), "{done}");
+    let last = telegram.says("/tail 1");
+    assert!(last.ends_with("<pre>It ran.</pre>"), "{last}");
+
+    server.net.ok("stop");
+    mini.sees("offline");
+    until("it to be away", || {
+        telegram.says("/status").contains("No session")
+    });
 }
 
 /// `GET /file` and `GET /files` of a phone, for another computer than the one it

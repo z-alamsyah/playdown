@@ -7,6 +7,7 @@ desktop → WS /ws?engine=1
 desktop ← 101
 desktop ← hello
 desktop → {"op":"ui_attach","id":"c1"}
+desktop ← {"ev":"ui","id":"c1","meta":"${m:object}","pending":"${asks:list}","cmds":"${c:list}","offset":"${o:int}","from":0,"n":"${n:int}","win":"${w:list}","turns":"${t:list}"}
 desktop → {"op":"ui_send","id":"c1","text":"And the docs","cid":"q-1"}
 desktop ← {"ev": "ui_ack", "id": "c1", "cid": "q-1", "ok": false, "why": "busy"}
 desktop → {"op":"ui_send","id":"c1","text":"And the docs","cid":"q-1","queue":true}

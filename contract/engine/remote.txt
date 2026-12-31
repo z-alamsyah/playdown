@@ -17,7 +17,8 @@ desktop ← {
           {"event": "urls", "urls": []},
           {"event": "https", "state": "off"},
           {"event": "pairing", "open": false, "reason": "closed"},
-          {"event": "devices", "devices": [], "saved": true}
+          {"event": "devices", "devices": [], "saved": true},
+          {"event": "telegram", "state": "off"}
         ]
       },
       "rid": 1

@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 pub mod chat;
+pub mod telegram;
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -49,7 +50,11 @@ impl Place {
             .env_remove("CODEX_HOME")
             .env("PLAYDOWN_ENGINE_HOME", &self.0)
             // Without a port of a test's own there is no Tailscale either.
-            .env("PLAYDOWN_ENGINE_TAILNET", self.tailnet());
+            .env("PLAYDOWN_ENGINE_TAILNET", self.tailnet())
+            // Nor the real Telegram: nobody listens there.
+            .env("PLAYDOWN_ENGINE_TELEGRAM", "http://127.0.0.1:9")
+            // Nor a real browser.
+            .env("PLAYDOWN_ENGINE_BROWSER", self.0.join("browser"));
         command
     }
 
@@ -343,8 +348,12 @@ fn upgrade(stream: &mut (impl Read + Write), path: &str) -> String {
 
 impl Phone {
     /// With its token; or why it does not get in.
-    pub fn come_in(mut stream: TcpStream, token: &str) -> Result<Phone, String> {
-        let head = upgrade(&mut stream, &format!("/ws?dt={token}"));
+    pub fn come_in(stream: TcpStream, token: &str) -> Result<Phone, String> {
+        Phone::at(stream, &format!("/ws?dt={token}"))
+    }
+
+    pub fn at(mut stream: TcpStream, path: &str) -> Result<Phone, String> {
+        let head = upgrade(&mut stream, path);
         if !head.starts_with("HTTP/1.1 101") {
             return Err(head);
         }
@@ -371,7 +380,7 @@ impl Desktop {
         let hello = desktop.event("hello").unwrap();
         let all = [
             "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
-            "quota", "remote", "row", "settings", "terminal", "usage",
+            "quota", "remote", "row", "settings", "telegram", "terminal", "usage",
         ];
         assert_eq!(hello["engine"]["caps"], caps(&all));
         desktop

@@ -18,6 +18,7 @@ use crate::remote::control::{self, Control};
 use crate::remote::devices::now;
 use crate::remote::https::State;
 use crate::settings::{self, By, Settings};
+use crate::telegram;
 use crate::ws::Room;
 use axum::extract::ws::Utf8Bytes;
 use serde_json::{json, Value};
@@ -25,7 +26,7 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{broadcast, Notify};
+use tokio::sync::{broadcast, watch, Notify};
 
 /// Goes up only for a change that is not compatible.
 const VERSION: u32 = 1;
@@ -127,12 +128,16 @@ pub const SESSION: &str = "not from inside Playdown: use its Settings, or a term
 const BAD: &str = "bad arguments";
 const NOT_ON: &str = "remote access is not on";
 
+/// There are no commands for it: it has settings, and a line in `remote_state`.
+const TELEGRAM: &str = "telegram";
+
 /// The groups that have something for a connection with these rights.
 pub fn caps(groups: &[&'static str], rights: For) -> Vec<&'static str> {
-    let may = |group: &str| {
-        COMMANDS
+    let may = |group: &str| match group {
+        TELEGRAM => rights >= For::Socket,
+        _ => COMMANDS
             .iter()
-            .any(|(of, _, needs)| *of == group && rights >= *needs)
+            .any(|(of, _, needs)| *of == group && rights >= *needs),
     };
     groups.iter().copied().filter(|group| may(group)).collect()
 }
@@ -207,8 +212,9 @@ pub struct Api {
     group: Option<Arc<Group>>,
     /// Whether phones and browsers can reach this computer.
     network: Mutex<State>,
+    telegram: Mutex<telegram::State>,
     /// A setting of `By::Socket` changed: who may come in, and how.
-    pub access_changed: Notify,
+    access: watch::Sender<()>,
     ended: Notify,
     guests: AtomicUsize,
     guest_left: Notify,
@@ -245,7 +251,8 @@ impl Api {
             life: parts.life,
             group: parts.group,
             network: Mutex::new(State::Off),
-            access_changed: Notify::new(),
+            telegram: Mutex::default(),
+            access: watch::Sender::new(()),
             ended: Notify::new(),
             guests: AtomicUsize::new(0),
             guest_left: Notify::new(),
@@ -356,6 +363,20 @@ impl Api {
         }
     }
 
+    /// How it is with the bot.
+    pub fn set_telegram(&self, state: telegram::State) {
+        let line = state.line();
+        let before = std::mem::replace(&mut *self.telegram.lock().unwrap(), state.clone());
+        if before == state {
+            return;
+        }
+        if let telegram::State::Error { error, .. } = state {
+            crate::log::line(&format!("[telegram] {error}"));
+        }
+        self.hub
+            .tell(For::Socket, json!({ "ev": "remote", "line": line }));
+    }
+
     fn network_line(&self) -> Value {
         let mut line = self.network.lock().unwrap().to_json();
         line["event"] = json!("network");
@@ -380,10 +401,12 @@ impl Api {
     }
 
     fn change(&self, key: &str, value: &Value) -> Result<(), String> {
-        if let Some(name) = self
-            .master()
-            .filter(|_| key == "remoteAccess" && *value == true)
-        {
+        let comes_in = match key {
+            "remoteAccess" => *value == true,
+            "telegramToken" => *value != "",
+            _ => false,
+        };
+        if let Some(name) = self.master().filter(|_| comes_in) {
             return Err(group::member_of(&name));
         }
         if let Some(value) = self.settings.set(key, value)? {
@@ -409,12 +432,17 @@ impl Api {
         self.group.as_ref().and_then(|group| group.master())
     }
 
+    /// For whoever has to follow the settings of `By::Socket`.
+    pub fn access(&self) -> watch::Receiver<()> {
+        self.access.subscribe()
+    }
+
     /// This computer became a Member: no device comes in here any more.
     pub fn close_to_devices(&self) {
         if let Err(why) = self.change("remoteAccess", &json!(false)) {
             crate::log::line(&format!("[group] {why}"));
         }
-        self.access_changed.notify_one();
+        self.access.send_replace(());
     }
 
     fn engine_mode(&self, args: &Value) -> Result<Value, String> {
@@ -454,6 +482,9 @@ impl Api {
                     .into_iter()
                     .map(|l| for_computers(l, group)),
             );
+            if self.groups.contains(&TELEGRAM) {
+                lines.push(self.telegram.lock().unwrap().line());
+            }
             return Ok(json!({ "lines": lines }));
         }
         let mut line = args.as_object().cloned().unwrap_or_default();
@@ -721,7 +752,7 @@ impl Guest {
                 }
                 let set = api.change(key, value);
                 if set.is_ok() && settings::who_changes(key) == Some(By::Socket) {
-                    api.access_changed.notify_one();
+                    api.access.send_replace(());
                 }
                 Reply::Is(set.map(|()| Value::Null))
             }
