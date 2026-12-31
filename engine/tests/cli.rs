@@ -447,6 +447,27 @@ mod demo {
     }
 
     /// Killed outright the engine cannot clean up, and still leaves nobody.
+    /// Also with the Python that macOS brings, which is an old one.
+    #[test]
+    fn many_long_answers_at_once_do_not_silence_it() {
+        let place = Place::new("demo-many");
+        let mut start = place.command("start --demo");
+        let start = start.env("PATH", "/usr/bin:/bin").output().unwrap();
+        assert!(start.status.success(), "{start:?}");
+        let mut desktop = Desktop::open(&place);
+        for _ in 0..10 {
+            for rid in 0..12 {
+                let args = serde_json::json!({ "range": "7d" });
+                desktop
+                    .say(serde_json::json!({ "op": "rpc", "rid": rid, "cmd": "usage_history", "args": args }));
+            }
+            for _ in 0..12 {
+                let answer = desktop.event("rpc_result").expect("an answer");
+                assert_eq!(answer["ok"], true);
+            }
+        }
+    }
+
     #[test]
     fn a_killed_demo_leaves_nothing_running() {
         let place = Place::new("demo-kill");

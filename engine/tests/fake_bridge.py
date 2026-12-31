@@ -635,6 +635,14 @@ def workspaces_ev():
 class Conn:
     def __init__(self, w):
         self.w = w
+        # Several wait here at the same time. The Python that macOS brings
+        # (3.9) allows only one, and fails in all the others.
+        one, drain = asyncio.Lock(), w.drain
+
+        async def drained():
+            async with one:
+                await drain()
+        w.drain = drained
         self.watching = set()
         self.view_only = True
         # Folder watches of this companion's devices: (cid, path) -> task.
@@ -2520,6 +2528,8 @@ async def serve(r, w):
         traceback.print_exc()
     finally:
         CONNS.discard(conn)
+        # Whatever ended it: the companion connects again instead of waiting.
+        w.close()
         print("companion left", flush=True)
 
 
