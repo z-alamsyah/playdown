@@ -239,7 +239,8 @@ class ThisComputerSide extends StatelessWidget {
     final settings = context.watch<SettingsCubit>(), window = context.window;
     final devices = context.watch<DevicesCubit>(), master = devices.find(devices.master);
     final remote = settings.get(DeviceSettings.remote), https = settings.get(DeviceSettings.https);
-    final telegram = settings.get(DeviceSettings.telegram), access = context.watch<AccessCubit>().state;
+    final chat = settings.get(DeviceSettings.telegram), hasBot = settings.get(DeviceSettings.telegramToken).isNotEmpty;
+    final telegram = hasBot || chat.isNotEmpty, access = context.watch<AccessCubit>().state;
     void copy(String text) {
       Clipboard.setData(ClipboardData(text: text));
       window.toast('Address copied');
@@ -319,17 +320,25 @@ class ThisComputerSide extends StatelessWidget {
               ],
               DeviceLine(
                 'Telegram messages',
-                note: telegram.isEmpty ? 'When an agent needs you or finishes' : 'To chat $telegram',
+                note: !telegram
+                    ? 'When an agent needs you or finishes'
+                    : access.botTrouble.isNotEmpty
+                    ? access.botTrouble
+                    : access.botStarting
+                    ? 'Asking Telegram…'
+                    : access.bot.isNotEmpty
+                    ? 'From @${access.bot} to chat $chat'
+                    : 'To chat $chat',
                 children: [
-                  if (telegram.isEmpty)
-                    Btn('Set up…', small: true, onTap: () => setUpTelegram(window))
-                  else
+                  if (!telegram || access.botTrouble.isNotEmpty)
+                    Btn(telegram ? 'Change…' : 'Set up…', small: true, onTap: () => setUpTelegram(window)),
+                  if (telegram)
                     Btn(
                       'Turn off',
                       small: true,
                       onTap: () => settings
-                        ..set(DeviceSettings.telegram, '')
-                        ..set(DeviceSettings.telegramToken, ''),
+                        ..set(DeviceSettings.telegramToken, '')
+                        ..set(DeviceSettings.telegram, ''),
                     ),
                 ],
               ),

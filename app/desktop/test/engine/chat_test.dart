@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/engine/engine.dart';
+import 'package:playdown_desktop/engine/names.dart';
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/keep.dart';
 import 'package:playdown_desktop/state/terminals.dart';
@@ -19,9 +20,20 @@ import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import 'demo.dart';
 
+/// The names that an app from before had kept.
+class _Before extends SessionNames {
+  _Before(this.all) : super(Keep());
+  final Map<String, String> all;
+  @override
+  String? operator [](String conversation) => all[conversation];
+  @override
+  void forget(String conversation) => all.remove(conversation);
+}
+
 void main() {
   if (demoEngine == null) return test('chats', () {}, skip: 'PLAYDOWN_DEMO_ENGINE is not set');
 
+  final before = <String, String>{};
   late Demo demo;
   late Deps deps;
   late SessionsCubit sessions;
@@ -29,7 +41,7 @@ void main() {
 
   setUpAll(() async {
     // Where only the person's shell looks, as with the Node.js of some.
-    demo = await Demo.start(real: true, claudeIn: '.node/bin');
+    demo = await Demo.start(real: true, claudeIn: '.node/bin', setups: [make<SessionNames>((_) => _Before(before))]);
     deps = demo.deps;
     sessions = deps.read<SessionsCubit>();
     Directory('${demo.home.path}.of/web-shop').createSync();
@@ -224,17 +236,14 @@ void main() {
     await until(() => sessions.find(ref)?.state != SessionState.work, 'done');
     sessions.rename(ref, 'My own name');
     await until(() => sessions.find(ref)?.name == 'My own name', 'the name');
-    // Which conversation it is comes with the details.
-    final names = deps.read<Keep>();
-    await until(() => '${names['sessionNames']}'.contains('My own name'), 'remembered');
-    final conversation = (names['sessionNames']! as Map).keys.last as String;
     sessions.end(ref);
     done();
     await until(() => sessions.find(ref) == null, 'closed');
 
     final history = deps.read<HistoryCubit>()..look(shop);
-    HistoryEntry? entry() => history.state.where((h) => h.id == conversation).firstOrNull;
-    await until(() => entry()?.name == 'My own name', 'its name in the history');
+    HistoryEntry? entry() => history.state.where((h) => h.name == 'My own name').firstOrNull;
+    await until(() => entry() != null, 'its name in the history');
+    final conversation = entry()!.id;
     final again = await sessions.resume(entry()!);
     final link = deps.read<LocalEngine>().link;
     // What every other device reads, not only what is shown here.
@@ -247,6 +256,24 @@ void main() {
     final at = link.status.workspaces.firstWhere((w) => w.root.endsWith('web-shop'));
     link.send({'op': 'ui_open', 'ws': at.ws, 'resume': conversation});
     await until(() => link.status.sessions.any((r) => r['custom'] == 'My own name'), 'it got its name back');
+    final phone = SessionRef('mac', '${link.status.sessions.firstWhere((r) => r['custom'] == 'My own name')['id']}');
+    // Without a name it has its own title again, everywhere.
+    await until(() => sessions.find(phone) != null, 'it in the list');
+    sessions.rename(phone, '');
+    await until(() => sessions.find(phone)!.name.contains('hello'), 'its own title');
+    // One that was given before engines kept them, from the notes of this app.
+    sessions.end(phone);
+    await until(() => sessions.find(phone) == null, 'closed once more');
+    before[conversation] = 'From before';
+    final last = await sessions.resume(HistoryEntry(conversation, '', '', shop, 1));
+    await until(
+      () => link.status.sessions.any((r) => r['id'] == last.id && r['custom'] == 'From before'),
+      'the old one',
+    );
+    expect(before, isEmpty);
+    sessions.rename(last, 'Newer');
+    await until(() => sessions.find(last)?.name == 'Newer', 'the newer one');
+    sessions.end(last);
   });
 
   test('one with nothing to do rests, and goes on with a message', () async {

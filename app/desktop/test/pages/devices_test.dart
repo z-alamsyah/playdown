@@ -8,7 +8,9 @@ import 'package:playdown_desktop/data/models.dart' show Place;
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/devices/load_chart.dart';
+import 'package:playdown_desktop/devices/parts.dart' show DeviceLine;
 import 'package:playdown_desktop/kit/kit.dart' show IconBtn, Ring, Switcher;
+import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/setup.dart';
@@ -189,6 +191,48 @@ void main() {
     expect(app.read<DevicesCubit>().find('iphone'), isNotNull, reason: 'back without pairing again');
     expect(app.read<SettingsCubit>().get(DeviceSettings.remote), isFalse);
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWindow('Telegram: set up, how it is, and off', (tester) async {
+    final app = await page(tester, 'mac');
+    final settings = app.read<SettingsCubit>(), access = app.read<AccessCubit>();
+    Future<void> press(String words) async {
+      await tester.ensureVisible(find.text(words).last);
+      await tester.tap(find.text(words).last);
+      await app.settle();
+    }
+
+    await press('Set up…');
+    final fields = find.byType(EditableText);
+    await tester.enterText(fields.at(fields.evaluate().length - 2), '123:made-up');
+    await app.settle();
+    await app.shot('telegram-dialog');
+    // Without a chat: the bot tells which one it is.
+    await press('Turn on');
+    expect(settings.get(DeviceSettings.telegramToken), '123:made-up');
+    access.emit(access.state.copyWith(botTrouble: 'There is no chat yet. Send the bot a message.'));
+    await app.settle();
+    expect(find.textContaining('There is no chat yet'), findsOneWidget);
+    await app.shot('telegram-no-chat');
+    await press('Change…');
+    await tester.enterText(find.byType(EditableText).last, '42');
+    await app.settle();
+    await press('Save');
+    expect(settings.get(DeviceSettings.telegram), '42');
+    expect(settings.get(DeviceSettings.telegramToken), '123:made-up', reason: 'as it was');
+    access.emit(access.state.copyWith(botTrouble: '', bot: 'my_bot'));
+    await app.settle();
+    expect(find.text('From @my_bot to chat 42'), findsOneWidget);
+    expect(find.text('Change…'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: find.text('Telegram messages'), matching: find.byType(DeviceLine)),
+        matching: find.text('Turn off'),
+      ),
+    );
+    await app.settle();
+    expect(settings.get(DeviceSettings.telegramToken), '');
+    expect(find.text('Set up…'), findsOneWidget);
   });
 
   testWindow('Playdown itself is the first of the list, with a page of its own', (tester) async {

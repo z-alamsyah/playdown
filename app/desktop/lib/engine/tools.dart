@@ -207,6 +207,7 @@ class LiveVoice extends VoiceCubit {
   LiveVoice(this._engine, this._language) : super.of(const Voice()) {
     // Right Option works only when it is there.
     onClose(_engine.link.on('hello', (_) => unawaited(check().then((_) {}, onError: (_) {}))));
+    onClose(() => _later?.cancel());
   }
 
   final LocalEngine _engine;
@@ -222,11 +223,12 @@ class LiveVoice extends VoiceCubit {
     'dataBase64': base64Encode(wav),
     'model': _model,
     'lang': ?_language(),
-  }, const Duration(minutes: 3));
+    // The engine itself gives up after three.
+  }, const Duration(minutes: 4));
 
-  /// The engine installs them, and has no command to take them away.
-  @override
-  bool get removes => false;
+  /// Installing or downloading was begun here, and tells of itself.
+  bool _busy = false;
+  Timer? _later;
 
   static bool _stopped(Refused e) => e.words.toLowerCase() == 'stopped';
 
@@ -245,6 +247,13 @@ class LiveVoice extends VoiceCubit {
         loading: s['downloading'] == true,
       ),
     );
+    // It goes on from before this app was opened, or another one began it.
+    _later?.cancel();
+    if (_busy || !(state.installing || state.loading)) return;
+    _later = Timer(const Duration(seconds: 1), () {
+      if (state.loading) unawaited(_progress());
+      unawaited(check().then((_) {}, onError: (_) {}));
+    });
   }
 
   /// 'ggml-large-v3-turbo-q5_0.bin' is 'large-v3-turbo'.
@@ -254,11 +263,13 @@ class LiveVoice extends VoiceCubit {
   @override
   Future<void> install() async {
     emit(state.copyWith(installing: true));
+    _busy = true;
     try {
       await _engine.call<Object?>('voice_install_cli', const {}, _long);
     } on Refused catch (e) {
       if (!_stopped(e)) rethrow;
     } finally {
+      _busy = false;
       if (!isClosed) emit(state.copyWith(installing: false));
     }
     await check();
@@ -267,6 +278,7 @@ class LiveVoice extends VoiceCubit {
   @override
   Future<void> download() async {
     emit(state.copyWith(loading: true, done: 0));
+    _busy = true;
     final often = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_progress()));
     try {
       await _engine.call<Object?>('voice_download_model', const {}, _long);
@@ -274,6 +286,7 @@ class LiveVoice extends VoiceCubit {
       if (!_stopped(e)) rethrow;
     } finally {
       often.cancel();
+      _busy = false;
       if (!isClosed) emit(state.copyWith(loading: false));
     }
     await check();
@@ -287,6 +300,23 @@ class LiveVoice extends VoiceCubit {
     } on Refused {
       // The next one.
     }
+  }
+
+  @override
+  Future<void> removeEngine() async {
+    emit(state.copyWith(removing: true));
+    try {
+      await _engine.call<Object?>('voice_remove', const {'what': 'cli'}, _long);
+    } finally {
+      if (!isClosed) emit(state.copyWith(removing: false));
+    }
+    await check();
+  }
+
+  @override
+  Future<void> removeModel() async {
+    await _engine.call<Object?>('voice_remove', {'what': 'model', 'model': _model});
+    await check();
   }
 
   @override

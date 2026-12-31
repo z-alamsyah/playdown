@@ -15,13 +15,18 @@ class Voice {
   const Voice({
     this.engine = false,
     this.installing = false,
+    this.removing = false,
     this.model = '',
     this.loading = false,
     this.done = 0,
     this.total = 574,
   });
 
-  final bool engine, installing;
+  /// The model that can be downloaded, of [total] MB. Others may be there from
+  /// before.
+  static const offered = 'large-v3-turbo';
+
+  final bool engine, installing, removing;
 
   /// 'large-v3-turbo', '' when there is none.
   final String model;
@@ -30,9 +35,18 @@ class Voice {
   /// MB.
   final int done, total;
 
-  Voice copyWith({bool? engine, bool? installing, String? model, bool? loading, int? done, int? total}) => Voice(
+  Voice copyWith({
+    bool? engine,
+    bool? installing,
+    bool? removing,
+    String? model,
+    bool? loading,
+    int? done,
+    int? total,
+  }) => Voice(
     engine: engine ?? this.engine,
     installing: installing ?? this.installing,
+    removing: removing ?? this.removing,
     model: model ?? this.model,
     loading: loading ?? this.loading,
     done: done ?? this.done,
@@ -57,9 +71,6 @@ class VoiceCubit extends AppCubit<Voice> {
 
   /// The words of [wav], in the language of the settings.
   Future<String> write(Uint8List wav) async => 'Also add a loading row at the end of the table';
-
-  /// Whether it can be taken away again from here.
-  bool get removes => true;
 
   Future<void> check() async {}
 
@@ -90,8 +101,8 @@ class VoiceCubit extends AppCubit<Voice> {
     emit(state.copyWith(loading: false, done: 0));
   }
 
-  void removeEngine() => emit(state.copyWith(engine: false));
-  void removeModel() => emit(state.copyWith(model: '', done: 0));
+  Future<void> removeEngine() async => emit(state.copyWith(engine: false));
+  Future<void> removeModel() async => emit(state.copyWith(model: '', done: 0));
 }
 
 enum UpdateStep { none, checking, found, loading, ready }

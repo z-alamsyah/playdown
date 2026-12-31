@@ -131,9 +131,6 @@ class DevicesCubit extends AppCubit<List<Device>> {
 
   Future<void> rename(String id, String name) async => change(id, (d) => d.copyWith(name: name));
 
-  /// The new name of this Mac is not known to the other devices.
-  bool get nameStaysHere => false;
-
   Future<void> allow(String id, {required bool viewOnly}) async => change(id, (d) => d.copyWith(viewOnly: viewOnly));
 
   /// It has to be paired again; a computer leaves the group.

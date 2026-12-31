@@ -102,6 +102,32 @@ void main() {
     await stop.cancel();
   });
 
+  test('a bot in Telegram says how it is', () async {
+    final settings = deps.read<SettingsCubit>(), access = deps.read<AccessCubit>();
+    expect(access.state.bot, '');
+    settings
+      ..set(DeviceSettings.telegram, '42')
+      ..set(DeviceSettings.telegramToken, '123:made-up');
+    await until(() => access.state.botStarting, 'it asks Telegram');
+    await until(() => access.state.bot.isNotEmpty, 'its name');
+    expect((access.state.bot, access.state.botTrouble), ('made_up_bot', ''));
+    expect(settings.get(DeviceSettings.telegramToken), 'set', reason: 'never told again');
+    settings.set(DeviceSettings.telegramToken, '');
+    await until(() => access.state.bot.isEmpty, 'off');
+    expect(access.state.botStarting, isFalse);
+    settings.set(DeviceSettings.telegram, '');
+  });
+
+  test('this computer gets another name', () async {
+    final devices = deps.read<DevicesCubit>(), was = devices.nameOf('mac');
+    expect(was, isNotEmpty);
+    await devices.rename('mac', 'Desk');
+    expect(devices.nameOf('mac'), 'Desk');
+    final all = (await deps.read<LocalEngine>().call<Map<String, dynamic>>('group_state'))['computers'] as List;
+    expect((all.first as Map)['name'], 'Desk', reason: 'the engine has it, for every device');
+    await devices.rename('mac', was);
+  });
+
   test('a phone is let in, may only look, and goes again', () async {
     final settings = deps.read<SettingsCubit>(), access = deps.read<AccessCubit>(), devices = deps.read<DevicesCubit>();
     expect(devices.machineOf('mac')!.cores, greaterThan(0));
@@ -198,6 +224,10 @@ void main() {
     }
     expect(await voice.write(wav), isNotEmpty);
     await expectLater(voice.write(Uint8List(5)), throwsA(isA<Refused>()));
+    await voice.removeModel();
+    expect((voice.state.model, voice.state.engine), ('', true));
+    await voice.removeEngine();
+    expect((voice.state.engine, voice.state.removing, voice.isReady), (false, false, false));
     await updates.check();
     expect((updates.state.step, updates.state.latest, updates.state.byHand), (UpdateStep.found, '9.9.9', false));
     await updates.install();

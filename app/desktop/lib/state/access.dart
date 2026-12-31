@@ -79,6 +79,9 @@ class Access {
     this.webStarting = false,
     this.trouble = '',
     this.webTrouble = '',
+    this.bot = '',
+    this.botStarting = false,
+    this.botTrouble = '',
     this.code,
     this.asking,
     this.joining,
@@ -93,6 +96,11 @@ class Access {
 
   /// Why the one or the other does not work, for a person.
   final String trouble, webTrouble;
+
+  /// The name of the Telegram bot that is at work, without '@'.
+  final String bot;
+  final bool botStarting;
+  final String botTrouble;
   final PairCode? code;
   final Asking? asking;
   final Joining? joining;
@@ -103,6 +111,9 @@ class Access {
     bool? webStarting,
     String? trouble,
     String? webTrouble,
+    String? bot,
+    bool? botStarting,
+    String? botTrouble,
     PairCode? Function()? code,
     Asking? Function()? asking,
     Joining? Function()? joining,
@@ -112,6 +123,9 @@ class Access {
     webStarting: webStarting ?? this.webStarting,
     trouble: trouble ?? this.trouble,
     webTrouble: webTrouble ?? this.webTrouble,
+    bot: bot ?? this.bot,
+    botStarting: botStarting ?? this.botStarting,
+    botTrouble: botTrouble ?? this.botTrouble,
     code: code == null ? this.code : code(),
     asking: asking == null ? this.asking : asking(),
     joining: joining == null ? this.joining : joining(),

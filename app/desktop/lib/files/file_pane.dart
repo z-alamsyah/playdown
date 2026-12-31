@@ -393,7 +393,9 @@ class _OpenFileState extends State<_OpenFile> {
         ],
       );
     }
-    if (page) return HtmlPreview(text, onAnnotate: v.annotate ? _annotate : null);
+    if (page) {
+      return HtmlPreview(text, place: widget.place, path: widget.path, onAnnotate: v.annotate ? _annotate : null);
+    }
     if (preview) {
       return MarkdownPreview(
         place: widget.place,

@@ -2,6 +2,7 @@
 // One truth for the tree, the open files, the palette and the search.
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/app/di/di.dart';
@@ -168,6 +169,17 @@ class FilesCubit extends AppCubit<Map<Place, FolderFiles>> {
   /// Whether there is something to see in it here: text, or a picture.
   Future<bool> canShow(Place p, String path) async => !(of(p).facts[path]?.closed ?? false);
 
+  /// [part] of the HTML page [page], from the folder of that page. Null: it is
+  /// not there, or nothing that a page may have.
+  Future<({String mime, String base64})?> partOf(Place p, String page, String part) async {
+    final at = '${page.substring(0, page.lastIndexOf('/') + 1)}$part', text = of(p).text(at);
+    final mime = const {'css': 'text/css', 'js': 'text/javascript', 'svg': 'image/svg+xml'}[at.split('.').last];
+    return text == null || mime == null ? null : (mime: mime, base64: base64Encode(utf8.encode(text)));
+  }
+
+  /// Files that changed on disk, also those that nobody has opened.
+  final touched = StreamController<(Place, String)>.broadcast();
+
   /// Not everything is in memory: [linesWith] looks through the disk.
   bool get onDisk => false;
 
@@ -265,6 +277,7 @@ class FilesCubit extends AppCubit<Map<Place, FolderFiles>> {
   Future<void> close() {
     moves.dispose();
     unawaited(troubles.close());
+    unawaited(touched.close());
     return super.close();
   }
 }

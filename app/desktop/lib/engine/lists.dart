@@ -6,12 +6,10 @@ import 'dart:async';
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/models.dart';
-import '../data/sample/data.dart' show thisNode;
 import '../state/accounts.dart';
 import '../state/work.dart';
 import 'group.dart';
 import 'local.dart';
-import 'mac.dart';
 import 'names.dart';
 
 /// The folders that are open in the engine, and those opened here.
@@ -382,6 +380,7 @@ class _Load {
   final Engine engine;
   bool on = false;
   num cores = 1, ram = 1;
+  double? swap;
   final cpu = <double>[], mem = <double>[];
   List<Process> top = const [];
   List<ProcessRow> rows = const [];
@@ -392,9 +391,10 @@ class _Load {
     memUsed: ((p['mem'] as num) / (1 << 30) * 10).round() / 10,
     memTotal: ram / (1 << 30),
     cores: cores.round(),
-    swap: switch (engine.node == thisNode ? swapUsed() : null) {
-      null => null,
-      final bytes => bytes / (1 << 30),
+    // The history has none: as it was.
+    swap: swap = switch (p['swap']) {
+      final num bytes => bytes / (1 << 30),
+      _ => swap,
     },
     cpuTrend: [...cpu],
     memTrend: [...mem],

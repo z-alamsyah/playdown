@@ -97,7 +97,7 @@ class _Sessions {
   void _askTitles(List<(Json, Place)> rows) {
     final of = <Place>{};
     for (final (r, place) in rows) {
-      final id = '${r['id']}', now = '${r['title']}';
+      final id = '${r['id']}', now = '${r['title']}\u0001${r['custom']}';
       if (r['kind'] != 'claude-ui' || _titledAt[id] == now) continue;
       _titledAt[id] = now;
       of.add(place);
@@ -143,27 +143,15 @@ class _Sessions {
     );
   }
 
-  /// The name each had when it was last seen, by its id here.
-  final _named = <String, String>{};
-
-  /// Remembers a name that was given on any device, and gives it back to one
-  /// that was opened again without it.
+  /// Gives a name that was kept here to the engine, unless it has a newer one.
   void _name(Json r) {
-    final id = '${r['id']}', now = r['custom'], claude = _details[id]?['claude'];
-    final conversation = claude is Map ? '${claude['session_id'] ?? ''}' : '';
-    if (conversation.isEmpty) return;
-    if (now is String) {
-      _named[id] = now;
-      _names[conversation] = now;
-    } else if (_named.remove(id) != null) {
-      _names[conversation] = null;
-    } else if (_names[conversation] case final name? when _given.add(id)) {
-      _engine.link.send({'op': 'rename', 'id': id, 'name': name});
-    }
+    final id = '${r['id']}', claude = _details[id]?['claude'];
+    final conversation = claude is Map ? '${claude['session_id'] ?? ''}' : '', name = _names[conversation];
+    // One that lets us only look takes no names.
+    if (name == null || _engine.link.viewOnly) return;
+    _names.forget(conversation);
+    if (r['custom'] == null) _engine.link.send({'op': 'rename', 'id': id, 'name': name});
   }
-
-  /// Once each: an engine that lets us only look takes no names.
-  final _given = <String>{};
 
   static Ask _ask(Map<dynamic, dynamic> pv) {
     final (what, detail) = switch (pv) {
@@ -370,10 +358,7 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     final engine = _engines.of(entry.place.node), open = entry.open;
     if (fork) return _made(engine, engine.call('session_fork', {'id': entry.id}));
     if (open != null && find(SessionRef(engine.node, open)) != null) return SessionRef(engine.node, open);
-    final name = _names[entry.id], ref = await _open(entry.place, {'resume': entry.id, 'title': ?name});
-    // As the person's own name, which every device shows.
-    if (name != null) rename(ref, name);
-    return ref;
+    return _open(entry.place, {'resume': entry.id});
   }
 
   @override

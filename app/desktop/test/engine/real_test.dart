@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:io' hide Process;
 import 'dart:io' as io show Platform, Process;
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/caps.dart';
@@ -18,6 +19,7 @@ import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/settings.dart';
 import 'package:playdown_desktop/state/terminals.dart';
+import 'package:playdown_desktop/state/tools.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
@@ -45,11 +47,11 @@ void main() {
 
   test('what it can do', () {
     final caps = deps.read<Caps>();
-    for (final c in [Cap.chat, Cap.awake, Cap.group, Cap.files, Cap.load, Cap.limits]) {
+    for (final c in [Cap.chat, Cap.awake, Cap.group, Cap.files, Cap.load, Cap.limits, Cap.voice]) {
       expect(caps.has(c), isTrue, reason: c.name);
     }
     // Each of these is to be looked at here once the engine has it.
-    for (final c in [Cap.setup, Cap.update, Cap.voice]) {
+    for (final c in [Cap.setup, Cap.update]) {
       expect(caps.has(c), isFalse, reason: c.name);
     }
   });
@@ -101,6 +103,52 @@ void main() {
     await until(() => File('$disk/moved.ts').existsSync(), 'the moved file');
     final lines = await files.linesWith(shop, 'cart');
     expect({for (final l in lines) (l.path, l.line)}, {('moved.ts', 1), ('src/list.ts', 2)});
+  });
+
+  test('an HTML page gets the files beside it, and nothing else', () async {
+    final files = deps.read<FilesCubit>(), disk = files.diskPath(shop);
+    File('$disk/site/css/look.css')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('p{}');
+    File('$disk/site/index.html').writeAsStringSync('<link rel=stylesheet href=css/look.css>');
+    final css = await files.partOf(shop, 'site/index.html', 'css/look.css');
+    expect((css!.mime, utf8.decode(base64Decode(css.base64))), ('text/css', 'p{}'));
+    expect(await files.partOf(shop, 'site/index.html', '../README.md'), isNull);
+    expect(await files.partOf(shop, 'site/index.html', 'gone.css'), isNull);
+    // Once the folder is watched for what was made just now.
+    final touched = <(Place, String)>[], stop = files.touched.stream.listen(touched.add);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    File('$disk/site/css/look.css').writeAsStringSync('b{}');
+    await until(() => touched.contains((shop, 'site/css/look.css')), 'the change of the style sheet');
+    await stop.cancel();
+  });
+
+  // whisper.cpp is made up. Nothing is installed or downloaded: that would be real.
+  test('speech becomes text, and what does it can be taken away', () async {
+    final voice = deps.read<VoiceCubit>(), models = Directory('${demo.person.path}/.playdown/models');
+    final cli = File('${demo.person.path}/.local/bin/whisper-cli')
+      ..writeAsStringSync('#!/bin/sh\necho "\$(basename "\$2") \$6"\n');
+    io.Process.runSync('chmod', ['+x', cli.path]);
+    models.createSync(recursive: true);
+    File('${models.path}/ggml-small.bin').openSync(mode: FileMode.write)
+      ..truncateSync(20 << 20)
+      ..closeSync();
+    await voice.check();
+    final link = deps.read<LocalEngine>(), got = await link.call<Json>('voice_status');
+    expect('${got['cli']}', endsWith('/person/.local/bin/whisper-cli'));
+    expect((voice.isReady, voice.state.model, voice.state.installing), (true, 'small', false));
+    final wav = Uint8List(44 + 32000)
+      ..setAll(0, ascii.encode('RIFF'))
+      ..setAll(8, ascii.encode('WAVEfmt '))
+      ..setAll(16, [16, 0, 0, 0, 1, 0, 1, 0, 0x80, 0x3e, 0, 0, 0, 0x7d, 0, 0, 2, 0, 16, 0])
+      ..setAll(36, ascii.encode('data'));
+    expect(await voice.write(wav), 'ggml-small.bin auto');
+    await expectLater(voice.write(Uint8List(5)), throwsA(isA<Refused>()));
+    // Not one of Homebrew's: it is not ours to remove.
+    await expectLater(voice.removeEngine(), throwsA(isA<Refused>()));
+    expect((voice.state.engine, voice.state.removing), (true, false));
+    await voice.removeModel();
+    expect((voice.state.model, voice.isReady, models.listSync().length), ('', false, 0));
   });
 
   test('where a path in a text leads, also out of the folder', () async {
@@ -212,7 +260,7 @@ void main() {
 
   test('the load of this Mac', () async {
     final loads = deps.read<LoadsCubit>(), stop = loads.watch('mac');
-    await until(() => loads.state['mac'] != null, 'the first point');
+    await until(() => loads.state['mac']?.swap != null, 'the first point');
     final now = loads.state['mac']!;
     expect(now.memUsed, inExclusiveRange(0, now.memTotal));
     expect(now.cores, io.Platform.numberOfProcessors);
@@ -307,6 +355,13 @@ void main() {
     expect(await files.save(place, 'a.txt'), SaveResult.saved);
     expect(File('${other.home.path}/billing/a.txt').readAsStringSync(), 'changed from here');
 
+    // Its name, given there and here.
+    final theirs = other.deps.read<DevicesCubit>();
+    await theirs.rename('mac', 'Build server');
+    await until(() => devices.nameOf(node) == 'Build server', 'the name from there');
+    await devices.rename(node, 'Far away');
+    await until(() => theirs.nameOf('mac') == 'Far away', 'the name from here');
+
     // Its Claude Code, asked and answered from here.
     final sessions = deps.read<SessionsCubit>();
     final ref = await sessions.start(place: place, prompt: 'run echo far \$((40 + 2))');
@@ -316,13 +371,25 @@ void main() {
     bool ran() => chat.it.state.turns.any((t) => '${t.json}'.contains('far 42') && t.done);
     await until(ran, 'the answer');
     chat.release();
+    sessions.rename(ref, 'Far work');
+    await until(() => sessions.find(ref)?.name == 'Far work', 'its name');
     sessions.end(ref);
     await until(() => sessions.find(ref) == null, 'its end');
     final history = deps.read<HistoryCubit>()..look(place);
-    await until(() => history.state.any((h) => h.place == place && h.name.contains('echo far')), 'it in history');
+    HistoryEntry? entry() => history.state.where((h) => h.place == place && h.name == 'Far work').firstOrNull;
+    await until(() => entry() != null, 'it in history');
+    // Gone on with.
+    final again = await sessions.resume(entry()!);
+    final old = deps.lease<ChatViewCubit>(again.chat);
+    await until(() => old.it.state.turns.any((t) => '${t.json}'.contains('far 42')), 'what was said');
+    expect(sessions.find(again)!.name, 'Far work');
+    old.release();
+    sessions.end(again);
 
     final loads = deps.read<LoadsCubit>(), stop = loads.watch(node);
-    await until(() => loads.state[node] != null, 'its load');
+    await until(() => loads.state[node]?.swap != null, 'its load, and its swap');
+    final past = await loads.history(node, 0);
+    expect(past.cpu.any((v) => v >= 0), isTrue);
     stop();
     await devices.revoke(node);
     await until(() => devices.find(node) == null, 'it gone');

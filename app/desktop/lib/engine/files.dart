@@ -94,6 +94,16 @@ class LiveFiles extends FilesCubit {
     }
   }
 
+  @override
+  Future<({String mime, String base64})?> partOf(Place p, String page, String part) async {
+    try {
+      final got = await _on(p).call<Json>('html_preview_file', {'page': _on(p).pathOf(p, page), 'path': part});
+      return (mime: '${got['mime']}', base64: '${got['dataBase64']}');
+    } on Refused {
+      return null;
+    }
+  }
+
   // ---- the tree ----
 
   Future<void> _list(Place p, {bool again = false}) async {
@@ -182,6 +192,7 @@ class LiveFiles extends FilesCubit {
       }
       if (!'$path'.startsWith('${_on(p).pathOf(p)}/')) continue;
       final rel = _within(p, '$path');
+      touched.add((p, rel));
       if (_stamps.containsKey((p, rel))) unawaited(_check(p, rel));
     }
     // Many files change at once when an agent works: one listing for them.

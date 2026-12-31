@@ -71,6 +71,8 @@ class LiveAccess extends AccessCubit {
         );
         // A code for browsers comes only with the next opening.
         if (ready) _again();
+      case 'telegram':
+        emit(now.copyWith(bot: ready ? '${l['bot']}' : '', botStarting: l['state'] == 'starting', botTrouble: trouble));
       case 'pairing':
         emit(now.copyWith(code: () => _codeOf(l), asking: l['open'] == true ? null : () => null));
       case 'request' when l['end'] != null:
@@ -283,7 +285,7 @@ class LiveDevices extends DevicesCubit {
     final seen = at(c['last_seen']), joined = at(c['joined']);
     return Device(
       id: node,
-      name: me && _own != null ? _own! : '${c['name']}',
+      name: '${c['name']}',
       kind: me ? DeviceKind.laptop : DeviceKind.desktop,
       state: switch (c['status']) {
         _ when me => DeviceState.on,
@@ -350,37 +352,22 @@ class LiveDevices extends DevicesCubit {
           : _engine.call<Object?>('remote_rename', {'id': id, 'name': name}));
       return;
     }
-    _keep[_kept] = name;
-    change(thisNode, (d) => d.copyWith(name: name));
+    await _engine.call<Object?>('group_rename', {'node': _id, 'name': name});
+    // The engine has it now, and tells every other device.
+    _keep[_kept] = null;
     _computers = [for (final d in _computers) d.isThis ? d.copyWith(name: name) : d];
-    await _pass(name);
+    _show();
   }
 
-  /// The name of this computer that a person chose here. Today's engine takes
-  /// it from macOS only (docs/COCOK-kontrak-engine.md, 8): until it takes this
-  /// one, the other devices do not see it.
+  /// A name that was chosen here before engines kept one: given to the engine
+  /// once, and forgotten.
   static const _kept = 'computerName';
-  String? get _own => _keep[_kept] as String?;
-  bool _asked = false, _refused = false;
 
-  @override
-  bool get nameStaysHere => _refused;
-
-  Future<void> _pass(String name) async {
-    try {
-      await _engine.call<Object?>('group_rename', {'node': _id, 'name': name});
-      _refused = false;
-    } on Refused {
-      _refused = true;
-    }
-  }
-
-  /// Offers it to an engine that calls this computer [now], once.
   void _tell(String now) {
-    final name = _own;
-    if (name == null || name == now || _asked) return;
-    _asked = true;
-    unawaited(_pass(name));
+    final name = _keep[_kept];
+    if (name is! String) return;
+    _keep[_kept] = null;
+    if (name != now) unawaited(rename(thisNode, name).then((_) {}, onError: (_) {}));
   }
 
   /// Of this computer: what its master may do here.

@@ -89,20 +89,17 @@ void main() {
     expect(File('pubspec.yaml').readAsStringSync(), contains('\nversion: $appVersion+'));
   });
 
-  test('names of sessions are kept, the newest 500', () {
+  test('names of sessions from before are forgotten once the engine has them', () {
     final file = File('${dir.path}/desktop.json');
-    final keep = Keep(file), names = SessionNames(keep);
-    for (var i = 0; i < 501; i++) {
-      names['s$i'] = 'n$i';
-    }
-    names['s5'] = null;
-    names[''] = 'nobody';
+    final keep = Keep(file)..['sessionNames'] = {'a': 'One', 'b': 'Two'};
+    final names = SessionNames(keep);
+    expect((names['a'], names['b'], names['c']), ('One', 'Two', null));
+    names.forget('a');
     keep.write();
-    final again = SessionNames(Keep(file));
-    expect(again['s0'], isNull);
-    expect(again['s5'], isNull);
-    expect(again['s500'], 'n500');
-    expect(again[''], isNull);
+    final again = Keep(file), left = SessionNames(again);
+    expect((left['a'], left['b']), (null, 'Two'));
+    left.forget('b');
+    expect(again['sessionNames'], isNull);
   });
 
   test('the playdown command', () async {

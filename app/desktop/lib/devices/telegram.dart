@@ -19,7 +19,11 @@ class _Telegram extends StatefulWidget {
 }
 
 class _TelegramState extends State<_Telegram> {
-  final _token = TextEditingController(), _chat = TextEditingController();
+  final _token = TextEditingController();
+  late final _chat = TextEditingController(text: context.read<SettingsCubit>().get(DeviceSettings.telegram));
+
+  /// There is a bot already; its token is never shown again.
+  late final _has = context.read<SettingsCubit>().get(DeviceSettings.telegramToken).isNotEmpty;
 
   @override
   void dispose() {
@@ -28,18 +32,21 @@ class _TelegramState extends State<_Telegram> {
     super.dispose();
   }
 
-  bool get _ok =>
-      RegExp(r'^\d+:[\w-]+$').hasMatch(_token.text.trim()) && RegExp(r'^-?\d+$').hasMatch(_chat.text.trim());
+  /// Without a chat the bot answers whoever writes to it with the ID of theirs.
+  bool get _ok {
+    final token = _token.text.trim(), chat = _chat.text.trim();
+    return (token.isEmpty ? _has : RegExp(r'^\d+:[\w-]+$').hasMatch(token)) &&
+        (chat.isEmpty || RegExp(r'^-?\d+$').hasMatch(chat));
+  }
 
   void _save() {
     if (!_ok) return;
-    final window = context.window, chat = _chat.text.trim();
-    context.read<SettingsCubit>()
-      ..set(DeviceSettings.telegramToken, _token.text.trim())
-      ..set(DeviceSettings.telegram, chat);
-    window
-      ..closePopup()
-      ..toast('Messages go to chat $chat');
+    final window = context.window, token = _token.text.trim(), settings = context.read<SettingsCubit>();
+    // The chat first (contract, K6.6).
+    settings.set(DeviceSettings.telegram, _chat.text.trim());
+    if (token.isNotEmpty) settings.set(DeviceSettings.telegramToken, token);
+    // The row says how it goes.
+    window.closePopup();
   }
 
   @override
@@ -47,7 +54,7 @@ class _TelegramState extends State<_Telegram> {
     title: 'Telegram messages',
     actions: [
       Btn('Cancel', small: true, onTap: context.window.closePopup),
-      Btn('Turn on', small: true, kind: BtnKind.primary, onTap: _ok ? _save : null),
+      Btn(_has ? 'Save' : 'Turn on', small: true, kind: BtnKind.primary, onTap: _ok ? _save : null),
     ],
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -58,12 +65,12 @@ class _TelegramState extends State<_Telegram> {
         Field(
           controller: _token,
           name: 'Bot token',
-          hint: '123456:ABC…',
+          hint: _has ? 'As it is' : '123456:ABC…',
           autofocus: true,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 6),
-        Text('Chat ID, from @userinfobot', style: Tx.small),
+        Text('Chat ID. Leave it empty, and the bot tells you when you write to it', style: Tx.small),
         Field(
           controller: _chat,
           name: 'Chat ID',

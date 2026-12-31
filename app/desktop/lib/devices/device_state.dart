@@ -70,8 +70,7 @@ bool canRename(BuildContext context, Device d) => !d.isMaster;
 Future<void> renameDevice(BuildContext context, Device d) async {
   final devices = context.read<DevicesCubit>(), window = context.window;
   final name = await askText(window, title: 'Rename device', text: d.name);
-  if (name == null || !await window.did(devices.rename(d.id, name))) return;
-  if (d.isThis && devices.nameStaysHere) window.toast('Other devices see it after the next engine update');
+  if (name != null) await window.did(devices.rename(d.id, name));
 }
 
 Future<void> allowDevice(BuildContext context, Device d, {required bool viewOnly}) =>
