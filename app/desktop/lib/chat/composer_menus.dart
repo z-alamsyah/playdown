@@ -150,6 +150,7 @@ class _Choice extends StatelessWidget {
     this.picked,
     this.danger = false,
     this.icon,
+    this.sign,
     this.first = false,
   });
 
@@ -160,6 +161,9 @@ class _Choice extends StatelessWidget {
   final bool? picked;
   final bool danger;
   final String? icon;
+
+  /// As on the button that opened the box; what is picked is told at the end.
+  final IconData? sign;
 
   /// Has the keyboard when the box opens.
   final bool first;
@@ -182,6 +186,7 @@ class _Choice extends StatelessWidget {
             height: 18,
             child: Center(
               child: switch ((picked, icon)) {
+                _ when sign != null => Icon(sign, size: 15, color: danger ? Ink.bad : Ink.muted),
                 (true, _) => PdIcon(Ic.check, size: 12, color: PdColors.primary),
                 (_, final icon?) => PdIcon(icon, size: 14, color: Ink.muted),
                 _ => null,
@@ -197,6 +202,11 @@ class _Choice extends StatelessWidget {
               ],
             ),
           ),
+          if (sign != null && picked == true)
+            SizedBox(
+              height: 18,
+              child: Center(child: PdIcon(Ic.check, size: 12, color: PdColors.primary)),
+            ),
         ],
       ),
     ),
@@ -241,6 +251,7 @@ class _ModeBox extends StatelessWidget {
               m.label,
               hint: m.hint,
               danger: m.danger,
+              sign: modeIcon(m.id),
               picked: m.id == meta?['mode'],
               first: m.id == meta?['mode'],
               onTap: fixed ? null : () => _pick(context, m, m.id == meta?['mode']),

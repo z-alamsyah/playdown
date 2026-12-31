@@ -75,6 +75,9 @@ void main() {
         await _open(app, button);
         await app.shot('composer-$name-${theme.name}');
         _isAt(t, find.byType(SingleChildScrollView).last, at);
+        // The signs of the button.
+        final signs = find.descendant(of: find.byType(SingleChildScrollView).last, matching: find.byType(Icon));
+        expect(signs, name == 'mode' ? findsNWidgets(4) : findsNothing);
         await t.sendKeyEvent(LogicalKeyboardKey.escape);
         await app.settle();
       }
