@@ -1,2 +1,2 @@
-The licence of this folder follows the decision of the repository owner, which
-is still open. The folders in `third_party/` have their own licences.
+This folder has the licence of the rest of this repository, MIT: see
+[`LICENSE`](../../LICENSE). The folders in `third_party/` have their own licences.
