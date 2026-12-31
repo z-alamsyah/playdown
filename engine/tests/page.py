@@ -34,7 +34,7 @@ def until(done, what):
         if said:
             return said
         time.sleep(0.05)
-    raise SystemExit(f"waited for {what} in vain")
+    raise SystemExit(f"waited for {what() if callable(what) else what} in vain")
 
 
 class Computer:
@@ -160,7 +160,9 @@ class Page:
     def shows(self, text, where="body"):
         """Until this is to be read there."""
         look = f"[...document.querySelectorAll({json.dumps(where)})].some((e) => e.getClientRects().length && e.innerText.includes({json.dumps(text)}))"
-        until(lambda: self.js(look), f"{text!r} in {where}; it shows {self.js('document.body.innerText')[:900]!r}, wrong: {self.wrong}")
+        # Looked at when it did not come: before that there may be no page yet.
+        until(lambda: self.js(look), lambda: f"{text!r} in {where}; it shows "
+              f"{self.js('document.body && document.body.innerText')!r:.900}, wrong: {self.wrong}")
 
     def tap(self, text, where="button, .row, .mrow", nth=0):
         """What can be tapped and has this in it."""
