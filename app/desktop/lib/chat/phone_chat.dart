@@ -22,6 +22,7 @@ import '../state/touch.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import '../voice/voice.dart' show chatPressed;
+import 'chat_look.dart';
 import 'chat_probe.dart';
 import 'copy_text.dart';
 import 'find.dart';
@@ -52,6 +53,7 @@ class PhoneChatState extends State<PhoneChat> {
   @override
   void initState() {
     super.initState();
+    useDeskChatLook();
     FocusManager.instance.addEarlyKeyEventHandler(_key);
     FinderDrops.add(_fromFinder);
     WidgetsBinding.instance.addPostFrameCallback((_) => _hold());

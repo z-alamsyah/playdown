@@ -1,7 +1,8 @@
 import 'dart:async' show unawaited;
+import 'dart:convert' show base64Encode;
 import 'dart:ui' show ImageByteFormat, PictureRecorder, PointerDeviceKind;
 
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderParagraph, RenderTable;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,7 @@ import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, LiveChatBody;
-import 'package:playdown_mobile/ui/chat/pictures.dart' show showPictureViewer;
+import 'package:playdown_mobile/ui/chat/pictures.dart' show BubbleAttachments, showPictureViewer;
 
 import '../support/harness.dart';
 
@@ -179,6 +180,111 @@ void main() {
     await app.settle();
     expect(find.text(all, findRichText: true), findsWidgets);
     await app.shot('bubble-list');
+  });
+
+  testWindow('the chat has the fonts and the space of Playdown 1', (t) async {
+    final app = await pumpWindow(t);
+    final ref = app.read<SampleEngine>().begin(
+      place: webApp,
+      name: 'Look',
+      turns: [
+        {
+          'd': true,
+          'u': 'Careful ⚠️ with this',
+          'rows': [
+            {
+              't': 'text',
+              'x':
+                  '**Biar nyambung lagi, urutannya:**\n\n1. Klik kanan session → **End session**. Menutup tab saja belum tentu cukup.\n'
+                  '2. Tutup session ini setelah selesai.\n\n⚠️ **Lakukan sebelum 07:17**, dan jangan kirim chat dulu.\n\n'
+                  '## Dua hal lain\n\n- **Commit baru:** `8735046`, belum kukerjakan.\n- **Berkas:** `lib/main.dart` di `main`.\n\n'
+                  '| Nama | Isi |\n|---|---|\n| satu | dua |\n| tiga | empat |\n\n| Lebar | Kolom |\n|---|---|\n| ${'kata ' * 40} | ${'isi ' * 30} |\n\n```\nfinal a = 0O1lI;\n```\n\nSelesai.',
+            },
+          ],
+        },
+      ],
+    );
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    TextStyle of(String words) {
+      late TextStyle found;
+      for (final p in t.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+        p.text.visitChildren((s) {
+          if (s is TextSpan && s.text == words) found = s.style!;
+          return true;
+        });
+      }
+      return found;
+    }
+
+    final plain = of('Selesai.');
+    expect((plain.fontSize, plain.height, plain.letterSpacing), (13.5, 1.55, -.111));
+    expect(of('⚠️').fontFamily, 'Apple Color Emoji');
+    expect(of('Careful ').fontSize, 13.5);
+    final code = of('8735046'), path = of('lib/main.dart');
+    // As wide as its words, and never wider than the chat.
+    final tables = t.renderObjectList<RenderTable>(find.byType(Table)).map((r) => r.size.width).toList();
+    expect(tables.first, lessThan(200));
+    // Neither column is squeezed.
+    final wide = t.renderObjectList<RenderTable>(find.byType(Table)).last;
+    for (final x in [0, 1]) {
+      expect(wide.column(x).first.size.width, greaterThan(wide.size.width * .3));
+    }
+    expect(tables.last, inInclusiveRange(300, t.getSize(find.byType(LiveChatBody)).width));
+    expect(code.fontFamily, '.AppleSystemUIFontMonospaced');
+    expect(code.color, isNot(path.color));
+    expect(path.color, PdColors.primary);
+    await app.shot('look', scale: 2);
+    // What is selected is seen.
+    final last = find.textContaining('Selesai.').last,
+        mouse = await t.startGesture(t.getTopLeft(last) + const Offset(1, 8), kind: PointerDeviceKind.mouse);
+    await mouse.moveBy(const Offset(20, 0));
+    await mouse.moveBy(const Offset(25, 0));
+    await mouse.up();
+    await app.settle();
+    final painted = t.renderObjectList<RenderParagraph>(find.byType(RichText)).map((p) => p.selectionColor);
+    expect(painted.whereType<Color>().map((c) => c.a), everyElement(greaterThan(.4)));
+    await app.shot('look-selected', scale: 2);
+  });
+
+  testWindow('files and pictures in a bubble are the chips of the message field', (t) async {
+    final app = await pumpWindow(t);
+    final png = (await t.runAsync(() async {
+      final to = PictureRecorder();
+      Canvas(to).drawRect(const Rect.fromLTWH(0, 0, 80, 60), Paint()..color = const Color(0xFF3FB950));
+      final image = await to.endRecording().toImage(80, 60);
+      return (await image.toByteData(format: ImageByteFormat.png))!.buffer.asUint8List();
+    }))!;
+    final ref = app.read<SampleEngine>().begin(
+      place: webApp,
+      name: 'Sent',
+      turns: [
+        {
+          'd': true,
+          'u': 'Look at these',
+          'i': 2,
+          'ims': ['data:image/png;base64,${base64Encode(png)}', null],
+          'fl': ['quarterly-report.pdf', 'a.csv'],
+          'rows': <Object>[],
+        },
+      ],
+    );
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    final all = find.byType(BubbleAttachments);
+    Finder words(String w) => find.descendant(of: all, matching: find.text(w));
+    expect(words('Picture'), findsNWidgets(2));
+    expect(words('quarterl…'), findsOneWidget);
+    expect(words('a.csv'), findsOneWidget);
+    await t.runAsync(
+      () =>
+          precacheImage(t.widget<Image>(find.descendant(of: all, matching: find.byType(Image))).image, t.element(all)),
+    );
+    await app.settle();
+    await app.shot('bubble-chips');
+    await t.tap(words('Picture').first);
+    await app.settle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
   });
 
   testWindow('a picture lies over the chat; a click beside it closes it', (t) async {

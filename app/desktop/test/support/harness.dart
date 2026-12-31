@@ -43,6 +43,7 @@ Future<void> loadMacFonts() async {
     'CupertinoSystemText': '/System/Library/Fonts/SFNS.ttf',
     'CupertinoSystemDisplay': '/System/Library/Fonts/SFNS.ttf',
     'Menlo': '/System/Library/Fonts/Menlo.ttc',
+    '.AppleSystemUIFontMonospaced': '/System/Library/Fonts/SFNSMono.ttf',
     'Apple Color Emoji': '/System/Library/Fonts/Apple Color Emoji.ttc',
   };
   for (final MapEntry(:key, :value) in all.entries) {

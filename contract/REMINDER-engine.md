@@ -9,7 +9,6 @@
 ## Perlu diputuskan bersama
 
 - **Rilis 2.0:** `desktop.yml` sudah membuat rilisnya. Yang belum: secret untuk tanda tangan dan notarisasi Apple, dan kapan versi naik ke 2.0.0 di tiga file sekaligus.
-- **`PHONE_APP` di `desktop.yml`:** tampilan chat yang baru butuh perubahan kecil di `playdown-apps`. Setelah itu masuk, commit yang dipatok perlu dinaikkan. Kami kabari.
 
 ## Sudah selesai
 
@@ -27,3 +26,4 @@
 | Cek update memakai versi aplikasi, juga saat tidak bisa diganti | `7b608ab` |
 | Mencari di isi file dengan regex | `522443f` |
 | `start --demo` tidak lagi berhenti menjawab | `7b49278` |
+| Tampilan chat yang baru: perubahannya sudah di `playdown-apps`, dan `PHONE_APP` di `desktop.yml` sudah dinaikkan | `4bf3e14` di `playdown-apps` |
