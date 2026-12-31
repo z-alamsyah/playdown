@@ -379,7 +379,7 @@ mod hold {
     #[cfg(feature = "demo")]
     #[test]
     fn without_a_desktop_it_ends_by_itself() {
-        const ALONE: Duration = Duration::from_millis(700);
+        const ALONE: Duration = Duration::from_millis(1500);
         let start = |name: &str, line: &str| {
             let place = Place::new(name);
             let started = place
@@ -388,34 +388,35 @@ mod hold {
                 .output()
                 .unwrap();
             assert!(started.status.success());
-            place
+            // At once: on a slow computer it is gone when all have started.
+            let pid = place.pid();
+            (place, pid)
         };
         // Desktop never came.
-        let never = start("hold-never", "start --hold");
+        let (never, never_pid) = start("hold-never", "start --hold");
         // It came, and crashed.
-        let crashed = start("hold-crash", "start --hold");
+        let (crashed, crashed_pid) = start("hold-crash", "start --hold");
         let mut desktop = Desktop::connect(&crashed);
         desktop.ask("engine_hold", json!({}));
         // It only looks: that holds nothing.
-        let looking = start("hold-look", "start --hold");
+        let (looking, looking_pid) = start("hold-look", "start --hold");
         let mut look = Desktop::connect(&looking);
         // Started by a person.
-        let by_hand = start("hold-hand", "start");
-        let pids = [&never, &crashed, &looking, &by_hand].map(Place::pid);
+        let (_by_hand, by_hand_pid) = start("hold-hand", "start");
 
-        assert!(gone_within(pids[0], Duration::from_secs(5)));
+        assert!(gone_within(never_pid, Duration::from_secs(5)));
         assert!(never.ok("logs").contains("no Playdown Desktop holds it"));
         assert_eq!(never.status()["running"], false);
-        assert!(gone_within(pids[2], Duration::from_secs(5)));
+        assert!(gone_within(looking_pid, Duration::from_secs(5)));
         assert!(look.event("engine").is_some(), "it said so");
 
         std::thread::sleep(ALONE);
-        assert!(alive(pids[1]), "it is held");
+        assert!(alive(crashed_pid), "it is held");
         drop(desktop);
         let since = Instant::now();
-        assert!(gone_within(pids[1], Duration::from_secs(5)));
+        assert!(gone_within(crashed_pid, Duration::from_secs(5)));
         assert!(since.elapsed() >= ALONE, "no time to come back");
-        assert!(alive(pids[3]));
+        assert!(alive(by_hand_pid));
     }
 }
 

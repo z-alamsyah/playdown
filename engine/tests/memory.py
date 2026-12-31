@@ -15,6 +15,8 @@ The limits are a promise (PLAN 5.1): what does not fit is made smaller, the
 limit is not raised. Everything is in a temporary folder; ~/.playdown* is not
 touched. Standard library only.
 
+U10, a day of work, is in long_run.py.
+
 U6 and U7 are of the icon in the menu bar, which is built from the source in
 app/desktop (Xcode's command line tools): on macOS only. It is in the menu bar
 for as long as that takes, and tells nothing.
@@ -118,7 +120,7 @@ class Engine:
     """A child of this program, with nothing in its environment but what it
     needs: `start` would hand it to launchd."""
 
-    def __init__(self, program, *how):
+    def __init__(self, program, *how, env=None):
         self.folder = os.path.realpath(tempfile.mkdtemp(prefix="pdm.", dir="/tmp"))
         self.home, own = f"{self.folder}/home", f"{self.folder}/engine"
         os.mkdir(self.home)
@@ -130,16 +132,25 @@ class Engine:
         with open(f"{tailnet}/addresses", "w", encoding="ascii") as f:
             f.write("127.0.0.1\n")
         self.env = {"HOME": self.home, "PATH": os.environ["PATH"], "PLAYDOWN_ENGINE_HOME": own, "SHELL": "/bin/sh",
-                    "PLAYDOWN_ENGINE_PORT": str(self.port), "PLAYDOWN_ENGINE_TAILNET": tailnet}
-        self.child = subprocess.Popen([program, "run", *how], env=self.env, stdout=subprocess.PIPE, text=True)
+                    "PLAYDOWN_ENGINE_PORT": str(self.port), "PLAYDOWN_ENGINE_TAILNET": tailnet, **(env or {})}
+        # What it took before that which is measured, and the others it needs.
+        self.before, self.others, self.icon = 0, [], None
+        self.start(*how)
+
+    def start(self, *how):
+        self.child = subprocess.Popen([self.program, "run", *how], env=self.env, stdout=subprocess.PIPE, text=True)
         said = self.child.stdout.readline().strip()
         if said != "ready":
             raise SystemExit(f"the engine did not start: {said}")
         self.pid = self.child.pid
-        # What it took before that which is measured, and the others it needs.
-        self.before, self.others, self.icon = 0, [], None
         self.process = (Mac if sys.platform == "darwin" else Linux)(self.pid)
         self.counted = [self.process]
+
+    def ends(self):
+        self.process.close()
+        self.child.terminate()
+        self.child.wait(20)
+        self.child.stdout.close()
 
     def connect(self, path="/ws?engine=1", port=None):
         """A client that was greeted: on the socket, or over the port."""
@@ -170,10 +181,7 @@ class Engine:
     def stop(self):
         for other in self.others:
             other.stop()
-        self.process.close()
-        self.child.terminate()
-        self.child.wait(20)
-        self.child.stdout.close()
+        self.ends()
         if self.icon:
             self.icon.ends()
         shutil.rmtree(self.folder)
