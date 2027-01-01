@@ -1,8 +1,9 @@
 #!/bin/bash
-# The update from a Playdown before version 2, as its Settings do it: while it runs,
-# install.sh puts the new one in its place, and a restart opens that.
+# The update from an earlier Playdown: while it runs, install.sh puts the new one in
+# its place, and a restart opens that. The Settings of one before version 2 do just
+# this. From version 2 on the engine does it, the same way, and goes on meanwhile.
 #
-#   engine/mac/update_check.sh <its .dmg> <the new .dmg> [<folder for a picture>]
+#   engine/mac/update_check.sh <the .dmg of the earlier one> <the new .dmg> [<folder for a picture>]
 #
 # For CI only: it works in /Applications, and in this person's home.
 set -euo pipefail
@@ -34,6 +35,11 @@ program() { pgrep -f "^$app/Contents/MacOS/[Pp]laydown$" > /dev/null; }
 pid() { pgrep -f "^$app/Contents/MacOS/[Pp]laydown$"; }
 is() { "$engine" status --json | jq -r ".$1"; }
 is_on() { [ "$(is running)" = true ]; }
+# The engine that runs is the one in the app, and not one from before the update.
+is_new() {
+  is_on && [ "$(is pid)" != "$old_engine" ] &&
+    [[ "$("$engine" --version)" = "playdown-engine $(is version) "* ]]
+}
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -59,7 +65,8 @@ install() { FILE=$1 PATH="$work/bin:$PATH" PLAYDOWN_NO_OPEN=1 bash "$here/../../
 [ ! -e "$app" ] || fail "there is a Playdown here already"
 install "$before"
 old=$("$app/Contents/MacOS/playdown" --version)
-[ ! -e "$engine" ] || fail "$old is not from before version 2"
+old_engine=
+# What a Playdown before 2 leaves. The first one after it takes that over.
 mkdir -p "$theirs" "$HOME/.playdown"
 echo '{"agentCommand": "claude --verbose", "theme": "dark"}' > "$theirs/settings.json"
 now=$(date +%s) key=$(printf 'ab%.0s' $(seq 32))
@@ -71,10 +78,15 @@ open "$app"
 within 30 "$old does not open" program
 sleep 5
 was=$(pid) || fail "$old does not stay open"
-ok "$old is installed, and open"
+if [ -x "$engine" ]; then
+  within 30 "the engine of $old does not start" is_on
+  old_engine=$(is pid)
+fi
+ok "$old is installed, and open${old_engine:+, with an engine}"
 
 install "$after"
 runs "$was" || fail "the update ended the one that is open"
+[ -z "$old_engine" ] || runs "$old_engine" || fail "the update ended the engine"
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
 # What the one before asks the new one, under the name that it knows.
 said=$(perl -e 'alarm 20; exec @ARGV' "$app/Contents/MacOS/playdown" --version)
@@ -86,11 +98,12 @@ kill "$was"
 within 20 "$old does not quit" gone "$was"
 env -i /usr/bin/open -n "$app"
 within 60 "$version does not open" program
-within 60 "its engine does not start" is_on
+within 60 "its engine does not start" is_new
+[ -z "$old_engine" ] || gone "$old_engine" || fail "the engine of $old is still there"
 # An engine that no Desktop holds ends after a minute.
 sleep 75
 program || fail "$version does not stay open"
-is_on || fail "its engine ended"
+is_new || fail "its engine ended"
 [ -z "$pictures" ] || screencapture -x "$pictures/after.png" || true
 ok "$version is open, with the engine $(is version) in $(dirname "$(is sock)")"
 

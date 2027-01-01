@@ -200,10 +200,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Everyone who has the Playdown before 2 gets this one with its update button. What
+  # Everyone who has an earlier Playdown gets this one with its update button. What
   # that does wrong cannot be put right afterwards.
   update:
     needs: sign
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - from: "0"
+            tags: "^v[01][.]"
+          - from: "2"
+            tags: "^v([2-9]|[1-9][0-9]+)[.]"
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
@@ -215,12 +223,13 @@ jobs:
         with:
           name: ${{ inputs.as_released && 'playdown-mac-as-released' || 'playdown-mac' }}
           path: new
-      - name: The last Playdown before 2
+      - name: The last Playdown before 2, or from 2 on
         env:
           GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ matrix.tags }}
         run: |
           tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq \
-            '[.[] | select((.tag_name | test("^v[01][.]")) and any(.assets[]; .name | endswith("_aarch64.dmg")))][0].tag_name')
+            '[.[] | select((.tag_name | test(env.TAGS)) and any(.assets[]; .name | endswith("_aarch64.dmg")))][0].tag_name')
           echo "$tag"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*_aarch64.dmg' --dir before
           mkdir pictures
@@ -228,7 +237,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: update-pictures
+          name: update-pictures-from-${{ matrix.from }}
           path: pictures
           if-no-files-found: ignore
           retention-days: 7
