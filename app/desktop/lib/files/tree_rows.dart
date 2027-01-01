@@ -62,13 +62,13 @@ class EntryRow extends StatelessWidget {
       padding: EdgeInsets.only(left: _indent(row.depth), right: 8),
       decoration: BoxDecoration(
         color: dropHere
-            ? PdColors.primary.withValues(alpha: .14)
+            ? context.accent.main.withValues(alpha: .14)
             : dropIn
-            ? PdColors.primary.withValues(alpha: .08)
+            ? context.accent.main.withValues(alpha: .08)
             : picked
-            ? PdColors.sc
+            ? context.accent.soft
             : (s.hovered ? Ink.hover : null),
-        border: dropHere ? Border.all(color: PdColors.primary) : null,
+        border: dropHere ? Border.all(color: context.accent.main) : null,
       ),
       child: Row(
         children: [
@@ -152,7 +152,7 @@ class _NameRowState extends State<NameRow> {
   @override
   Widget build(BuildContext context) {
     final wrong = _text.text.trim().isEmpty ? null : widget.check(_text.text.trim());
-    final color = wrong == null ? PdColors.primary : PdColors.danger;
+    final color = wrong == null ? context.accent.main : PdColors.danger;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -181,7 +181,7 @@ class _NameRowState extends State<NameRow> {
                         focusNode: _focus,
                         autofocus: true,
                         style: ui(12.5, line: 16),
-                        cursorColor: PdColors.primary,
+                        cursorColor: context.accent.main,
                         cursorWidth: 1.5,
                         cursorHeight: 14,
                         onChanged: (_) => setState(() {}),

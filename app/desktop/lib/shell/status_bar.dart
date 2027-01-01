@@ -1,4 +1,6 @@
 // The status bar: the open file at the left, the work and the app at the right.
+// In the colour of the window; words and icons on it are black or white, and
+// what needs a look has a ground of its own, to be seen on any colour.
 
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
@@ -17,6 +19,29 @@ import '../state/window.dart';
 import '../state/work.dart';
 import 'status_popups.dart';
 
+/// Words and icons on the bar.
+Color _inkOf(BuildContext context) => readableOn(context.accent.main);
+
+TextStyle _words(Color color, {FontWeight w = FontWeight.w500}) => ui(12, w: w, color: color);
+
+/// 'RAM 82%', or '2 need you', on a ground that is seen on every colour.
+class _Alert extends StatelessWidget {
+  const _Alert({required this.child, this.bad = false});
+
+  final Widget child;
+  final bool bad;
+
+  static const warnGround = Color(0xFFFFD33D), badGround = Color(0xFFFFFFFF);
+  static const warnInk = Color(0xFF000000), badInk = Color(0xFFB3141D);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    decoration: BoxDecoration(color: bad ? badGround : warnGround, borderRadius: BorderRadius.circular(4)),
+    child: child,
+  );
+}
+
 class StatusBar extends StatelessWidget {
   const StatusBar({super.key});
 
@@ -25,7 +50,7 @@ class StatusBar extends StatelessWidget {
     height: Sz.statusBar,
     padding: const EdgeInsets.symmetric(horizontal: 4),
     decoration: BoxDecoration(
-      color: PdColors.elev,
+      color: context.accent.main,
       border: Border(top: BorderSide(color: Ink.line)),
     ),
     child: LayoutBuilder(
@@ -56,16 +81,22 @@ class _OpenFile extends StatelessWidget {
     final closed = context.select((FilesCubit f) => f.of(place).facts[file]?.closed ?? false);
     final counts = comparisonOf(file) == null && fileType(file) != FileType.image && !closed;
     final words = RegExp(r'\S+').allMatches(text).length;
+    final ink = _inkOf(context);
     return Row(
       children: [
         Flexible(
           child: _Item(
             children: [
-              FileIcon(file, size: 14),
+              PdIcon(Ic.file, size: 14, color: ink),
               Flexible(
-                child: Text(file, style: mono(11.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  file,
+                  style: mono(11.5, w: FontWeight.w500, color: ink),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              if (unsaved) ...[const UnsavedDot(size: 6), Text('Unsaved', style: ui(12))],
+              if (unsaved) ...[UnsavedDot(size: 6, color: ink), const Text('Unsaved')],
             ],
           ),
         ),
@@ -99,7 +130,14 @@ class _Right extends StatelessWidget {
     final node = context.win((w) => w.place?.node) ?? devices.first.id;
     final load = context.select((LoadsCubit c) => c.state[node]);
     final limits = context.watch<LimitsCubit>().state;
-    Widget meter(String name, int used) => Text('$name $used%', style: ui(12, color: fullColor(used / 100)));
+    final ink = _inkOf(context);
+    // At the same shares as the colours of the meters.
+    Widget meter(String name, int used) => used < 70
+        ? Text('$name $used%')
+        : _Alert(
+            bad: used >= 90,
+            child: Text('$name $used%', style: _words(used >= 90 ? _Alert.badInk : _Alert.warnInk, w: FontWeight.w600)),
+          );
     return Row(
       children: [
         _Fresh(node, key: ValueKey(node)),
@@ -121,10 +159,18 @@ class _Right extends StatelessWidget {
             tip: 'Show sessions',
             onTap: () => window.show(MainView.sessions),
             children: [
-              const StateGlyph(SessionState.ask, size: 10),
-              Text(
-                asks == 1 ? '1 needs you' : '$asks need you',
-                style: ui(12, w: FontWeight.w600, color: Ink.warn),
+              _Alert(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [
+                    const StateGlyph(SessionState.ask, size: 10, color: _Alert.warnInk),
+                    Text(
+                      asks == 1 ? '1 needs you' : '$asks need you',
+                      style: _words(_Alert.warnInk, w: FontWeight.w600),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -132,13 +178,16 @@ class _Right extends StatelessWidget {
           _Item(
             tip: 'Show sessions',
             onTap: () => window.show(MainView.sessions),
-            children: [const StateGlyph(SessionState.work, size: 10), Text('$busy working')],
+            children: [
+              StateGlyph(SessionState.work, size: 10, color: ink),
+              Text('$busy working'),
+            ],
           ),
         const _Line(),
         _Item(
           opens: ('devices', const DevicesPopover()),
           children: [
-            PdIcon(Ic.devices, size: 15, color: Ink.muted),
+            PdIcon(Ic.devices, size: 15, color: ink),
             Text(near == 1 ? '1 device' : '$near devices'),
           ],
         ),
@@ -146,14 +195,14 @@ class _Right extends StatelessWidget {
           _Item(
             opens: ('awake', const AwakePopover()),
             children: [
-              PdIcon(awake ? Ic.coffee : Ic.sleep, size: 15, color: awake ? PdColors.text : Ink.muted),
-              Text(awake ? 'Awake' : 'May sleep', style: awake ? ui(12) : null),
+              PdIcon(awake ? Ic.coffee : Ic.sleep, size: 15, color: ink),
+              Text(awake ? 'Awake' : 'May sleep'),
             ],
           ),
         _Item(
           opens: ('theme', const ThemePopover()),
           children: [
-            PdIcon(themeIcon(theme), size: 15, color: Ink.muted),
+            PdIcon(themeIcon(theme), size: 15, color: ink),
             Text(theme.short),
           ],
         ),
@@ -161,7 +210,7 @@ class _Right extends StatelessWidget {
           opens: ('zoom', const ZoomPopover()),
           tip: 'Zoom',
           children: [
-            PdIcon(Ic.zoomin, size: 15, color: Ink.muted),
+            PdIcon(Ic.zoomin, size: 15, color: ink),
             Text(zoomWords(settings.get(Settings.zoom))),
           ],
         ),
@@ -246,10 +295,10 @@ class _ColumnButton extends StatelessWidget {
               height: 22,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? PdColors.highest : (s.hovered ? Ink.hover : null),
+                color: on || s.hovered ? _inkOf(context).withValues(alpha: on ? .2 : .1) : null,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: PdIcon(icon, size: 15, flip: flip, color: on ? PdColors.text : Ink.muted),
+              child: PdIcon(icon, size: 15, flip: flip, color: _inkOf(context)),
             ),
           ),
         );
@@ -259,8 +308,12 @@ class _Line extends StatelessWidget {
   const _Line();
 
   @override
-  Widget build(BuildContext context) =>
-      Container(width: 1, height: 12, margin: const EdgeInsets.symmetric(horizontal: 5), color: PdColors.border);
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 12,
+    margin: const EdgeInsets.symmetric(horizontal: 5),
+    color: _inkOf(context).withValues(alpha: .3),
+  );
 }
 
 class _Item extends StatelessWidget {
@@ -278,9 +331,9 @@ class _Item extends StatelessWidget {
     Widget body(bool hovered) => Container(
       height: 29,
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      color: hovered ? Ink.hover : null,
+      color: hovered ? _inkOf(context).withValues(alpha: .1) : null,
       child: DefaultTextStyle(
-        style: ui(12, color: Ink.muted),
+        style: _words(_inkOf(context)),
         maxLines: 1,
         child: Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: children),
       ),

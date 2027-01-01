@@ -63,7 +63,5 @@ abstract final class Ink {
   /// Behind a dialog.
   static Color get scrim => _by(0xC204060A, 0xA61C2128, 0x591F2328);
 
-  /// Where a dragged tab will land (.drop).
-  static Color get dropFill => PdColors.primary.withValues(alpha: .18);
   static Color get hover => _by(0x0DFFFFFF, 0x0DFFFFFF, 0x0D1F2328);
 }

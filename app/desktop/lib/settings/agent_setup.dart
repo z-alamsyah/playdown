@@ -228,7 +228,7 @@ class _TableRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 34,
     decoration: BoxDecoration(
-      color: open ? PdColors.sc : null,
+      color: open ? context.accent.soft : null,
       border: Border(bottom: BorderSide(color: Ink.line)),
     ),
     child: Row(

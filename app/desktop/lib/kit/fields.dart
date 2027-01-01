@@ -118,9 +118,11 @@ class _FieldState extends State<Field> {
           padding: EdgeInsets.symmetric(horizontal: widget.pit ? 7 : 9),
           decoration: BoxDecoration(
             color: widget.pit ? Ink.pit : PdColors.bg,
-            border: Border.all(color: _focus.hasFocus ? PdColors.primary : (widget.pit ? Ink.line : PdColors.border)),
+            border: Border.all(
+              color: _focus.hasFocus ? context.accent.main : (widget.pit ? Ink.line : PdColors.border),
+            ),
             borderRadius: BorderRadius.circular(widget.radius),
-            boxShadow: [if (_focus.hasFocus) const BoxShadow(color: PdColors.sliderHalo, spreadRadius: 3)],
+            boxShadow: [if (_focus.hasFocus) BoxShadow(color: context.accent.halo, spreadRadius: 3)],
           ),
           child: Row(
             children: [
@@ -136,7 +138,7 @@ class _FieldState extends State<Field> {
                     onSubmitted: widget.onSubmitted,
                     maxLines: widget.lines,
                     style: style,
-                    cursorColor: PdColors.primary,
+                    cursorColor: context.accent.main,
                     cursorWidth: 1.5,
                     cursorHeight: large ? 17 : 15,
                     decoration: InputDecoration(

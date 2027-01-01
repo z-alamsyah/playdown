@@ -180,7 +180,7 @@ class _FolderDialogState extends State<FolderDialog> {
                         height: 34,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          color: _place?.path == path ? PdColors.sc : (s.hovered ? Ink.hover : null),
+                          color: _place?.path == path ? context.accent.soft : (s.hovered ? Ink.hover : null),
                           borderRadius: BorderRadius.circular(5),
                         ),
                         child: Row(

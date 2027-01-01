@@ -36,7 +36,7 @@ class SessionRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
-        color: asks ? PdColors.warnC : (selected ? PdColors.sc : PdColors.elev),
+        color: asks ? PdColors.warnC : (selected ? context.accent.soft : PdColors.elev),
         borderRadius: BorderRadius.circular(6),
       ),
       child: LayoutBuilder(

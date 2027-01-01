@@ -90,7 +90,7 @@ class OutlineColumn extends StatelessWidget {
               builder: (context, s) => Container(
                 height: 24,
                 padding: EdgeInsets.only(left: 12 + 8.0 * (o.depth > 1 ? o.depth - 1 : 0), right: 8),
-                color: i == at ? PdColors.sc : (s.hovered ? Ink.hover : null),
+                color: i == at ? context.accent.soft : (s.hovered ? Ink.hover : null),
                 child: Row(
                   children: [
                     SizedBox(

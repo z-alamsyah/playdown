@@ -8,8 +8,10 @@ import '../state/touch.dart';
 import '../theme/theme.dart';
 
 /// The colour of something that is full up to [value], 0 to 1: green while there
-/// is room, yellow when it is nearly full, red when it is critical.
-Color fullColor(double value) => value >= .9 ? Ink.bad : (value >= .7 ? Ink.warn : PdColors.ok);
+/// is room, yellow when it is nearly full, red when it is critical. Not for words:
+/// yellow that can be read on white is brown.
+Color fullColor(double value) =>
+    value >= .9 ? Ink.bad : (value >= .7 ? (Ink.isLight ? const Color(0xFFE5A50A) : Ink.warn) : PdColors.ok);
 
 /// [value] 0 to 1; without a [color] in the one of how full it is.
 class Bar extends StatelessWidget {

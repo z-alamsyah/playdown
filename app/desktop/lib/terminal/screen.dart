@@ -268,7 +268,7 @@ class _TermScreenState extends State<TermScreen> {
               controller: _control,
               scrollController: _scroll,
               focusNode: widget.focusNode,
-              theme: terminalTheme(),
+              theme: terminalTheme(context.accent.main),
               padding: _pad,
               readOnly: widget.readOnly,
               mouseCursor: link == null ? SystemMouseCursors.text : SystemMouseCursors.click,

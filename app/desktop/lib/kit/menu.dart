@@ -301,7 +301,7 @@ class MenuPanel extends StatelessWidget {
     final rows = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final (i, it) in items.indexed) _row(i, it, checks)],
+      children: [for (final (i, it) in items.indexed) _row(context, i, it, checks)],
     );
     return Container(
       padding: const EdgeInsets.all(5),
@@ -317,7 +317,7 @@ class MenuPanel extends StatelessWidget {
     );
   }
 
-  Widget _row(int i, MenuEntry it, bool checks) {
+  Widget _row(BuildContext context, int i, MenuEntry it, bool checks) {
     if (it is MenuLine) {
       return Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 4), color: Ink.line);
     }
@@ -329,8 +329,8 @@ class MenuPanel extends StatelessWidget {
     }
     it as MenuItem;
     final on = i == current && it.isOn;
-    final color = !it.isOn ? Ink.dim : (on ? PdColors.onPrimary : (it.danger ? Ink.bad : PdColors.text));
-    final soft = on ? PdColors.onPrimary : Ink.muted;
+    final color = !it.isOn ? Ink.dim : (on ? context.accent.onMain : (it.danger ? Ink.bad : PdColors.text));
+    final soft = on ? context.accent.onMain : Ink.muted;
     return MouseRegion(
       key: keyOf?.call(i),
       onEnter: (_) => onHover?.call(i),
@@ -344,7 +344,7 @@ class MenuPanel extends StatelessWidget {
           child: Container(
             height: Sz.menuRow,
             padding: const EdgeInsets.symmetric(horizontal: 9),
-            decoration: on ? BoxDecoration(color: PdColors.primary, borderRadius: BorderRadius.circular(5)) : null,
+            decoration: on ? BoxDecoration(color: context.accent.main, borderRadius: BorderRadius.circular(5)) : null,
             child: Row(
               children: [
                 if (checks)
@@ -353,7 +353,7 @@ class MenuPanel extends StatelessWidget {
                     child: it.checked
                         ? Align(
                             alignment: Alignment.centerLeft,
-                            child: PdIcon(Ic.check, size: 12, color: on ? PdColors.onPrimary : PdColors.primary),
+                            child: PdIcon(Ic.check, size: 12, color: on ? context.accent.onMain : context.accent.main),
                           )
                         : null,
                   ),

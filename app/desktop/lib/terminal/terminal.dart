@@ -80,7 +80,7 @@ class TerminalPane extends StatelessWidget {
         final box = Container(
           padding: EdgeInsets.all(on ? 2 : 1),
           foregroundDecoration: BoxDecoration(
-            border: Border.all(color: on ? PdColors.primary : Ink.line, width: on ? 2 : 1),
+            border: Border.all(color: on ? context.accent.main : Ink.line, width: on ? 2 : 1),
             borderRadius: BorderRadius.circular(6),
           ),
           decoration: BoxDecoration(color: Ink.terminalBg, borderRadius: BorderRadius.circular(6)),

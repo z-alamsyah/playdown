@@ -85,7 +85,7 @@ class _TapState extends State<Tap> {
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(widget.radius),
-          border: Border.all(color: PdColors.primary, width: 1.5),
+          border: Border.all(color: context.accent.main, width: 1.5),
         ),
         child: it,
       );

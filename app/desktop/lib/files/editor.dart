@@ -44,6 +44,7 @@ class _TextEditorState extends State<TextEditor> implements SelectionToolbarCont
   @override
   Widget build(BuildContext context) {
     context.watch<PaletteCubit>();
+    final caretLine = context.accent.main.withValues(alpha: Ink.isLight ? .1 : .12);
     final size = context.select((SettingsCubit s) => s.get(Settings.editorSize));
     final wrap = context.select((SettingsCubit s) => s.get(Settings.wordWrap));
     return ClipRect(
@@ -68,14 +69,14 @@ class _TextEditorState extends State<TextEditor> implements SelectionToolbarCont
             fontHeight: 1.5,
             textColor: PdColors.text,
             backgroundColor: null,
-            selectionColor: PdColors.primary.withValues(alpha: .32),
+            selectionColor: context.accent.main.withValues(alpha: .32),
             highlightColor: PdColors.findMatchBg,
-            cursorColor: PdColors.primary,
+            cursorColor: context.accent.main,
             cursorWidth: 1.5,
             codeTheme: codeTheme(widget.doc.path),
           ),
           indicatorBuilder: (context, text, chunks, notifier) => CustomPaint(
-            painter: _CaretLine(notifier, Ink.theme),
+            painter: _CaretLine(notifier, caretLine),
             child: Padding(
               padding: const EdgeInsets.only(right: 14),
               child: SizedBox(
@@ -101,22 +102,22 @@ class _TextEditorState extends State<TextEditor> implements SelectionToolbarCont
 /// The ground of the caret's line, from the number to the right edge. The
 /// numbers are painted before the text, so it is under both.
 class _CaretLine extends CustomPainter {
-  _CaretLine(this.lines, this.theme) : super(repaint: lines);
+  _CaretLine(this.lines, this.color) : super(repaint: lines);
 
   final CodeIndicatorValueNotifier lines;
-  final Object theme;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final v = lines.value;
     for (final p in v?.paragraphs ?? const <CodeLineRenderParagraph>[]) {
       if (p.index != v!.focusedIndex) continue;
-      canvas.drawRect(Rect.fromLTRB(0, p.top, 10000, p.bottom), Paint()..color = PdColors.codeLineHighlight);
+      canvas.drawRect(Rect.fromLTRB(0, p.top, 10000, p.bottom), Paint()..color = color);
     }
   }
 
   @override
-  bool shouldRepaint(_CaretLine old) => old.lines != lines || old.theme != theme;
+  bool shouldRepaint(_CaretLine old) => old.lines != lines || old.color != color;
 }
 
 /// The keys of the package, less the ones the app's own commands have.

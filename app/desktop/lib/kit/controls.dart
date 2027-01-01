@@ -60,8 +60,8 @@ class Btn extends StatelessWidget {
           ? Ink.dim
           : switch (kind) {
               BtnKind.plain => PdColors.text,
-              BtnKind.primary => PdColors.onPrimary,
-              BtnKind.flat => PdColors.primary,
+              BtnKind.primary => context.accent.onMain,
+              BtnKind.flat => context.accent.main,
               BtnKind.danger => Ink.bad,
             };
       final solid = kind == BtnKind.primary && s.enabled;
@@ -80,8 +80,8 @@ class Btn extends StatelessWidget {
         decoration: kind == BtnKind.flat
             ? null
             : BoxDecoration(
-                color: solid ? PdColors.primary : PdColors.highest,
-                border: Border.all(color: solid ? PdColors.primary : PdColors.border),
+                color: solid ? context.accent.main : PdColors.highest,
+                border: Border.all(color: solid ? context.accent.main : PdColors.border),
                 borderRadius: BorderRadius.circular(small ? 5 : 6),
               ),
         child: Row(
@@ -152,14 +152,14 @@ class IconBtn extends StatelessWidget {
       height: height,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: on ? PdColors.sc : (s.hovered ? Ink.hover : null),
+        color: on ? context.accent.soft : (s.hovered ? Ink.hover : null),
         borderRadius: BorderRadius.circular(5),
       ),
       child: PdIcon(
         icon,
         size: size,
         flip: flip,
-        color: !s.enabled ? Ink.dim : (on ? PdColors.onPc : color ?? (s.hovered ? PdColors.text : Ink.muted)),
+        color: !s.enabled ? Ink.dim : (on ? context.accent.onSoft : color ?? (s.hovered ? PdColors.text : Ink.muted)),
       ),
     ),
   );
@@ -187,12 +187,12 @@ class ToolBtn extends StatelessWidget {
     keys: keys,
     radius: 5,
     builder: (context, s) {
-      final color = !s.enabled ? Ink.dim : (on ? PdColors.onPc : (s.hovered ? PdColors.text : Ink.muted));
+      final color = !s.enabled ? Ink.dim : (on ? context.accent.onSoft : (s.hovered ? PdColors.text : Ink.muted));
       return Container(
         height: 24,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: on ? PdColors.sc : (s.hovered ? Ink.hover : null),
+          color: on ? context.accent.soft : (s.hovered ? Ink.hover : null),
           borderRadius: BorderRadius.circular(5),
         ),
         child: Row(
@@ -255,7 +255,7 @@ class Seg extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: small ? 8 : 12),
                   decoration: on
                       ? BoxDecoration(
-                          color: PdColors.highest,
+                          color: Color.lerp(PdColors.highest, context.accent.main, Ink.isLight ? .16 : .28),
                           borderRadius: BorderRadius.circular(5),
                           border: Border.all(color: Ink.segRing),
                           boxShadow: [BoxShadow(color: Ink.segShadow, offset: const Offset(0, 1), blurRadius: 2)],
@@ -325,7 +325,7 @@ class Switcher extends StatelessWidget {
           padding: const EdgeInsets.all(2),
           alignment: on ? Alignment.centerRight : Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: (on ? PdColors.primary : PdColors.outline).withValues(alpha: s.enabled ? 1 : .5),
+            color: (on ? context.accent.main : PdColors.outline).withValues(alpha: s.enabled ? 1 : .5),
             borderRadius: BorderRadius.circular(10),
           ),
           child: const SizedBox.square(
@@ -450,7 +450,7 @@ class BlockTitle extends StatelessWidget {
               style: ui(
                 12,
                 w: FontWeight.w500,
-                color: PdColors.primary,
+                color: context.accent.main,
               ).copyWith(decoration: s.hovered ? TextDecoration.underline : null),
             ),
           ),
@@ -498,7 +498,7 @@ class CheckLine extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
           children: [
-            PdIcon(on ? Ic.checkbox : Ic.checkoff, size: 16, color: on ? PdColors.primary : Ink.muted),
+            PdIcon(on ? Ic.checkbox : Ic.checkoff, size: 16, color: on ? context.accent.main : Ink.muted),
             Text(text, style: s.enabled ? Tx.row : Tx.rowMuted),
             if (note.isNotEmpty) Text(note, style: ui(12, color: Ink.muted)),
           ],

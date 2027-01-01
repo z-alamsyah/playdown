@@ -8,6 +8,7 @@ import 'package:playdown_desktop/data/models.dart' show Place;
 import 'package:playdown_desktop/dialogs/folder_dialog.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/devices/load_chart.dart';
+import 'package:playdown_desktop/devices/own_usage.dart' show closedWords;
 import 'package:playdown_desktop/devices/parts.dart' show DeviceLine;
 import 'package:playdown_desktop/kit/kit.dart' show IconBtn, Ring, Switcher;
 import 'package:playdown_desktop/state/access.dart';
@@ -249,6 +250,12 @@ void main() {
     expect(find.text('Set up…'), findsOneWidget);
   });
 
+  test('how long only the menu bar was there', () {
+    expect(closedWords(const [], 1), 'none in these 24 hours');
+    expect(closedWords(const [(0, .5)], 0), '30 min');
+    expect(closedWords(const [(0, .25), (.5, .75)], 1), '12 h');
+  });
+
   testWindow('Playdown itself is the first of the list, with a page of its own', (tester) async {
     final app = await page(tester, 'mac');
     expect(find.text('58 MB'), findsNothing);
@@ -259,7 +266,7 @@ void main() {
     await app.settle();
     expect(find.byType(Ring), findsNWidgets(4), reason: 'CPU and memory, of the engine and of the app');
     expect(find.text('58 MB'), findsOneWidget);
-    expect(find.textContaining('In background'), findsOneWidget);
+    expect(find.textContaining('Menu bar only: 7 h 19 min'), findsOneWidget);
     expect(find.text('Rename'), findsNothing);
     await tester.tap(find.text('7 d'));
     await app.settle();

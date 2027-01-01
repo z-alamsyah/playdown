@@ -7,8 +7,6 @@ import '../commands/commands.dart';
 import '../data/models.dart';
 import '../dialogs/dialogs.dart';
 import '../kit/kit.dart';
-import '../settings/general.dart' show GeneralSettings, windowColours;
-import '../state/settings.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
@@ -23,7 +21,6 @@ class TitleBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = context.win((w) => w.view);
     final asks = context.select((SessionsCubit c) => c.state.count(SessionState.ask));
-    final colour = context.select((SettingsCubit s) => s.get(GeneralSettings.colourOf(context.windowId)));
     return WindowDragArea(
       child: Container(
         height: Sz.titleBar,
@@ -38,8 +35,8 @@ class TitleBar extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 // The window's own colour, once one is picked.
-                if (colour != 0)
-                  Positioned(left: 0, right: 0, top: 0, height: 2, child: ColoredBox(color: windowColours[colour].$2)),
+                if (context.accent.index != 0)
+                  Positioned(left: 0, right: 0, top: 0, height: 2, child: ColoredBox(color: context.accent.main)),
                 Positioned(
                   left: lights - 6,
                   top: 6,
@@ -133,7 +130,7 @@ class _PlaceButton extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 7),
                 child: Text('/', style: ui(13, color: Ink.muted)),
               ),
-              PdIcon(Ic.folder, size: 15, color: Ink.muted),
+              PdIcon(Ic.folder, size: 15, color: context.accent.main),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(

@@ -163,7 +163,7 @@ class FilterRow extends StatelessWidget {
     builder: (context, s) => Container(
       height: 28,
       padding: EdgeInsets.only(left: 14 + depth * 21, right: 14),
-      color: selected ? PdColors.sc : (s.hovered ? Ink.hover : null),
+      color: selected ? context.accent.soft : (s.hovered ? Ink.hover : null),
       child: Row(
         children: [
           SizedBox(width: 15, child: Center(child: mark)),

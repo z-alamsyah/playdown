@@ -109,7 +109,7 @@ class Block extends StatelessWidget {
                     style: ui(
                       12,
                       w: FontWeight.w500,
-                      color: PdColors.primary,
+                      color: context.accent.main,
                     ).copyWith(decoration: s.hovered ? TextDecoration.underline : null),
                   ),
                 ),

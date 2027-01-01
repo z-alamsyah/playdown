@@ -125,7 +125,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
     return Container(
       constraints: const BoxConstraints(minHeight: 40),
       decoration: BoxDecoration(
-        color: recording ? PdColors.sc : null,
+        color: recording ? context.accent.soft : null,
         border: Border(bottom: BorderSide(color: Ink.line)),
       ),
       child: Row(
@@ -182,7 +182,7 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: PdColors.elev,
-      border: Border.all(color: on ? PdColors.primary : PdColors.border),
+      border: Border.all(color: on ? context.accent.main : PdColors.border),
       borderRadius: BorderRadius.circular(5),
     ),
     child: Text(text, style: ui(12, color: muted ? Ink.muted : PdColors.text)),

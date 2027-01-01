@@ -185,7 +185,7 @@ class _OwnRowState extends State<_OwnRow> {
       builder: (context, s) => Container(
         padding: const EdgeInsets.fromLTRB(11, 11, 14, 13),
         decoration: BoxDecoration(
-          color: widget.selected ? PdColors.sc : (s.hovered ? Ink.hover : null),
+          color: widget.selected ? context.accent.soft : (s.hovered ? Ink.hover : null),
           border: Border(bottom: BorderSide(color: Ink.line)),
         ),
         child: Row(
@@ -259,7 +259,7 @@ class _DeviceRow extends StatelessWidget {
       builder: (context, s) => Container(
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
         decoration: BoxDecoration(
-          color: selected ? PdColors.sc : (s.hovered ? Ink.hover : null),
+          color: selected ? context.accent.soft : (s.hovered ? Ink.hover : null),
           border: Border(bottom: BorderSide(color: Ink.line)),
         ),
         child: Row(
@@ -268,7 +268,7 @@ class _DeviceRow extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: PdIcon(deviceIcon(d.kind), size: 18, color: selected ? PdColors.onPc : Ink.muted),
+              child: PdIcon(deviceIcon(d.kind), size: 18, color: selected ? context.accent.onSoft : Ink.muted),
             ),
             Expanded(
               child: Column(

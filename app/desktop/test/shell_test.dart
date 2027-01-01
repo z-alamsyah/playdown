@@ -2,6 +2,7 @@
 
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/chat/phone_chat.dart';
@@ -72,11 +73,11 @@ void main() {
     app.run('view.right');
     await app.settle();
     expect(app.window.state.left, isFalse);
-    // Used, in the colour of how full it is.
-    Color? colorOf(String words) => tester.widget<Text>(find.text(words)).style!.color;
-    expect(colorOf('CPU 34%'), PdColors.ok);
-    expect((colorOf('5H 38%'), colorOf('W 19%')), (PdColors.ok, PdColors.ok));
-    expect((fullColor(.7), fullColor(.89), fullColor(.9)), (Ink.warn, Ink.warn, Ink.bad));
+    // Used; on the colour of the window, and only what is nearly full stands out.
+    Color? colorOf(String words) => tester.renderObject<RenderParagraph>(find.text(words)).text.style!.color;
+    final words = readableOn(Accent(0).main);
+    expect((colorOf('CPU 34%'), colorOf('5H 38%'), colorOf('W 19%')), (words, words, words));
+    expect((fullColor(.69), fullColor(.7), fullColor(.89), fullColor(.9)), (PdColors.ok, Ink.warn, Ink.warn, Ink.bad));
     await app.shot('shell-bare');
     await tester.tap(find.text('CPU 34%'));
     await app.settle();

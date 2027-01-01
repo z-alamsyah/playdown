@@ -212,7 +212,7 @@ class _Choice extends StatelessWidget {
             child: Center(
               child: switch ((picked, icon)) {
                 _ when sign != null => Icon(sign, size: 15, color: danger ? Ink.bad : Ink.muted),
-                (true, _) => PdIcon(Ic.check, size: 12, color: PdColors.primary),
+                (true, _) => PdIcon(Ic.check, size: 12, color: context.accent.main),
                 (_, final icon?) => PdIcon(icon, size: 14, color: Ink.muted),
                 _ => null,
               },
@@ -230,7 +230,7 @@ class _Choice extends StatelessWidget {
           if (sign != null && picked == true)
             SizedBox(
               height: 18,
-              child: Center(child: PdIcon(Ic.check, size: 12, color: PdColors.primary)),
+              child: Center(child: PdIcon(Ic.check, size: 12, color: context.accent.main)),
             ),
         ],
       ),
@@ -467,8 +467,8 @@ class _Pill extends StatelessWidget {
     builder: (context, s) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: on ? PdColors.pc : (s.hovered ? Ink.hover : null),
-        border: Border.all(color: on ? PdColors.primary : PdColors.border),
+        color: on ? context.accent.box : (s.hovered ? Ink.hover : null),
+        border: Border.all(color: on ? context.accent.main : PdColors.border),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(words, style: on || onTap != null ? Tx.row : Tx.rowMuted),

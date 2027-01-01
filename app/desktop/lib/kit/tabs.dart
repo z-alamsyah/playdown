@@ -57,6 +57,11 @@ class TabChip extends StatelessWidget {
     builder: (context, s) => Container(
       height: Sz.tabStrip,
       constraints: const BoxConstraints(maxWidth: 240),
+      foregroundDecoration: active
+          ? BoxDecoration(
+              border: Border(top: BorderSide(color: focused ? context.accent.main : context.accent.halo, width: 2)),
+            )
+          : null,
       decoration: BoxDecoration(
         color: active ? (ground ?? PdColors.bg) : null,
         border: Border(
@@ -160,15 +165,16 @@ class _KeepInViewState extends State<KeepInView> {
 }
 
 class UnsavedDot extends StatelessWidget {
-  const UnsavedDot({super.key, this.size = 7});
+  const UnsavedDot({super.key, this.size = 7, this.color = PdColors.text});
 
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
-    child: const DecoratedBox(
-      decoration: BoxDecoration(color: PdColors.text, shape: BoxShape.circle),
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     ),
   );
 }

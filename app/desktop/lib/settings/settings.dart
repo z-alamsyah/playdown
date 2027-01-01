@@ -16,7 +16,7 @@ import 'tools.dart';
 import 'voice.dart';
 
 export 'commands.dart';
-export 'general.dart' show GeneralSettings, windowColours;
+export 'general.dart' show GeneralSettings;
 export 'tools.dart' show ToolSettings;
 
 /// What the engine has to have for a section, and for a row of one.
@@ -259,13 +259,13 @@ class _SettingsWindowState extends State<SettingsWindow> {
                         height: 30,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          color: name == current ? PdColors.sc : (s.hovered ? Ink.hover : null),
+                          color: name == current ? context.accent.soft : (s.hovered ? Ink.hover : null),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           spacing: 9,
                           children: [
-                            PdIcon(icon, size: 16, color: name == current ? PdColors.onPc : Ink.muted),
+                            PdIcon(icon, size: 16, color: name == current ? context.accent.onSoft : Ink.muted),
                             Expanded(child: Text(name, style: Tx.body)),
                             if (!_has(context, name)) Text('Soon', style: Tx.small),
                           ],

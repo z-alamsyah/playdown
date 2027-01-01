@@ -100,20 +100,31 @@ class WindowContent extends StatelessWidget {
   final WindowInfo info;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    scrollBehavior: const DeskScroll(),
-    theme: PaletteHost.themeOf(context),
-    // WindowScope above the Navigator, so that menus and dialogs have it too.
-    builder: (context, _) => WindowScope(
-      id: info.id,
-      child: _Zoomed(
-        child: DeskNavigator(
-          onGenerateRoute: (to) => MaterialPageRoute(settings: to, builder: _page),
+  Widget build(BuildContext context) {
+    // Settings are in the colour of the window they are about.
+    final of = switch (info.kind) {
+      WindowKind.work => info.id,
+      WindowKind.settings => context.select((WindowsCubit _) => context.read<WindowsCubit>().frontWork ?? ''),
+    };
+    final accent = Accent(context.select((SettingsCubit s) => s.get(WindowsCubit.colourOf(of))));
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      scrollBehavior: const DeskScroll(),
+      theme: PaletteHost.themeOf(context, accent.main),
+      // Both above the Navigator, so that menus and dialogs have them too.
+      builder: (context, _) => AccentScope(
+        accent: accent,
+        child: WindowScope(
+          id: info.id,
+          child: _Zoomed(
+            child: DeskNavigator(
+              onGenerateRoute: (to) => MaterialPageRoute(settings: to, builder: _page),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _page(BuildContext context) => Material(
     type: MaterialType.transparency,

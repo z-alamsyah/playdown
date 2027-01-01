@@ -77,7 +77,7 @@ class _SessionDetailsState extends State<SessionDetails> {
                   size: 14,
                   width: 22,
                   height: 22,
-                  color: PdColors.primary,
+                  color: context.accent.main,
                   onTap: () => window.showDetails(null),
                 ),
               ],

@@ -158,7 +158,7 @@ Future<TestApp> pumpPiece(
         builder: (context) => MaterialApp(
           debugShowCheckedModeBanner: false,
           scrollBehavior: const DeskScroll(),
-          theme: PaletteHost.themeOf(context),
+          theme: PaletteHost.themeOf(context, PdColors.primary),
           builder: (_, child) => WindowScope(id: id, child: child!),
           home: Material(
             color: PdColors.bg,

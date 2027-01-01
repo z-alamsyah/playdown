@@ -8,6 +8,7 @@ import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/files/files.dart';
 import 'package:playdown_desktop/settings/general.dart';
 import 'package:playdown_desktop/settings/tools.dart';
+import 'package:playdown_desktop/shell/status_bar.dart';
 import 'package:playdown_desktop/shell/title_bar.dart';
 import 'package:playdown_desktop/state/drops.dart';
 import 'package:playdown_desktop/state/files.dart';
@@ -15,6 +16,7 @@ import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/terminal/extras.dart';
+import 'package:playdown_mobile/ui/chat/chat.dart' show Composer;
 
 import 'support/harness.dart';
 
@@ -46,7 +48,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(TitleBar),
-        matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == windowColours[1].$2),
+        matching: find.byWidgetPredicate((w) => w is ColoredBox && w.color == Accent.all[1].$2),
       ),
       findsOneWidget,
     );
@@ -120,4 +122,51 @@ void main() {
     expect(app.window.state.popup, isNull);
     expect(app.read<SessionsCubit>().state.count(SessionState.ask), 2);
   });
+
+  for (final theme in const [ThemePick.dark, ThemePick.dimmed, ThemePick.light]) {
+    testWindow('what is blue follows the window, ${theme.name}', (t) async {
+      final app = await pumpWindow(t, theme: theme);
+      app.read<SettingsCubit>().set(Settings.zoom, 1.1);
+      for (final (i, (name, colour)) in Accent.all.indexed) {
+        app.read<SettingsCubit>().set(GeneralSettings.colourOf(app.windowId), i);
+        await app.settle();
+        final bar = find.byType(StatusBar),
+            ground = t.widget<Container>(find.descendant(of: bar, matching: find.byType(Container)).first);
+        expect(hexOf((ground.decoration! as BoxDecoration).color!), hexOf(colour));
+        final words = t.widget<RichText>(
+          find.descendant(
+            of: find.descendant(of: bar, matching: find.text('2 devices')),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(contrast(words.text.style!.color!, colour), greaterThan(4.5), reason: name);
+        // Words in the colour, and words on it.
+        final a = Accent(i);
+        expect(contrast(a.main, PdColors.bg), greaterThan(4), reason: '$name on the ground');
+        expect(contrast(a.onMain, a.main), greaterThan(4.5), reason: 'on $name');
+        final field = t.widget<Container>(
+          find.descendant(of: find.byType(Composer).first, matching: find.byType(Container)).first,
+        );
+        expect(hexOf(((field.decoration! as BoxDecoration).border! as Border).top.color), hexOf(colour));
+        await app.shot('colour-${theme.name}-${name.toLowerCase()}');
+      }
+    });
+  }
+
+  testWindow('bypass keeps its red border in any colour', (t) async {
+    final app = await pumpWindow(t);
+    app.read<SettingsCubit>().set(GeneralSettings.colourOf(app.windowId), 2);
+    await app.settle();
+    final c = t.widget<Composer>(find.byType(Composer).first);
+    // The sample's sessions are in different modes: the border follows each.
+    for (final e in find.byType(Composer).evaluate()) {
+      final bypass = (e.widget as Composer).bypass;
+      final box = find.descendant(of: find.byWidget(e.widget), matching: find.byType(Container)).first;
+      final side = ((t.widget<Container>(box).decoration! as BoxDecoration).border! as Border).top;
+      expect(hexOf(side.color), hexOf(bypass ? PdColors.danger : Accent(2).main));
+    }
+    expect(c.enabled, isTrue);
+  });
 }
+
+String hexOf(Color c) => c.toARGB32().toRadixString(16);

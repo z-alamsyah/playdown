@@ -5,10 +5,11 @@ import 'package:xterm/xterm.dart' show TerminalTheme;
 
 import '../kit/kit.dart';
 
-/// The colours of the app, not the usual sixteen.
-TerminalTheme terminalTheme() => TerminalTheme(
-  cursor: PdColors.primary,
-  selection: PdColors.primary.withValues(alpha: .3),
+/// The colours of the app, not the usual sixteen; the caret and what is
+/// selected in [accent].
+TerminalTheme terminalTheme(Color accent) => TerminalTheme(
+  cursor: accent,
+  selection: accent.withValues(alpha: .3),
   foreground: Ink.terminalText,
   background: Ink.terminalBg,
   black: const Color(0xFF484F58),

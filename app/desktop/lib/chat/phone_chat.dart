@@ -356,8 +356,8 @@ class _DropHere extends StatelessWidget {
               margin: const EdgeInsets.all(12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: PdColors.pc.withValues(alpha: .9),
-                border: Border.all(color: PdColors.primary, width: 2),
+                color: context.accent.box.withValues(alpha: .9),
+                border: Border.all(color: context.accent.main, width: 2),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Text('Add to message', style: Tx.strong),

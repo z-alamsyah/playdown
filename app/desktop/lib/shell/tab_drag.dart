@@ -103,8 +103,8 @@ class _StripTargetState extends State<StripTarget> {
         border: _after == null || over.isEmpty
             ? null
             : Border(
-                left: _after! ? BorderSide.none : const BorderSide(color: PdColors.primary, width: 2),
-                right: _after! ? const BorderSide(color: PdColors.primary, width: 2) : BorderSide.none,
+                left: _after! ? BorderSide.none : BorderSide(color: context.accent.main, width: 2),
+                right: _after! ? BorderSide(color: context.accent.main, width: 2) : BorderSide.none,
               ),
       ),
       child: widget.child,
@@ -198,8 +198,8 @@ class _PaneDropZoneState extends State<PaneDropZone> {
                   margin: const EdgeInsets.all(1),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Ink.dropFill,
-                    border: Border.all(color: PdColors.primary, width: 2),
+                    color: context.accent.drop,
+                    border: Border.all(color: context.accent.main, width: 2),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(_words[_side]!, style: ui(12.5, w: FontWeight.w600)),

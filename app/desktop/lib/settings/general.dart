@@ -12,7 +12,7 @@ import 'parts.dart';
 
 /// Settings of the general section that nothing outside it reads yet.
 abstract final class GeneralSettings {
-  /// Index in [windowColours], of one window.
+  /// Index in [Accent.all], of one window.
   static Setting<int> colourOf(String windowId) => WindowsCubit.colourOf(windowId);
   static const filesRight = Setting<bool>('window.filesRight', false, keep: true);
   static const notifyAsk = Setting<bool>('notify.ask', true, keep: true);
@@ -21,14 +21,6 @@ abstract final class GeneralSettings {
   static const newWindow = Setting<String>('window.new', 'picker', keep: true);
   static const atLogin = Setting<bool>('engine.atLogin', false, keep: true);
 }
-
-const windowColours = [
-  ('Blue', Color(0xFF58A6FF)),
-  ('Orange', Color(0xFFDB8543)),
-  ('Green', Color(0xFF3FB950)),
-  ('Red', Color(0xFFF85149)),
-  ('Grey', Color(0xFF8D96A0)),
-];
 
 class GeneralSection extends StatelessWidget {
   const GeneralSection({super.key});
@@ -69,7 +61,7 @@ class GeneralSection extends StatelessWidget {
             Row(
               spacing: 4,
               children: [
-                for (final (i, (name, colour)) in windowColours.indexed)
+                for (final (i, (name, colour)) in Accent.all.indexed)
                   _Swatch(name, colour, on: settings.get(picked) == i, onTap: () => settings.set(picked, i)),
               ],
             ),

@@ -285,7 +285,10 @@ class _Group extends StatelessWidget {
             onTap: onTap,
             builder: (context, s) => Text(
               words,
-              style: ui(12, color: PdColors.primary).copyWith(decoration: s.hovered ? TextDecoration.underline : null),
+              style: ui(
+                12,
+                color: context.accent.main,
+              ).copyWith(decoration: s.hovered ? TextDecoration.underline : null),
             ),
           ),
         ),

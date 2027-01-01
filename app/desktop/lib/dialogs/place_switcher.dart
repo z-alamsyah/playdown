@@ -156,8 +156,8 @@ class _PlaceCardState extends State<PlaceCard> {
                 constraints: const BoxConstraints(minHeight: 40),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: here ? PdColors.sc : PdColors.elev,
-                  border: Border.all(color: here ? PdColors.primary : (s.hovered ? PdColors.outline : Ink.line)),
+                  color: here ? context.accent.soft : PdColors.elev,
+                  border: Border.all(color: here ? context.accent.main : (s.hovered ? PdColors.outline : Ink.line)),
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: Row(

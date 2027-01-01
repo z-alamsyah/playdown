@@ -59,7 +59,7 @@ class _VoiceSectionState extends State<VoiceSection> {
                     : now.model),
           children: [
             if (now.loading) ...[
-              SizedBox(width: 120, child: Bar(now.done / now.total, color: PdColors.primary)),
+              SizedBox(width: 120, child: Bar(now.done / now.total, color: context.accent.main)),
               Btn('Stop', small: true, onTap: voice.stopDownload),
             ] else if (now.model.isEmpty)
               Btn('Download (${now.total} MB)', small: true, onTap: () => window.did(voice.download()))

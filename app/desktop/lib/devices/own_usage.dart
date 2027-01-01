@@ -19,6 +19,14 @@ import 'parts.dart';
 String cpuWords(double cores) => '${(cores * 100).toStringAsFixed(cores < .095 ? 1 : 0)}%';
 String memoryWords(double bytes) => '${(bytes / (1 << 20)).round()} MB';
 
+/// How long it was so: 'none in these 24 hours', '3 h 12 min'.
+String closedWords(List<(double, double)> parts, int range) {
+  final minutes = (parts.fold(0.0, (n, p) => n + p.$2 - p.$1) * const [60, 1440, 10080][range]).round();
+  if (minutes == 0) return const ['none in this hour', 'none in these 24 hours', 'none in these 7 days'][range];
+  final h = minutes ~/ 60, m = minutes % 60;
+  return [if (h > 0) '$h h', if (m > 0) '$m min'].join(' ');
+}
+
 class OwnPage extends StatelessWidget {
   const OwnPage({super.key});
 
@@ -196,18 +204,28 @@ class _OwnUsageState extends State<OwnUsage> {
         children: [
           part('Engine', now.engine, h.engineCpu, h.engineMemory, box.maxWidth >= 700),
           part('App', now.app, h.appCpu, h.appMemory, box.maxWidth >= 700),
-          if (h.background.isNotEmpty) ...[
-            Row(
-              spacing: 8,
-              children: [
-                Container(width: 14, height: 14, color: backgroundTint),
-                Expanded(
-                  child: Text('In background: only the engine and the menu bar icon were running', style: Tx.small),
+          // There too when it never was: else nobody knows that it can be.
+          Row(
+            spacing: 8,
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: backgroundTint,
+                  border: Border(top: BorderSide(color: backgroundEdge, width: 2)),
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
+              ),
+              Expanded(
+                child: Text(
+                  '$menuBarOnly: ${closedWords(h.background, widget.range)}. '
+                  'Playdown was quit, and only the engine and the menu bar icon were running.',
+                  style: Tx.small,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text('Kept on this Mac only, for 30 days.', style: Tx.small),
         ],
       ),

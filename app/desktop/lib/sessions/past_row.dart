@@ -24,7 +24,10 @@ class PastRow extends StatelessWidget {
     const dots = TextOverflow.ellipsis;
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
-      decoration: BoxDecoration(color: selected ? PdColors.sc : PdColors.elev, borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(
+        color: selected ? context.accent.soft : PdColors.elev,
+        borderRadius: BorderRadius.circular(6),
+      ),
       child: LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth > 610, middle = box.maxWidth > 470;

@@ -50,7 +50,9 @@ class SessionCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
-        color: selected ? PdColors.sc : (s.state == SessionState.ask ? PdColors.warnC : ground ?? PdColors.high),
+        color: selected
+            ? context.accent.soft
+            : (s.state == SessionState.ask ? PdColors.warnC : ground ?? PdColors.high),
         borderRadius: BorderRadius.circular(6),
         border: outlined ? Border.all(color: PdColors.outline) : null,
       ),

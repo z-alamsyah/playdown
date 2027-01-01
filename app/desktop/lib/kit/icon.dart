@@ -107,13 +107,16 @@ class _IconPainter extends CustomPainter {
 /// How a session is, in 12 pixels: ◆ needs you, turning works, ✓ done, ○ idle,
 /// ✕ failed, dashed off.
 class StateGlyph extends StatefulWidget {
-  const StateGlyph(this.state, {super.key, this.size = 12});
+  const StateGlyph(this.state, {super.key, this.size = 12, this.color});
 
   /// A filled green dot: connected.
-  const StateGlyph.on({super.key, this.size = 12}) : state = null;
+  const StateGlyph.on({super.key, this.size = 12}) : state = null, color = null;
 
   final SessionState? state;
   final double size;
+
+  /// Else that of the state.
+  final Color? color;
 
   @override
   State<StateGlyph> createState() => _StateGlyphState();
@@ -181,18 +184,19 @@ class _StateGlyphState extends State<StateGlyph> {
     child: RepaintBoundary(
       child: CustomPaint(
         size: Size.square(widget.size),
-        painter: _GlyphPainter(widget.state, _turns(context) ? _turn : null, Ink.theme),
+        painter: _GlyphPainter(widget.state, _turns(context) ? _turn : null, Ink.theme, widget.color),
       ),
     ),
   );
 }
 
 class _GlyphPainter extends CustomPainter {
-  _GlyphPainter(this.state, this.turn, this.theme) : super(repaint: turn);
+  _GlyphPainter(this.state, this.turn, this.theme, this.own) : super(repaint: turn);
 
   final SessionState? state;
   final ValueListenable<double>? turn;
   final Object theme;
+  final Color? own;
 
   static final _ask = svgPath('M6 .6 11.4 6 6 11.4.6 6Z');
   static final _done = svgPath('M2.2 6.5 4.8 9 9.8 3.4');
@@ -202,16 +206,16 @@ class _GlyphPainter extends CustomPainter {
     canvas.scale(size.width / 12);
     const c = Offset(6, 6);
     Paint line(Color color, double w) => Paint()
-      ..color = color
+      ..color = own ?? color
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     switch (state) {
       case null:
-        canvas.drawCircle(c, 3.2, Paint()..color = PdColors.ok);
+        canvas.drawCircle(c, 3.2, Paint()..color = own ?? PdColors.ok);
       case SessionState.ask:
-        canvas.drawPath(_ask, Paint()..color = Ink.warn);
+        canvas.drawPath(_ask, Paint()..color = own ?? Ink.warn);
       case SessionState.work:
         final from = -pi / 3 + (turn?.value ?? 0) * 2 * pi;
         canvas.drawArc(
@@ -244,7 +248,8 @@ class _GlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GlyphPainter old) => old.state != state || old.turn != turn || old.theme != theme;
+  bool shouldRepaint(_GlyphPainter old) =>
+      old.state != state || old.turn != turn || old.theme != theme || old.own != own;
 }
 
 /// The icon of a computer, phone, tablet or browser.

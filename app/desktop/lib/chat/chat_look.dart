@@ -14,6 +14,7 @@ import '../kit/kit.dart' show SelectsZoomed;
 
 import 'package:playdown_mobile/ui/chat/markdown.dart' show MdHeadingStyle, MdStyle;
 
+import '../theme/accent.dart';
 import '../theme/colors.dart' show Ink;
 import 'bubble_chips.dart';
 
@@ -28,16 +29,32 @@ void useDeskChatLook() {
   ChatLook.scrolls = SelectsZoomed.new;
   ChatLook.fold = (over: 50, show: 30);
   ChatLook.bubblePadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 7);
-  ChatLook.bubble = const BoxDecoration(
-    color: _Themed(0x2658A6FF, 0x26539BF5, 0x1A0969DA),
-    // --accent 35% in --border.
-    border: Border.fromBorderSide(BorderSide(color: _Themed(0xFF3E6184, 0xFF49698E, 0xFF8AB4E1))),
-    borderRadius: BorderRadius.only(
+  ChatLook.bubble = _bubble;
+  ChatLook.accent = _accent;
+}
+
+BoxDecoration _bubble(BuildContext context) {
+  final main = context.accent.main;
+  return BoxDecoration(
+    color: main.withValues(alpha: Ink.isLight ? .1 : .15),
+    border: Border.all(color: Color.lerp(PdColors.border, main, .35)!),
+    borderRadius: const BorderRadius.only(
       topLeft: Radius.circular(12),
       topRight: Radius.circular(12),
       bottomRight: Radius.circular(3),
       bottomLeft: Radius.circular(12),
     ),
+  );
+}
+
+ChatAccent _accent(BuildContext context) {
+  final a = context.accent;
+  return ChatAccent(
+    main: a.main,
+    onMain: a.index == 0 ? PdColors.onBadge : a.onMain,
+    soft: a.soft,
+    onSoft: a.onSoft,
+    edge: a.main,
   );
 }
 

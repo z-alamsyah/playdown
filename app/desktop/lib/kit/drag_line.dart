@@ -50,7 +50,7 @@ class _DragLineState extends State<DragLine> {
             child: Container(
               width: across ? (_drag || _hover ? 2 : 1) : null,
               height: across ? null : (_drag || _hover ? 2 : 1),
-              color: _drag || _hover ? PdColors.primary : Ink.line,
+              color: _drag || _hover ? context.accent.main : Ink.line,
             ),
           ),
         ),

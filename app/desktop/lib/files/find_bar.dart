@@ -36,11 +36,11 @@ class FindOptionButtons extends StatelessWidget {
       height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: on ? PdColors.sc : (s.hovered ? Ink.hover : null),
+        color: on ? context.accent.soft : (s.hovered ? Ink.hover : null),
         borderRadius: BorderRadius.circular(4),
       ),
       child: ExcludeSemantics(
-        child: Text(text, style: mono(11, line: 16, color: on ? PdColors.onPc : Ink.muted)),
+        child: Text(text, style: mono(11, line: 16, color: on ? context.accent.onSoft : Ink.muted)),
       ),
     ),
   );

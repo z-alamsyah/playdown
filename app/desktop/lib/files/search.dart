@@ -261,7 +261,7 @@ class _SearchTabState extends State<SearchTab> {
                   label: 'Replace in ${f.path}',
                   focusable: false,
                   radius: 4,
-                  builder: (_, _) => Text('Replace', style: ui(12, color: PdColors.primary)),
+                  builder: (_, _) => Text('Replace', style: ui(12, color: context.accent.main)),
                 ),
               const SizedBox(width: 8),
               Text('${f.hits.length}', style: Tx.tiny),
@@ -280,7 +280,7 @@ class _SearchTabState extends State<SearchTab> {
               builder: (context, t) => Container(
                 height: 22,
                 padding: const EdgeInsets.only(left: 28, right: 8),
-                color: s.opened == (f.path, h.line, h.start) ? PdColors.sc : (t.hovered ? Ink.hover : null),
+                color: s.opened == (f.path, h.line, h.start) ? context.accent.soft : (t.hovered ? Ink.hover : null),
                 child: Row(
                   children: [
                     SizedBox(

@@ -39,7 +39,7 @@ class _Row extends StatelessWidget {
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
-          color: on ? PdColors.sc : (s.hovered ? Ink.hover : null),
+          color: on ? context.accent.soft : (s.hovered ? Ink.hover : null),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Row(
@@ -50,7 +50,7 @@ class _Row extends StatelessWidget {
               child: Text(text, style: Tx.body, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             ?end,
-            if (on) const PdIcon(Ic.check, size: 14, color: PdColors.primary),
+            if (on) PdIcon(Ic.check, size: 14, color: context.accent.main),
           ],
         ),
       ),

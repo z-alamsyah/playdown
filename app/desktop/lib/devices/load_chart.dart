@@ -6,8 +6,10 @@ import 'package:flutter/widgets.dart';
 
 import '../kit/kit.dart';
 
-/// Of the times in the background.
-Color get backgroundTint => PdColors.text.withValues(alpha: .11);
+/// The times when Playdown was quit and only its icon in the menu bar went on.
+const menuBarOnly = 'Menu bar only';
+Color get backgroundTint => PdColors.warn.withValues(alpha: .16);
+Color get backgroundEdge => PdColors.warn;
 
 class LoadChart extends StatelessWidget {
   const LoadChart({
@@ -138,7 +140,7 @@ class _PlotState extends State<_Plot> {
     return [
       if (c.range == 2) const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][t.weekday - 1],
       '${two(t.hour)}:${two(t.minute)}',
-      if (c.bands.any((b) => part >= b.$1 && part <= b.$2)) '· background',
+      if (c.bands.any((b) => part >= b.$1 && part <= b.$2)) '· ${menuBarOnly.toLowerCase()}',
     ].join(' ');
   }
 
@@ -243,7 +245,10 @@ class _ChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final h = size.height - 1;
     for (final (from, to) in bands) {
-      canvas.drawRect(Rect.fromLTRB(from * size.width, 0, to * size.width, h), Paint()..color = backgroundTint);
+      final band = Rect.fromLTRB(from * size.width, 0, to * size.width, h);
+      canvas
+        ..drawRect(band, Paint()..color = backgroundTint)
+        ..drawRect(Rect.fromLTWH(band.left, 0, band.width, 2), Paint()..color = backgroundEdge);
     }
     final grid = Paint()..color = PdColors.border;
     for (final y in [.5, h / 2, h]) {
@@ -252,6 +257,13 @@ class _ChartPainter extends CustomPainter {
       }
     }
     _line(canvas, size);
+    for (final (from, to) in bands) {
+      // Where the words have room, and not under those of the upper edge.
+      final words = _words(menuBarOnly), left = from * size.width + 5;
+      final end = min(to * size.width, top == null ? size.width : size.width - 50);
+      if (left + words.width <= end) words.paint(canvas, Offset(left, 5));
+      words.dispose();
+    }
     if (top case final words?) {
       final text = _words(words);
       text.paint(canvas, Offset(size.width - text.width - 2, 3));

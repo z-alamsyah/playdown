@@ -15,6 +15,7 @@ import 'package:playdown_mobile/features/settings/theme/themed_color.dart';
 
 import '../state/settings.dart';
 
+export 'accent.dart';
 export 'colors.dart';
 export 'metrics.dart';
 export 'text.dart';
@@ -48,14 +49,13 @@ class PaletteHost extends StatefulWidget {
   final Widget child;
 
   /// The Material theme (the phone's) for a window's MaterialApp.
-  static ThemeData themeOf(BuildContext context) {
+  /// with the colour [accent] of the window.
+  static ThemeData themeOf(BuildContext context, Color accent) {
     final palette = context.watch<PaletteCubit>().state, theme = buildPdThemeFor(palette);
     return theme.copyWith(
       textSelectionTheme: theme.textSelectionTheme.copyWith(
         // The phone's (12%) is hardly seen on a large screen.
-        selectionColor: palette
-            .colorOf(PdTone.primary)
-            .withValues(alpha: palette.name == PdThemeName.light ? .30 : .42),
+        selectionColor: accent.withValues(alpha: palette.name == PdThemeName.light ? .30 : .42),
       ),
     );
   }
