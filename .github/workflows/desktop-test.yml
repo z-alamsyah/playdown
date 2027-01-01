@@ -29,10 +29,12 @@ on:
 permissions:
   contents: read
 
-# Only the newest commit: macOS runners are often all taken.
+# One at a time: macOS runners are often all taken. A run that has begun is
+# finished, or a branch with many pushes would never have a result. Of those that
+# wait, GitHub keeps the newest.
 concurrency:
   group: desktop-test-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
