@@ -52,7 +52,7 @@ env:
   FLUTTER_ZIP: https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/flutter_macos_arm64_3.50.4-stable.zip
   FLUTTER_SHA256: 1a2b7f8d79929ac65234d9e779f88be6f7ef94b1244abd694637c371ed72f8ed
   # The phone app, whose chat and palettes the desktop app has (playdown-apps, main).
-  PHONE_APP: efccedaad72c89697b3745873e47bbdb3a568ab8
+  PHONE_APP: 4158457af7942c9a273d853b11b1f308e484ada5
 
 jobs:
   build:
