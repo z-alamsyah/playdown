@@ -135,7 +135,7 @@ class TreeActions {
   List<MenuEntry> menu(TreeRow r, Set<String> picked, {required VoidCallback rename}) {
     if (picked.length > 1) {
       return [
-        MenuItem('Copy ${picked.length} paths', keys: '⌥⌘C', onTap: () => copyPaths(picked)),
+        MenuItem('Copy ${picked.length} paths', keys: '⌘C', onTap: () => copyPaths(picked)),
         const MenuLine(),
         MenuItem('Delete ${picked.length} items', keys: '⌘⌫', onTap: () => delete(outermost(picked))),
       ];
@@ -145,7 +145,7 @@ class TreeActions {
       if (fileType(r.path) == FileType.html && !r.isFolder)
         MenuItem('Open in browser', onTap: () => openInItsApp(context.deps, _window, place, r.path)),
       MenuItem('Reveal in Finder', onTap: () => revealInFinder(context.deps, _window, place, r.path)),
-      MenuItem('Copy path', keys: '⌥⌘C', onTap: () => copyPaths([r.path])),
+      MenuItem('Copy path', keys: '⌘C', onTap: () => copyPaths([r.path])),
       MenuItem('Copy relative path', onTap: () => copyText(_window, r.path, 'Path copied')),
       const MenuLine(),
       MenuItem('Rename…', keys: '↵', onTap: rename),

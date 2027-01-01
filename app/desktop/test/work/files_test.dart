@@ -28,20 +28,6 @@ Future<void> colours(WidgetTester tester, TestApp app) async {
   }
 }
 
-Future<void> press(WidgetTester tester, LogicalKeyboardKey key, {bool meta = false, bool shift = false}) async {
-  if (meta) await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-  if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-  await tester.sendKeyEvent(key);
-  if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-  if (meta) await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
-}
-
-/// The text field with this name.
-Finder field(String name) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is Semantics && w.properties.label == name),
-  matching: find.byType(EditableText),
-);
-
 FolderFiles files(TestApp app) => app.read<FilesCubit>().of(webApp);
 
 void main() {
@@ -136,6 +122,40 @@ void main() {
     expect(find.text('orders.test.ts'), findsOneWidget);
     expect(find.text('client.ts'), findsNothing);
     await app.shot('files-filter');
+  });
+
+  testWindow('⌘C copies the path of what is picked, and words in a name', (tester) async {
+    final app = await pumpWindow(tester), copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+      if (c.method == 'Clipboard.setData') copied.add((c.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.tap(find.text('package.json').first);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyC, meta: true);
+    await app.settle();
+    expect(copied, ['~/code/web-app/package.json']);
+    expect(find.text('Path copied'), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.tap(find.text('README.md').first);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyC, meta: true);
+    expect(copied.last, '~/code/web-app/package.json\n~/code/web-app/README.md');
+    // Files are not cut, and in a name it is the text.
+    await press(tester, LogicalKeyboardKey.keyX, meta: true);
+    expect(copied, hasLength(2));
+    await tester.tap(find.text('README.md').first);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.enter);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyA, meta: true);
+    await press(tester, LogicalKeyboardKey.keyC, meta: true);
+    await app.settle();
+    expect(copied.skip(2), ['README.md']);
+    await press(tester, LogicalKeyboardKey.escape);
+    await app.settle(const Duration(seconds: 3));
   });
 
   testWindow('new, rename, taken names, delete', (tester) async {
