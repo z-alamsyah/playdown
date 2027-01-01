@@ -237,8 +237,10 @@ fn everyone_who_shows_it_sees_the_same_and_only_who_shows_it() {
     assert!(same
         .until(&mut other, "after\r\nEND")
         .contains("echo after"));
-    // Let go of: nothing more of it.
+    // Let go of: nothing more of it. What was on its way before that still comes.
     other.say(json!({ "op": "detach", "id": term.id }));
+    other.say(json!({ "op": "ping" }));
+    other.event("pong").unwrap();
     term.run(desktop, "echo later");
     for client in [&mut other, &mut third] {
         client.say(json!({ "op": "ping" }));
