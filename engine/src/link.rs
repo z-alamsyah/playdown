@@ -46,9 +46,12 @@ const STALLED: Duration = Duration::from_secs(1);
 
 /// The largest message.
 const MOST: usize = 64 * 1024;
-/// The largest one of a line. A connection keeps as much room as its largest
-/// message took, so what is longer goes in pieces.
-const PIECE: usize = 16 * 1024;
+/// Room to read into, kept for as long as the connection is there. A Master has
+/// one connection to each Member for every phone.
+const READ: usize = 4 * 1024;
+/// The largest one of a line. The room above grows to what the largest message
+/// took and stays so, so what does not fit in there with its head goes in pieces.
+const PIECE: usize = READ - 14;
 /// The longest text that goes in pieces: a picture of 25 MB as an answer.
 const LONGEST: usize = 40 << 20;
 /// What may be added to one, without a second copy of it.
@@ -62,9 +65,8 @@ type Wire = WebSocketStream<Box<dyn Io>>;
 
 async fn wire(stream: impl Io + 'static, role: Role) -> Wire {
     let config = WebSocketConfig::default()
-        // Kept for as long as the connection is there.
-        .read_buffer_size(8 * 1024)
-        .write_buffer_size(16 * 1024)
+        .read_buffer_size(READ)
+        .write_buffer_size(8 * 1024)
         .max_message_size(Some(MOST))
         .max_frame_size(Some(MOST));
     let stream: Box<dyn Io> = Box::new(stream);
