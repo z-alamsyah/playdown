@@ -107,7 +107,7 @@ esac
     await free.close();
     // Nobody listens at that address: GitHub is not asked by a test.
     return 'export PLAYDOWN_ENGINE_UPDATES=http://127.0.0.1:9 PLAYDOWN_ENGINE_OPEN=/usr/bin/false\n'
-        'export HOME=$person PLAYDOWN_ENGINE_TAILNET=$net PLAYDOWN_ENGINE_PORT=$port\n'
+        'export SHELL=/bin/zsh HOME=$person PLAYDOWN_ENGINE_TAILNET=$net PLAYDOWN_ENGINE_PORT=$port\n'
         'unset CLAUDE_CONFIG_DIR CODEX_HOME\n';
   }
 

@@ -221,6 +221,17 @@ class LiveDevices extends DevicesCubit {
   LiveDevices(this._engines, this._keep) : _engine = _engines.local, super.of(const [_me]) {
     onClose(_engines.onGroup((e) => e['state'] is Map<String, dynamic> ? _group(e['state'] as Json) : null));
     onClose(_engine.onRemote(_line));
+    onClose(
+      _engines.each((e) {
+        var up = e.up;
+        final sub = e.link.statusChanges.listen((_) {
+          if (up == e.up || isClosed) return;
+          up = e.up;
+          if (e != _engine) _show();
+        });
+        return [() => unawaited(sub.cancel())];
+      }),
+    );
   }
 
   static const _me = Device(
@@ -252,8 +263,14 @@ class LiveDevices extends DevicesCubit {
   /// it leaves.
   void _show() {
     final joined = _computers.any((d) => d.isMaster);
-    emit([..._computers, if (!joined) ..._others]);
+    emit([for (final d in _computers) joined ? d : _opened(d), if (!joined) ..._others]);
   }
+
+  /// The engine here can have reached it before this app has its connection to
+  /// it. "Connected" means that what is clicked works.
+  Device _opened(Device d) => d.isThis || !d.isUp || _engines.of(d.id).up
+      ? d
+      : d.copyWith(state: DeviceState.unreachable, status: 'Connecting');
 
   void _group(Json state) {
     if (isClosed) return;

@@ -3,6 +3,7 @@
 //
 //   PLAYDOWN_DEMO_ENGINE=<playdown-engine> tool/check.sh engine test/engine
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' hide Process;
 import 'dart:io' as io show Platform, Process;
@@ -377,10 +378,12 @@ void main() {
     final link = access.state.code!.computerLink;
     await there.join(link, Uri.parse(link).queryParameters['c']!);
     await until(() => access.state.asking?.isComputer ?? false, 'the question');
-    await access.answer(access.state.asking!, yes: true);
-    await until(() => there.state.joining?.done ?? false, 'the yes');
     final devices = deps.read<DevicesCubit>();
-    await until(() => devices.state.any((d) => d.isOpen && !d.isThis && d.isUp), 'it in the list');
+    // Once the list says that it is there, a click on it works at once.
+    bool listed(List<Device> all) => all.any((d) => d.isOpen && !d.isThis && d.isUp);
+    final first = devices.stream.firstWhere(listed).timeout(const Duration(seconds: 10));
+    unawaited(access.answer(access.state.asking!, yes: true));
+    await first;
     final node = devices.state.firstWhere((d) => d.isOpen && !d.isThis).id;
 
     Directory('${other.home.path}/billing').createSync();
@@ -389,6 +392,7 @@ void main() {
     final id = await terms.open(place), hide = terms.show(id);
     terms.run(id, r'echo there $((40 + 2))');
     await until(() => text(id).contains('there 42'), 'its answer');
+    await until(() => there.state.joining?.done ?? false, 'the yes');
     hide();
     terms.end(id);
 
