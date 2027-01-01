@@ -7,6 +7,7 @@ on:
   push:
     branches: [main, feat/playdown_2.0]
   pull_request:
+  workflow_dispatch:
 
 # Build scripts and dependencies run in this job; read-only is enough.
 permissions:
@@ -17,8 +18,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runners are often all taken: there only what was merged is tested.
-        os: ${{ fromJSON(github.ref == 'refs/heads/main' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # macOS runners are often all taken: there only what was merged is tested,
+        # and what somebody asks for (Actions > Run workflow).
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,9 +34,10 @@ jobs:
       - id: changed
         name: Is there anything to check?
         env:
+          # Empty when it was asked for: then everything is checked.
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if git diff --quiet "$BEFORE" HEAD -- contract engine .github/workflows/contract.yml; then
+          if [ -n "$BEFORE" ] && git diff --quiet "$BEFORE" HEAD -- contract engine .github/workflows/contract.yml; then
             echo "Nothing in contract/ or engine/ has changed."
           else
             echo "yes=1" >> "$GITHUB_OUTPUT"

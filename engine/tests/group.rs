@@ -562,6 +562,9 @@ struct Shows<'a> {
 
 impl Shows<'_> {
     fn new(client: &mut Desktop) -> Shows<'_> {
+        // Off first: the list comes when that is switched on, and not to a client
+        // that has it on already. What came meanwhile went by unseen.
+        client.ask("nodes_watch", json!({ "on": false }));
         client.ask("nodes_watch", json!({ "on": true }));
         let node = nodes(client, "online")["node"].clone();
         Shows {

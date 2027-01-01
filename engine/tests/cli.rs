@@ -39,7 +39,11 @@ fn it_starts_once_and_stops_without_a_trace() {
     assert_eq!(status["version"], env!("CARGO_PKG_VERSION"));
     let pid = place.pid();
     assert!(alive(pid));
-    // Not a part of the terminal, or the program, that started it.
+    // Not a part of the terminal, or the program, that started it. Its group
+    // says so: on a Mac its session is launchd's, and so is that of this test
+    // where no terminal started it.
+    assert_ne!(unsafe { libc::getpgid(pid) }, unsafe { libc::getpgid(0) });
+    #[cfg(not(target_os = "macos"))]
     assert_ne!(unsafe { libc::getsid(pid) }, unsafe { libc::getsid(0) });
 
     assert!(place.ok("start").contains("already running"));
