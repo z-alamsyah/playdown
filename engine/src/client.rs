@@ -69,8 +69,10 @@ impl Talk {
 
     fn read(&mut self, within: Duration) -> Result<Option<Value>, String> {
         let within = within.max(Duration::from_millis(1));
-        let stream = self.ws.get_ref();
-        stream.set_read_timeout(Some(within)).map_err(no)?;
+        // A Mac refuses this once the other end has closed the connection, as an
+        // engine does that answers and ends. What it said is still to be read, and
+        // nothing is waited for then.
+        let _ = self.ws.get_ref().set_read_timeout(Some(within));
         loop {
             match self.ws.read() {
                 Ok(Message::Text(text)) => {
@@ -87,5 +89,31 @@ impl Talk {
                 Err(e) => return Err(no(e)),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::net::UnixListener;
+
+    /// As the answer of an engine that ends with it.
+    #[test]
+    fn what_was_said_before_the_end_is_heard() {
+        let dir = std::env::temp_dir().join(format!("pde-client-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir(&dir).unwrap();
+        let home = Home::choose(Some(dir.clone()), None, false).unwrap();
+        let listener = UnixListener::bind(home.sock()).unwrap();
+        let engine = std::thread::spawn(move || {
+            let mut ws = tungstenite::accept(listener.accept().unwrap().0).unwrap();
+            ws.send(Message::text(r#"{"ev":"last"}"#)).unwrap();
+        });
+        let mut talk = Talk::open(&home).unwrap();
+        engine.join().unwrap();
+        let said = talk.next(Duration::from_secs(5)).unwrap();
+        assert_eq!(said, Some(json!({ "ev": "last" })));
+        assert!(talk.next(Duration::from_secs(5)).is_err(), "and no more");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
