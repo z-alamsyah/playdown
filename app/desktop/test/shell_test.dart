@@ -2,7 +2,6 @@
 
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/chat/phone_chat.dart';
@@ -31,9 +30,9 @@ void main() {
     expect(find.text('Wave 2 build'), findsWidgets);
     expect(find.text('29 lines · 96 words · 635 chars'), findsOneWidget);
     expect(find.text('Ln 17, Col 31'), findsOneWidget);
-    expect(find.text('2 need you'), findsOneWidget);
-    expect(find.text('4 working'), findsOneWidget);
-    expect(find.text('2 devices'), findsOneWidget);
+    expect(find.text('2 Need you'), findsOneWidget);
+    expect(find.text('4 Working'), findsOneWidget);
+    expect(find.text('2 Devices'), findsOneWidget);
   });
 
   for (final t in [ThemePick.light, ThemePick.dimmed]) {
@@ -73,10 +72,12 @@ void main() {
     app.run('view.right');
     await app.settle();
     expect(app.window.state.left, isFalse);
-    // Used; on the colour of the window, and only what is nearly full stands out.
-    Color? colorOf(String words) => tester.renderObject<RenderParagraph>(find.text(words)).text.style!.color;
-    final words = readableOn(Accent(0).main);
-    expect((colorOf('CPU 34%'), colorOf('5H 38%'), colorOf('W 19%')), (words, words, words));
+    // Used, in the colour of how full it is, whatever the colour of the app is.
+    Color? colorOf(String words) => tester.widget<Text>(find.text(words)).style!.color;
+    app.read<SettingsCubit>().set(WindowsCubit.colour, 1);
+    await app.settle();
+    expect((colorOf('CPU 34%'), colorOf('5H 38%'), colorOf('W 19%')), (PdColors.ok, PdColors.ok, PdColors.ok));
+    expect(colorOf('RAM 70%'), Ink.warn);
     expect((fullColor(.69), fullColor(.7), fullColor(.89), fullColor(.9)), (PdColors.ok, Ink.warn, Ink.warn, Ink.bad));
     await app.shot('shell-bare');
     await tester.tap(find.text('CPU 34%'));
@@ -101,7 +102,7 @@ void main() {
     expect(find.text('May sleep'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await app.settle();
-    await tester.tap(find.text('2 devices'));
+    await tester.tap(find.text('2 Devices'));
     await app.settle();
     await app.shot('shell-devices');
     expect(find.text('Pair a device'), findsOneWidget);
@@ -199,7 +200,7 @@ void main() {
     final app = await pumpWindow(tester);
     await tester.tap(find.text('Yes'));
     await app.settle();
-    expect(find.text('1 needs you'), findsOneWidget);
+    expect(find.text('1 Needs you'), findsOneWidget);
     await app.settle(const Duration(seconds: 3));
     expect(app.read<SessionsCubit>().find(wave)!.state, SessionState.done);
     await app.settle();

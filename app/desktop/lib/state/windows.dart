@@ -121,8 +121,21 @@ class WindowsCubit extends AppCubit<WindowsState> {
   NativeWindows get _native => _deps.read<NativeWindows>();
   Keep get _keep => _deps.read<Keep>();
 
-  /// The colour of a window (Settings, General).
-  static Setting<int> colourOf(String id) => Setting('window.colour.$id', 0, keep: true);
+  /// The colour of all windows (Settings, General).
+  static const colour = Setting<int>('window.colour', 0, keep: true);
+
+  /// Until 2.0.0 (3) each window had its own: the one in front decides.
+  void _oneColour(List<WindowInfo> all, String? front) {
+    final settings = _deps.read<SettingsCubit>();
+    int? first;
+    for (final id in [?front, for (final w in all) w.id]) {
+      final old = Setting<int>('window.colour.$id', 0, keep: true), was = settings.get(old);
+      if (was == 0) continue;
+      first ??= was;
+      settings.forget(old);
+    }
+    if (first != null && settings.get(colour) == 0) settings.set(colour, first);
+  }
 
   /// The windows as they were when the app closed; false: there were none.
   bool openKept() {
@@ -139,6 +152,7 @@ class WindowsCubit extends AppCubit<WindowsState> {
       }
     }
     if (all.isEmpty) return false;
+    _oneColour(all, front);
     emit(WindowsState(all: all, active: front ?? all.last.id, settings: state.settings));
     return true;
   }
@@ -180,8 +194,6 @@ class WindowsCubit extends AppCubit<WindowsState> {
     );
     _deps.forget<WindowCubit>(id);
     _native.forgetFrame(id);
-    // The next window with this number starts afresh.
-    _deps.read<SettingsCubit>().forget(colourOf(id));
   }
 
   /// The Mac says window [id] has the keyboard now.

@@ -12,8 +12,8 @@ import 'parts.dart';
 
 /// Settings of the general section that nothing outside it reads yet.
 abstract final class GeneralSettings {
-  /// Index in [Accent.all], of one window.
-  static Setting<int> colourOf(String windowId) => WindowsCubit.colourOf(windowId);
+  /// Index in [Accent.all], for all windows.
+  static const colour = WindowsCubit.colour;
   static const filesRight = Setting<bool>('window.filesRight', false, keep: true);
   static const notifyAsk = Setting<bool>('notify.ask', true, keep: true);
   static const notifyDone = Setting<bool>('notify.done', true, keep: true);
@@ -32,8 +32,7 @@ class GeneralSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsCubit>(), theme = settings.get(Settings.theme);
     final windows = context.watch<WindowsCubit>().state.work, deps = context.deps;
-    final zoom = settings.get(Settings.zoom), front = context.read<WindowsCubit>().frontWork ?? '';
-    final picked = GeneralSettings.colourOf(front);
+    final zoom = settings.get(Settings.zoom);
     final dock = windows.isEmpty
         ? DockSide.bottom
         : context.select((WindowCubit c) => c.state.dockSide, windows.first.id);
@@ -56,13 +55,18 @@ class GeneralSection extends StatelessWidget {
           ],
         ),
         SetRow(
-          'Colour of this window',
+          'Colour',
           children: [
             Row(
               spacing: 4,
               children: [
                 for (final (i, (name, colour)) in Accent.all.indexed)
-                  _Swatch(name, colour, on: settings.get(picked) == i, onTap: () => settings.set(picked, i)),
+                  _Swatch(
+                    name,
+                    colour,
+                    on: settings.get(GeneralSettings.colour) == i,
+                    onTap: () => settings.set(GeneralSettings.colour, i),
+                  ),
               ],
             ),
           ],

@@ -84,7 +84,7 @@ const List<(String, List<_Section>)> _sections = [
         'General',
         Ic.gear,
         [
-          'Theme', 'Colour of this window', 'Zoom', 'Files column', 'Terminal dock', 'Keep this Mac awake', //
+          'Theme', 'Colour', 'Zoom', 'Files column', 'Terminal dock', 'Keep this Mac awake', //
           'Notify when an agent needs you', 'Notify when an agent finishes', 'Notify when a terminal exits',
           'A new window opens', 'Quitting while agents work', 'Engine', 'Keep running after quitting',
           'Start at login', 'CPU and memory history',

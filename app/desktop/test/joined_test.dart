@@ -41,7 +41,7 @@ void main() {
     final app = await pumpWindow(t);
     expect(find.text('CPU 34%'), findsNothing);
     app.read<SettingsCubit>()
-      ..set(GeneralSettings.colourOf(app.windowId), 1)
+      ..set(GeneralSettings.colour, 1)
       ..set(ToolSettings.meters, true);
     await app.settle();
     expect(find.text('CPU 34%'), findsOneWidget);
@@ -126,20 +126,23 @@ void main() {
   for (final theme in const [ThemePick.dark, ThemePick.dimmed, ThemePick.light]) {
     testWindow('what is blue follows the window, ${theme.name}', (t) async {
       final app = await pumpWindow(t, theme: theme);
-      app.read<SettingsCubit>().set(Settings.zoom, 1.1);
+      app.read<SettingsCubit>()
+        ..set(Settings.zoom, 1.1)
+        ..set(ToolSettings.meters, true);
       for (final (i, (name, colour)) in Accent.all.indexed) {
-        app.read<SettingsCubit>().set(GeneralSettings.colourOf(app.windowId), i);
+        app.read<SettingsCubit>().set(GeneralSettings.colour, i);
         await app.settle();
-        final bar = find.byType(StatusBar),
-            ground = t.widget<Container>(find.descendant(of: bar, matching: find.byType(Container)).first);
-        expect(hexOf((ground.decoration! as BoxDecoration).color!), hexOf(colour));
+        final bar = find.byType(StatusBar);
+        final ground = t.widget<Container>(find.descendant(of: bar, matching: find.byType(Container)).first);
+        expect(hexOf((ground.decoration! as BoxDecoration).color!), hexOf(Accent(i).bar));
         final words = t.widget<RichText>(
           find.descendant(
-            of: find.descendant(of: bar, matching: find.text('2 devices')),
+            of: find.descendant(of: bar, matching: find.text('2 Devices')),
             matching: find.byType(RichText),
           ),
         );
-        expect(contrast(words.text.style!.color!, colour), greaterThan(4.5), reason: name);
+        expect(hexOf(words.text.style!.color!), 'ffffffff');
+        expect(contrast(words.text.style!.color!, Accent(i).bar), greaterThan(4.5), reason: name);
         // Words in the colour, and words on it.
         final a = Accent(i);
         expect(contrast(a.main, PdColors.bg), greaterThan(4), reason: '$name on the ground');
@@ -155,7 +158,7 @@ void main() {
 
   testWindow('bypass keeps its red border in any colour', (t) async {
     final app = await pumpWindow(t);
-    app.read<SettingsCubit>().set(GeneralSettings.colourOf(app.windowId), 2);
+    app.read<SettingsCubit>().set(GeneralSettings.colour, 2);
     await app.settle();
     final c = t.widget<Composer>(find.byType(Composer).first);
     // The sample's sessions are in different modes: the border follows each.

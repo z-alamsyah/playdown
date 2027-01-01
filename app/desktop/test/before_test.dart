@@ -97,7 +97,7 @@ void main() {
     expect(windows.openKept(), true);
     final w = deps.read<WindowCubit>('w1').state;
     expect((w.place, w.left, w.dockSide, w.dockWidth), (null, false, DockSide.right, 520.0));
-    expect(settings.get(GeneralSettings.colourOf('w1')), 2);
+    expect(settings.get(GeneralSettings.colour), 2);
     expect(keep['folders'], ['~/code/web', '/opt/work']);
 
     final keys = deps.read<ShortcutsCubit>(), all = deps.read<Commands>();

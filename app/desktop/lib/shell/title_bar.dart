@@ -34,7 +34,7 @@ class TitleBar extends StatelessWidget {
             return Stack(
               alignment: Alignment.center,
               children: [
-                // The window's own colour, once one is picked.
+                // The colour of the app, once one is picked.
                 if (context.accent.index != 0)
                   Positioned(left: 0, right: 0, top: 0, height: 2, child: ColoredBox(color: context.accent.main)),
                 Positioned(

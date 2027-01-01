@@ -81,7 +81,8 @@ void main() {
       // This terminal is gone after a restart.
       await d.read<WindowCubit>(b).newTerminal();
       d.read<WindowCubit>(b).show(MainView.sessions);
-      d.read<SettingsCubit>().set(GeneralSettings.colourOf(b), 3);
+      // As it was kept until 2.0.0 (3).
+      d.read<SettingsCubit>().set(Setting<int>('window.colour.$b', 0, keep: true), 3);
       windows.openSettings();
     });
     await app((d, windows) {
@@ -101,7 +102,7 @@ void main() {
       expect(b.view, MainView.sessions);
       expect(b.bench.dock, ['api']);
       expect(b.bench.dockActive, 'api');
-      expect(d.read<SettingsCubit>().get(GeneralSettings.colourOf('w2')), 3);
+      expect(d.read<SettingsCubit>().get(GeneralSettings.colour), 3, reason: 'now of all windows');
       windows.closeWindow('w2');
       expect(windows.openWork(), 'w3');
       expect(d.read<TerminalsCubit>().find('t1'), isNull);
@@ -110,7 +111,7 @@ void main() {
       expect(windows.openKept(), isTrue);
       expect([for (final w in windows.state.all) w.id], ['w1', 'w3']);
       expect(d.read<WindowCubit>('w3').state.place, isNull);
-      expect(d.read<SettingsCubit>().get(GeneralSettings.colourOf('w2')), 0);
+      expect(d.read<SettingsCubit>().get(GeneralSettings.colour), 3);
     });
   });
 

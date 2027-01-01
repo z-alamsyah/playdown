@@ -88,7 +88,7 @@ void takeOver(Keep keep, {required String person, required String home, required
       put('windows', [
         {'id': 'w1', 'front': true, ...layout},
       ])) {
-    set(GeneralSettings.colourOf('w1'), switch (old['titlebarColor']) {
+    set(GeneralSettings.colour, switch (old['titlebarColor']) {
       'skyblue' => 0,
       'orange' => 1,
       'green' => 2,

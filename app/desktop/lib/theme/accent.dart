@@ -1,5 +1,5 @@
-// The colour of a window (Settings, General): in it everything is drawn in this
-// that is blue in a blue one. Not links in a chat, marks of what an agent does,
+// The colour of the app (Settings, General): everything is drawn in it that is
+// blue as long as none is picked. Not links in a chat, marks of what an agent does,
 // charts and the colours of a terminal: there the blue means something.
 
 import 'dart:math';
@@ -68,6 +68,9 @@ class Accent {
   /// Behind what is picked, a little stronger with a border around it, and the
   /// words and icons on both.
   final Color soft, box, onSoft;
+
+  /// The ground of the status bar, for white words: the deeper of the two.
+  Color get bar => Color(_colours[index].$3);
 
   Color get halo => main.withValues(alpha: .25);
 

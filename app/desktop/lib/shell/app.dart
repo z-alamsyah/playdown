@@ -101,12 +101,7 @@ class WindowContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Settings are in the colour of the window they are about.
-    final of = switch (info.kind) {
-      WindowKind.work => info.id,
-      WindowKind.settings => context.select((WindowsCubit _) => context.read<WindowsCubit>().frontWork ?? ''),
-    };
-    final accent = Accent(context.select((SettingsCubit s) => s.get(WindowsCubit.colourOf(of))));
+    final accent = Accent(context.select((SettingsCubit s) => s.get(WindowsCubit.colour)));
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       scrollBehavior: const DeskScroll(),
