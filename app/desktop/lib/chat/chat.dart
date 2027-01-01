@@ -15,6 +15,7 @@ import '../terminal/terminal.dart' show ShowAs;
 import 'agent_terminal.dart';
 import 'find.dart';
 import 'phone_chat.dart';
+import 'typing.dart';
 
 export 'commands.dart';
 
@@ -82,7 +83,7 @@ class _ChatPaneState extends State<ChatPane> {
     final at = hits.isEmpty ? -1 : (_at ?? hits.length - 1).clamp(0, hits.length - 1);
     void close() {
       context.window.changeChat(ref, (v) => v.copyWith(find: false));
-      _focus.unfocus();
+      typeInChat(context.windowId, ref);
     }
 
     return ColoredBox(

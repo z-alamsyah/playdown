@@ -101,7 +101,7 @@ Future<void> renameSession(WindowCubit window, SessionsCubit sessions, SessionRe
   if (name != null) sessions.rename(ref, name);
 }
 
-/// Asks, ends it, and keeps its conversation as a past session.
+/// Asks first, then [endNow].
 Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
   final sessions = deps.read<SessionsCubit>(), s = sessions.find(ref);
   if (s == null) return;
@@ -124,7 +124,13 @@ Future<void> endSession(Deps deps, WindowCubit window, SessionRef ref) async {
       ],
     ),
   );
-  if (!yes || sessions.find(ref) == null) return;
+  if (yes) endNow(deps, ref);
+}
+
+/// Ends it, and keeps its conversation as a past session.
+void endNow(Deps deps, SessionRef ref) {
+  final sessions = deps.read<SessionsCubit>(), s = sessions.find(ref);
+  if (s == null) return;
   if (s.kind == SessionKind.chat && !deps.read<HistoryCubit>().remembers) {
     final settings = deps.read<SettingsCubit>();
     settings.set(endedSessions, [

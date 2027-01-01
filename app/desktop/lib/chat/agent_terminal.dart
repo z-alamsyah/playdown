@@ -12,6 +12,7 @@ import '../state/window.dart';
 import '../state/work.dart';
 import '../terminal/screen.dart';
 import 'find.dart' show plainText;
+import 'typing.dart';
 
 class AgentTerminal extends StatefulWidget {
   const AgentTerminal(this.session, {super.key});
@@ -38,10 +39,12 @@ class _AgentTerminalState extends State<AgentTerminal> {
       ..onResize = (_, _, _, _) =>
           WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? setState(() {}) : null);
     _finding.addListener(_findChanged);
+    chatShown(this, () => widget.session, () => _focus);
   }
 
   @override
   void dispose() {
+    chatHidden(this);
     _finding.dispose();
     _focus.dispose();
     super.dispose();

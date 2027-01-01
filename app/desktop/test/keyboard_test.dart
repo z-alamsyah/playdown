@@ -5,13 +5,15 @@ import 'package:material_ui/material_ui.dart' show TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/files/desk.dart';
 import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
+import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_desktop/terminal/screen.dart';
-import 'package:playdown_mobile/ui/chat/composer.dart' show Composer;
+import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, LiveChatList;
 import 'package:xterm/xterm.dart' show TerminalView;
 
 import 'support/harness.dart';
@@ -179,5 +181,102 @@ void main() {
     app.window.show(MainView.work);
     await app.settle();
     expect(typing(), 'Terminal');
+  });
+
+  testWindow('Esc and ⌃C stop the agent, wherever in its chat the keyboard is', (tester) async {
+    final app = await pumpWindow(tester), sessions = app.read<SessionsCubit>();
+    SessionState of(SessionRef r) => sessions.find(r)!.state;
+    final esc = (key: LogicalKeyboardKey.escape, control: false), c = (key: LogicalKeyboardKey.keyC, control: true);
+    app.window.openSession(fixPaging);
+    await app.settle();
+    for (final k in [esc, c]) {
+      for (final where in ['nothing', 'the message', 'the words']) {
+        if (of(fixPaging) != SessionState.work) sessions.send(fixPaging, 'go on');
+        await app.settle();
+        expect(of(fixPaging), SessionState.work, reason: '$where, $k');
+        final message = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText));
+        switch (where) {
+          case 'the message':
+            await tester.tap(message.first);
+          case 'the words':
+            await tester.tapAt(tester.getCenter(find.byType(LiveChatList).first));
+          default:
+            await tester.tap(find.text('Fix paging').first);
+        }
+        await app.settle();
+        await press(tester, k.key, control: k.control);
+        await app.settle();
+        expect(of(fixPaging), isNot(SessionState.work), reason: '$where, $k');
+      }
+    }
+    // A question goes with its turn.
+    app.window.openSession(wave);
+    await app.settle();
+    expect(of(wave), SessionState.ask);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    expect(of(wave), isNot(SessionState.ask));
+  });
+
+  testWindow('Esc and ⌃C elsewhere do not stop the agent', (tester) async {
+    final app = await pumpWindow(tester), sessions = app.read<SessionsCubit>();
+    app.window.openSession(fixPaging);
+    await app.settle();
+    Future<void> both() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await press(tester, LogicalKeyboardKey.keyC, control: true);
+      await app.settle();
+      expect(sessions.find(fixPaging)!.state, SessionState.work);
+    }
+
+    app.run('terminal.focus');
+    await app.settle();
+    expect(typing(), 'Terminal');
+    await both();
+    await tester.tap(find.text('src').first);
+    await app.settle();
+    expect(typing(), 'File tree');
+    await both();
+    // It closes what is open first, and then the message has the keyboard.
+    app.run('edit.find');
+    await app.settle();
+    expect(typing(), 'Find in chat');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    expect(typing(), 'Message');
+    expect(sessions.find(fixPaging)!.state, SessionState.work);
+  });
+
+  testWindow('⌃C with nothing to stop clears the message, and twice ends the session', (tester) async {
+    final app = await pumpWindow(tester), sessions = app.read<SessionsCubit>();
+    app.window.openSession(fixPaging);
+    await app.settle();
+    final message = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText)).first;
+    String words() => tester.widget<EditableText>(message).controller.text;
+    await tester.tap(message);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await tester.enterText(message, 'not this');
+    await app.settle(const Duration(seconds: 1));
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await app.settle(const Duration(seconds: 1));
+    expect(words(), isEmpty);
+    await press(tester, LogicalKeyboardKey.keyZ, meta: true);
+    await app.settle();
+    expect(words(), 'not this');
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await app.settle();
+    expect(find.text('Press ⌃C again to end the session'), findsOneWidget);
+    // Too late for the second one.
+    await app.settle(const Duration(seconds: 3));
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await app.settle();
+    expect(sessions.find(fixPaging), isNotNull);
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await app.settle();
+    expect(sessions.find(fixPaging), isNull);
+    expect(app.window.state.panes.allTabs, isNot(contains(const ChatTab(fixPaging))));
+    await app.settle(const Duration(seconds: 3));
   });
 }

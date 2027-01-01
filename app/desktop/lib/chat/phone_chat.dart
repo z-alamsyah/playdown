@@ -1,12 +1,16 @@
 // The phone app's chat as it is, for any width of a pane, and what a Mac adds
-// around it: Enter sends, links open in a pane, a right click, copy with line
-// breaks, find, and pictures and files pasted or dropped in the message.
+// around it: Enter sends, Esc and ⌃C stop, links open in a pane, a right click,
+// copy with line breaks, find, and pictures and files pasted or dropped in the
+// message.
+
+import 'dart:async';
 
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show SelectionArea;
 import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
 import 'package:playdown_mobile/features/composer/attachments.dart' show AttachLimits, PickedMedia, addAttachments;
 import 'package:playdown_mobile/features/composer/drafts.dart' show draftKey;
 import 'package:playdown_mobile/features/composer/project_files.dart' show insertMention;
@@ -17,10 +21,13 @@ import '../data/models.dart';
 import '../files/path_drag.dart';
 import '../files/text_marks.dart';
 import '../kit/kit.dart';
+import '../sessions/actions.dart' show endNow;
 import '../state/drops.dart';
+import '../state/panes.dart';
 import '../state/touch.dart';
 import '../state/window.dart';
 import '../state/windows.dart';
+import '../state/work.dart';
 import '../voice/voice.dart' show chatPressed;
 import 'chat_look.dart';
 import 'chat_probe.dart';
@@ -28,23 +35,7 @@ import 'copy_text.dart';
 import 'find.dart';
 import 'list_lines.dart';
 import 'message_menu.dart';
-
-final _shown = <PhoneChatState>{};
-
-/// Once the chat is drawn the keyboard goes to the message field of [session] in
-/// window [windowId], and in any case away from where it was.
-void typeInChat(String windowId, SessionRef session, {int frames = 3}) => WidgetsBinding.instance
-  ..addPostFrameCallback((_) => _typeInChat(windowId, session, frames - 1))
-  ..scheduleFrame();
-
-void _typeInChat(String windowId, SessionRef session, int frames) {
-  final chat = _shown.where((s) => s.widget.session == session && s.context.window.id == windowId).firstOrNull;
-  final body = chat?._body.currentContext, field = body == null ? null : composerIn(body)?.focusNode;
-  // Coming from another view it is only there a frame later.
-  if (field == null && frames > 0) return typeInChat(windowId, session, frames: frames);
-  FocusManager.instance.primaryFocus?.unfocus();
-  field?.requestFocus();
-}
+import 'typing.dart';
 
 class PhoneChat extends StatefulWidget {
   const PhoneChat(this.session, {super.key, this.pattern, this.hit});
@@ -65,15 +56,20 @@ class PhoneChatState extends State<PhoneChat> {
   static const _least = 260.0;
 
   final _body = GlobalKey(), _marks = GlobalKey();
+
+  /// Around all of it, to tell whether the keyboard is in here.
+  final _inside = FocusNode(debugLabel: 'Chat', canRequestFocus: false, skipTraversal: true);
   late final _lines = LinesDelegate(() => _body.currentContext?.findRenderObject());
 
   @override
   void initState() {
     super.initState();
     useDeskChatLook();
-    FocusManager.instance.addEarlyKeyEventHandler(_key);
+    FocusManager.instance
+      ..addEarlyKeyEventHandler(_key)
+      ..addLateKeyEventHandler(_unused);
     FinderDrops.add(_fromFinder);
-    _shown.add(this);
+    chatShown(this, () => widget.session, () => _composer?.focusNode);
     WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
   }
 
@@ -81,6 +77,7 @@ class PhoneChatState extends State<PhoneChat> {
   void didUpdateWidget(PhoneChat oldWidget) {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget;
+    if (old.session != widget.session) _forget();
     if ((widget.pattern == null) != (old.pattern == null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
     }
@@ -100,9 +97,13 @@ class PhoneChatState extends State<PhoneChat> {
 
   @override
   void dispose() {
-    FocusManager.instance.removeEarlyKeyEventHandler(_key);
+    FocusManager.instance
+      ..removeEarlyKeyEventHandler(_key)
+      ..removeLateKeyEventHandler(_unused);
     FinderDrops.remove(_fromFinder);
-    _shown.remove(this);
+    chatHidden(this);
+    _forget();
+    _inside.dispose();
     _lines.dispose();
     super.dispose();
   }
@@ -143,6 +144,81 @@ class PhoneChatState extends State<PhoneChat> {
     final something = text.text.trim().isNotEmpty || composer.attachments.isNotEmpty;
     if (e is KeyDownEvent && composer.enabled && something && composer.sendMode == ComposerSendMode.send) {
       composer.onSend?.call(text.text);
+    }
+    return KeyEventResult.handled;
+  }
+
+  Composer? get _composer {
+    final body = mounted ? _body.currentContext : null;
+    return body == null ? null : composerIn(body);
+  }
+
+  /// The keyboard is in this chat; or nothing particular has it and this is the
+  /// one in front.
+  bool get _isTyped {
+    final at = FocusManager.instance.primaryFocus;
+    if (at == null || at.ancestors.contains(_inside)) return at != null;
+    final w = context.window.state;
+    return _inside.ancestors.contains(at) &&
+        context.read<WindowsCubit>().state.active == context.windowId &&
+        w.view == MainView.work &&
+        w.popup == null &&
+        w.tab == ChatTab(widget.session);
+  }
+
+  /// From when this turn was asked to stop until it has.
+  StreamSubscription<Object?>? _stopping;
+
+  /// A second ⌃C until then ends the session.
+  Timer? _again;
+
+  void _stop() {
+    final chat = context.read<ChatViewCubit>(widget.session.chat);
+    _stopping ??= chat.stream.listen((v) => v.meta?['busy'] == true ? null : _forget());
+    context.read<SessionsCubit>().stop(widget.session);
+  }
+
+  void _forget() {
+    _again?.cancel();
+    _stopping?.cancel();
+    _stopping = null;
+  }
+
+  /// Esc and ⌃C that nothing else wanted, as in Claude Code's terminal: both
+  /// stop the turn. When there is none ⌃C clears the message (⌘Z brings it
+  /// back), and with nothing to clear a second one ends the session. A turn
+  /// that does not stop does not keep one from that.
+  KeyEventResult _unused(KeyEvent e) {
+    final keys = HardwareKeyboard.instance;
+    if (e is! KeyDownEvent || keys.isMetaPressed || keys.isAltPressed || keys.isShiftPressed) {
+      return KeyEventResult.ignored;
+    }
+    final isEsc = e.logicalKey == LogicalKeyboardKey.escape && !keys.isControlPressed;
+    final isStop = e.logicalKey == LogicalKeyboardKey.keyC && keys.isControlPressed;
+    if (!isEsc && !isStop || !mounted || !_isTyped) return KeyEventResult.ignored;
+    final composer = _composer, text = composer?.controller, ref = widget.session;
+    // Only to look at; or Esc is for a word of a Japanese or Chinese keyboard.
+    if (!(composer?.enabled ?? true) ||
+        (text?.value.composing.isValid ?? false) && !text!.value.composing.isCollapsed) {
+      return KeyEventResult.ignored;
+    }
+    final busy = context.read<ChatViewCubit>(ref.chat).state.meta?['busy'] == true;
+    if (busy && (isEsc || _stopping == null)) {
+      _stop();
+    } else if (isEsc) {
+      return KeyEventResult.ignored;
+    } else if (composer != null && (text!.text.isNotEmpty || composer.attachments.isNotEmpty)) {
+      text.clear();
+      composer.onChanged?.call('');
+      unawaited(context.read<UnsentFiles>().write(draftKey(ref.chat), const []));
+    } else if (_again?.isActive ?? false) {
+      _again!.cancel();
+      endNow(context.deps, ref);
+    } else {
+      // As long as the words are there.
+      _again = Timer(const Duration(milliseconds: 2600), () {});
+      final behind = !busy && context.read<SessionsCubit>().find(ref)?.state == SessionState.work;
+      context.window.toast('Press ⌃C again to end the session${behind ? ' and stop what runs in the background' : ''}');
     }
     return KeyEventResult.handled;
   }
@@ -230,83 +306,88 @@ class PhoneChatState extends State<PhoneChat> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final width = box.maxWidth < _least ? _least : box.maxWidth, hit = widget.hit;
-      return ClipRect(
-        // The phone's status mark rests with the others.
-        child: ValueListenableBuilder(
-          valueListenable: awake,
-          builder: (context, on, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: on ? null : true),
-            child: child!,
-          ),
-          child: OverflowBox(
-            alignment: Alignment.topLeft,
-            minWidth: width,
-            maxWidth: width,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                MarkedWords(
-                  key: _marks,
-                  pattern: widget.pattern,
-                  covered: true,
-                  current: hit?.nth ?? -1,
-                  currentIn: hit == null
-                      ? null
-                      : () => _body.currentContext == null ? const [] : drawnTurn(_body.currentContext!, hit.ix),
-                  child: Listener(
-                    onPointerDown: (e) {
-                      chatPressed = _say;
-                      if (e.buttons != kSecondaryButton) return;
-                      // In a text field: its own menu.
-                      if (_inField(e.position)) return;
-                      // The word under the mouse is selected first.
-                      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _menu(e.position) : null);
-                      WidgetsBinding.instance.scheduleFrame();
-                    },
-                    child: RawGestureDetector(
-                      gestures: {
-                        LinkTaps: GestureRecognizerFactoryWithHandlers<LinkTaps>(
-                          () => LinkTaps(
-                            isLink: (at) =>
-                                _body.currentContext != null && linkUnder(_body.currentContext!, at) != null,
-                            onTap: (at) {
-                              final link = linkUnder(_body.currentContext!, at);
-                              if (link == null) return;
-                              openLink(
-                                this.context,
-                                widget.session,
-                                link,
-                                show: HardwareKeyboard.instance.isMetaPressed,
-                              );
-                            },
-                          ),
-                          (_) {},
-                        ),
+  Widget build(BuildContext context) => Focus(
+    focusNode: _inside,
+    // Else the words, when they have the keyboard, use it up.
+    onKeyEvent: (_, e) => e.logicalKey == LogicalKeyboardKey.escape ? _unused(e) : KeyEventResult.ignored,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth < _least ? _least : box.maxWidth, hit = widget.hit;
+        return ClipRect(
+          // The phone's status mark rests with the others.
+          child: ValueListenableBuilder(
+            valueListenable: awake,
+            builder: (context, on, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: on ? null : true),
+              child: child!,
+            ),
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: width,
+              maxWidth: width,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  MarkedWords(
+                    key: _marks,
+                    pattern: widget.pattern,
+                    covered: true,
+                    current: hit?.nth ?? -1,
+                    currentIn: hit == null
+                        ? null
+                        : () => _body.currentContext == null ? const [] : drawnTurn(_body.currentContext!, hit.ix),
+                    child: Listener(
+                      onPointerDown: (e) {
+                        chatPressed = _say;
+                        if (e.buttons != kSecondaryButton) return;
+                        // In a text field: its own menu.
+                        if (_inField(e.position)) return;
+                        // The word under the mouse is selected first.
+                        WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _menu(e.position) : null);
+                        WidgetsBinding.instance.scheduleFrame();
                       },
-                      child: SelectionArea(
-                        contextMenuBuilder: (_, _) => const SizedBox.shrink(),
-                        child: SelectionContainer(
-                          delegate: _lines,
-                          child: KeyedSubtree(
-                            key: _body,
-                            // The phone's message field takes the keyboard from
-                            // whatever has it when a tap ends outside the field.
-                            // With a surface of its own it hears only of the chat,
-                            // not of a click in the editor or the terminal.
-                            child: TapRegionSurface(
-                              child: Actions(
-                                actions: {
-                                  PasteTextIntent: _paste,
-                                  ExtendSelectionVerticallyToAdjacentLineIntent: _UpDown(),
-                                },
-                                child: LiveChatBody(
-                                  key: ValueKey(widget.session),
-                                  chat: widget.session.chat,
-                                  // The phone's own rule: a centred column once there is room.
-                                  centeredWidth: width > 780 ? 740 : null,
+                      child: RawGestureDetector(
+                        gestures: {
+                          LinkTaps: GestureRecognizerFactoryWithHandlers<LinkTaps>(
+                            () => LinkTaps(
+                              isLink: (at) =>
+                                  _body.currentContext != null && linkUnder(_body.currentContext!, at) != null,
+                              onTap: (at) {
+                                final link = linkUnder(_body.currentContext!, at);
+                                if (link == null) return;
+                                openLink(
+                                  this.context,
+                                  widget.session,
+                                  link,
+                                  show: HardwareKeyboard.instance.isMetaPressed,
+                                );
+                              },
+                            ),
+                            (_) {},
+                          ),
+                        },
+                        child: SelectionArea(
+                          contextMenuBuilder: (_, _) => const SizedBox.shrink(),
+                          child: SelectionContainer(
+                            delegate: _lines,
+                            child: KeyedSubtree(
+                              key: _body,
+                              // The phone's message field takes the keyboard from
+                              // whatever has it when a tap ends outside the field.
+                              // With a surface of its own it hears only of the chat,
+                              // not of a click in the editor or the terminal.
+                              child: TapRegionSurface(
+                                child: Actions(
+                                  actions: {
+                                    PasteTextIntent: _paste,
+                                    ExtendSelectionVerticallyToAdjacentLineIntent: _UpDown(),
+                                  },
+                                  child: LiveChatBody(
+                                    key: ValueKey(widget.session),
+                                    chat: widget.session.chat,
+                                    // The phone's own rule: a centred column once there is room.
+                                    centeredWidth: width > 780 ? 740 : null,
+                                  ),
                                 ),
                               ),
                             ),
@@ -315,14 +396,14 @@ class PhoneChatState extends State<PhoneChat> {
                       ),
                     ),
                   ),
-                ),
-                Positioned(left: 0, right: 0, bottom: 0, height: 118, child: _DropHere(onDrop: _drop)),
-              ],
+                  Positioned(left: 0, right: 0, bottom: 0, height: 118, child: _DropHere(onDrop: _drop)),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
 
   bool _inField(Offset at) {

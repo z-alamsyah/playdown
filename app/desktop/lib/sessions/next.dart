@@ -1,6 +1,6 @@
 // From one session to the next with the keyboard, whatever its folder.
 
-import '../chat/phone_chat.dart' show typeInChat;
+import '../chat/typing.dart';
 import '../data/models.dart';
 import '../state/commands.dart';
 import '../state/panes.dart';
