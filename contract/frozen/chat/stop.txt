@@ -1,0 +1,194 @@
+# Stopping, and what goes wrong.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_interrupt","id":"c1"}
+phone → {"op":"ui_send","id":"c1","text":"Go"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Go"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-opus-5-5","permissionMode":"default"}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Bash","input":{"command":"sleep 100"}}]}}
+claude → {"type":"control_request","request_id":"req-1","request":{"subtype":"can_use_tool","tool_name":"Bash","input":{"command":"rm x"}}}
+phone → {"op":"ui_interrupt","id":"c1"}
+claude ← {
+      "type": "control_response",
+      "response": {
+        "subtype": "success",
+        "request_id": "req-1",
+        "response": {"behavior":"deny","message":"Interrupted by the user.","interrupt":true}
+      }
+    }
+claude ← {"type":"control_request","request_id":"pd-2","request":{"subtype":"interrupt"}}
+chat ← {
+      "meta": {"st":"working","busy":true,"model":"claude-opus-5-5","modelName":"Opus 5.5","sid":"5e550001-0000-4000-8000-000000000001"},
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Go",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"sleep 100","s":"run","cmd":"sleep 100"}]
+        }
+      ]
+    }
+row ← {"status":"working","title":"Go"}
+claude → {"type":"system","subtype":"informational","content":"[ede_diagnostic] stopped","level":"error"}
+claude → {"type":"result","subtype":"error_during_execution","is_error":true,"duration_ms":4000,"total_cost_usd":0.01,"errors":["[ede_diagnostic] x"]}
+chat ← {
+      "meta": {"st":"idle","busy":false,"cost":0.01},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Go",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"sleep 100","s":"ok","cmd":"sleep 100"},{"t":"note","l":"info","x":"Stopped."}],
+          "ms": 4000,
+          "cost": 0.01
+        }
+      ]
+    }
+row ← {"status":"done","title":"Go"}
+
+# Not stopped by anyone: an error.
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"result","subtype":"error_during_execution","is_error":true,"duration_ms":100,"errors":["[ede_diagnostic] x","The disk is full"]}
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"result","subtype":"error_during_execution","is_error":true,"errors":[]}
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"result","subtype":"error_max_turns","is_error":true,"duration_ms":100}
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"result","subtype":"success","is_error":true,"duration_ms":100,"result":"Credit balance is too low"}
+chat ← {
+      "n": 5,
+      "from": 1,
+      "turns": [
+        {"k":"t2","d":true,"ts":1767603600000,"u":"Again","rows":[{"t":"note","l":"error","x":"The disk is full"}],"ms":100},
+        {"k":"t3","d":true,"ts":1767603600000,"u":"Again","rows":[{"t":"note","l":"error","x":"The turn ended with an error."}]},
+        {"k":"t4","d":true,"ts":1767603600000,"u":"Again","rows":[{"t":"note","l":"error","x":"Stopped: turn limit reached."}],"ms":100},
+        {"k":"t5","d":true,"ts":1767603600000,"u":"Again","rows":[],"ms":100}
+      ]
+    }
+
+# What Claude Code says besides.
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"informational","content":"A hook ran","level":"info"}
+claude → {"type":"system","subtype":"informational","content":"Careful","level":"warning"}
+claude → {"type":"system","subtype":"informational","content":"Broken","level":"error"}
+claude → {"type":"system","subtype":"informational","content":"no","tag":"hook_no_verdict"}
+claude → {"type":"system","subtype":"informational","content":"  "}
+claude → {"type":"system","subtype":"api_retry","error":{"message":"Overloaded"},"attempt":1}
+claude → {"type":"system","subtype":"api_error","message":"Not reachable"}
+claude → {"type":"system","subtype":"api_error","error":{"message":{"x":1}}}
+claude → {"type":"system","subtype":"permission_denied","content":"Bash was denied by a rule"}
+claude → {"type":"system","subtype":"something_new","content":"x"}
+claude → {"type":"user","message":{"role":"user","content":"<local-command-stdout></local-command-stdout>"}}
+claude → {"type":"user","message":{"role":"user","content":"<local-command-stderr>Oh no</local-command-stderr>"}}
+claude → {"type":"user","message":{"role":"user","content":"<local-command-caveat>x</local-command-caveat>"}}
+claude → {"type":"system","subtype":"compact_boundary","compact_metadata":{"trigger":"auto"}}
+claude → {"type":"user","isCompactSummary":true,"message":{"role":"user","content":"What was said before."}}
+chat ← {
+      "meta": {"st":"working","busy":true},
+      "n": 6,
+      "from": 5,
+      "turns": [
+        {
+          "k": "t6",
+          "d": false,
+          "ts": 1767603600000,
+          "u": "Again",
+          "rows": [
+            {"t":"note","l":"info","x":"A hook ran"},
+            {"t":"note","l":"warn","x":"Careful"},
+            {"t":"note","l":"error","x":"Broken"},
+            {"t":"note","l":"warn","x":"Overloaded"},
+            {"t":"note","l":"error","x":"Not reachable"},
+            {"t":"note","l":"error","x":"API error"},
+            {"t":"note","l":"warn","x":"Bash was denied by a rule"},
+            {"t":"note","l":"info","x":"(no output)"},
+            {"t":"note","l":"info","x":"Oh no"},
+            {"t":"compact"}
+          ]
+        }
+      ]
+    }
+
+# Claude Code ends in the middle of a turn, twice; the next message starts it again.
+claude → exit {"code":1,"stderr":"connectors are disabled\nline 1\nline 2\n"}
+chat ← {
+      "meta": {"st":"idle","busy":false},
+      "from": 5,
+      "turns": [
+        {
+          "k": "t6",
+          "d": false,
+          "ts": 1767603600000,
+          "u": "Again",
+          "rows": [
+            {"t":"note","l":"info","x":"A hook ran"},
+            {"t":"note","l":"warn","x":"Careful"},
+            {"t":"note","l":"error","x":"Broken"},
+            {"t":"note","l":"warn","x":"Overloaded"},
+            {"t":"note","l":"error","x":"Not reachable"},
+            {"t":"note","l":"error","x":"API error"},
+            {"t":"note","l":"warn","x":"Bash was denied by a rule"},
+            {"t":"note","l":"info","x":"(no output)"},
+            {"t":"note","l":"info","x":"Oh no"},
+            {"t":"compact"},
+            {"t":"note","l":"error","x":"Claude Code stopped (exit 1).\nline 1\nline 2"}
+          ]
+        }
+      ]
+    }
+row ← {"status":"idle","title":"Go"}
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← start {"resume":"5e550001-0000-4000-8000-000000000001","forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-3","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → exit {"code":null,"stderr":""}
+chat ← {"n":7,"from":6,"turns":[{"k":"t7","d":false,"ts":1767603600000,"u":"Again","rows":[]}]}
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← start {"resume":"5e550001-0000-4000-8000-000000000001","forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-4","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → exit {"code":0,"stderr":"bye"}
+chat ← {
+      "n": 8,
+      "from": 7,
+      "turns": [{"k":"t8","d":false,"ts":1767603600000,"u":"Again","rows":[{"t":"note","l":"error","x":"Claude Code stopped (exit 0).\nbye"}]}]
+    }
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← start {"resume":"5e550001-0000-4000-8000-000000000001","forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-5","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → exit {"code":127,"stderr":"zsh:1: command not found: claude\n"}
+chat ← {
+      "n": 9,
+      "from": 8,
+      "turns": [
+        {
+          "k": "t9",
+          "d": false,
+          "ts": 1767603600000,
+          "u": "Again",
+          "rows": [
+            {
+              "t": "note",
+              "l": "error",
+              "x": "Claude Code was not found. Check that `claude` starts in a terminal, then send your message again (↑ brings it back)."
+            }
+          ]
+        }
+      ]
+    }
+row ← {"status":"idle","title":"Go"}

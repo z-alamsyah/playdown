@@ -1,0 +1,76 @@
+# What git says of a folder, and a file as it was committed.
+# needs: socket playdown
+# file: made/a.txt "one\n"
+# file: made/sub/b.txt "one\ntwo\n"
+# file: made/gone.txt "x\n"
+# file: made/same.txt "same\n"
+# commit: made
+# file: made/a.txt "one\ntwo\n"
+# file: made/sub/new.txt "new\n"
+# file: made/with space.txt "new\n"
+# file: plain/a.txt "x"
+
+phone → WS /ws
+phone ← 101
+phone ← hello
+phone → {"op":"rpc","rid":1,"cmd":"is_git_repo","args":{"path":"${home}/made"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": true, "rid": 1}
+phone → {"op":"rpc","rid":2,"cmd":"is_git_repo","args":{"path":"${home}/made/sub"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": true, "rid": 2}
+phone → {"op":"rpc","rid":3,"cmd":"is_git_repo","args":{"path":"${home}/plain"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": false, "rid": 3}
+phone → {"op":"rpc","rid":4,"cmd":"is_git_repo","args":{"path":"${home}/none"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": false, "rid": 4}
+phone → {"op":"rpc","rid":5,"cmd":"git_status","args":{"root":"${home}/made"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "branch": "main",
+        "files": [
+          {
+            "mark": "M",
+            "path": "${home}/made/a.txt"
+          },
+          {
+            "mark": "U",
+            "path": "${home}/made/sub/new.txt"
+          },
+          {
+            "mark": "U",
+            "path": "${home}/made/with space.txt"
+          }
+        ]
+      },
+      "rid": 5
+    }
+phone → {"op":"rpc","rid":6,"cmd":"git_status","args":{"root":"${home}/made/sub"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "branch": "main",
+        "files": [
+          {
+            "mark": "U",
+            "path": "${home}/made/sub/new.txt"
+          }
+        ]
+      },
+      "rid": 6
+    }
+phone → {"op":"rpc","rid":7,"cmd":"git_status","args":{"root":"${home}/plain"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 7}
+phone → {"op":"rpc","rid":8,"cmd":"git_status","args":{"root":"${home}/none"}}
+phone ← {"ev": "rpc_result", "error": "no such folder", "ok": false, "rid": 8}
+phone → {"op":"rpc","rid":9,"cmd":"git_head_content","args":{"root":"${home}/made","path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "one\n", "rid": 9}
+phone → {"op":"rpc","rid":10,"cmd":"git_head_content","args":{"root":"${home}/made","path":"${home}/made/sub/new.txt"}}
+phone ← {
+      "ev": "rpc_result",
+      "error": "fatal: path 'sub/new.txt' exists on disk, but not in 'HEAD'",
+      "ok": false,
+      "rid": 10
+    }
+phone → {"op":"rpc","rid":11,"cmd":"git_head_content","args":{"root":"${home}/made","path":"${home}/plain/a.txt"}}
+phone ← {"ev": "rpc_result", "error": "File is outside the workspace", "ok": false, "rid": 11}

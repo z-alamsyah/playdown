@@ -1,0 +1,152 @@
+{
+ "title": "Playdown desktop",
+ "created": "2026-12-29T16:50:00Z",
+ "pages": [
+  {
+   "id": "v3",
+   "name": "Version 3",
+   "rows": [
+    {
+     "title": "Version 3: the tablet app at desktop density",
+     "boards": [
+      "V3-Main",
+      "V3-Files",
+      "V3-Sessions",
+      "V3-Computers",
+      "V3-Settings",
+      "V3-Windows"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "main",
+   "name": "1 Main window",
+   "rows": [
+    {
+     "title": "The window",
+     "boards": [
+      "Main",
+      "Main-Light",
+      "Main-New"
+     ]
+    },
+    {
+     "title": "Try it, and the roads not taken",
+     "boards": [
+      "Proto",
+      "Concepts"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "name": "2 Chat",
+   "rows": [
+    {
+     "title": "Chat, as on mobile",
+     "boards": [
+      "Chat-Rows",
+      "Chat-Tools",
+      "Chat-Requests"
+     ]
+    },
+    {
+     "title": "Composer and desktop extras",
+     "boards": [
+      "Chat-Composer",
+      "Chat-Desktop"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sessions",
+   "name": "3 Sessions and layout",
+   "rows": [
+    {
+     "title": "Sidebar and sessions",
+     "boards": [
+      "Sessions",
+      "Sessions-History",
+      "Sessions-Sources"
+     ]
+    },
+    {
+     "title": "Splits, docks, terminal",
+     "boards": [
+      "Layout-Split",
+      "Layout-Dock",
+      "Layout-Drag"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "files",
+   "name": "4 Files and editor",
+   "rows": [
+    {
+     "title": "Files",
+     "boards": [
+      "Files-Editor",
+      "Files-Preview",
+      "Files-Views"
+     ]
+    },
+    {
+     "title": "Finding things",
+     "boards": [
+      "Files-Search",
+      "Files-Palette",
+      "Files-Tree"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "settings",
+   "name": "5 Settings",
+   "rows": [
+    {
+     "title": "Settings",
+     "boards": [
+      "Settings",
+      "Settings-Remote",
+      "Meters",
+      "Agent-Setup",
+      "Settings-Computers"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "system",
+   "name": "6 System states",
+   "rows": [
+    {
+     "title": "Engine, dialogs, messages",
+     "boards": [
+      "System-Engine",
+      "System-Dialogs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ref",
+   "name": "7 Reference",
+   "rows": [
+    {
+     "title": "Where the words went",
+     "boards": [
+      "Ref-Menus",
+      "Ref-Shortcuts",
+      "Foundations"
+     ]
+    }
+   ]
+  }
+ ]
+}

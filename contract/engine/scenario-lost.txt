@@ -1,0 +1,39 @@
+# The engine crashed. Its projects are open again, its sessions are not: they are
+# offered, and one that is wanted comes back as it was.
+# needs: demo
+# group: lost
+# start: --scenario lost
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop ← {"ev": "sessions", "sessions": []}
+desktop ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+desktop → {"op":"rpc","rid":1,"cmd":"sessions_lost","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "crashed": true,
+        "sessions": [
+          {"id": "t1", "kind": "terminal", "name": "Terminal 1", "ws": "main", "cwd": "${home}/proj"},
+          {"id": "t2", "kind": "terminal", "name": "build", "ws": "main", "cwd": "${home}/proj"},
+          {"id": "t3", "kind": "terminal", "name": "Terminal 1", "ws": "win-1", "cwd": "${home}/proj2"},
+          {"id": "t4", "kind": "terminal", "name": "claude", "ws": "win-2", "cwd": "${home}/proj3", "session_id": "5e55t4-0000-4000-8000-000000000000"},
+          {"id": "c1", "kind": "chat", "name": "Fix the discount bug", "ws": "main", "cwd": "${home}/proj", "session_id": "8f0c2a5e-1b7d-4c39-9a51-0d6e2f4b7a10"},
+          {"id": "c2", "kind": "chat", "name": "Live stream demo", "ws": "main", "cwd": "${home}/proj", "session_id": "3a9d7e21-6c4f-4b88-b2e0-5f1c9d0a8e33"},
+          {"id": "c3", "kind": "chat", "name": "Long texts and subagents", "ws": "main", "cwd": "${home}/proj", "session_id": "5b1e7c44-20d9-4f6e-8a37-c2f0b96d1e58"}
+        ]
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"sessions_reopen","args":{"ids":["t1","c2"]}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop → {"op":"attach","id":"t1"}
+desktop ← {"ev": "scrollback", "data": "${shown:output}", "id": "t1"}
+
+# The others are forgotten.
+desktop → {"op":"rpc","rid":3,"cmd":"sessions_lost","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"crashed": false, "sessions": []}, "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"sessions_reopen","args":{"ids":["t2"]}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 4}

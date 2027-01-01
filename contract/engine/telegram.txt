@@ -1,0 +1,42 @@
+# Settings > Telegram: a bot of the person's own, which tells a chat when an agent
+# needs them or is done.
+# needs: demo
+# group: settings remote telegram
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+
+# It works once both are set, and says who it is.
+desktop → {"op":"rpc","rid":1,"cmd":"settings_set","args":{"key":"telegramToken","value":"123:made-up"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop ← {"ev": "settings", "key": "telegramToken", "value": true}
+desktop → {"op":"rpc","rid":2,"cmd":"settings_set","args":{"key":"telegramChat","value":"42"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {"ev": "settings", "key": "telegramChat", "value": "42"}
+desktop ← {"ev": "remote", "line": {"event": "telegram", "state": "starting"}}
+desktop ← {"ev": "remote", "line": {"bot": "made_up_bot", "event": "telegram", "state": "ready"}}
+
+# How it is now is in `remote_state` too.
+desktop → {"op":"rpc","rid":3,"cmd":"remote_state","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "lines": [
+          {"event": "network", "state": "off"},
+          {"event": "urls", "urls": []},
+          {"event": "https", "state": "off"},
+          {"event": "pairing", "open": false, "reason": "closed"},
+          {"event": "devices", "devices": [], "saved": true},
+          {"bot": "made_up_bot", "event": "telegram", "state": "ready"}
+        ]
+      },
+      "rid": 3
+    }
+
+# Off.
+desktop → {"op":"rpc","rid":4,"cmd":"settings_set","args":{"key":"telegramToken","value":""}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "settings", "key": "telegramToken", "value": false}
+desktop ← {"ev": "remote", "line": {"event": "telegram", "state": "off"}}

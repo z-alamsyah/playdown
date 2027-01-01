@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sessions panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd side" style="height: {{h}}px">
+<div class="sh"><span class="t-h grow">Sessions</span><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>History</button></div>
+<div style="padding: 0 8px 6px"><div class="inp" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="ph">Filter sessions</span></div></div>
+<div class="fc grow mh0 hid" data-cut="1">
+<div class="gh"><span class="sw-need">Needs you</span><span>1</span></div>
+<button class="row two {{c.s1}}"><i class="st need"></i><span class="fc grow" style="gap: 1px"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell b">Discount codes at checkout</span></span><span class="t-xs mu ell">Allow Bash: pnpm test discount</span></span><span class="meta">2m</span></button>
+<div class="gh" style="margin-top: 6px"><span class="sw-work">Working</span><span>2</span></div>
+<button class="row two {{c.s2}}"><i class="st work"></i><span class="fc grow" style="gap: 1px"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Fix flaky cart test</span></span><span class="t-xs mu ell">Edit src/cart/cart.test.ts</span></span><span class="meta">6m</span></button>
+<button class="row {{c.s3}}"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">pnpm dev</span><span class="meta">41m</span></button>
+<div class="gh" style="margin-top: 6px"><span class="sw-done">Finished</span><span>1</span></div>
+<button class="row {{c.s4}}"><i class="st done"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Rollout notes</span><span class="meta">14:02</span></button>
+<div class="gh" style="margin-top: 6px"><span class="sw-fail">Failed</span><span>1</span></div>
+<button class="row {{c.s5}}"><i class="st fail"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">PR #214 review</span><span class="chip fail" style="height: 18px">exit 1</span></button>
+<div class="gh" style="margin-top: 6px"><span>Idle</span><span>1</span></div>
+<button class="row {{c.s6}}"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">zsh</span><span class="meta">1h</span></button>
+<div class="hr" style="margin: 10px 12px 4px"></div>
+<div class="gh"><span>Other workspaces</span></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">tide-api</span><i class="st work sm"></i><span class="meta" style="margin-left: 0">1 working</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">notes-site</span><span class="meta">2 idle</span></button>
+</div>
+<div class="bt fx" style="height: 30px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><i class="st done sm"></i><span class="grow ell">This Mac · engine running</span><span>6 sessions</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sel":{"editor":"enum","options":["s1","s2","s3","s4","s5","s6","none"],"default":"s1"},"h":{"editor":"int","default":835},"$preview":{"width":268,"height":835}}'>
+class Component extends DCLogic {
+renderVals() {
+const sel = this.props.sel ?? 's1';
+const c = {};
+['s1','s2','s3','s4','s5','s6'].forEach((k) => { c[k] = sel === k ? 'sel' : ''; });
+return { c, h: this.props.h ?? 835 };
+}
+}
+</script>
+</body>
+</html>

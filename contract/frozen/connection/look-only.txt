@@ -1,0 +1,33 @@
+# A device that may look only: what it is told when it asks for more.
+# needs: port
+
+tablet → WS /ws?dt=${view}
+tablet ← 101
+tablet ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "Tablet",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": true,
+      "web": "view-only"
+    }
+tablet → {"op":"rpc","rid":1,"cmd":"write_file","args":{"path":"${home}/proj/README.md","contents":"x"}}
+tablet ← {"ev": "rpc_result", "error": "this device is view-only", "ok": false, "rid": 1}
+tablet → {"op":"rpc","rid":2,"cmd":"kill_process","args":{"pid":1}}
+tablet ← {"ev": "rpc_result", "error": "this device is view-only", "ok": false, "rid": 2}
+
+# A chat message with an id is answered; without one it is dropped.
+tablet → {"op":"ui_send","id":"c1","text":"Hello","cid":"m-1"}
+tablet ← {"ev": "ui_ack", "cid": "m-1", "id": "c1", "ok": false, "why": "readonly"}
+tablet → {"op":"ui_send","id":"c1","text":"Hello"}
+tablet → {"op":"input","id":"t1","data":"bHMK"}
+tablet → {"op":"close","id":"t1"}
+tablet ← nothing
+
+# Past chats of any folder reach beyond what is open.
+tablet → {"op":"ui_history","cwd":"${home}/code","q":"h1"}
+tablet ← {"ev": "ui_history", "cwd": "${home}/code", "error": "this device is view-only", "q": "h1", "sessions": []}

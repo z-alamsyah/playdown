@@ -1,0 +1,28 @@
+# Whoever may only look: in the folders that are open, and nothing is written.
+# needs: port playdown
+# file: made/a.txt "x"
+# file: other/a.txt "x"
+
+view → WS /ws?dt=${view}
+view ← 101
+view ← hello
+view → {"op":"rpc","rid":1,"cmd":"read_file","args":{"path":"${home}/made/a.txt"}}
+view ← {"ev": "rpc_result", "ok": true, "result": "x", "rid": 1}
+view → {"op":"rpc","rid":2,"cmd":"read_file","args":{"path":"${home}/other/a.txt"}}
+view ← {"ev": "rpc_result", "error": "outside the folders open in Playdown", "ok": false, "rid": 2}
+view → {"op":"rpc","rid":3,"cmd":"read_file","args":{"path":"${home}/other/none.txt"}}
+view ← {"ev": "rpc_result", "error": "outside the folders open in Playdown", "ok": false, "rid": 3}
+view → {"op":"rpc","rid":4,"cmd":"read_file","args":{"path":"${home}/made/../other/a.txt"}}
+view ← {"ev": "rpc_result", "error": "outside the folders open in Playdown", "ok": false, "rid": 4}
+view → {"op":"rpc","rid":5,"cmd":"list_dir","args":{"path":"${home}"}}
+view ← {"ev": "rpc_result", "error": "outside the folders open in Playdown", "ok": false, "rid": 5}
+view → {"op":"rpc","rid":6,"cmd":"stat","args":{"path":"${home}/made/none.txt"}}
+view ← {"ev": "rpc_result", "error": "no such file or folder", "ok": false, "rid": 6}
+view → {"op":"rpc","rid":7,"cmd":"write_file","args":{"path":"${home}/made/a.txt","contents":"y"}}
+view ← {"ev": "rpc_result", "error": "this device is view-only", "ok": false, "rid": 7}
+view → {"op":"rpc","rid":8,"cmd":"kill_process","args":{"pid":1,"started":1}}
+view ← {"ev": "rpc_result", "error": "this device is view-only", "ok": false, "rid": 8}
+view → {"op":"rpc","rid":10,"cmd":"search_in_files","args":{"root":"${home}","query":"x"}}
+view ← {"ev": "rpc_result", "error": "outside the folders open in Playdown", "ok": false, "rid": 10}
+view → {"op":"rpc","rid":11,"cmd":"git_head_content","args":{"root":"${home}/made","path":"${home}/other/a.txt"}}
+view ← {"ev": "rpc_result", "error": "outside the folders open in Playdown", "ok": false, "rid": 11}

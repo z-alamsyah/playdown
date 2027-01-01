@@ -1,0 +1,98 @@
+<!-- board w=1440 h=900 title="V3 Windows: one window for one folder, one for a computer and its folders" -->
+<div class="pd dark v-app" style="width: 1440px; height: 900px">
+<<v3mbar>>
+<div class="v-desk">
+
+<div class="v-win back" style="left: 36px; top: 30px; width: 940px; height: 600px" aria-label="Window: web-app">
+<header class="v-strip">
+<span class="lights"><i></i><i></i><i></i></span>
+<span class="v-ft solo">[[folder:16]]<span class="tx"><b>web-app</b></span><span class="v-nb" aria-label="1 needs you">1</span></span>
+<button class="add" aria-label="Open folder">[[plus:18]]</button>
+</header>
+<div class="v-body">
+<<v3rail files="1">>
+<aside class="v-side nb" style="width: 232px" aria-label="Sidebar">
+<<v3new>>
+<<v3filesp grow="1">>
+</aside>
+<div class="v-rzv"></div>
+<main class="v-main">
+<div class="v-panes"><section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab on"><span class="v-sic">[[chat:13]]<i class="ask"></i></span>Project module revamp<span class="v-badge">UI</span><button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab"><span class="v-sic">[[chat:13]]<i class="run"></i></span>Wave 2 build<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<div class="chatpane">
+<div class="c-list split" data-cut="1"><div class="c-col">
+<div class="c-bubble">rapikan modul project, lalu jalankan test</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>13:58</span></div>
+<div class="c-md"><p>The project module is split into list, detail and form. I want to run the tests before I go on.</p></div>
+</div></div>
+</div>
+</section></div>
+</main>
+</div>
+<footer class="v-sb"><span class="it">[[folder:13]]<b>web-app</b></span><span class="it">[[branch:13]]feat/chats<span>↑2 ↓1</span></span><span class="sp"></span><button class="it ask"><i class="dt"></i>2 need you</button><button class="it"><i class="dt run"></i>3 working</button><button class="tg" aria-label="Terminal dock">[[dockb:14]]</button></footer>
+</div>
+
+<div class="v-win" style="left: 452px; top: 200px; width: 952px; height: 640px" aria-label="Window: Mac mini">
+<header class="v-strip">
+<span class="lights"><i></i><i></i><i></i></span>
+<div class="v-cg" style="--c:var(--c2)"><span class="hd">[[pc:15]]Mac mini</span>
+<button class="v-ft on">[[folder:15]]<span class="tx"><b>playdown</b><span>2 sessions</span></span><span class="v-nb" aria-label="1 needs you">1</span></button>
+<button class="v-ft">[[folder:15]]<span class="tx"><b>playdown-remote</b><span>1 session</span></span></button></div>
+<button class="add" aria-label="Open folder">[[plus:18]]</button>
+</header>
+<div class="v-body">
+<<v3rail files="1" meters="1">>
+<aside class="v-side nb" style="width: 232px" aria-label="Sidebar">
+<<v3new>>
+<section class="v-panel" style="height: 236px" aria-label="Files">
+<div class="v-ph"><button class="ib" aria-label="Fold Files">[[down:14]]</button><span>Files</span><button class="ib" aria-label="New file">[[newfile:16]]</button><button class="ib" aria-label="New folder">[[newfolder:16]]</button><button class="ib" aria-label="Filter files">[[search:16]]</button></div>
+<div class="v-pb">
+<div class="v-tr"><span class="fo">[[folder:16]]</span>app</div>
+<div class="v-tr"><span class="fo">[[folder:16]]</span>engine</div>
+<div class="v-tr l1"><span class="fi">[[file:16]]</span>pair.rs<span class="gs">M</span></div>
+<div class="v-tr l1"><span class="fi">[[file:16]]</span>remote.rs</div>
+<div class="v-tr"><span class="fo">[[folder:16]]</span>docs</div>
+<div class="v-tr"><span class="fi">[[file:16]]</span>CHANGELOG.md</div>
+<div class="v-tr"><span class="fi">[[file:16]]</span>README.md</div>
+</div>
+</section>
+<div class="v-rzh"></div>
+<section class="v-panel grow" aria-label="Meters">
+<div class="v-ph"><button class="ib" aria-label="Fold Meters">[[down:14]]</button><span>Meters · Mac mini</span></div>
+<div class="v-pb"><div class="v-card" style="padding: 0"><div class="v-rings"><<v3ring name="CPU" v="91" dash="188.6" col="danger">><<v3ring name="RAM" v="44" dash="91.2" col="ok">></div></div>
+<div class="v-card"><div class="v-ch">Claude · 5-hour<span class="n">72%</span></div><div class="v-bar"><i class="v-bwa" style="width:72%"></i></div><div class="v-sub">resets in 2h 10m · weekly 41%</div></div></div>
+</section>
+</aside>
+<div class="v-rzv"></div>
+<main class="v-main">
+<div class="v-panes"><section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab"><span class="v-sic">[[chat:13]]<i class="ask"></i></span>Release notes<button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab on"><span class="v-sic tm">[[term:13]]<i class="run"></i></span>cargo test<button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab file"><span class="v-ext">MD</span>CHANGELOG.md<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<div class="term" data-cut="1"><span class="d">~/oss/playdown</span> <span class="b">main</span>
+<span class="g">❯</span> cargo test -p engine pair
+   <span class="g">Compiling</span> engine v2.1.0
+    <span class="g">Finished</span> test profile in 14.2s
+     <span class="g">Running</span> unittests src/lib.rs
+
+running 6 tests
+test pair::code_expires ... <span class="g">ok</span>
+test pair::digits_match ... <span class="g">ok</span>
+test pair::revoke_is_local ... <span class="g">ok</span>
+test pair::second_device ... <span class="r">FAILED</span>
+<span class="cur"></span></div>
+</section></div>
+</main>
+</div>
+<footer class="v-sb"><span class="it">[[folder:13]]<b>playdown</b></span><span class="it">[[branch:13]]main</span><span class="sp"></span><span class="it" role="status" aria-label="Voice recording"><i class="dt vr"></i><b>0:07</b><span class="lvl"><i style="height:4px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:6px"></i><i style="height:10px"></i></span></span><button class="it ask"><i class="dt"></i>2 need you</button><button class="it"><i class="dt run"></i>3 working</button><button class="it">[[coffee:13]]Awake · agents</button><button class="it">[[dark:13]]Auto</button><button class="tg" aria-label="Terminal dock">[[dockb:14]]</button></footer>
+</div>
+
+</div>
+</div>

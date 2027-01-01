@@ -1,0 +1,105 @@
+# A terminal becomes a chat and a chat becomes a terminal, with the same Claude
+# session; and forks.
+# needs: demo
+# group: chat
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"term_claude","args":{"id":"t1"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"term_claude_take","args":{"id":"t1"}}
+desktop ← {"ev": "rpc_result", "error": "no Claude session in this terminal", "ok": false, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"term_claude","args":{"id":"t4"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"session_id": "5e55t4-0000-4000-8000-000000000000", "cwd": "${home}/proj3", "busy": false},
+      "rid": 3
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"term_claude_take","args":{"id":"t4"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${taken:text}"}, "rid": 4}
+desktop → {"op":"rpc","rid":5,"cmd":"term_claude","args":{"id":"t4"}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"chat_as_terminal","args":{"id":"${taken}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${back:text}"}, "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"term_claude","args":{"id":"${back}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"session_id": "5e55t4-0000-4000-8000-000000000000", "cwd": "${home}/proj3", "busy": false},
+      "rid": 7
+    }
+
+# c1 is at work, and t1 is no chat.
+desktop → {"op":"rpc","rid":8,"cmd":"chat_as_terminal","args":{"id":"c1"}}
+desktop ← {"ev": "rpc_result", "error": "Claude is working", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"chat_as_terminal","args":{"id":"t1"}}
+desktop ← {"ev": "rpc_result", "error": "not a chat", "ok": false, "rid": 9}
+
+# A fork with what came before a message, one with all of it, and one of a past
+# conversation.
+desktop → {"op":"rpc","rid":10,"cmd":"session_fork","args":{"id":"c1","k":"c1-3"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${fork_a:text}"}, "rid": 10}
+desktop → {"op":"rpc","rid":11,"cmd":"session_fork","args":{"id":"c1"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${fork_b:text}"}, "rid": 11}
+desktop → {"op":"rpc","rid":12,"cmd":"session_fork","args":{"id":"00000005-1111-4111-8111-000000000005"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${fork_c:text}"}, "rid": 12}
+desktop → {"op":"rpc","rid":13,"cmd":"session_fork","args":{"id":"c1","k":"gone"}}
+desktop ← {"ev": "rpc_result", "error": "no such message", "ok": false, "rid": 13}
+desktop → {"op":"rpc","rid":14,"cmd":"session_fork","args":{"id":"t1"}}
+desktop ← {"ev": "rpc_result", "error": "not a chat", "ok": false, "rid": 14}
+desktop → {"op":"rpc","rid":15,"cmd":"session_fork","args":{"id":"gone"}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 15}
+
+# For the slash menu.
+desktop → {"op":"rpc","rid":16,"cmd":"list_skills","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "kind": "skill",
+          "name": "code-review",
+          "description": "Review a change before it is merged",
+          "path": "${home}/.agents/skills/code-review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "kind": "skill",
+          "name": "release-check",
+          "description": "What to look at before a release",
+          "path": "${home}/.agents/skills/release-check/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "kind": "skill",
+          "name": "make-slides",
+          "description": "Turn notes into slides",
+          "path": "${home}/.claude/plugins/office/skills/make-slides/SKILL.md",
+          "scope": "plugin:office"
+        },
+        {
+          "kind": "agent",
+          "name": "code-reviewer",
+          "description": "Reads a change and says what is wrong with it",
+          "path": "${home}/.claude/agents/code-reviewer.md",
+          "scope": "user"
+        },
+        {
+          "kind": "agent",
+          "name": "explorer",
+          "description": "Finds where something is in the code",
+          "path": "${home}/.claude/agents/explorer.md",
+          "scope": "user"
+        },
+        {
+          "kind": "command",
+          "name": "changelog",
+          "description": "Write the changelog of a release",
+          "path": "${home}/.claude/commands/changelog.md",
+          "scope": "user"
+        }
+      ],
+      "rid": 16
+    }

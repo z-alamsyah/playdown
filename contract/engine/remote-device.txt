@@ -1,0 +1,111 @@
+# A phone asks to be let in, the person answers in Playdown Desktop, and later
+# changes what it may do. The demo has a made-up phone, which asks a few seconds
+# after pairing was opened.
+# needs: demo
+# group: group remote settings
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"settings_set","args":{"key":"remoteAccess","value":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop ← {"ev": "settings", "key": "remoteAccess", "value": true}
+desktop ← {"ev": "remote", "line": {"event": "network", "state": "ready", "url": "${url:text}"}}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "urls",
+        "urls": [{"kind": "tailscale", "qr": "${page_qr:text}", "url": "${url}#t=${run:text}"}]
+      }
+    }
+
+# Without the HTTPS address there is no code for a browser, only for an app.
+desktop → {"op":"rpc","rid":2,"cmd":"remote_pair","args":{"open":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "pairing",
+        "app": {
+          "addrs": "${app_addrs:addrs}",
+          "code": "${code:code}",
+          "link": "playdown://pair?c=${code}&a=${ways:text}&n=${computer}",
+          "name": "${computer}",
+          "qr": "${app_qr:text}"
+        },
+        "computer": {"code": "${code}", "link": "playdown://pair?c=${code}&a=${ways}&n=${computer}&f=${fingerprint:text}"},
+        "expires": "${expires:time}",
+        "open": true
+      }
+    }
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "request",
+        "confirm": "${confirm:digits}",
+        "encrypted": true,
+        "name": "Pixel 8",
+        "pid": "${pid:int}",
+        "platform": "Android 14",
+        "via": "tailscale"
+      }
+    }
+
+# An answer to a question that nobody asked.
+desktop → {"op":"rpc","rid":3,"cmd":"remote_decide","args":{"pid":999,"approve":true,"access":"view"}}
+desktop ← {"ev": "rpc_result", "error": "nobody is waiting for that answer", "ok": false, "rid": 3}
+
+desktop → {"op":"rpc","rid":4,"cmd":"remote_decide","args":{"pid":"${pid}","approve":true,"access":"full"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "remote", "line": {"event": "request", "end": "approved", "pid": "${pid}"}}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "devices",
+        "devices": [
+          {
+            "access": "full",
+            "created": "${created:time}",
+            "id": "${id:id}",
+            "kind": "app",
+            "name": "Pixel 8",
+            "online": true,
+            "platform": "Android 14",
+            "seen": "${seen:time}",
+            "via": "tailscale"
+          }
+        ],
+        "saved": true
+      }
+    }
+
+# Another name, look-only, and out again.
+desktop → {"op":"rpc","rid":5,"cmd":"remote_rename","args":{"id":"${id}","name":"My phone"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"remote_access","args":{"id":"${id}","access":"view"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 6}
+desktop ← {
+      "ev": "remote",
+      "line": {
+        "event": "devices",
+        "devices": [
+          {
+            "access": "view",
+            "created": "${created}",
+            "id": "${id}",
+            "kind": "app",
+            "name": "My phone",
+            "online": true,
+            "platform": "Android 14",
+            "seen": "${seen_later:time}",
+            "via": "tailscale"
+          }
+        ],
+        "saved": true
+      }
+    }
+desktop → {"op":"rpc","rid":7,"cmd":"remote_revoke","args":{"id":"${id}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 7}
+desktop ← {"ev": "remote", "line": {"event": "devices", "devices": [], "saved": true}}
+desktop → {"op":"rpc","rid":8,"cmd":"remote_revoke","args":{"id":"${id}"}}
+desktop ← {"ev": "rpc_result", "error": "no such device", "ok": false, "rid": 8}

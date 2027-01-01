@@ -1,0 +1,61 @@
+<!-- board w=1440 h=900 title="V3 Sessions: a sidebar panel beside the tabs, and the New agent popup" -->
+<div class="pd dark v-app" style="width: 1440px; height: 900px">
+<<v3strip sel="web-app">>
+<div class="v-body">
+<<v3rail sessions="1">>
+<aside class="v-side nb wide" aria-label="Sidebar">
+<<v3new>>
+<section class="v-panel grow" aria-label="Sessions">
+<div class="v-ph"><span style="padding-left: 4px">Sessions</span><button class="ib" aria-label="Filter sessions">[[filter:16]]</button></div>
+<div class="v-pb">
+<div class="v-ssec ask">Needs you<span>2</span></div>
+<<v3sr ask="1" name="Project module revamp" ui="1" time="now" dot="ask" where="MacBook Kerja · web-app">><div class="p">Allow Bash: <code>pnpm test</code> ?</div><</v3sr>>
+<<v3sr ask="1" name="Release notes" time="2m" dot="ask" c="c2" where="Mac mini · playdown">><div class="p">Asks: “Ship 1.0.1 to the store?”</div><</v3sr>>
+<div class="v-ssec">Working<span>3</span></div>
+<<v3sr on="1" name="Wave 2 build" ui="1" dot="run" where="MacBook Kerja · web-app">><</v3sr>>
+<<v3sr kind="term" name="pnpm dev" dot="run" where="MacBook Kerja · web-app">><</v3sr>>
+<<v3sr name="claude" notab="1" dot="run" c="c2" where="Mac mini · playdown-remote">><</v3sr>>
+<div class="v-ssec">Idle<span>3</span></div>
+<<v3sr name="Chats list paging" time="18m" dot="" where="MacBook Kerja · web-app">><</v3sr>>
+<<v3sr kind="term" name="zsh" time="1h" dot="off" where="MacBook Kerja · web-app">><</v3sr>>
+<<v3sr name="Store listing text" notab="1" time="3h" dot="" c="c2" where="Mac mini · playdown">><</v3sr>>
+<div class="v-ssec mu">History<span>128</span></div>
+<label class="v-sfld">[[search:15]]<span>Search history</span></label>
+<<v3hr name="Gateway timeout retry" time="Yesterday" where="MacBook Kerja · api-gateway">>
+<<v3hr name="Export leaves out private chats" time="Yesterday" where="MacBook Kerja · web-app">>
+<<v3hr name="Pairing screen copy" time="Mon" c="c2" where="Mac mini · playdown-remote">>
+</div>
+</section>
+</aside>
+<div class="v-rzv" role="separator" aria-label="Resize sidebar"></div>
+<main class="v-main">
+<div class="v-panes"><section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab on"><span class="v-sic">[[chat:13]]<i class="run"></i></span>Wave 2 build<span class="v-badge">UI</span><button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab"><span class="v-sic">[[chat:13]]<i class="ask"></i></span>Project module revamp<button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab file"><span class="v-ext ts">TS</span>list.ts<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<<v3chat>>
+</section></div>
+<<v3dock h="214">>
+</main>
+</div>
+<footer class="v-sb" aria-label="Status bar"><<v3sbl>><span class="it">Context <span class="wa">68%</span></span><span class="sp"></span><<v3sbr cpu="1" limit="1" dock="1">></footer>
+
+<div class="v-pop" role="dialog" aria-label="New agent" style="left: 922px; top: 170px; width: 460px">
+<h2>New agent</h2>
+<div class="v-pl">Computer</div>
+<div class="v-opts" role="radiogroup" aria-label="Computer">
+<button class="v-opt on" role="radio" aria-checked="true"><span class="c" style="--c:var(--c1)">[[pc:16]]</span><span class="g">MacBook Kerja</span></button>
+<button class="v-opt" role="radio" aria-checked="false"><span class="c" style="--c:var(--c2)">[[pc:16]]</span><span class="g">Mac mini</span></button>
+</div>
+<div class="v-pl">Folder</div>
+<div role="radiogroup" aria-label="Folder">
+<button class="v-opt on" role="radio" aria-checked="true" style="width: 100%; margin-top: 0"><span class="fo">[[folder:16]]</span><span class="g" style="text-align: left">web-app</span><em class="mono">~/work/web-app</em><i class="rd"></i></button>
+<button class="v-opt" role="radio" aria-checked="false" style="width: 100%"><span class="fo">[[folder:16]]</span><span class="g" style="text-align: left">api-gateway</span><em class="mono">~/work/api-gateway</em><i class="rd"></i></button>
+<button class="v-opt" style="width: 100%; color: var(--primary)">[[folderopen:16]]<span class="g" style="text-align: left">Other folder…</span></button>
+</div>
+<div class="acts"><button class="v-pbtn line">Cancel</button><button class="v-pbtn">Start</button></div>
+</div>
+</div>

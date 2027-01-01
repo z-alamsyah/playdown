@@ -1,0 +1,731 @@
+# Anything, in any order (--random). The rules say what comes of it.
+output " to finish\r\n"
+is {"status":"idle"}
+output "\u001b]52;c;\u0007${x*127}"
+output "tasks"
+after 1
+after 1000
+output "\r\nworkflow"
+output "\u001b(BRunning 3 agents"
+is {"status":"working"}
+shown
+output "\u001b]133;D\u0007"
+is {"status":"idle","exit":0}
+output "\u001b]0;busy\u0007"
+is {"status":"idle","title":"busy","exit":0}
+output "workflow"
+after 2000
+output "\u001bPq\u0007\u001b\\\u001bPq\u0007\u001b\\"
+output "${x*128}"
+output "\u001b]133;C\u0007${x*600}"
+is {"status":"idle","title":"busy"}
+output "\u001bPq\u0007\u001b\\"
+output "\u0007"
+is {"status":"blocked","title":"busy"}
+after 5000
+after 1000
+shown
+after 399
+after 400
+after 399
+shown
+typed "\u001b[A"
+is {"status":"idle","title":"busy"}
+after 1000
+after 5000
+typed "\u001b[A"
+after 5000
+output "${x*5000}"
+typed "\u001b[A"
+after 2000
+is {"status":"working","title":"busy"}
+after 200
+after 1000
+output "workflow${x*2001}"
+after 200
+output " to finish\r\n"
+output "${x*2001}"
+after 2000
+output " to finish\r\n"
+after 2000
+output " to finish\r\n${x*1999}"
+after 399
+hidden
+output "\u001b]52;c;\u0007\u001b(B"
+after 1000
+output "\u001b]0;cut"
+output " in two\u0007"
+is {"status":"working","title":"cut in two"}
+after 400
+output "\u001b]2; \u0007"
+is {"status":"working"}
+after 400
+output "${x*100}"
+typed "\r"
+after 200
+typed "\u001b[200~p"
+after 1000
+after 1
+output "${x*500}\u001b]133;D\u0007"
+is {"status":"done","exit":0}
+after 1000
+output "\u001b[?25l"
+output "\u001b[?25l"
+typed "a"
+is {"status":"idle","exit":0}
+shown
+hidden
+after 400
+after 200
+output "workflow\r\n"
+hidden
+after 1000
+output "Running 3 agents\u001b]0;busy\u0007"
+is {"status":"working","title":"busy","exit":0}
+typed "\u001b[<0;1;1M"
+output "\u001b]0;✳ café\u001b\\\r\n"
+is {"status":"working","title":"✳ café","exit":0}
+after 200
+output "\u001b(B"
+typed "a"
+after 5000
+is {"status":"done","title":"✳ café","exit":0}
+after 5000
+shown
+after 2000
+output "Waiting for 1 dynamic \u001b]0;busy\u0007"
+is {"status":"done","title":"busy","exit":0}
+typed "\u0003"
+is {"status":"idle","title":"busy","exit":0}
+after 400
+output "${x*600}"
+output "${x*127}"
+after 5000
+shown
+hidden
+after 200
+after 1000
+output "\u001b[2J\u001b[H"
+output "\u001bPq\u0007\u001b\\"
+after 1
+output "\u001b]133;D\u0007"
+output "\u001b]0;busy\u0007\u001b]0;cut"
+output " in two\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+shown
+after 399
+output "\u001b]52;c;\u0007"
+after 399
+hidden
+output "Waiting for 1 dynamic "
+after 400
+after 1000
+after 400
+after 400
+output "\u001b]0;busy\u0007"
+is {"status":"idle","title":"busy","exit":0}
+output "\u001b]133;D;130\u0007"
+is {"status":"idle","title":"busy","exit":130}
+typed "\u001b[I"
+after 1000
+output "\u001b]52;c;\u0007"
+typed "\u0003"
+hidden
+after 1000
+after 1
+after 5000
+typed "\u001b[200~p"
+after 400
+hidden
+output "\u001b[2J\u001b[H"
+typed "\u001b[<0;1;1M"
+after 400
+typed "\u001b[<0;1;1M"
+output "\u001b[2J\u001b[H"
+after 5000
+after 399
+output "\u001b]133;D;0\u0007"
+is {"status":"idle","title":"busy","exit":0}
+typed "\u001b[A"
+output "${x*100}Running 3 agents"
+is {"status":"working","title":"busy","exit":0}
+after 399
+output "\u001b]133;D;130\u0007"
+is {"status":"done","title":"busy","exit":130}
+after 1000
+after 1000
+after 1000
+output "\u001b(B"
+output "Waiting for 1 dynamic "
+hidden
+output "${x*512}\u001b]0;✳ café\u001b\\"
+is {"status":"done","title":"✳ café","exit":130}
+after 1
+typed "\u001b[I"
+after 1000
+typed "\u001b[I"
+output "tasks${x*127}"
+hidden
+output "\u0007${x*1999}"
+is {"status":"blocked","title":"✳ café","exit":130}
+output "\u001b]133;D;130\u0007"
+is {"status":"done","title":"✳ café","exit":130}
+typed "\u001b[<0;1;1M"
+after 400
+after 1
+after 1
+hidden
+after 1000
+shown
+output "\u001b]133;D\u0007"
+is {"status":"done","title":"✳ café","exit":0}
+after 1000
+after 1000
+output "\u001b]133;D;130\u0007"
+is {"status":"done","title":"✳ café","exit":130}
+after 1
+typed "a"
+is {"status":"idle","title":"✳ café","exit":130}
+after 1
+output "\u001bPq\u0007\u001b\\\u001b(B"
+after 400
+after 1
+after 200
+after 2000
+output "Waiting for 1 dynamic "
+after 399
+output "${x*5000}"
+after 1000
+is {"status":"working","title":"✳ café","exit":130}
+after 2000
+after 1000
+output "\r\n"
+after 400
+after 399
+is {"status":"idle","title":"✳ café","exit":130}
+typed "\r"
+after 200
+after 1000
+output "\u001b(B"
+shown
+shown
+hidden
+after 200
+output "\u001b]133;C\u0007"
+is {"status":"idle","title":"✳ café"}
+after 1000
+typed "\r"
+after 200
+output "\u001b]133;A\u0007"
+output "${x*500}"
+after 5000
+after 1000
+after 2000
+after 5000
+after 1
+typed "\u001b[A"
+typed "a"
+output "\u001b[?25l"
+after 1000
+after 2000
+after 399
+shown
+shown
+output "${x*100}"
+output "\u001b]0;✳ café\u001b\\"
+output "\u001b]52;c;\u0007"
+output "\u001b]133;D;130\u0007"
+is {"status":"idle","title":"✳ café","exit":130}
+shown
+after 1000
+output "Waiting for 1 dynamic "
+output "\u0007\u001b]0;busy\u0007"
+is {"status":"blocked","title":"busy","exit":130}
+after 1000
+hidden
+output "\u001b]0;✳ café\u001b\\workflow"
+is {"status":"working","title":"✳ café","exit":130}
+output "\u001b]2; \u0007\u001b]133;C\u0007"
+is {"status":"working"}
+after 1
+after 1000
+after 1000
+output "\u001b]133;D;0\u0007"
+is {"status":"done","exit":0}
+after 1
+output "\u001b]0;cut\u001bPq\u0007\u001b\\"
+is {"status":"done","title":"cut","exit":0}
+output " in two\u0007"
+is {"status":"blocked","title":"cut","exit":0}
+after 5000
+after 200
+shown
+after 400
+after 200
+after 1000
+shown
+after 1000
+after 200
+after 200
+after 1
+output "\r\n${x*600}"
+after 5000
+output "\u001b[?25l"
+after 1000
+after 400
+after 5000
+output "\u001b]133;D;0\u0007"
+is {"status":"idle","title":"cut","exit":0}
+output "\u001b]2; \u0007\u001b]133;D\u0007"
+is {"status":"idle","exit":0}
+output "\u001b(B"
+output "Waiting for 1 dynamic \u001b]0;cut"
+output " in two\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+output "\u0007\u001b[?25l"
+is {"status":"blocked","title":"cut in two","exit":0}
+after 1000
+after 200
+after 1000
+output "${x*100}${x*5000}"
+typed "\u001b[A"
+is {"status":"idle","title":"cut in two","exit":0}
+after 399
+output "${x*1999}${x*1999}"
+output "workflow"
+output "workflow"
+output "\u001b]52;c;\u0007"
+after 5000
+output "\u001b(B"
+output "Running 3 agents\u001b]52;c;\u0007"
+is {"status":"working","title":"cut in two","exit":0}
+output "Running 3 agents"
+output "${x*127}"
+output "${x*128}"
+output "${x*2001}"
+after 1000
+output "Waiting for 1 dynamic \u001b]133;D\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+hidden
+output "\u001b]133;D\u0007"
+output "\u001b[?25l"
+shown
+after 400
+output "\r\n"
+after 200
+after 2000
+output "\u001b(B"
+output "🎉"
+output "\u001b]133;D;130\u0007\u001b]52;c;\u0007"
+is {"status":"idle","title":"cut in two","exit":130}
+after 200
+output "\u001b]133;D;130\u0007"
+output "${x*100}${x*500}"
+typed "\r"
+output "\u001b]2; \u0007"
+is {"status":"idle","exit":130}
+after 400
+output "\u0007"
+is {"status":"blocked","exit":130}
+after 200
+after 399
+typed "\u001b[A"
+is {"status":"idle","exit":130}
+after 399
+shown
+after 1
+output "\u001b]0;cuttasks"
+output " in two\u0007"
+is {"status":"idle","title":"cuttasks in two","exit":130}
+after 5000
+after 1
+output "workflow\u0007"
+is {"status":"blocked","title":"cuttasks in two","exit":130}
+output "\u001b[2J\u001b[H\u001b]0;cut"
+output " in two\u0007"
+is {"status":"blocked","title":"cut in two","exit":130}
+output "\u001bPq\u0007\u001b\\"
+after 400
+after 400
+after 5000
+after 1
+output "\u001b]0;✳ café\u001b\\"
+is {"status":"blocked","title":"✳ café","exit":130}
+after 2000
+after 200
+shown
+output "\u001b]133;D;0\u0007"
+is {"status":"idle","title":"✳ café","exit":0}
+output "Waiting for 1 dynamic "
+after 1
+after 1
+after 200
+typed "\u001b[I"
+output "\u001b]133;D\u0007"
+hidden
+output "\u0007\r\n"
+is {"status":"blocked","title":"✳ café","exit":0}
+after 399
+output "\u001b[?25l"
+output "\u001bPq\u0007\u001b\\"
+after 1000
+typed "\r"
+is {"status":"idle","title":"✳ café","exit":0}
+output "\u001b]133;A\u0007"
+after 1
+output " to finish\r\n"
+output "\u001b]2; \u0007"
+is {"status":"idle","exit":0}
+after 1
+after 1
+output "\u001b]0;cut${x*127}"
+output " in two\u0007"
+is {"status":"idle","title":"cutxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx in two","exit":0}
+after 1000
+after 1000
+after 1
+after 2000
+typed "\u001b[200~p"
+output "\u0007"
+is {"status":"blocked","title":"cutxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx in two","exit":0}
+after 200
+typed "a"
+is {"status":"idle","title":"cutxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx in two","exit":0}
+after 2000
+after 5000
+after 1
+after 1000
+after 200
+output "\u001b]0;cut"
+output " in two\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+output "\u001b]0;busy\u0007"
+is {"status":"idle","title":"busy","exit":0}
+typed "\u0003"
+after 2000
+after 399
+after 5000
+output "\u001b[?25l"
+output "\u001b]0;✳ café\u001b\\"
+is {"status":"idle","title":"✳ café","exit":0}
+output "\u001b]0;✳ café\u001b\\"
+output "${x*127}"
+after 1
+after 5000
+typed "\u0003"
+after 200
+after 2000
+after 1000
+output "\u001b]0;busy\u0007"
+is {"status":"idle","title":"busy","exit":0}
+output "tasks"
+shown
+output "tasks\u0007"
+is {"status":"blocked","title":"busy","exit":0}
+after 400
+output "${x*5000}"
+after 399
+output "${x*2001}"
+after 400
+after 200
+after 1000
+output "\u001b]0;✳ café\u001b\\${x*500}"
+is {"status":"blocked","title":"✳ café","exit":0}
+after 1
+output "${x*1}\u001b]133;C\u0007"
+is {"status":"blocked","title":"✳ café"}
+after 1000
+output "tasks"
+output "${x*2001}"
+output "\u001b]133;C\u0007"
+output "\u0007"
+typed "\u001b[I"
+after 399
+after 399
+typed "\r"
+is {"status":"idle","title":"✳ café"}
+after 1
+after 399
+typed "a"
+output "\u001b]133;D;0\u0007"
+is {"status":"idle","title":"✳ café","exit":0}
+after 399
+hidden
+output "Waiting for 1 dynamic  to finish\r\n"
+typed "\u001b[A"
+typed "\u001b[A"
+shown
+output "tasks"
+output "${x*1}${x*1}"
+after 399
+after 399
+typed "\u001b[A"
+output "${x*600}"
+output "${x*128}\u001b(B"
+after 2000
+output "\r\n"
+after 400
+output "\u001b]133;D;0\u0007🎉"
+after 399
+output "\u001b]133;D;130\u0007"
+is {"status":"idle","title":"✳ café","exit":130}
+after 399
+after 5000
+output "\u001b]0;cut"
+output " in two\u0007"
+is {"status":"idle","title":"cut in two","exit":130}
+output "${x*2001}${x*2001}"
+after 1000
+is {"status":"working","title":"cut in two","exit":130}
+hidden
+after 2000
+output "Waiting for 1 dynamic "
+after 1
+after 2000
+is {"status":"done","title":"cut in two","exit":130}
+after 5000
+after 1000
+after 1000
+after 399
+after 1000
+after 1
+output "tasks\u001b]52;c;\u0007"
+is {"status":"working","title":"cut in two","exit":130}
+output "\u001b]133;D\u0007${x*512}"
+is {"status":"done","title":"cut in two","exit":0}
+after 1000
+output "tasks"
+output "\u0007${x*128}"
+is {"status":"blocked","title":"cut in two","exit":0}
+output "${x*128}\u001b]133;D;0\u0007"
+is {"status":"done","title":"cut in two","exit":0}
+output "Waiting for 1 dynamic "
+output "${x*5000}${x*500}"
+after 2000
+is {"status":"working","title":"cut in two","exit":0}
+after 1000
+output "workflow"
+output "\u001b]133;D\u0007"
+is {"status":"done","title":"cut in two","exit":0}
+typed "\u001b[I"
+hidden
+after 1000
+output "\u001b]2; \u0007"
+is {"status":"done","exit":0}
+shown
+output "${x*1999}${x*100}"
+typed "\u0003"
+is {"status":"idle","exit":0}
+output "\u001b]0;cut"
+output " in two\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+after 1000
+is {"status":"working","title":"cut in two","exit":0}
+after 5000
+is {"status":"idle","title":"cut in two","exit":0}
+after 400
+typed "\u0003"
+after 200
+after 1000
+after 1
+output "\u001b]133;D;0\u0007"
+output "\u001b[2J\u001b[H"
+output "\u001b]52;c;\u0007"
+shown
+after 5000
+output "workflow"
+shown
+output "\u001b]0;✳ café\u001b\\\u001b]133;C\u0007"
+is {"status":"idle","title":"✳ café"}
+shown
+after 1000
+after 399
+after 1
+after 1
+output "${x*512}"
+shown
+shown
+after 1
+output "tasks"
+after 5000
+after 5000
+after 1000
+output "\u001b]2; \u0007"
+is {"status":"idle"}
+after 2000
+after 1000
+after 399
+output "\r\n"
+after 1000
+output " to finish\r\n"
+output "\u001b]133;A\u0007"
+after 1000
+output "\u001b]0;busy\u0007Waiting for 1 dynamic "
+is {"status":"idle","title":"busy"}
+after 1000
+shown
+typed "\u001b[I"
+output "\u001b]2; \u0007"
+is {"status":"idle"}
+after 400
+output " to finish\r\n\u001b]133;A\u0007"
+output "\u001b]133;D;130\u0007"
+is {"status":"idle","exit":130}
+after 1000
+output "\u001b]0;cut\u001b]52;c;\u0007"
+is {"status":"idle","title":"cut","exit":130}
+output " in two\u0007"
+is {"status":"blocked","title":"cut","exit":130}
+shown
+after 1000
+output "Running 3 agents"
+is {"status":"working","title":"cut","exit":130}
+output "\u001b]133;D;0\u0007"
+is {"status":"idle","title":"cut","exit":0}
+output "\u001b[?25l\u001b]133;D;130\u0007"
+is {"status":"idle","title":"cut","exit":130}
+output "\u001b]133;D\u0007"
+is {"status":"idle","title":"cut","exit":0}
+output "Waiting for 1 dynamic "
+after 400
+output "\u001b]0;cut"
+output " in two\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+after 1
+after 400
+output "\u001b]133;C\u0007"
+is {"status":"idle","title":"cut in two"}
+output "\u001b]133;C\u0007"
+after 1
+output "\r\n\u001b]52;c;\u0007"
+output "\u001b]133;D;0\u0007"
+is {"status":"idle","title":"cut in two","exit":0}
+typed "a"
+shown
+output " to finish\r\n"
+output "\u001b]0;✳ café\u001b\\"
+is {"status":"idle","title":"✳ café","exit":0}
+after 399
+after 1
+after 399
+output "\u001b]133;A\u0007\u001b(B"
+after 400
+output "\u001b]52;c;\u0007"
+output "\r\n"
+output "\u001b(B"
+shown
+after 2000
+after 1
+typed "\u001b[I"
+output "\u001b]133;D;130\u0007"
+is {"status":"idle","title":"✳ café","exit":130}
+output "\u001b]2; \u0007"
+is {"status":"idle","exit":130}
+after 2000
+after 2000
+shown
+shown
+output "${x*1}"
+after 1
+after 5000
+output "\u001b]0;busy\u0007"
+is {"status":"idle","title":"busy","exit":130}
+output "\u001bPq\u0007\u001b\\"
+output "\r\n${x*500}"
+output "workflow\u001b]133;D\u0007"
+is {"status":"idle","title":"busy","exit":0}
+after 400
+typed "\u001b[<0;1;1M"
+output "${x*128}"
+output "\u001bPq\u0007\u001b\\"
+after 5000
+output "\u0007"
+is {"status":"blocked","title":"busy","exit":0}
+after 400
+after 2000
+output "tasks"
+output " to finish\r\n"
+output "Waiting for 1 dynamic "
+hidden
+output "\u001b]52;c;\u0007"
+output "Waiting for 1 dynamic "
+output "${x*5000}${x*2001}"
+output "\u001b]2; \u0007"
+is {"status":"blocked","exit":0}
+shown
+output "\u001b[2J\u001b[H"
+typed "\u001b[<0;1;1M"
+output "\u001b]0;cut"
+output " in two\u0007"
+is {"status":"blocked","title":"cut in two","exit":0}
+after 1000
+output "\u001b]133;C\u0007"
+is {"status":"blocked","title":"cut in two"}
+hidden
+typed "\u001b[A"
+is {"status":"idle","title":"cut in two"}
+after 400
+output "\u001b]52;c;\u0007\u001b[?25l"
+output "\u001b]133;C\u0007\u0007"
+is {"status":"blocked","title":"cut in two"}
+output "${x*2001}"
+output "${x*5000}\u001b]133;C\u0007"
+hidden
+output " to finish\r\n"
+after 1000
+after 1
+after 200
+after 399
+after 399
+output "tasks\u001b]0;cut"
+output " in two\u0007"
+after 400
+output "🎉"
+after 400
+shown
+shown
+output "Running 3 agents${x*512}"
+after 5000
+hidden
+after 200
+after 2000
+shown
+shown
+after 2000
+after 1000
+typed "a"
+is {"status":"idle","title":"cut in two"}
+after 200
+after 1000
+after 200
+output "\u001b]0;busy\u0007"
+is {"status":"idle","title":"busy"}
+output "\u001b]0;busy\u0007"
+after 400
+output "${x*5000}"
+output "\u001b[2J\u001b[H\u001b]52;c;\u0007"
+output "Running 3 agents"
+is {"status":"working","title":"busy"}
+after 399
+shown
+typed "\r"
+hidden
+hidden
+after 5000
+is {"status":"done","title":"busy"}
+output "tasks"
+output "\u001b]133;A\u0007\u001b]133;C\u0007"
+after 1
+output "${x*512}workflow"
+after 400
+shown
+after 1000
+typed "\u001b[200~p"
+is {"status":"idle","title":"busy"}
+after 200
+typed "\u0003"
+output "\u001b]133;C\u0007"
+output "\u001b]0;✳ café\u001b\\workflow"
+is {"status":"idle","title":"✳ café"}
+shown
+after 400

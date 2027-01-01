@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playdown: first run and start page</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<div class="stripe"></div>
+<div class="tbar">
+<div class="lights"><i></i><i></i><i></i></div>
+<button class="ib" aria-label="Hide sidebar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14"/></svg></button>
+<span class="wtab on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18"/></svg><span class="b">Start</span></span>
+<button class="wtab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Open folder</span><kbd>⌘O</kbd></button>
+<div class="sp"></div>
+<button class="inp" style="width: 320px; height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph grow">Go to file, session or command</span><kbd>⌘P</kbd></button>
+<div class="sp"></div>
+<button class="chip need" style="height: 24px"><i class="st need sm"></i>1 needs you</button>
+<span class="chip" style="height: 24px"><i class="st work sm"></i>2 working</span>
+<button class="btn prim sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New session<kbd>⌘N</kbd></button>
+</div>
+<div class="body">
+<dc-import name="X-Rail" on="sessions" h="835" hint-size="58px,835px"></dc-import>
+<div class="pd side" style="height: 835px">
+<div class="sh"><span class="t-h grow">Sessions</span><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>History</button></div>
+<div class="note" style="padding: 2px 12px 10px">No folder is open in this window. These sessions kept running in the engine.</div>
+<div class="gh"><span>Still running</span><span>3</span></div>
+<div class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow b">harbor-shop</span><button class="btn sm">Open</button></div>
+<button class="row two d1"><i class="st need"></i><span class="fc grow" style="gap: 1px"><span class="fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span></span><span class="t-xs mu ell">Allow Bash: pnpm test discount</span></span><span class="meta">2m</span></button>
+<button class="row d1"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="meta">6m</span></button>
+<div class="row" style="margin-top: 4px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow b">tide-api</span><button class="btn sm">Open</button></div>
+<button class="row d1"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow">cargo watch</span><span class="meta">18m</span></button>
+<div class="hr" style="margin: 10px 12px 6px"></div>
+<div class="gh"><span>Ended with the last engine restart</span></div>
+<div class="row"><i class="st off"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell grow mu">zsh</span><span class="meta">screen lost</span></div>
+<div class="note" style="padding: 4px 12px">Chats can be resumed from History. Terminal screens cannot.</div>
+<div class="sp"></div>
+<div class="bt fx" style="height: 30px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><i class="st done sm"></i><span class="grow ell">This Mac · engine running</span><span>3 sessions</span></div>
+</div>
+<div class="main">
+<div class="banner"><span class="pri"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></span><span class="grow">Theme, layout, shortcuts and notes were copied from the old Playdown. The old files were not changed. Your session list starts empty.</span><button class="btn sm">See what was copied</button><button class="btn sm ghost">Dismiss</button></div>
+<div class="fx grow mh0" style="align-items: center; gap: 56px; padding: 0 72px 48px">
+<div class="fc g16" style="width: 460px; flex-shrink: 0">
+<div class="fx g12"><div style="width: 44px; height: 44px; border-radius: 11px; background: var(--pri); color: var(--on-pri); display: flex; align-items: center; justify-content: center"><svg class="i s24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></div><div class="fc"><h1 class="t-xl">Playdown</h1><span class="mu">Version 1.0.0</span></div></div>
+<p style="font-size: 15px; line-height: 1.5">Run Claude Code chats and terminals next to your files. Sessions keep going while you read, edit and review.</p>
+<div class="fx g8"><button class="btn prim" style="height: 32px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open folder<kbd>⌘O</kbd></button><button class="btn" style="height: 32px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New session<kbd>⌘N</kbd></button></div>
+<div class="fx g8 mu" style="border: 1px dashed var(--outline); border-radius: 8px; padding: 12px 14px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Or drop a folder anywhere in this window. Dropped files open as tabs.</span></div>
+<div class="fc g6" style="margin-top: 8px">
+<span class="cap">Shortcuts · as set in Settings</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px">
+<div class="fx"><span class="grow">Open folder</span><kbd>⌘O</kbd></div>
+<div class="fx"><span class="grow">New chat</span><kbd>⌘N</kbd></div>
+<div class="fx"><span class="grow">Go to file</span><kbd>⌘P</kbd></div>
+<div class="fx"><span class="grow">New terminal</span><kbd>⌘T</kbd></div>
+<div class="fx"><span class="grow">Search in files</span><kbd>⌘⇧F</kbd></div>
+<div class="fx"><span class="grow">Session history</span><kbd>⌘⇧H</kbd></div>
+<div class="fx"><span class="grow">All commands</span><kbd>⌘⇧P</kbd></div>
+<div class="fx"><span class="grow">Settings</span><kbd>⌘,</kbd></div>
+</div>
+<button class="lnk t-s" style="align-self: flex-start">See all shortcuts</button>
+</div>
+</div>
+<div class="fc g16 grow">
+<div class="card fc">
+<div class="fx" style="height: 36px; padding: 0 8px 0 14px"><span class="t-h grow">Recent folders</span><button class="btn sm ghost">Clear list</button></div>
+<div class="hr"></div>
+<div class="fc" style="padding: 4px 0">
+<div class="row two sel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="fc grow" style="gap: 1px"><span class="fx g6"><span class="b">harbor-shop</span><span class="chip need" style="height: 18px"><i class="st need sm"></i>1 needs you</span></span><span class="t-xs mu mono ell">~/code/harbor-shop · feat/discount-codes</span></span><button class="btn sm">Open</button><button class="btn sm ghost">Remove</button></div>
+<div class="row two"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="fc grow" style="gap: 1px"><span class="fx g6"><span class="b">tide-api</span><span class="chip" style="height: 18px"><i class="st work sm"></i>1 working</span></span><span class="t-xs mu mono ell">~/code/tide-api · main</span></span><button class="btn sm">Open</button><button class="btn sm ghost">Remove</button></div>
+<div class="row two"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="fc grow" style="gap: 1px"><span class="b">notes-site</span><span class="t-xs mu mono ell">~/code/notes-site · main</span></span><button class="btn sm">Open</button><button class="btn sm ghost">Remove</button></div>
+<div class="row two"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="fc grow" style="gap: 1px"><span class="b">harbor-shop.worktrees/fix-cart-test</span><span class="t-xs mu mono ell">~/code/harbor-shop.worktrees/fix-cart-test · fix/cart-test</span></span><button class="btn sm">Open</button><button class="btn sm ghost">Remove</button></div>
+<div class="row two"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg><span class="fc grow" style="gap: 1px"><span class="fx g6"><span class="b">shop-infra</span><span class="chip" style="height: 18px">dev@buildbox</span></span><span class="t-xs mu mono ell">~/srv/shop-infra · on a server</span></span><button class="btn sm">Connect</button><button class="btn sm ghost">Remove</button></div>
+</div>
+</div>
+<div class="card fc" style="padding: 4px 0">
+<div class="fx" style="height: 32px; padding: 0 14px"><span class="t-h grow">Ready to work</span><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Check again</button></div>
+<div class="row two"><i class="st done"></i><span class="fc grow" style="gap: 1px"><span class="b">Engine</span><span class="t-xs mu ell">Running · version 0.3.0 · 3 sessions</span></span><button class="lnk t-s">Engine settings</button></div>
+<div class="row two"><i class="st done"></i><span class="fc grow" style="gap: 1px"><span class="b">Claude Code</span><span class="t-xs mu ell">Installed · 2.4.1 · logged in as sam@example.com (Max)</span></span><button class="lnk t-s">Accounts</button></div>
+<div class="fs note" style="padding: 6px 14px 8px; gap: 7px"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></span><span>Claude Code 2.4.1 is newer than the version Playdown was tested with. It still works.</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="pd sbar" style="width: 1440px">
+<button class="si"><i class="st done sm"></i>Engine running</button>
+<span class="si">No folder open</span>
+<div class="sp"></div>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/></svg>100%</button>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>CPU 12% · RAM 9.8 of 16 GB</button>
+<button class="si on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Awake · agents</button>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l5 0M12 12h7.5M12 16h5"/></svg>Theme: Auto (Dark)</button>
+<button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 14h18"/></svg>Dock<kbd class="q">⌃`</kbd></button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

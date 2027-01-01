@@ -1,0 +1,25 @@
+# A client that knows the engine says so in the address, and `hello` tells it
+# what is there. Everything else is as for any client.
+# needs: socket
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": null,
+      "engine": {"api": 1, "build": "${build:text}", "caps": "${caps:list}", "node": "${node:id}", "version": "${version:version}"},
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version}",
+      "view_only": false,
+      "web": null
+    }
+desktop ← {"ev": "sessions", "sessions": "${sessions:list}"}
+desktop ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+
+# A command that is not known is answered as ever.
+desktop → {"op":"rpc","rid":1,"cmd":"make_coffee","args":{}}
+desktop ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": 1}

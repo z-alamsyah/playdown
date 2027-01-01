@@ -1,0 +1,143 @@
+# A past conversation, read from the file Claude Code keeps of it.
+
+disk → {"type":"summary","summary":"Fix the total","leafUuid":"x"}
+disk → {"parentUuid":null,"isSidechain":false,"type":"user","message":{"role":"user","content":"Hello"},"uuid":"dddd0001-0000-4000-8000-000000000001","timestamp":"2026-01-04T10:00:01.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000001","isSidechain":false,"type":"assistant","message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Hi."}],"usage":{"input_tokens":101,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000002","timestamp":"2026-01-04T10:00:02.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000002","isSidechain":false,"type":"attachment","attachment":{"type":"file"},"uuid":"dddd0001-0000-4000-8000-000000000003","timestamp":"2026-01-04T10:00:03.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000003","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"text","text":"What is on this picture?"},{"type":"image","source":{"type":"base64","media_type":"image/png","data":"iVBORw0KGgo="}},{"type":"image","source":{"type":"url","url":"https://example.com/x.png"}}]},"uuid":"dddd0001-0000-4000-8000-000000000004","timestamp":"2026-01-04T10:00:04.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000004","isSidechain":false,"type":"assistant","message":{"id":"msg_4","role":"assistant","model":"claude-opus-5-5","content":[{"type":"thinking","thinking":"Hm.","signature":"x"},{"type":"text","text":"A cart."}],"usage":{"input_tokens":104,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000005","timestamp":"2026-01-04T10:00:05.000Z","sessionId":"5e550001-0000-4000-8000-000000000001","thinkingDurationMs":1800}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000005","isSidechain":false,"type":"user","message":{"role":"user","content":"This way was left"},"uuid":"dddd0001-0000-4000-8000-000000000006","timestamp":"2026-01-04T10:00:06.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000006","isSidechain":false,"type":"assistant","message":{"id":"msg_6","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"It is not shown."}],"usage":{"input_tokens":106,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000007","timestamp":"2026-01-04T10:00:07.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000005","isSidechain":false,"type":"user","message":{"role":"user","content":"<command-name>/model</command-name>\n<command-message>model</command-message>\n<command-args>opus</command-args>"},"uuid":"dddd0001-0000-4000-8000-000000000008","timestamp":"2026-01-04T10:00:08.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000008","isSidechain":false,"type":"user","message":{"role":"user","content":"<local-command-stdout>Set model to Opus</local-command-stdout>"},"uuid":"dddd0001-0000-4000-8000-000000000009","timestamp":"2026-01-04T10:00:09.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000009","isSidechain":false,"type":"user","message":{"role":"user","content":"Caveat: hidden"},"uuid":"dddd0001-0000-4000-8000-000000000010","timestamp":"2026-01-04T10:00:10.000Z","sessionId":"5e550001-0000-4000-8000-000000000001","isMeta":true}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000010","isSidechain":false,"type":"user","message":{"role":"user","content":"Change the total\n\nAttached files: /work/uploads/playdown-uploads/1/a.csv, /tmp/other.txt"},"uuid":"dddd0001-0000-4000-8000-000000000011","timestamp":"2026-01-04T10:00:11.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000011","isSidechain":false,"type":"assistant","message":{"id":"msg_11","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Edit","input":{"file_path":"/work/shop/src/total.ts","old_string":"a","new_string":"b"}}],"usage":{"input_tokens":111,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000012","timestamp":"2026-01-04T10:00:12.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000012","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"ok"}]},"toolUseResult":{"structuredPatch":[{"oldStart":1,"oldLines":1,"newStart":1,"newLines":1,"lines":["-a","+b"]}]},"uuid":"dddd0001-0000-4000-8000-000000000013","timestamp":"2026-01-04T10:00:13.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000013","isSidechain":false,"type":"assistant","message":{"id":"msg_13","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_2","name":"Agent","input":{"description":"Review","subagent_type":"code-reviewer","prompt":"x"}}],"usage":{"input_tokens":113,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000014","timestamp":"2026-01-04T10:00:14.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000014","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_2","content":"Async agent launched successfully.\nagentId: a2"}]},"uuid":"dddd0001-0000-4000-8000-000000000015","timestamp":"2026-01-04T10:00:15.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000015","isSidechain":false,"type":"assistant","message":{"id":"msg_15","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_3","name":"Agent","input":{"description":"Never came back","prompt":"x"}}],"usage":{"input_tokens":115,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000016","timestamp":"2026-01-04T10:00:16.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000016","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_3","content":"Async agent launched successfully.\nagentId: a3"}]},"uuid":"dddd0001-0000-4000-8000-000000000017","timestamp":"2026-01-04T10:00:17.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000017","isSidechain":false,"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>a2</task-id>\n<tool-use-id>toolu_2</tool-use-id>\n<status>completed</status>\n<summary>Agent \"Review\" completed</summary>\n<result>Looks good.</result>\n<usage><total_tokens>700</total_tokens><tool_uses>2</tool_uses><duration_ms>5000</duration_ms></usage>\n</task-notification>"},"uuid":"dddd0001-0000-4000-8000-000000000018","timestamp":"2026-01-04T10:00:18.000Z","sessionId":"5e550001-0000-4000-8000-000000000001","origin":{"kind":"task-notification"}}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000018","isSidechain":false,"type":"assistant","message":{"id":"msg_18","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_4","name":"Workflow","input":{"name":"build-it"}}],"usage":{"input_tokens":118,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000019","timestamp":"2026-01-04T10:00:19.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000019","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_4","content":"Workflow launched in background."}]},"toolUseResult":{"status":"async_launched","taskId":"w1","runId":"wf_00000001","workflowName":"build-it"},"uuid":"dddd0001-0000-4000-8000-000000000020","timestamp":"2026-01-04T10:00:20.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":null,"isSidechain":false,"type":"system","subtype":"compact_boundary","content":"Conversation compacted","uuid":"dddd0001-0000-4000-8000-000000000021","timestamp":"2026-01-04T10:00:21.000Z","sessionId":"5e550001-0000-4000-8000-000000000001","logicalParentUuid":"dddd0001-0000-4000-8000-000000000020"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000021","isSidechain":false,"type":"user","message":{"role":"user","content":"This session is being continued."},"uuid":"dddd0001-0000-4000-8000-000000000022","timestamp":"2026-01-04T10:00:22.000Z","sessionId":"5e550001-0000-4000-8000-000000000001","isCompactSummary":true}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000022","isSidechain":false,"type":"user","message":{"role":"user","content":"Go on"},"uuid":"dddd0001-0000-4000-8000-000000000023","timestamp":"2026-01-04T10:00:23.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000023","isSidechain":false,"type":"assistant","message":{"id":"msg_23","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_5","name":"Bash","input":{"command":"npm test"}}],"usage":{"input_tokens":123,"output_tokens":10}},"uuid":"dddd0001-0000-4000-8000-000000000024","timestamp":"2026-01-04T10:00:24.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000024","isSidechain":false,"type":"user","message":{"role":"user","content":"[Request interrupted by user for tool use]"},"uuid":"dddd0001-0000-4000-8000-000000000025","timestamp":"2026-01-04T10:00:25.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000025","isSidechain":false,"type":"user","message":{"role":"user","content":"A prompt of an agent"},"uuid":"dddd0001-0000-4000-8000-000000000026","timestamp":"2026-01-04T10:00:26.000Z","sessionId":"5e550001-0000-4000-8000-000000000001","parent_tool_use_id":"toolu_2"}
+disk → {"parentUuid":"dddd0001-0000-4000-8000-000000000026","isSidechain":false,"type":"user","message":{"role":"user","content":"   "},"uuid":"dddd0001-0000-4000-8000-000000000027","timestamp":"2026-01-04T10:00:27.000Z","sessionId":"5e550001-0000-4000-8000-000000000001"}
+disk → not a line of JSON
+phone → {"op":"ui_open","resume":"5e550001-0000-4000-8000-000000000001","title":"Fix the total"}
+chat ← {
+      "meta": {"model":"claude-opus-5-5","modelName":"Opus 5.5","tok":133,"sid":"5e550001-0000-4000-8000-000000000001"},
+      "n": 5,
+      "from": 0,
+      "turns": [
+        {"k":"t1","d":true,"ts":1767520801000,"te":1767520802000,"u":"Hello","rows":[{"t":"text","x":"Hi."}]},
+        {
+          "k": "t2",
+          "d": true,
+          "ts": 1767520804000,
+          "te": 1767520805000,
+          "u": "What is on this picture?",
+          "i": 2,
+          "ims": [""],
+          "rows": [{"t":"think","on":false,"ms":1800},{"t":"text","x":"A cart."}]
+        },
+        {"k":"t3","d":true,"ts":1767520808000,"u":"/model opus","c":"/model","div":"Switched to Opus"},
+        {
+          "k": "t4",
+          "d": true,
+          "ts": 1767520811000,
+          "te": 1767520819000,
+          "u": "Change the total",
+          "fl": ["a.csv"],
+          "rows": [
+            {"t":"tool","n":"Edit","v":"Edit","d":"src/total.ts","s":"ok","diff":[["@","@@ -1,1 +1,1 @@"],["-","a"],["+","b"]]},
+            {"t":"tool","n":"Agent","v":"Agent","d":"code-reviewer · Review","s":"ok","id":"toolu_2","bg":"done","ms":5000,"res":"Looks good."},
+            {"t":"tool","n":"Agent","v":"Agent","d":"Never came back","s":"off","id":"toolu_3","bg":"no result"},
+            {"t":"tl","w":"Agent","n":"Review","ok":true,"e":"finished"},
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "build-it",
+              "s": "ok",
+              "id": "toolu_4",
+              "wf": {"st":"unknown","nm":"build-it","tid":"w1","ph":[],"cur":-1,"nx":"","more":0,"ag":[],"tk":0,"tu":0,"ms":0,"el":0}
+            },
+            {"t":"compact"}
+          ]
+        },
+        {
+          "k": "t5",
+          "d": true,
+          "ts": 1767520823000,
+          "te": 1767520824000,
+          "u": "Go on",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"npm test","s":"ok","cmd":"npm test"},{"t":"note","l":"info","x":"Stopped."}]
+        }
+      ]
+    }
+row ← {"status":"idle","title":"Fix the total"}
+
+# It goes on where it was: Claude starts with the first message.
+phone → {"op":"ui_send","id":"c1","text":"And now?"}
+claude ← start {"resume":"5e550001-0000-4000-8000-000000000001","forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"And now?"},"parent_tool_use_id":null,"session_id":""}
+chat ← {
+      "meta": {"st":"working","busy":true},
+      "n": 6,
+      "from": 1,
+      "turns": [
+        {
+          "k": "t2",
+          "d": true,
+          "ts": 1767520804000,
+          "te": 1767520805000,
+          "u": "What is on this picture?",
+          "i": 2,
+          "ims": ["data:image/jpeg;base64,(small)"],
+          "rows": [{"t":"think","on":false,"ms":1800},{"t":"text","x":"A cart."}]
+        },
+        {"k":"t3","d":true,"ts":1767520808000,"u":"/model opus","c":"/model","div":"Switched to Opus"},
+        {
+          "k": "t4",
+          "d": true,
+          "ts": 1767520811000,
+          "te": 1767520819000,
+          "u": "Change the total",
+          "fl": ["a.csv"],
+          "rows": [
+            {"t":"tool","n":"Edit","v":"Edit","d":"src/total.ts","s":"ok","diff":[["@","@@ -1,1 +1,1 @@"],["-","a"],["+","b"]]},
+            {"t":"tool","n":"Agent","v":"Agent","d":"code-reviewer · Review","s":"ok","id":"toolu_2","bg":"done","ms":5000,"res":"Looks good."},
+            {"t":"tool","n":"Agent","v":"Agent","d":"Never came back","s":"off","id":"toolu_3","bg":"no result"},
+            {"t":"tl","w":"Agent","n":"Review","ok":true,"e":"finished"},
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "build-it",
+              "s": "ok",
+              "id": "toolu_4",
+              "wf": {"st":"unknown","nm":"build-it","tid":"w1","ph":[],"cur":-1,"nx":"","more":0,"ag":[],"tk":0,"tu":0,"ms":0,"el":0}
+            },
+            {"t":"compact"}
+          ]
+        },
+        {
+          "k": "t5",
+          "d": true,
+          "ts": 1767520823000,
+          "te": 1767520824000,
+          "u": "Go on",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"npm test","s":"ok","cmd":"npm test"},{"t":"note","l":"info","x":"Stopped."}]
+        },
+        {"k":"t6","d":false,"ts":1767603600000,"u":"And now?","rows":[]}
+      ]
+    }
+row ← {"status":"working","title":"Fix the total"}
+claude → exit {"code":0,"stderr":""}

@@ -1,0 +1,32 @@
+# A shell ends. Its terminal stays, with what it shows, until someone closes it.
+# needs: socket
+# group: terminal
+# file: one/readme.md "one\n"
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"workspace_open","args":{"path":"${home}/one"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"existing": false, "ws": "${one:text}"}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"term_open","args":{"ws":"${one}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${id:text}"}, "rid": 2}
+desktop → {"op":"input","id":"${id}","data":"ZXhpdCAzDQ=="}
+desktop ← {"ev": "term_end", "id": "${id}", "code": 3}
+desktop → {"op":"input","id":"${id}","data":"eA=="}
+desktop ← {"ev": "error", "msg": "write failed"}
+
+# Who comes later is told as well.
+second → WS /ws?engine=1
+second ← 101
+second ← hello
+second ← {"ev": "sessions", "sessions": "${sessions:list}"}
+second ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+second ← {"ev": "term_end", "id": "${id}", "code": 3}
+second → {"op":"attach","id":"${id}"}
+second ← {"ev": "scrollback", "data": "${shown:output}", "id": "${id}"}
+
+# Without `engine=1` nobody hears of it.
+phone → WS /ws
+phone ← 101
+phone ← hello
+phone ← nothing

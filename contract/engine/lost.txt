@@ -1,0 +1,13 @@
+# The engine had nothing open when it ended.
+# needs: socket
+# group: lost
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"sessions_lost","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"crashed": false, "sessions": []}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"sessions_reopen","args":{"ids":["gone"]}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"sessions_reopen","args":{"ids":[]}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}

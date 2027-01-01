@@ -1,0 +1,412 @@
+# A workflow: phases with agents, what they do, and how it ends.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"Build it"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Build it"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-opus-5-5","permissionMode":"default"}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Workflow","input":{"script":"export const meta = {}","args":{"x":1}}}]}}
+chat ← {
+      "meta": {"st":"working","busy":true,"model":"claude-opus-5-5","modelName":"Opus 5.5","sid":"5e550001-0000-4000-8000-000000000001"},
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [{"t":"tool","n":"Workflow","v":"Workflow","d":"export const meta = {}","s":"run"}]
+        }
+      ]
+    }
+claude → {"type":"system","subtype":"task_started","task_id":"w1","tool_use_id":"toolu_1","task_type":"local_workflow","workflow_name":"build-it","description":"Plan, build and check"}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"Workflow launched in background. Task ID: w1"}]},"tool_use_result":{"status":"async_launched","taskId":"w1","runId":"wf_00000001","workflowName":"build-it","summary":"Plan, build and check"}}
+chat ← {
+      "meta": {"wfs":[{"id":"toolu_1","nm":"build-it","ag":[]}]},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "export const meta = {}",
+              "s": "run",
+              "id": "toolu_1",
+              "wf": {"st":"running","nm":"build-it","tid":"w1","ph":[],"cur":-1,"nx":"","more":0,"ag":[],"tk":0,"tu":0,"ms":0,"el":0}
+            }
+          ]
+        }
+      ]
+    }
+row ← {"status":"working","wf":{"nm":"build-it","cur":0,"of":0,"t0":1767603600000},"title":"Build it"}
+claude → {"type":"system","subtype":"task_progress","task_id":"w1","tool_use_id":"toolu_1","workflow_progress":[{"type":"workflow_phase","index":1,"title":"Plan"},{"type":"workflow_phase","index":2,"title":"Build"},{"type":"workflow_phase","index":3,"title":"Check"},{"type":"workflow_agent","index":1,"label":"plan it","phaseIndex":1,"phaseTitle":"Plan","agentId":"ag1","agentType":"workflow-subagent","state":"start","startedAt":1767603600000}],"usage":{"total_tokens":100,"tool_uses":1}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":900}
+chat ← {
+      "meta": {"busy":false,"wfs":[{"id":"toolu_1","nm":"build-it","ag":[["plan it","Starting…"]]}]},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "export const meta = {}",
+              "s": "run",
+              "id": "toolu_1",
+              "wf": {
+                "st": "running",
+                "nm": "build-it",
+                "tid": "w1",
+                "ph": [["Plan","now"],["Build","todo"],["Check","todo"]],
+                "cur": 0,
+                "nx": "Build",
+                "more": 0,
+                "ag": [{"aid":"ag1","l":"plan it","ty":"","s":"run","ln":"Starting…","st":[],"tc":0,"tk":0,"ms":0,"el":0}],
+                "tk": 100,
+                "tu": 1,
+                "ms": 0,
+                "el": 0
+              }
+            }
+          ],
+          "ms": 900
+        }
+      ]
+    }
+row ← {"status":"working","wf":{"nm":"build-it","cur":1,"of":3,"t0":1767603600000},"title":"Build it"}
+workflow → {"journal":[],"meta":{"ag1":{"agentType":"planner"}},"summary":null,"steps":[{"agentId":"ag1","count":4,"steps":[{"tool":"Read","text":"Read: a.ts"},{"tool":"Grep","text":"Search: total"},{"tool":"Bash","text":"Bash: npm test"}],"truncated":false}]}
+clock → 6000
+chat ← {
+      "meta": {"wfs":[{"id":"toolu_1","nm":"build-it","ag":[["plan it","Bash: npm test"]]}]},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "export const meta = {}",
+              "s": "run",
+              "id": "toolu_1",
+              "wf": {
+                "st": "running",
+                "nm": "build-it",
+                "tid": "w1",
+                "ph": [["Plan","now"],["Build","todo"],["Check","todo"]],
+                "cur": 0,
+                "nx": "Build",
+                "more": 0,
+                "ag": [
+                  {
+                    "aid": "ag1",
+                    "l": "plan it",
+                    "ty": "planner",
+                    "s": "run",
+                    "ln": "Bash: npm test",
+                    "st": ["Read: a.ts","Search: total","Bash: npm test"],
+                    "tc": 0,
+                    "tk": 0,
+                    "ms": 0,
+                    "el": 5000
+                  }
+                ],
+                "tk": 100,
+                "tu": 1,
+                "ms": 0,
+                "el": 5000
+              }
+            }
+          ],
+          "ms": 900
+        }
+      ]
+    }
+claude → {"type":"system","subtype":"task_progress","task_id":"w1","tool_use_id":"toolu_1","workflow_agent_tool_calls":[{"index":1,"toolCalls":7},{"index":9,"toolCalls":1}],"usage":{"total_tokens":5000,"tool_uses":7}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "export const meta = {}",
+              "s": "run",
+              "id": "toolu_1",
+              "wf": {
+                "st": "running",
+                "nm": "build-it",
+                "tid": "w1",
+                "ph": [["Plan","now"],["Build","todo"],["Check","todo"]],
+                "cur": 0,
+                "nx": "Build",
+                "more": 0,
+                "ag": [
+                  {
+                    "aid": "ag1",
+                    "l": "plan it",
+                    "ty": "planner",
+                    "s": "run",
+                    "ln": "Bash: npm test",
+                    "st": ["Read: a.ts","Search: total","Bash: npm test"],
+                    "tc": 7,
+                    "tk": 0,
+                    "ms": 0,
+                    "el": 5000
+                  }
+                ],
+                "tk": 5000,
+                "tu": 7,
+                "ms": 0,
+                "el": 5000
+              }
+            }
+          ],
+          "ms": 900
+        }
+      ]
+    }
+claude → {"type":"system","subtype":"task_progress","task_id":"w1","tool_use_id":"toolu_1","workflow_progress":[{"type":"workflow_phase","index":1,"title":"Plan"},{"type":"workflow_phase","index":2,"title":"Build"},{"type":"workflow_phase","index":3,"title":"Check"},{"type":"workflow_agent","index":1,"label":"plan it","phaseIndex":1,"phaseTitle":"Plan","agentId":"ag1","agentType":"workflow-subagent","state":"done","startedAt":1767603600000,"tokens":5200,"toolCalls":8,"durationMs":15000,"resultPreview":"Three steps\nin all"},{"type":"workflow_agent","index":2,"label":"build a","phaseIndex":2,"phaseTitle":"Build","agentId":"ag2","agentType":"builder","state":"start","startedAt":1767603616000},{"type":"workflow_agent","index":3,"label":"build b","phaseIndex":2,"phaseTitle":"Build","agentId":"ag3","state":"error","tokens":10,"durationMs":100},{"type":"workflow_agent","index":4,"phaseIndex":2,"agentId":"ag4","state":"stopped"}]}
+chat ← {
+      "meta": {"wfs":[{"id":"toolu_1","nm":"build-it","ag":[["build a","Starting…"]]}]},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "export const meta = {}",
+              "s": "run",
+              "id": "toolu_1",
+              "wf": {
+                "st": "running",
+                "nm": "build-it",
+                "tid": "w1",
+                "ph": [["Plan","done"],["Build","now"],["Check","todo"]],
+                "cur": 1,
+                "nx": "Check",
+                "more": 0,
+                "ag": [
+                  {
+                    "aid": "ag1",
+                    "l": "plan it",
+                    "ty": "planner",
+                    "s": "ok",
+                    "ln": "Done: Three steps",
+                    "st": ["Read: a.ts","Search: total","Bash: npm test"],
+                    "tc": 8,
+                    "tk": 5200,
+                    "ms": 15000,
+                    "el": 0
+                  },
+                  {"aid":"ag2","l":"build a","ty":"builder","s":"run","ln":"Starting…","st":[],"tc":0,"tk":0,"ms":0,"el":0},
+                  {"aid":"ag3","l":"build b","ty":"","s":"err","ln":"Failed","st":[],"tc":0,"tk":10,"ms":100,"el":0},
+                  {"aid":"ag4","l":"Agent","ty":"","s":"stop","ln":"Stopped","st":[],"tc":0,"tk":0,"ms":0,"el":0}
+                ],
+                "tk": 5000,
+                "tu": 7,
+                "ms": 0,
+                "el": 5000
+              }
+            }
+          ],
+          "ms": 900
+        }
+      ]
+    }
+row ← {"status":"working","wf":{"nm":"build-it","cur":2,"of":3,"t0":1767603600000},"title":"Build it"}
+
+# Every step of an agent, for "Show all".
+steps → {"count":3,"steps":[{"tool":"Read","text":"Read: a.ts"},{"tool":"Edit","text":"Edit: a.ts"},{"tool":"Bash","text":"Bash: npm test"}],"truncated":false}
+phone → {"op":"ui_steps","id":"c1","tool":"toolu_1","agent":"ag2"}
+phone ← {"ev":"ui_steps","id":"c1","tool":"toolu_1","agent":"ag2","count":3,"steps":["Read: a.ts","Edit: a.ts","Bash: npm test"]}
+phone → {"op":"ui_steps","id":"c1","tool":"toolu_1","agent":"none"}
+phone → {"op":"ui_steps","id":"c1","tool":"toolu_9","agent":"ag2"}
+
+# A command of one of its agents is not a row of this chat.
+claude → {"type":"system","subtype":"task_started","task_id":"b1","tool_use_id":"toolu_z","task_type":"local_bash","description":"npm test","owned_by_subagent":true}
+claude → {"type":"system","subtype":"task_notification","task_id":"b1","tool_use_id":"toolu_z","status":"completed","summary":"x","owned_by_subagent":true}
+claude → {"type":"system","subtype":"task_progress","task_id":"w1","tool_use_id":"toolu_1","workflow_progress":[{"type":"workflow_phase","index":1,"title":"Plan"},{"type":"workflow_phase","index":2,"title":"Build"},{"type":"workflow_phase","index":3,"title":"Check"},{"type":"workflow_agent","index":1,"label":"plan it","phaseIndex":1,"phaseTitle":"Plan","agentId":"ag1","agentType":"workflow-subagent","state":"done","startedAt":1767603600000},{"type":"workflow_agent","index":2,"label":"build a","phaseIndex":2,"agentId":"ag2","state":"done"}]}
+claude → {"type":"system","subtype":"task_notification","task_id":"w1","tool_use_id":"toolu_1","status":"completed","summary":"Dynamic workflow \"Plan, build and check\" completed","usage":{"total_tokens":9000,"tool_uses":20}}
+chat ← {
+      "meta": {"wfs":[]},
+      "n": 2,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Build it",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "export const meta = {}",
+              "s": "ok",
+              "id": "toolu_1",
+              "wf": {
+                "st": "completed",
+                "nm": "build-it",
+                "tid": "w1",
+                "ph": [["Plan","done"],["Build","done"],["Check","skipped"]],
+                "cur": 1,
+                "nx": "",
+                "more": 0,
+                "ag": [
+                  {
+                    "aid": "ag1",
+                    "l": "plan it",
+                    "ty": "planner",
+                    "s": "ok",
+                    "ln": "Done: Three steps",
+                    "st": ["Read: a.ts","Search: total","Bash: npm test"],
+                    "tc": 8,
+                    "tk": 5200,
+                    "ms": 15000,
+                    "el": 0
+                  },
+                  {"aid":"ag2","l":"build a","ty":"builder","s":"ok","ln":"Done","st":[],"tc":0,"tk":0,"ms":0,"el":0}
+                ],
+                "tk": 9000,
+                "tu": 20,
+                "ms": 6000,
+                "el": 0
+              }
+            }
+          ],
+          "ms": 900
+        },
+        {"k":"t2","d":true,"rows":[{"t":"tl","w":"Workflow","n":"Plan, build and check","ok":true,"e":"completed"}]}
+      ]
+    }
+row ← {"status":"working","title":"Build it"}
+clock → 3000
+row ← {"status":"idle","title":"Build it"}
+
+# One that is still at work when Claude Code ends, and one that did not start.
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000002","timestamp":"2026-01-05T09:01:02.000Z","parent_tool_use_id":null,"message":{"id":"msg_2","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_2","name":"Workflow","input":{"name":"again"}}]}}
+claude → {"type":"system","subtype":"task_started","task_id":"w2","tool_use_id":"toolu_2","task_type":"local_workflow"}
+claude → {"type":"system","subtype":"task_progress","task_id":"w2","tool_use_id":"toolu_2","workflow_progress":[{"type":"workflow_agent","index":1,"label":"one","state":"start"}]}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000003","timestamp":"2026-01-05T09:01:03.000Z","parent_tool_use_id":null,"message":{"id":"msg_3","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_3","name":"Workflow","input":{"script":"x"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_3","content":"Syntax error in script","is_error":true}]}}
+claude → {"type":"system","subtype":"task_updated","task_id":"w9","tool_use_id":"toolu_9","patch":{"status":"killed"}}
+chat ← {
+      "meta": {"busy":true,"wfs":[{"id":"toolu_2","nm":"Workflow","ag":[["one","Starting…"]]}]},
+      "n": 3,
+      "from": 2,
+      "turns": [
+        {
+          "k": "t3",
+          "d": false,
+          "ts": 1767603609000,
+          "te": 1767603663000,
+          "u": "Again",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "again",
+              "s": "run",
+              "id": "toolu_2",
+              "wf": {
+                "st": "running",
+                "nm": "",
+                "tid": "w2",
+                "ph": [],
+                "cur": -1,
+                "nx": "",
+                "more": 0,
+                "ag": [{"aid":"","l":"one","ty":"","s":"run","ln":"Starting…","st":[],"tc":0,"tk":0,"ms":0,"el":0}],
+                "tk": 0,
+                "tu": 0,
+                "ms": 0,
+                "el": 0
+              }
+            },
+            {"t":"tool","n":"Workflow","v":"Workflow","d":"x","s":"err","out":"Syntax error in script"}
+          ]
+        }
+      ]
+    }
+row ← {"status":"working","wf":{"nm":"Workflow","cur":0,"of":0,"t0":1767603609000},"title":"Build it"}
+claude → exit {"code":0,"stderr":""}
+chat ← {
+      "meta": {"st":"idle","busy":false,"wfs":[]},
+      "from": 2,
+      "turns": [
+        {
+          "k": "t3",
+          "d": false,
+          "ts": 1767603609000,
+          "te": 1767603663000,
+          "u": "Again",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Workflow",
+              "v": "Workflow",
+              "d": "again",
+              "s": "ok",
+              "id": "toolu_2",
+              "wf": {
+                "st": "stopped",
+                "nm": "",
+                "tid": "w2",
+                "ph": [],
+                "cur": -1,
+                "nx": "",
+                "more": 0,
+                "ag": [{"aid":"","l":"one","ty":"","s":"stop","ln":"Stopped","st":[],"tc":0,"tk":0,"ms":0,"el":0}],
+                "tk": 0,
+                "tu": 0,
+                "ms": 0,
+                "el": 0
+              }
+            },
+            {"t":"tool","n":"Workflow","v":"Workflow","d":"x","s":"err","out":"Syntax error in script"}
+          ]
+        }
+      ]
+    }
+row ← {"status":"idle","title":"Build it"}

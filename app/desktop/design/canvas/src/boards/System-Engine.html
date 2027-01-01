@@ -1,0 +1,68 @@
+<!-- board w=1920 h=1540 title="Engine states" -->
+<div class="pd dark board" style="width: 1920px; height: 1540px">
+
+<div class="piece"><div class="cap">Starting</div>
+<div class="frame win" style="width: 560px; height: 340px"><aside class="sb" style="width:190px"><<sbtop view="sessions">><div class="sb-list"></div><<sbfoot>></aside>
+<div class="empty"><<m-work>><span class="l">Starting the engine</span></div></div></div>
+
+<div class="piece"><div class="cap">Did not start</div>
+<div class="frame win" style="width: 560px; height: 340px"><aside class="sb" style="width:190px"><<sbtop view="sessions">><div class="sb-list"></div><<sbfoot>></aside>
+<div class="empty"><span style="color:var(--danger)">[[error:28]]</span><span class="l">The engine did not start</span><span class="mono">port 7423 is in use by another program</span><button class="btn pri">Try Again</button></div></div></div>
+
+<div class="piece"><div class="cap">Connection lost: content stays</div>
+<div class="frame win" style="width: 760px; height: 340px"><aside class="sb" style="width:230px"><<sbtop view="sessions">><div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row on">[[chat:16]]<span class="ell grow">Discount codes at checkout</span><<m-off>></div>
+<div class="row">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><<m-off>></div>
+<div class="row">[[term:16]]<span class="ell grow">pnpm dev</span><<m-off>></div>
+<div class="row">[[chat:16]]<span class="ell grow">Rollout notes</span><<m-off>></div>
+</div><<sbfoot extra="<button class='ib' style='color:var(--warn)' aria-label='Reconnecting to the engine'>[[cloudoff:18]]</button>">></aside>
+<main class="main"><div class="strip focus lead"><div class="tab on"><span class="ell">Discount codes at checkout</span></div></div><div class="body"><div class="chatpane">
+<div class="c-list" data-cut="1"><div class="c-col"><div class="c-md"><p>The rule is in and all 14 discount tests pass.</p></div><div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:03 · 1m 12s · $0.31 total</span></div></div></div>
+<div class="c-status on"><svg class="c-mark start" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><path d="M5.6 0A5.6 5.6 0 1 1-1.73-5.326"/></svg><span>Waiting for connection</span></div>
+<<composer>></div></div></main></div></div>
+
+<div class="piece"><div class="cap">Engine crashed and came back</div>
+<div class="dlg wide"><h3>The engine restarted</h3><p class="names">Lost terminals: pnpm dev, zsh</p>
+<div class="acts"><button class="btn quiet">Not Now</button><button class="btn pri">Resume 3 Chats</button></div></div></div>
+
+<div class="piece"><div class="cap">Engine too old for this app</div>
+<div class="dlg"><h3>The engine needs a restart</h3><p>3 sessions will stop.</p>
+<div class="acts"><button class="btn quiet">Later</button><button class="btn pri">Restart Engine</button></div></div></div>
+
+<div class="piece"><div class="cap">Older engine: still used</div>
+<<sbframe h="86">><span class="grow"></span><<sbfoot extra="<button class='ib' aria-label='Engine 1.8, update available'>[[update:18]]</button>">>
+<span class="tip abs" style="left: 26px; top: 8px">Engine 1.8 · update available</span><</sbframe>></div>
+
+<div class="piece"><div class="cap">Engine update</div>
+<div class="dlg"><h3>Update the engine to 2.1?</h3><p>It waits until no session is open.</p>
+<div class="acts"><button class="btn quiet">Later</button><button class="btn">Update Now…</button><button class="btn pri">When Idle</button></div></div></div>
+
+<div class="piece"><div class="cap">Folder access refused</div>
+<div class="frame win" style="width: 560px; height: 340px"><aside class="sb" style="width:190px"><<sbtop view="sessions">><div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span></div><div class="row">[[chat:16]]<span class="ell grow">Rollout notes</span></div>
+<div class="grp">[[lock:14]]<span class="ell grow">notes-site</span></div></div><<sbfoot>></aside>
+<div class="empty">[[lock:28]]<span class="l">macOS does not let Playdown read notes-site</span><button class="btn pri">Open System Settings</button></div></div></div>
+
+<div class="piece"><div class="cap">Engine data from a newer version</div>
+<div class="dlg wide"><h3>This Mac’s engine data is from a newer Playdown</h3>
+<div class="acts"><button class="btn quiet">Quit</button><button class="btn pri">Check for Updates</button></div></div></div>
+
+<div class="piece"><div class="cap">Engine data damaged</div>
+<div class="dlg wide"><h3>The session list could not be read</h3><p>A copy was kept. Conversations are not affected.</p>
+<div class="acts"><button class="btn quiet">Show in Finder</button><button class="btn pri">Start Fresh</button></div></div></div>
+
+<div class="piece"><div class="cap">Disk full</div>
+<div class="toast"><span style="color:var(--danger)">[[error:18]]</span><span>The disk is full. Sessions cannot save.</span><button class="ib sm" aria-label="Dismiss">[[close:14]]</button></div></div>
+
+<div class="piece"><div class="cap">First start</div>
+<div class="toast" style="padding-right:16px"><span style="color:var(--ok)">[[check:18]]</span><span>Theme, layout, shortcuts and notes came over from the old app</span></div></div>
+
+<div class="piece"><div class="cap">Menu bar, running in the background</div>
+<div style="width: 250px"><div class="mbar">[[chat:16]]<span>Tue 14:04</span></div>
+<div class="menu" style="margin: 4px 0 0 auto; width: 210px"><div class="mh">7 sessions · 2 working</div><div class="mi on">Open Playdown</div><div class="msep"></div><div class="mi">Stop Engine…</div></div></div></div>
+
+<div class="piece"><div class="cap">Quit, background running on</div>
+<div class="toast" style="padding-right:16px"><span>No question: the engine keeps 7 sessions running</span></div></div>
+
+</div>

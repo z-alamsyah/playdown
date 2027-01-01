@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Annotate and send</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.btn.tg{background:var(--sc);color:var(--pri);border-color:var(--pri)}.an{position:relative;background:rgba(210,153,34,.14);border-radius:4px}.an>.badge{position:absolute;left:-28px;top:3px}.hv{outline:1.5px dashed var(--pri);outline-offset:3px;border-radius:3px;background:var(--sc)}.nc{padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}.q{font-style:italic;color:var(--muted)}.msg{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 10px}
+</style>
+</helmet>
+<div class="pd dark doc fc" style="width: 1440px; height: 1600px">
+<div class="ns" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="files" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Files" sel="prd" h="835" hint-size="268px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">prd-checkout.md</span><span class="badge pri">3</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split right<kbd class="q">⌘\</kbd></button></div>
+</div>
+<div class="cbar">
+<span class="fx g4 mono ell">docs <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> <span style="color: var(--text)">prd-checkout.md</span></span>
+<span class="chip">Markdown</span>
+<div class="sp"></div>
+<div class="seg sm" role="group" aria-label="View"><button><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Edit</button><button class="on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button><button><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Side by side</button></div>
+<button class="fx g6 b" style="color: var(--pri)"><i class="swt on"></i>Annotate on<kbd class="q">⌘⇧A</kbd></button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Find<kbd class="q">⌘F</kbd></button>
+<button class="ib" aria-label="More file actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</div>
+<div class="fx grow mh0" style="gap: 0; align-items: stretch">
+<div class="fc grow mh0">
+<div class="banner"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-7l-5 4v-4H4zM8 9h8M8 12h5"/></svg><span class="grow">Click a block to add a note. Select text first to quote it exactly. Links do not open while Annotate is on.</span><button class="btn sm">Done</button></div>
+<div class="grow mh0 hid rel" data-cut="1" style="padding: 18px 28px 0 48px">
+<div class="md">
+<h1>Discount codes at checkout</h1>
+<p class="an"><span class="badge pri">1</span>Shoppers enter one code on the payment step and see the new total before they pay.</p>
+<h2>Goals</h2>
+<ul><li>One code per order, applied before tax</li><li><span class="hv">Clear error when a code is expired or used up</span> <span class="tip" style="margin-left: 8px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Click to add a note</span></li><li><span class="an"><span class="badge pri" style="left: -52px">2</span>No extra round trip for carts without a code</span></li></ul>
+<h2>Rules</h2>
+<p>Percent codes skip sale items. <span style="background: var(--pc); color: var(--on-pc)">Amount codes apply to the whole cart</span>, and the total never goes below zero.</p>
+<div style="height: 232px"></div>
+<h2 style="margin-top: 4px">API</h2>
+<p class="an"><span class="badge pri">3</span>POST /cart/discount returns the updated cart, or 422 with a reason.</p>
+</div>
+<div class="pop fc g8" style="position: absolute; left: 48px; top: 372px; width: 470px">
+<div class="fx g8"><span class="b grow">Note on line 16</span><span class="note">Draft is kept if you click away</span></div>
+<div class="q" style="font-size: 12.5px">“Amount codes apply to the whole cart”</div>
+<label class="inp ta foc" style="min-height: 72px"><span>Say what happens when the amount is larger than the cart total.▍</span></label>
+<div class="fx g8"><span class="note grow">Enter adds a new line</span><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn prim">Add note<kbd>⌘↵</kbd></button></div>
+</div>
+</div>
+</div>
+<div class="fc low bl" style="width: 320px">
+<div class="sh" style="padding-left: 12px"><span class="t-h grow">Notes · 3 in this file</span><button class="ib" aria-label="Close notes and turn Annotate off"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="fx g6" style="padding: 0 10px 8px"><button class="btn sm grow"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy as prompt</button><button class="btn sm prim grow"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send to…<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+<div class="fc g8 grow mh0 hid" data-cut="1" style="padding: 0 10px">
+<div class="card nc"><div class="fx g6"><span class="badge pri">1</span><span class="chip">L8</span><span class="sp"></span><button class="btn sm ghost">Edit</button><button class="btn sm ghost" style="color: var(--danger)">Delete</button></div><span class="q">“Shoppers enter one code on the payment step…”</span><span>Say it is one code per order, not per item.</span></div>
+<div class="card nc" style="background: var(--sc); border-color: var(--pri)"><div class="fx g6"><span class="badge pri">2</span><span class="chip">L14</span><span class="sp"></span><button class="btn sm ghost">Edit</button><button class="btn sm ghost" style="color: var(--danger)">Delete</button></div><span class="q">“No extra round trip for carts without a code”</span><span>Also skip the discount call when the cart total is 0.</span></div>
+<div class="card nc"><div class="fx g6"><span class="badge pri">3</span><span class="chip">L20</span><span class="chip warn"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>Text changed</span><span class="sp"></span><button class="btn sm ghost">Edit</button></div><span class="q">“returns the updated cart, or 422 with a reason”</span><span>List the reasons: expired, used up, not for these items.</span><div class="fx g8"><span class="note grow">The quote moved or was edited.</span><button class="btn sm">Re-attach</button><button class="btn sm ghost" style="color: var(--danger)">Delete</button></div></div>
+<div class="up" style="margin-top: 4px">Other files with notes</div>
+<button class="row" style="margin: 0; padding-left: 8px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="mono ell grow">src/checkout/discount.ts</span><span class="badge q">2</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+<button class="row" style="margin: 0; padding-left: 8px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="mono ell grow">README.md</span><span class="badge q">1</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
+<div class="bt fx" style="height: 34px; padding: 0 12px; font-size: 11.5px"><span class="mu grow">6 notes in 3 files will be sent</span><button class="lnk">Clear this file's notes</button></div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" file="docs/prd-checkout.md" pos="Ln 15, Col 1" counts="140 words · 35 lines" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+<div style="padding: 24px 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div class="spec"><span class="cap">Send to…: choose the session</span>
+<div class="menu">
+<div class="mh">Sessions in harbor-shop</div>
+<div class="mi on"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span></div>
+<div class="mi"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Fix flaky cart test</span><span class="hint mu t-xs">queued</span></div>
+<div class="mi"><i class="st idle"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell">zsh</span><span class="hint mu t-xs">pasted, not run</span></div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New chat with these notes</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview the prompt first…</div>
+</div>
+<span class="note">The text goes into the message box. Nothing is sent until you press Enter there.</span></div>
+<div class="spec"><span class="cap">Prompt preview</span>
+<div class="card fc hid"><div class="fx g8 bb" style="padding: 6px 10px"><span class="b grow">6 notes · 3 files</span><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy</button></div>
+<div class="code" style="border-radius: 0; white-space: pre-wrap; font-size: 11.5px">Apply the following review feedback. For each item, locate the quoted text near the given line and revise it according to the comment.
+
+## docs/prd-checkout.md
+1. Line 8 — "Shoppers enter one code…"
+   Say it is one code per order, not per item.
+2. Line 14 — "No extra round trip…"
+   Also skip the discount call when the total is 0.</div>
+<div class="fx g8" style="padding: 8px 10px; justify-content: flex-end"><button class="btn sm">Cancel</button><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send</button></div></div></div>
+<div class="spec"><span class="cap">After sending: notes are kept</span>
+<div class="card nc"><div class="fx g6"><span class="badge q">1</span><span class="chip">L8</span><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Sent 14:06</span></div><span class="note">to Discount codes at checkout</span><span>Say it is one code per order, not per item.</span></div>
+<div class="toast"><i class="st done"></i><span class="grow">Sent to Discount codes at checkout. Notes kept.</span><button class="btn sm">Undo</button></div>
+<div class="fx g8"><button class="btn sm">Clear sent notes</button><button class="btn sm dis" data-nolint="1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Copied</button></div></div>
+<div class="spec"><span class="cap">Edit a note · delete with undo</span>
+<div class="card nc"><div class="fx g6"><span class="badge pri">2</span><span class="chip">L14</span><span class="sp"></span><span class="note">Editing</span></div><label class="inp ta foc" style="min-height: 52px"><span>Also skip the discount call when the cart total is 0 or less.▍</span></label><div class="fx g6" style="justify-content: flex-end"><button class="btn sm">Cancel</button><button class="btn sm prim">Save<kbd>⌘↵</kbd></button></div></div>
+<div class="toast"><span class="grow">Note deleted</span><button class="btn sm">Undo</button></div>
+<div class="toast"><span class="grow">3 notes cleared in prd-checkout.md</span><button class="btn sm">Undo</button></div></div>
+<div class="spec"><span class="cap">Draft kept after clicking away</span>
+<div class="card nc"><div class="fx g6"><span class="chip warn"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Draft</span><span class="chip">L16</span><span class="sp"></span><button class="btn sm">Continue</button><button class="btn sm ghost" style="color: var(--danger)">Discard</button></div><span class="q">“Amount codes apply to the whole cart”</span><span>Say what happens when the amount is larger than…</span></div></div>
+<div class="spec"><span class="cap">Notes panel: empty states by file kind</span>
+<div class="card msg"><span class="b">No notes in this file yet</span><span class="note">Click a block in the preview. Select text first to quote it exactly.</span></div>
+<div class="card msg"><span class="b">discount.ts has no preview</span><span class="note">Notes work on Markdown and HTML previews.</span></div>
+<div class="card msg"><span class="b">No file open</span><span class="note">3 notes in other files can still be copied or sent.</span></div></div>
+<div class="spec" style="grid-column: span 2"><span class="cap">HTML preview: pick an element</span>
+<div class="fs g12">
+<div class="grow" style="background: #ffffff; color: #1f2328; padding: 14px 18px; border-radius: 6px; font-family: Georgia, serif"><div style="font-size: 18px; font-weight: 700">Harbor Shop checkout</div><div style="font-size: 13px; margin: 6px 0 12px"><span style="outline: 2px dashed #9a6700; outline-offset: 3px">Enter a discount code before you pay.</span> <span style="display: inline-block; background: #0969da; color: #ffffff; font: 700 10.5px/16px sans-serif; padding: 0 5px; border-radius: 8px; margin-left: 6px">1</span></div><span style="display: inline-block; background: #1f2328; color: #ffffff; padding: 5px 14px; border-radius: 4px; font-size: 13px; outline: 2px solid #0969da; outline-offset: 3px">Apply code</span><span style="display: inline-block; background: #0969da; color: #ffffff; font: 600 11px/18px ui-monospace, monospace; padding: 0 6px; margin-left: 10px">&lt;button&gt; · line 42</span></div>
+<div class="pop fc g8" style="width: 300px"><span class="b">Note on &lt;button&gt; (line 42)</span><span class="q" style="font-size: 12.5px">“Apply code”</span><label class="inp ta" style="min-height: 44px"><span class="ph">What should change here?</span></label><div class="fx g8" style="justify-content: flex-end"><button class="btn sm">Cancel</button><button class="btn sm prim dis" data-nolint="1">Add note<kbd>⌘↵</kbd></button></div></div>
+</div>
+<span class="note">Blue outline: under the pointer. Dashed amber outline with a number: already has a note. ⌘-click follows a link as usual.</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

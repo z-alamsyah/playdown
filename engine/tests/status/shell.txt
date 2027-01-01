@@ -1,0 +1,41 @@
+# A shell that says how its commands ended: a build that fails, one that is
+# stopped, and one that ends while nobody looks.
+output "\u001b]0;~/shop\u0007% "
+is {"status":"idle","title":"~/shop"}
+typed "m"
+output "m"
+typed "ake\r"
+output "ake\r\n\u001b]133;C\u0007"
+after 500
+output "cc -c one.c\r\ncc -c two.c\r\n${.*3000}\r\n"
+after 1000
+is {"status":"working","title":"~/shop"}
+output "two.c:3: error\r\n\u001b]133;D;2\u0007\u001b]0;~/shop\u0007% "
+is {"status":"idle","title":"~/shop","exit":2}
+after 5000
+typed "make test\r"
+output "make test\r\n\u001b]133;C\u0007"
+is {"status":"idle","title":"~/shop"}
+after 1000
+output "${.*2500}"
+after 1000
+is {"status":"working","title":"~/shop"}
+typed "\u0003"
+output "^C\r\n\u001b]133;D;130\u0007% "
+is {"status":"idle","title":"~/shop","exit":130}
+after 1000
+typed "make\r"
+output "\u001b]133;C\u0007"
+is {"status":"idle","title":"~/shop"}
+hidden
+after 1000
+output "${.*2500}"
+after 1000
+is {"status":"working","title":"~/shop"}
+output "done\r\n\u001b]133;D;0\u0007% "
+is {"status":"done","title":"~/shop","exit":0}
+after 60000
+shown
+after 1000
+typed "\r"
+is {"status":"idle","title":"~/shop","exit":0}

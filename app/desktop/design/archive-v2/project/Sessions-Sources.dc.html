@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pull requests, worktrees, servers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="pd dark board" style="width: 1920px; height: 1200px">
+
+<div class="piece"><div class="cap">Pull requests</div>
+<div class="pal">
+<div class="q"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg><span class="grow">cart</span></div>
+<div class="ls">
+<div class="pi on"><span class="mut">214</span><span class="m"><span class="ell">Keep the cart when the session expires</span><span class="p ell">mira · fix/cart-session</span></span><button class="ib sm" aria-label="Open on GitHub"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19H5V5H12V3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V12H19V19ZM14 3V5H17.6L7.8 14.8L9.2 16.2L19 6.4V10H21V3H14Z"/></svg></button><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="pi"><span class="mut">209</span><span class="m"><span class="ell">Cart badge counts bundles once</span><span class="p ell">jonas · cart-badge</span></span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="pi" style="color: var(--muted)"><span class="mut">206</span><span class="m"><span class="ell">Draft: cart drawer on mobile</span><span class="p ell">sam · cart-drawer</span></span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+</div>
+<div class="foot"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+<span>Checking out 214 into a worktree</span></div>
+</div></div>
+
+<div class="piece"><div class="cap">Pull requests, GitHub not ready</div>
+<div class="pal" style="width: 420px"><div class="empty" style="padding: 34px 0"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 20.4 18.4 19 15 15.6 13.6 17 17 20.4ZM7.5 8H11V13.6L5.6 19L7 20.4L13 14.4V8H16.5L12 3.5L7.5 8Z"/></svg><span class="l">Sign in to GitHub first</span><button class="btn">Open a Terminal</button></div></div></div>
+
+<div class="piece"><div class="cap">Pull requests, none</div>
+<div class="pal" style="width: 320px"><div class="empty" style="padding: 34px 0"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 20.4 18.4 19 15 15.6 13.6 17 17 20.4ZM7.5 8H11V13.6L5.6 19L7 20.4L13 14.4V8H16.5L12 3.5L7.5 8Z"/></svg><span class="l">No open pull requests</span></div></div></div>
+
+<div class="piece"><div class="cap">New worktree</div>
+<div class="dlg"><h3>New worktree</h3>
+<label class="inp focus"><input aria-label="Branch name" value="fix/cart-rounding"></label>
+<div class="srow" style="margin-top: 8px"><span class="n">Start an agent in it</span><span class="sw on" role="switch" aria-checked="true" aria-label="Start an agent in it"></span></div>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Create</button></div></div></div>
+
+<div class="piece"><div class="cap">Worktree could not be made</div>
+<div class="dlg"><h3>New worktree</h3>
+<label class="inp" style="border-color: var(--danger)"><input aria-label="Branch name" value="fix/cart test"></label>
+<p class="risk" style="margin-top: 8px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 15H13V17H11V15ZM11 7H13V13H11V7ZM12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C17.5 22 22 17.5 22 12C22 6.5 17.5 2 12 2ZM12 20C7.6 20 4 16.4 4 12C4 7.6 7.6 4 12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20Z"/></svg>Not a valid branch name.</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri" disabled style="opacity:.45">Create</button></div></div></div>
+
+<div class="piece"><div class="cap">Connect to a server</div>
+<div class="dlg wide"><h3>Connect to a server</h3>
+<label class="field"><span>Host</span><span class="inp focus"><input aria-label="Host" value="dev@buildbox"></span></label>
+<label class="field"><span>Folder</span><span class="inp"><input aria-label="Folder" value="~/harbor-shop"></span></label>
+<div class="list">
+<button class="row on" style="width:100%"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow" style="text-align:left">buildbox</span><span class="t">Linux · arm64</span></button>
+<button class="row" style="width:100%"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow" style="text-align:left">lab-linux</span><span class="t">Linux · x64</span></button>
+<button class="row dimmed" style="width:100%"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15V19H5V15H19ZM20 13H4C3.5 13 3 13.5 3 14V20C3 20.5 3.5 21 4 21H20C20.5 21 21 20.5 21 20V14C21 13.5 20.5 13 20 13ZM7 18.5C6.2 18.5 5.5 17.8 5.5 17C5.5 16.2 6.2 15.5 7 15.5C7.8 15.5 8.5 16.2 8.5 17C8.5 17.8 7.8 18.5 7 18.5ZM19 5V9H5V5H19ZM20 3H4C3.5 3 3 3.5 3 4V10C3 10.5 3.5 11 4 11H20C20.5 11 21 10.5 21 10V4C21 3.5 20.5 3 20 3ZM7 8.5C6.2 8.5 5.5 7.8 5.5 7C5.5 6.2 6.2 5.5 7 5.5C7.8 5.5 8.5 6.2 8.5 7C8.5 7.8 7.8 8.5 7 8.5Z"/></svg><span class="ell grow" style="text-align:left">studio-mini</span><span class="mark off" role="img" aria-label="Disconnected"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.3"/></svg></span>
+</button>
+</div>
+<div class="acts"><button class="ib left" aria-label="Look again for machines"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 6.3C16.2 4.9 14.2 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.8 20 18.8 17.4 19.7 14H17.7C16.8 16.3 14.6 18 12 18C8.7 18 6 15.3 6 12C6 8.7 8.7 6 12 6C13.6 6 15.1 6.7 16.2 7.8L13 11H20V4L17.7 6.3Z"/></svg></button><button class="btn quiet">Cancel</button><button class="btn pri">Connect</button></div></div></div>
+
+<div class="piece"><div class="cap">Connecting</div>
+<div class="dlg wide"><h3>Connecting to buildbox</h3>
+<p style="display:flex;gap:8px;align-items:center"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+Starting the engine there</p>
+<div class="acts"><button class="btn quiet">Cancel</button></div></div></div>
+
+<div class="piece"><div class="cap">Server wants a login</div>
+<div class="dlg wide"><h3>Approve the login for buildbox</h3>
+<p class="mono">https://login.tailnet.example/a/7f3c2e</p>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Open Login Page</button></div></div></div>
+
+<div class="piece"><div class="cap">Could not connect</div>
+<div class="dlg wide"><h3>Could not connect to buildbox</h3>
+<p class="risk"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 15H13V17H11V15ZM11 7H13V13H11V7ZM12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C17.5 22 22 17.5 22 12C22 6.5 17.5 2 12 2ZM12 20C7.6 20 4 16.4 4 12C4 7.6 7.6 4 12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20Z"/></svg>The host key has changed.</p>
+<div class="acts"><button class="btn quiet">Close</button><button class="btn">Try Again</button></div></div></div>
+
+<div class="piece"><div class="cap">Folder on a server</div>
+<div class="dlg"><h3>Open a folder on buildbox</h3>
+<label class="inp focus"><input aria-label="Folder" value="~/tide-api"></label>
+<div class="acts"><button class="btn quiet">Cancel</button><button class="btn pri">Open</button></div></div></div>
+
+<div class="piece"><div class="cap">Chat becomes a terminal</div>
+<div class="frame" style="width: 420px; height: 190px; display: flex"><div class="empty"><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+<span class="l">Switching to a terminal</span></div></div></div>
+
+<div class="piece"><div class="cap">Cannot switch yet</div>
+<div class="toast" style="padding-right: 16px"><span>Wait until Claude is done, then switch</span></div></div>
+
+<div class="piece"><div class="cap">Terminal ended</div>
+<div class="frame win" style="width: 520px; height: 190px"><main class="main"><div class="rel"><div class="term" data-cut="1"> Test Files  <span class="r">1 failed</span> (1)
+      Tests  <span class="r">1 failed</span> | 8 passed (9)
+<span class="d">Exited with code 1</span></div>
+<div class="float" style="right: 10px; bottom: 10px"><button class="ib sm" aria-label="Run again"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 6.3C16.2 4.9 14.2 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.8 20 18.8 17.4 19.7 14H17.7C16.8 16.3 14.6 18 12 18C8.7 18 6 15.3 6 12C6 8.7 8.7 6 12 6C13.6 6 15.1 6.7 16.2 7.8L13 11H20V4L17.7 6.3Z"/></svg></button><button class="ib sm" aria-label="Close"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4Z"/></svg></button></div>
+<span class="tip abs" style="right: 62px; bottom: 12px">Run again</span></div></main></div></div>
+
+<div class="piece"><div class="cap">Terminal did not start</div>
+<div class="frame" style="width: 420px; height: 190px; display: flex"><div class="empty"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 15H13V17H11V15ZM11 7H13V13H11V7ZM12 2C6.5 2 2 6.5 2 12C2 17.5 6.5 22 12 22C17.5 22 22 17.5 22 12C22 6.5 17.5 2 12 2ZM12 20C7.6 20 4 16.4 4 12C4 7.6 7.6 4 12 4C16.4 4 20 7.6 20 12C20 16.4 16.4 20 12 20Z"/></svg><span class="l">zsh could not start</span><span class="mono">no such file: /opt/zsh/bin/zsh</span><button class="btn">Try Again</button></div></div></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

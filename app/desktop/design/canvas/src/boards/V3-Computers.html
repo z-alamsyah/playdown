@@ -1,0 +1,82 @@
+<!-- board w=1440 h=900 title="V3 Computers: a sidebar panel beside the tabs, and the Add a computer popup" -->
+<div class="pd dark v-app" style="width: 1440px; height: 900px">
+<<v3strip sel="web-app">>
+<div class="v-body">
+<<v3rail computers="1">>
+<aside class="v-side nb wide" aria-label="Sidebar">
+<<v3new>>
+<section class="v-panel grow" aria-label="Computers">
+<div class="v-ph"><span style="padding-left: 4px">Computers</span><button class="v-pbtn tone sm" style="text-transform: none; letter-spacing: 0">[[plus:14]]Add</button></div>
+<div class="v-pb" style="padding-top: 4px">
+
+<div class="v-cp" style="--c:var(--c1)"><div class="v-cph"><span class="ch">[[right:14]]</span><span class="v-av">[[pc:16]]</span><div class="nm"><b>MacBook Kerja<span class="v-nt">This Mac</span></b><span><i class="v-st"></i>Engine 2.1.0</span></div></div></div>
+
+<div class="v-cp" style="--c:var(--c2)"><div class="v-cph"><span class="ch">[[down:14]]</span><span class="v-av">[[pc:16]]</span><div class="nm"><b>Mac mini</b><span><i class="v-st"></i>Tailscale · Full access</span></div><button class="ib" aria-label="Rename, Forget">[[more:16]]</button></div>
+<div class="v-cpb">
+<div class="v-use"><span>CPU</span><span class="v-bar"><i class="v-bda" style="width:91%"></i></span><b class="v-da">91%</b><span>RAM</span><span class="v-bar"><i class="v-bok" style="width:44%"></i></span><b class="v-ok">44%</b></div>
+<div class="v-ch" style="font-weight: 400; font-size: 12px; padding: 0 6px"><span class="mu">Engine</span><span class="n" style="font-weight: 500">2.1.0</span></div>
+<div class="v-lbl">Projects</div>
+<div class="v-pjr hov"><span class="fo">[[folder:16]]</span><div class="m"><b>playdown</b><span>~/oss/playdown · main</span></div><span class="v-nb" aria-label="1 needs you">1</span><span class="ct">2 sessions</span></div>
+<div class="v-pjr"><span class="fo">[[folder:16]]</span><div class="m"><b>playdown-remote</b><span>~/oss/playdown-remote · main</span></div><span class="ct">1 session</span></div>
+<div class="v-pjr"><span class="fo" style="color: var(--muted)">[[folder:16]]</span><div class="m"><b style="color: var(--muted)">api-docs</b><span>~/oss/api-docs · recent</span></div><button class="ct" style="color: var(--primary); font-weight: 500">Open</button></div>
+<div class="v-cpa"><button class="v-pbtn line sm">[[folderopen:14]]Open folder…</button><button class="v-pbtn line sm">[[plus:14]]Agent</button><button class="v-pbtn line sm">[[plus:14]]Terminal</button></div>
+</div></div>
+
+<div class="v-cp" style="--c:var(--c3)"><div class="v-cph"><span class="ch">[[right:14]]</span><span class="v-av" style="opacity: .6">[[pc:16]]</span><div class="nm"><b style="color: var(--muted)">Linux box</b><span><i class="v-st" style="background: var(--faint)"></i>Not reachable · View only</span></div></div></div>
+</div>
+</section>
+</aside>
+<div class="v-rzv" role="separator" aria-label="Resize sidebar"></div>
+<main class="v-main">
+<div class="v-panes"><section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab"><span class="v-sic">[[chat:13]]<i class="run"></i></span>Wave 2 build<span class="v-badge">UI</span><button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab file on"><span class="v-ext ts">TS</span>list.ts<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<div class="v-ftb">
+<div class="v-crumb">[[folder:14]]src[[right:13]]chats[[right:13]]<b>list.ts</b>[[right:13]]<span class="here">loadPage</span></div>
+<button class="v-tbtn">[[addcomment:14]]Annotate</button>
+<button class="v-tbtn">[[search:14]]Find</button>
+</div>
+<div class="code" data-cut="1"><<code lang="ts" start="48" cur="58" g="57:gm,58:gm,59:ga">>
+import { api } from "./api";
+import type { Chat, Page } from "./types";
+
+const PAGE_SIZE = 50;
+
+/** Loads one page of chats, newest first. Private chats stay out of exports. */
+export async function loadPage(page: number): Promise<Page<Chat>> {
+  const res = await api.get("/api/chats", { page, size: PAGE_SIZE });
+  if (!res.ok) throw new Error(`chats: ${res.status}`);
+  const items = res.data.items as Chat[];
+  const visible = items.filter((c) => !c.archived);
+  const total = res.data.total ?? visible.length;
+  return { items: visible, page, pages: Math.ceil(total / PAGE_SIZE) };
+}
+
+export function pageOf(index: number): number {
+  return Math.floor(index / PAGE_SIZE) + 1;
+}
+<</code>></div>
+</section></div>
+<<v3dock h="214">>
+</main>
+</div>
+<footer class="v-sb" aria-label="Status bar"><span class="it">[[file:13]]<b>src/chats/list.ts</b></span><span class="it">Ln 58, Col 12</span><span class="it">214 lines</span><span class="it">[[branch:13]]feat/chats<span>↑2 ↓1</span></span><span class="sp"></span><<v3sbr counts="1" limit="1" dock="1">></footer>
+
+<div class="v-pop" role="dialog" aria-label="Add a computer" style="left: 922px; top: 120px; width: 440px">
+<div class="hd"><h2>Add a computer</h2><span class="grow"></span><button class="ib" aria-label="Close">[[close:18]]</button></div>
+<div class="v-step done"><span class="no">[[check:14]]</span><div class="m"><div class="lb">Link, or address and code</div>
+<div class="v-fld">playdown://pair?a=studio-pc&amp;c=482913</div>
+<div class="v-or"><div class="v-fld"><span class="ph">Address</span></div><div class="v-fld cd"><span class="ph">Code</span></div></div></div></div>
+<div class="v-step now"><span class="no">2</span><div class="m"><div class="lb">Approve on “Studio PC”</div>
+<div class="v-digits">61 07</div>
+<div class="v-hint">Approve there only if it shows this number.</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 12px"><<m-work>><span class="mut">Waiting for Studio PC</span><span class="grow"></span><button class="v-pbtn line sm">Cancel</button></div></div></div>
+<div class="v-step todo"><span class="no">3</span><div class="m"><div class="lb">Name and colour</div>
+<div class="v-fld sans">Studio PC</div>
+<div class="v-cols"><i style="background:#aea5e0"></i><i style="background:#6cbbb3"></i><i style="background:#d69d80"></i><i class="on" style="background:#9aaec4"></i><i style="background:#d09fc6"></i><i style="background:#9ab589"></i><i style="background:#bfab7a"></i><i style="background:#74b0cb"></i><i style="background:#dd979f"></i><i style="background:#aaa49b"></i></div></div></div>
+<div class="acts"><button class="v-pbtn" disabled style="opacity: .45">Done</button></div>
+</div>
+</div>

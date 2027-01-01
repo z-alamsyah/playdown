@@ -1,0 +1,235 @@
+<!-- board w=2540 h=3114 title="Rows and list states" -->
+<style>
+.colx{display:flex;flex-direction:column;gap:40px}
+</style>
+<div class="pd dark board" style="width: 2540px; height: 3114px">
+
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Your messages</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-day">Yesterday</div>
+<div class="c-bubble">Where does checkout apply a discount code?</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>17:42</span></div>
+<div class="c-day">Today</div>
+<div class="c-bubble">Add percent discount codes to checkout. Sale items are excluded. Keep the fixed amounts working as they do now, and tell me before you touch the cart totals.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:01</span></div>
+<div class="c-bubble"><div class="c-atts"><button class="c-thumb" aria-label="Open picture"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt=""></button><button class="c-thumb" aria-label="Open picture">[[photo:24]]</button></div><div class="c-said">This is what the checkout shows now</div></div>
+<div class="c-utime"><button class="c-copy done" aria-label="Copied">[[check:13]]</button><span>14:05</span></div>
+<div class="c-bubble"><div class="c-atts"><span class="c-file">[[doc:15]]<span>discount-rules.pdf</span></span></div><div class="c-said">The rules are in here</div></div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:06</span></div>
+<div class="c-bubble"><span class="cmd">/review </span>src/checkout</div>
+<div class="c-utime"><span>14:07</span></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Message on its way</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-bubble">Also check the free-shipping code</div>
+<div class="c-utime"><i class="c-spin"></i></div>
+<div class="c-bubble">Here is the receipt</div>
+<div class="c-utime"><span>Uploading 62%</span><i class="c-spin"></i></div>
+<div class="c-bubble">And the gift-card one</div>
+<div class="c-utime"><span>Waiting for connection</span><i class="c-spin"></i></div>
+<div class="c-bubble">Then run the whole test suite</div>
+<div class="c-utime"><span>Sends when Claude is done · </span><button>Cancel</button></div>
+<div class="c-bubble">And push the branch</div>
+<div class="c-utime"><span class="bad">Not sent · </span><button>Retry</button></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Notes and dividers</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-note">Thinking…</div>
+<div class="c-note">Thought for 12s</div>
+<div class="c-note">Stopped.</div>
+<div class="c-note">The usage limit resets at 18:00.</div>
+<div class="c-note err">API error: the request timed out. Retrying in 5s.</div>
+<div class="c-div">Conversation compacted</div>
+<div class="c-div">Switched to Sonnet 5.5</div>
+<div class="c-div">Effort: High</div>
+<div class="c-div">Ultracode on</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Pinned message, Latest</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list" data-cut="1">
+<div class="c-pin"><div><button aria-label="Go to this message" data-cut="1">Add percent discount codes to checkout. Sale items are excluded. Keep the fixed amounts working as they do now, and tell me before you touch the cart totals.</button></div></div>
+<div class="c-col">
+<div class="c-md"><p>I read <code>src/checkout/discount.ts</code> and the cart code around it.</p><p>Percent codes need one new rule and a guard for sale items. Fixed amount codes go through the same function, so they keep working as they do now.</p><p>Nothing else in <code>src/checkout</code> calls <code>applyCode()</code>.</p><p>The rule is in.</p></div>
+</div>
+<button class="c-latest" aria-label="Jump to the latest message">[[arrowdown:14]]Latest</button>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Older turns loading</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list">
+<div class="c-col">
+<div class="c-older"><i class="c-spin"></i></div>
+<div class="c-md"><p>The fix is in place. Next I am checking the two other discount types.</p></div>
+</div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Earlier steps</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<button class="c-earlier">Show 42 earlier steps</button>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Bash</b><span class="d">Run the discount tests</span>[[right:16]]</button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span>[[right:16]]</button></div>
+<div class="c-md"><p>All 14 tests pass.</p></div>
+<div class="c-meta plain">14:09 · 2m 4s · $0.31 total</div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Earlier steps loading</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<button class="c-earlier busy" disabled>Loading…</button>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Bash</b><span class="d">Run the discount tests</span>[[right:16]]</button></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span>[[right:16]]</button></div>
+</div></div>
+</div>
+</div>
+</div>
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Reply</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-md">
+<p>Found it. <code>applyDiscount()</code> runs once for each line item and then <strong>again</strong> for the cart total, so a code is counted twice as soon as there are two items. The rule is described in the <a href="https://harbor-shop.example/docs/pricing">pricing notes</a>.</p>
+<ul>
+<li>The discount is now applied to the cart total only</li>
+<li>A code can be used once per order: <code>usedCodes</code> is checked first</li>
+<li>Three new tests cover carts with one, two and five items</li>
+</ul>
+<table>
+<thead><tr><th>Cart</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>1 item, SAVE10</td><td>$90.00</td><td>$90.00</td></tr>
+<tr><td>2 items, SAVE10</td><td>$162.00</td><td>$180.00</td></tr>
+<tr><td>5 items, SAVE10</td><td>$405.00</td><td>$450.00</td></tr>
+</tbody>
+</table>
+<pre><code>export function applyDiscount(cart: Cart, code: DiscountCode): number {
+  if (cart.usedCodes.includes(code.id)) return cart.total;
+  return round(cart.total * (1 - code.percent / 100));
+}</code></pre>
+<p>The change is in <code>src/checkout/discount.ts:21</code>. All 14 tests pass with <code>pnpm test discount</code>.</p>
+</div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:02 · 48s · $0.18 total</span></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Other markdown</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-md">
+<h1>Discount fix</h1>
+<h2>What changed</h2>
+<h3>Checkout</h3>
+<p>The code is applied <strong>once</strong>, to the <em>cart total</em>, <del>not to each line</del>.</p>
+<ul>
+<li>Percent codes</li>
+<li>Fixed amount codes, see <code>FIVEOFF</code>
+<ul><li>Never below zero</li></ul></li>
+</ul>
+<ol>
+<li>Apply the code to the total</li>
+<li>Round to the nearest cent</li>
+</ol>
+<ul>
+<li class="task"><i class="c-box on">[[check:10]]</i>Fix <code>applyDiscount()</code></li>
+<li class="task"><i class="c-box"></i>Update the pricing notes</li>
+</ul>
+<blockquote><p>A code may be used once per order.</p></blockquote>
+<hr>
+<table>
+<thead><tr><th>Code</th><th align="center">Kind</th><th align="right">Off</th></tr></thead>
+<tbody>
+<tr><td>SAVE10</td><td align="center">percent</td><td align="right">10%</td></tr>
+<tr><td>FIVEOFF</td><td align="center">fixed</td><td align="right">$5.00</td></tr>
+</tbody>
+</table>
+</div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:04 · 12s · $0.21 total</span></div>
+</div></div>
+</div>
+</div>
+<div class="piece"><div class="cap">Reply being written</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"><div class="c-col">
+<div class="c-bubble">Why is the code counted twice?</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:01</span></div>
+<div class="c-note">Thought for 4s</div>
+<div class="c-tool"><div class="c-tool-h"><i class="c-dot"></i><b>Read</b><span class="d">src/checkout/discount.ts</span></div></div>
+<div class="c-md"><p>Found it. <code>applyDiscount()</code> runs once for each line item and then</p></div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add">[[plus:18]]</button><button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice">[[mic:18]]</button><button class="c-cb send" aria-label="Stop">[[stop:18]]</button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Empty chat</div>
+<div class="frame chatpane" style="width:780px;height:330px;flex:none">
+<div class="c-list c-hint" style="justify-content:center">Say something to Claude to begin.</div>
+<div class="c-status">[[folder:14]]<span>harbor-shop</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add">[[plus:18]]</button><button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice">[[mic:18]]</button><button class="c-cb send" aria-label="Send">[[up:18]]</button></div>
+</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Opening</div>
+<div class="frame chatpane" style="width:780px;height:120px;flex:none">
+<div class="c-list c-hint" style="justify-content:center">Loading…</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Ended session</div>
+<div class="frame chatpane" style="width:780px;height:120px;flex:none">
+<div class="c-list c-hint" style="justify-content:center">This session has ended.</div>
+</div>
+</div>
+<div class="piece"><div class="cap">No connection</div>
+<div class="frame chatpane" style="width:780px;height:120px;flex:none">
+<div class="c-list c-hint" style="justify-content:center">Waiting for connection</div>
+</div>
+</div>
+</div>
+<div class="colx" style="width:780px">
+<div class="piece"><div class="cap">Claude Code not found</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"></div><div class="c-err">Claude Code was not found on this computer.</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Process ended</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"></div><div class="c-err">Claude Code stopped (exit 1).<br>Error: connect ECONNREFUSED 127.0.0.1:443</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Could not send</div>
+<div class="frame chatpane" style="width:780px">
+<div class="c-list"></div><div class="c-err">Could not send the message: Claude Code is not running.</div>
+</div>
+</div>
+<div class="piece"><div class="cap">Picture viewer</div>
+<div class="frame" style="width:780px;height:440px"><div class="c-viewer" style="min-height:0;height:100%"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt=""><button class="c-viewer-x" aria-label="Close">[[close:22]]</button><div class="c-viewer-n">Tap the picture to zoom</div></div></div>
+</div>
+<div class="piece"><div class="cap">Full picture failed</div>
+<div class="frame" style="width:780px;height:440px"><div class="c-viewer" style="min-height:0;height:100%"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Crect width='480' height='320' fill='%23f6f8fa'/%3E%3Crect x='32' y='28' width='180' height='18' rx='4' fill='%231f2328'/%3E%3Crect x='32' y='72' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='128' width='416' height='44' rx='8' fill='%23ffffff' stroke='%23d0d7de'/%3E%3Crect x='32' y='196' width='150' height='14' rx='4' fill='%23cf222e'/%3E%3Crect x='32' y='244' width='416' height='48' rx='10' fill='%230969da'/%3E%3C/svg%3E" alt=""><button class="c-viewer-x" aria-label="Close">[[close:22]]</button><div class="c-viewer-n">Could not load the full picture.<button class="c-btn">Try again</button></div></div></div>
+</div>
+<div class="piece"><div class="cap">Light</div>
+<div class="pd light frame" style="width:780px;height:760px;display:flex;flex-direction:column"><<chat-main>></div>
+</div>
+<div class="piece"><div class="cap">Dim</div>
+<div class="pd dim frame" style="width:780px;height:760px;display:flex;flex-direction:column"><<chat-main>></div>
+</div>
+</div>
+
+</div>

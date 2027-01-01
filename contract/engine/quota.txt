@@ -1,0 +1,239 @@
+# The quota of accounts: quota-axi is installed, says who is signed in, and reads
+# two providers. One of them needs the Keychain.
+# needs: demo
+# group: quota settings
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"quota_status","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "version": "0.1.74",
+        "installed": null,
+        "node": "24.11.0",
+        "node_ok": true,
+        "brew": true,
+        "installing": false,
+        "node_installing": false,
+        "providers": [
+          {"id": "claude", "name": "Claude Code"},
+          {"id": "codex", "name": "Codex"},
+          {"id": "cursor", "name": "Cursor"},
+          {"id": "copilot", "name": "GitHub Copilot"},
+          {"id": "grok", "name": "Grok"},
+          {"id": "kimi", "name": "Kimi"}
+        ]
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"quota_read","args":{}}
+desktop ← {"ev": "rpc_result", "error": "quota-axi is not installed", "ok": false, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"quota_install","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "0.1.74", "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"quota_auth","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {"id": "claude", "name": "Claude Code", "state": "found", "folder": null},
+        {"id": "codex", "name": "Codex", "state": "found", "folder": null},
+        {"id": "cursor", "name": "Cursor", "state": "keychain", "folder": null},
+        {"id": "copilot", "name": "GitHub Copilot", "state": "expired", "folder": null},
+        {"id": "grok", "name": "Grok", "state": "none", "folder": null},
+        {"id": "kimi", "name": "Kimi", "state": "none", "folder": null}
+      ],
+      "rid": 4
+    }
+desktop → {"op":"rpc","rid":5,"cmd":"agent_folders_found","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"claude": ["${home}/.claude-work"], "codex": []}, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"agent_folder_add","args":{"provider":"claude","input":"~/.claude-work"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": "${home}/.claude-work", "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"agent_folder_add","args":{"provider":"claude","input":"~/.claude"}}
+desktop ← {"ev": "rpc_result", "error": "this is the default account", "ok": false, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"agent_folder_add","args":{"provider":"cursor","input":"~/.cursor-work"}}
+desktop ← {"ev": "rpc_result", "error": "this provider has one account only", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"settings_set","args":{"key":"meterProviders","value":["claude","cursor"]}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 9}
+desktop ← {"ev": "settings", "key": "meterProviders", "value": ["claude", "cursor"]}
+desktop → {"op":"rpc","rid":10,"cmd":"settings_set","args":{"key":"agentFolders","value":{"claude":["${home}/.claude-work"],"codex":[]}}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 10}
+desktop ← {"ev": "settings", "key": "agentFolders", "value": {"claude": ["${home}/.claude-work"], "codex": []}}
+desktop → {"op":"rpc","rid":11,"cmd":"quota_read","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "key": "claude",
+          "id": "claude",
+          "name": "Claude Code",
+          "plan": "max",
+          "account": "dev@example.com",
+          "status": "fresh",
+          "reason": null,
+          "auth": "usable",
+          "error": null,
+          "refreshed_at": "${a_a:time}",
+          "windows": [
+            {
+              "id": "five_hour",
+              "label": "5 hours",
+              "kind": "session",
+              "left": 0.72,
+              "used": 0.28,
+              "resets_at": "${r_a:int}",
+              "time_left": 0.4,
+              "pace": "behind",
+              "spend": null
+            },
+            {
+              "id": "seven_day",
+              "label": "7 days",
+              "kind": "weekly",
+              "left": 0.39,
+              "used": 0.61,
+              "resets_at": "${r_b:int}",
+              "time_left": 0.429,
+              "pace": "ahead",
+              "spend": null
+            }
+          ],
+          "credits": null,
+          "folder": null,
+          "not_set_up": false
+        },
+        {
+          "key": "claude:.claude-work",
+          "id": "claude",
+          "name": "Claude Code",
+          "plan": "max",
+          "account": "work@example.com",
+          "status": "fresh",
+          "reason": null,
+          "auth": "usable",
+          "error": null,
+          "refreshed_at": "${a_b:time}",
+          "windows": [
+            {
+              "id": "five_hour",
+              "label": "5 hours",
+              "kind": "session",
+              "left": 0.57,
+              "used": 0.43,
+              "resets_at": "${r_c:int}",
+              "time_left": 0.4,
+              "pace": "behind",
+              "spend": null
+            },
+            {
+              "id": "seven_day",
+              "label": "7 days",
+              "kind": "weekly",
+              "left": 0.24,
+              "used": 0.76,
+              "resets_at": "${r_d:int}",
+              "time_left": 0.429,
+              "pace": "ahead",
+              "spend": null
+            }
+          ],
+          "credits": null,
+          "folder": "${home}/.claude-work",
+          "not_set_up": false
+        },
+        {
+          "key": "cursor",
+          "id": "cursor",
+          "name": "Cursor",
+          "plan": null,
+          "account": null,
+          "status": "auth_required",
+          "reason": "keychain_access_required",
+          "auth": "unusable",
+          "error": null,
+          "refreshed_at": null,
+          "windows": [],
+          "credits": null,
+          "folder": null,
+          "not_set_up": false
+        }
+      ],
+      "rid": 11
+    }
+
+# The person said yes to macOS.
+desktop → {"op":"rpc","rid":12,"cmd":"quota_allow_keychain","args":{"provider":"cursor"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "key": "cursor",
+          "id": "cursor",
+          "name": "Cursor",
+          "plan": "plus",
+          "account": "dev@example.com",
+          "status": "fresh",
+          "reason": null,
+          "auth": "usable",
+          "error": null,
+          "refreshed_at": "${a_c:time}",
+          "windows": [
+            {
+              "id": "five_hour",
+              "label": "5 hours",
+              "kind": "session",
+              "left": 0.72,
+              "used": 0.28,
+              "resets_at": "${r_e:int}",
+              "time_left": 0.4,
+              "pace": "behind",
+              "spend": null
+            },
+            {
+              "id": "seven_day",
+              "label": "7 days",
+              "kind": "weekly",
+              "left": 0.39,
+              "used": 0.61,
+              "resets_at": "${r_f:int}",
+              "time_left": 0.429,
+              "pace": "ahead",
+              "spend": null
+            }
+          ],
+          "credits": null,
+          "folder": null,
+          "not_set_up": false
+        }
+      ],
+      "rid": 12
+    }
+desktop → {"op":"rpc","rid":13,"cmd":"quota_allow_keychain","args":{"provider":"codex"}}
+desktop ← {"ev": "rpc_result", "error": "this provider keeps nothing in the Keychain", "ok": false, "rid": 13}
+desktop → {"op":"rpc","rid":14,"cmd":"claude_meter_connect","args":{"on":false}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "id": "claude",
+          "name": "Claude Code",
+          "installed": true,
+          "logged_in": true,
+          "account": "dev@example.com",
+          "plan": "max",
+          "login_cmd": "claude auth login",
+          "limits": "bridge",
+          "connected": false
+        }
+      ],
+      "rid": 14
+    }
+desktop → {"op":"rpc","rid":15,"cmd":"quota_uninstall","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 15}
+desktop → {"op":"rpc","rid":16,"cmd":"quota_auth","args":{}}
+desktop ← {"ev": "rpc_result", "error": "quota-axi is not installed", "ok": false, "rid": 16}

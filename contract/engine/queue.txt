@@ -1,0 +1,29 @@
+# A message that is written while Claude works waits until the turn has ended, if
+# the client says that it may. One at a time, and the person can have it back.
+# needs: demo
+# group: chat
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"ui_attach","id":"c1"}
+desktop ← {"ev":"ui","id":"c1","meta":"${m:object}","pending":"${asks:list}","cmds":"${c:list}","offset":"${o:int}","from":0,"n":"${n:int}","win":"${w:list}","turns":"${t:list}"}
+desktop → {"op":"ui_send","id":"c1","text":"And the docs","cid":"q-1"}
+desktop ← {"ev": "ui_ack", "id": "c1", "cid": "q-1", "ok": false, "why": "busy"}
+desktop → {"op":"ui_send","id":"c1","text":"And the docs","cid":"q-1","queue":true}
+desktop ← {
+      "ev": "session_info",
+      "id": "c1",
+      "model": "Sonnet 5.5",
+      "context_left": 0.794,
+      "queued": {"text": "And the docs", "cid": "q-1"}
+    }
+desktop → {"op":"ui_send","id":"c1","text":"And the tests","cid":"q-2","queue":true}
+desktop ← {"ev": "ui_ack", "id": "c1", "cid": "q-2", "ok": false, "why": "queued"}
+desktop → {"op":"rpc","rid":1,"cmd":"chat_unqueue","args":{"id":"c1"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"text": "And the docs", "cid": "q-1"}, "rid": 1}
+desktop ← {"ev": "session_info", "id": "c1", "model": "Sonnet 5.5", "context_left": 0.794}
+desktop → {"op":"rpc","rid":2,"cmd":"chat_unqueue","args":{"id":"c1"}}
+desktop ← {"ev": "rpc_result", "error": "no message waits", "ok": false, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"chat_unqueue","args":{"id":"t1"}}
+desktop ← {"ev": "rpc_result", "error": "not a chat", "ok": false, "rid": 3}

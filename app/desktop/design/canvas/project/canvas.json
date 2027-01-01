@@ -1,0 +1,378 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T16:50:00Z"
+ },
+ "title": "Playdown desktop",
+ "launch": {
+  "view": "focused",
+  "file": "O2-Proto.dc.html"
+ },
+ "pages": [
+  {
+   "id": "proto",
+   "name": "Prototype"
+  },
+  {
+   "id": "optb",
+   "name": "Option B"
+  },
+  {
+   "id": "v3",
+   "name": "Version 3"
+  }
+ ],
+ "boards": {
+  "V3-Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Main: menu bar, rail, folders, Files and Meters, chat, terminal dock, status bar",
+   "page": "v3"
+  },
+  "V3-Files.dc.html": {
+   "x": 1520,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Files: markdown preview with the file toolbar, Outline, split next to a chat, status bar of a file",
+   "page": "v3"
+  },
+  "V3-Sessions.dc.html": {
+   "x": 3040,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Sessions: a sidebar panel beside the tabs, and the New agent popup",
+   "page": "v3"
+  },
+  "V3-Computers.dc.html": {
+   "x": 4560,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Computers: a sidebar panel beside the tabs, and the Add a computer popup",
+   "page": "v3"
+  },
+  "V3-Settings.dc.html": {
+   "x": 6080,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Settings: opens as a tab, sections on the left",
+   "page": "v3"
+  },
+  "V3-Windows.dc.html": {
+   "x": 7600,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Windows: one window for one folder, one for a computer and its folders",
+   "page": "v3"
+  },
+  "O2-Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Main: files, chat and code side by side, terminal dock, Activity column",
+   "page": "optb"
+  },
+  "O2-Files.dc.html": {
+   "x": 1520,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Files: code with find and outline, preview with notes, chat",
+   "page": "optb"
+  },
+  "O2-Sessions.dc.html": {
+   "x": 3040,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Sessions: full page with needs-you cards, history and the New agent popup",
+   "page": "optb"
+  },
+  "O2-Computers.dc.html": {
+   "x": 4560,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Devices: every computer, phone, tablet and browser, and one pairing popup",
+   "page": "optb"
+  },
+  "O2-Settings.dc.html": {
+   "x": 6080,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Settings: its own window",
+   "page": "optb"
+  },
+  "O2-Window.dc.html": {
+   "x": 0,
+   "y": 1700,
+   "w": 1440,
+   "h": 1288,
+   "title": "A1 Switch folder, open and move to a new window",
+   "page": "optb"
+  },
+  "O2-Start.dc.html": {
+   "x": 1520,
+   "y": 1700,
+   "w": 1440,
+   "h": 2310,
+   "title": "A2 First start and empty states",
+   "page": "optb"
+  },
+  "O2-ChatTools.dc.html": {
+   "x": 3040,
+   "y": 1700,
+   "w": 1440,
+   "h": 1880,
+   "title": "A3 Find, History, Details, Chat to Terminal",
+   "page": "optb"
+  },
+  "O2-Layout.dc.html": {
+   "x": 4560,
+   "y": 1700,
+   "w": 1440,
+   "h": 1532,
+   "title": "A4 Split, dock, hidden columns, dragging a tab",
+   "page": "optb"
+  },
+  "O2-Terminal.dc.html": {
+   "x": 6080,
+   "y": 1700,
+   "w": 1440,
+   "h": 1486,
+   "title": "A5 Terminal: split, find, exited, failed",
+   "page": "optb"
+  },
+  "O2-Chat.dc.html": {
+   "x": 7600,
+   "y": 1700,
+   "w": 1440,
+   "h": 5579,
+   "title": "A6 Everything in a chat",
+   "page": "optb"
+  },
+  "O2-Composer.dc.html": {
+   "x": 9120,
+   "y": 1700,
+   "w": 1440,
+   "h": 5712,
+   "title": "A7 Requests and the message box",
+   "page": "optb"
+  },
+  "O2-Tree.dc.html": {
+   "x": 0,
+   "y": 8000,
+   "w": 1440,
+   "h": 1260,
+   "title": "B1 File list: menus, new, rename, move, copy",
+   "page": "optb"
+  },
+  "O2-Search.dc.html": {
+   "x": 1520,
+   "y": 8000,
+   "w": 1440,
+   "h": 1840,
+   "title": "B2 Search everything, files, commands, text",
+   "page": "optb"
+  },
+  "O2-FileViews.dc.html": {
+   "x": 3040,
+   "y": 8000,
+   "w": 1440,
+   "h": 3030,
+   "title": "B3 File views and states",
+   "page": "optb"
+  },
+  "O2-SetApp.dc.html": {
+   "x": 0,
+   "y": 11600,
+   "w": 1440,
+   "h": 2057,
+   "title": "C1 Shortcuts, Editor, Terminal, Updates, playdown command",
+   "page": "optb"
+  },
+  "O2-SetAccounts.dc.html": {
+   "x": 1520,
+   "y": 11600,
+   "w": 1440,
+   "h": 2591,
+   "title": "C2 Accounts, limits and Voice",
+   "page": "optb"
+  },
+  "O2-SetAgent.dc.html": {
+   "x": 3040,
+   "y": 11600,
+   "w": 1440,
+   "h": 2576,
+   "title": "C3 Agent setup",
+   "page": "optb"
+  },
+  "O2-Devices.dc.html": {
+   "x": 4560,
+   "y": 11600,
+   "w": 1440,
+   "h": 5940,
+   "title": "C4 Devices: this Mac as master, joined to a master, pairing and all states",
+   "page": "optb"
+  },
+  "O2-Engine.dc.html": {
+   "x": 0,
+   "y": 18000,
+   "w": 1440,
+   "h": 2809,
+   "title": "D1 Engine states",
+   "page": "optb"
+  },
+  "O2-Dialogs.dc.html": {
+   "x": 1520,
+   "y": 18000,
+   "w": 1440,
+   "h": 1114,
+   "title": "D2 Dialogs, notifications, messages",
+   "page": "optb"
+  },
+  "O2-Menus.dc.html": {
+   "x": 3040,
+   "y": 18000,
+   "w": 1440,
+   "h": 2821,
+   "title": "D3 All menus and the skills picker",
+   "page": "optb"
+  },
+  "O2-Light.dc.html": {
+   "x": 4560,
+   "y": 18000,
+   "w": 1440,
+   "h": 3832,
+   "title": "D4 Light theme",
+   "page": "optb"
+  },
+  "O2-MoreWork.dc.html": {
+   "x": 0,
+   "y": 22500,
+   "w": 1440,
+   "h": 3202,
+   "title": "E1 Smaller states: window, files, editor, chat, terminal",
+   "page": "optb"
+  },
+  "O2-MoreSettings.dc.html": {
+   "x": 1520,
+   "y": 22500,
+   "w": 1440,
+   "h": 2393,
+   "title": "E2 Smaller states: meters, accounts, agent setup",
+   "page": "optb"
+  },
+  "O2-Proto.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Clickable prototype of Option B",
+   "page": "proto",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "V3-Main.dc.html",
+  "V3-Files.dc.html",
+  "V3-Sessions.dc.html",
+  "V3-Computers.dc.html",
+  "V3-Settings.dc.html",
+  "V3-Windows.dc.html",
+  "O2-Main.dc.html",
+  "O2-Files.dc.html",
+  "O2-Sessions.dc.html",
+  "O2-Computers.dc.html",
+  "O2-Settings.dc.html",
+  "O2-Window.dc.html",
+  "O2-Start.dc.html",
+  "O2-ChatTools.dc.html",
+  "O2-Layout.dc.html",
+  "O2-Terminal.dc.html",
+  "O2-Chat.dc.html",
+  "O2-Composer.dc.html",
+  "O2-Tree.dc.html",
+  "O2-Search.dc.html",
+  "O2-FileViews.dc.html",
+  "O2-SetApp.dc.html",
+  "O2-SetAccounts.dc.html",
+  "O2-SetAgent.dc.html",
+  "O2-Devices.dc.html",
+  "O2-Engine.dc.html",
+  "O2-Dialogs.dc.html",
+  "O2-Menus.dc.html",
+  "O2-Light.dc.html",
+  "O2-MoreWork.dc.html",
+  "O2-MoreSettings.dc.html",
+  "O2-Proto.dc.html"
+ ],
+ "notes": {
+  "t-v3-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Version 3: the tablet app at desktop density",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "v3"
+  },
+  "t-optb-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Option B: one place per window, everything else in the Activity column",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-1": {
+   "x": 0,
+   "y": 1400,
+   "text": "Group A: every day",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-2": {
+   "x": 0,
+   "y": 7700,
+   "text": "Group B: files",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-3": {
+   "x": 0,
+   "y": 11300,
+   "text": "Group C: settings and devices",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-4": {
+   "x": 0,
+   "y": 17700,
+   "text": "Group D: special states, menus, light theme",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-5": {
+   "x": 0,
+   "y": 22200,
+   "text": "Group E: smaller states",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  }
+ },
+ "designSystems": []
+}

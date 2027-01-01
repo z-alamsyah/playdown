@@ -1,0 +1,234 @@
+# Files and folders: looking.
+# needs: socket playdown
+# file: made/a.txt "one\ntwo\n"
+# file: made/b/c.rs "fn main() {\n    println!(\"Two\");\n}\n"
+# file: made/b/d/e.txt "two"
+# file: made/.hidden "x"
+# file: made/Big.md ""
+# file: made/node_modules/x/y.js "two"
+# file: made/pic.png {"base64":"iVBORw0KGgo="}
+# file: made/data.bin {"base64":"AAEC/w=="}
+
+phone → WS /ws
+phone ← 101
+phone ← hello
+
+# One folder at a time: folders first, then by name.
+phone → {"op":"rpc","rid":1,"cmd":"list_dir","args":{"path":"${home}/made"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "is_dir": true,
+          "items": 2,
+          "mtime": "${m_a:int}",
+          "name": "b",
+          "path": "${home}/made/b",
+          "size": 0
+        },
+        {
+          "is_dir": true,
+          "items": 1,
+          "mtime": "${m_b:int}",
+          "name": "node_modules",
+          "path": "${home}/made/node_modules",
+          "size": 0
+        },
+        {
+          "is_dir": false,
+          "mtime": "${m_c:int}",
+          "name": ".hidden",
+          "path": "${home}/made/.hidden",
+          "size": 1
+        },
+        {
+          "is_dir": false,
+          "mtime": "${m_d:int}",
+          "name": "a.txt",
+          "path": "${home}/made/a.txt",
+          "size": 8
+        },
+        {
+          "is_dir": false,
+          "mtime": "${m_e:int}",
+          "name": "Big.md",
+          "path": "${home}/made/Big.md",
+          "size": 0
+        },
+        {
+          "is_dir": false,
+          "mtime": "${m_f:int}",
+          "name": "data.bin",
+          "path": "${home}/made/data.bin",
+          "size": 4
+        },
+        {
+          "is_dir": false,
+          "mtime": "${m_g:int}",
+          "name": "pic.png",
+          "path": "${home}/made/pic.png",
+          "size": 8
+        }
+      ],
+      "rid": 1
+    }
+phone → {"op":"rpc","rid":2,"cmd":"list_dir","args":{"path":"${home}/made/none"}}
+phone ← {"ev": "rpc_result", "error": "no such folder", "ok": false, "rid": 2}
+phone → {"op":"rpc","rid":3,"cmd":"list_dir","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "error": "not a folder", "ok": false, "rid": 3}
+phone → {"op":"rpc","rid":4,"cmd":"list_dir","args":{"path":"made"}}
+phone ← {"ev": "rpc_result", "error": "the folder must be a full path", "ok": false, "rid": 4}
+
+# What it is.
+phone → {"op":"rpc","rid":5,"cmd":"stat","args":{"path":"${home}/made/a.txt"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "dir": false,
+        "mtime": "${m_h:int}",
+        "size": 8,
+        "text": true
+      },
+      "rid": 5
+    }
+phone → {"op":"rpc","rid":6,"cmd":"stat","args":{"path":"${home}/made/b"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "dir": true,
+        "mtime": "${m_i:int}",
+        "size": 0,
+        "text": false
+      },
+      "rid": 6
+    }
+phone → {"op":"rpc","rid":7,"cmd":"stat","args":{"path":"${home}/made/data.bin"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "dir": false,
+        "mtime": "${m_j:int}",
+        "size": 4,
+        "text": false
+      },
+      "rid": 7
+    }
+phone → {"op":"rpc","rid":8,"cmd":"stat","args":{"path":"${home}/made/none"}}
+phone ← {"ev": "rpc_result", "error": "no such file or folder", "ok": false, "rid": 8}
+phone → {"op":"rpc","rid":9,"cmd":"stat","args":{"path":"a.txt"}}
+phone ← {"ev": "rpc_result", "error": "the path must be a full path", "ok": false, "rid": 9}
+phone → {"op":"rpc","rid":10,"cmd":"is_dir","args":{"path":"${home}/made/b"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": true, "rid": 10}
+phone → {"op":"rpc","rid":11,"cmd":"is_dir","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": false, "rid": 11}
+phone → {"op":"rpc","rid":12,"cmd":"is_dir","args":{"path":"${home}/made/none"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": false, "rid": 12}
+
+# What is in it.
+phone → {"op":"rpc","rid":13,"cmd":"read_file","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "one\ntwo\n", "rid": 13}
+phone → {"op":"rpc","rid":14,"cmd":"read_file","args":{"path":"${home}/made/none"}}
+phone ← {"ev": "rpc_result", "error": "No such file or directory (os error 2)", "ok": false, "rid": 14}
+phone → {"op":"rpc","rid":15,"cmd":"read_file","args":{"path":"${home}/made/data.bin"}}
+phone ← {"ev": "rpc_result", "error": "stream did not contain valid UTF-8", "ok": false, "rid": 15}
+phone → {"op":"rpc","rid":16,"cmd":"fs_read_stamped","args":{"path":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": {"stamp": "${stamp:text}", "text": "one\ntwo\n"}, "rid": 16}
+phone → {"op":"rpc","rid":17,"cmd":"fs_read_stamped","args":{"path":"${home}/made/none"}}
+phone ← {"ev": "rpc_result", "error": "No such file or directory (os error 2)", "ok": false, "rid": 17}
+phone → {"op":"rpc","rid":18,"cmd":"read_image_data_url","args":{"path":"${home}/made/pic.png"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": "data:image/png;base64,iVBORw0KGgo=", "rid": 18}
+phone → {"op":"rpc","rid":19,"cmd":"read_image_data_url","args":{"path":"${home}/made/none.png"}}
+phone ← {"ev": "rpc_result", "error": "No such file or directory (os error 2)", "ok": false, "rid": 19}
+
+# A whole folder, and looking for a text. Folders of packages are left out.
+phone → {"op":"rpc","rid":20,"cmd":"list_dir_tree","args":{"path":"${home}/made"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "nodes": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "is_dir": false,
+                    "name": "e.txt",
+                    "path": "${home}/made/b/d/e.txt"
+                  }
+                ],
+                "is_dir": true,
+                "name": "d",
+                "path": "${home}/made/b/d"
+              },
+              {
+                "is_dir": false,
+                "name": "c.rs",
+                "path": "${home}/made/b/c.rs"
+              }
+            ],
+            "is_dir": true,
+            "name": "b",
+            "path": "${home}/made/b"
+          },
+          {
+            "is_dir": false,
+            "name": ".hidden",
+            "path": "${home}/made/.hidden"
+          },
+          {
+            "is_dir": false,
+            "name": "a.txt",
+            "path": "${home}/made/a.txt"
+          },
+          {
+            "is_dir": false,
+            "name": "Big.md",
+            "path": "${home}/made/Big.md"
+          },
+          {
+            "is_dir": false,
+            "name": "data.bin",
+            "path": "${home}/made/data.bin"
+          },
+          {
+            "is_dir": false,
+            "name": "pic.png",
+            "path": "${home}/made/pic.png"
+          }
+        ],
+        "truncated": false
+      },
+      "rid": 20
+    }
+phone → {"op":"rpc","rid":21,"cmd":"list_dir_tree","args":{"path":"${home}/made/none"}}
+phone ← {"ev": "rpc_result", "error": "Not a directory: ${home}/made/none", "ok": false, "rid": 21}
+phone → {"op":"rpc","rid":22,"cmd":"search_in_files","args":{"root":"${home}/made","query":"TWO"}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "line": 1,
+          "path": "${home}/made/a.txt",
+          "text": "two"
+        },
+        {
+          "line": 1,
+          "path": "${home}/made/b/c.rs",
+          "text": "println!(\"Two\");"
+        },
+        {
+          "line": 0,
+          "path": "${home}/made/b/d/e.txt",
+          "text": "two"
+        }
+      ],
+      "rid": 22
+    }
+phone → {"op":"rpc","rid":23,"cmd":"search_in_files","args":{"root":"${home}/made","query":"nowhere"}}
+phone ← {"ev": "rpc_result", "ok": true, "result": [], "rid": 23}

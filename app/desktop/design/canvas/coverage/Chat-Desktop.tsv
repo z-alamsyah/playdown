@@ -1,0 +1,26 @@
+C-013	drawn	Chat-Desktop	"Pointer on your message": the fork button appears left of copy; "Your message menu": "Fork Session from Here". Pictures are not carried over.
+C-015	behaviour	Chat-Desktop	/exit, /quit or Ctrl+C twice turns the tab into a terminal; a toast says how to resume.
+C-018	changed	Chat-Desktop	No "UI" badge: tabs carry no badge or icon (BRIEF). A chat is known by its icon in the sidebar. "Chat tab menu" shows a chat tab.
+C-019	changed	Chat-Desktop	Status is the mark in the sidebar row (Sessions board), not on the tab; with the sidebar hidden it sits before the tab name.
+C-020	behaviour	Chat-Desktop	Tab name: first message, then Claude's title; the engine owns it.
+C-021	drawn	Chat-Desktop	"Chat tab menu": "Rename"; an empty name brings the automatic one back.
+C-022	drawn	Chat-Desktop	"Chat tab menu": Open to the Side, Move to Dock, Rename, Show as Terminal, Details, Copy Session ID, End Session. Same as the session menu in the sidebar.
+C-023	drawn	Chat-Desktop	"Narrow pane": a chat in a 420 px pane, list padding 16 and no centred column (the tablet's split form).
+C-025	drawn	Chat-Desktop	"Chat tab menu": "Show as Terminal". Refused before the first message and while Claude works (the two last lines of Chat-Composer "Short status messages"). The change itself: Sessions-Sources "Chat becomes a terminal".
+C-026	drawn	Chat-Desktop	"Terminal becomes a chat": "Switching to chat", up to 15 s.
+C-028	behaviour	Chat-Desktop	Switching is offered for local terminals only; elsewhere the menu entry is absent.
+C-106	drawn	Chat-Desktop	"Picture pasted": a chip with thumbnail and ✕ in the box; the same limits as attached pictures.
+C-136	drawn	Chat-Desktop	"Link menu": Open in Browser, Copy Link, Copy Message.
+C-137	drawn	Chat-Desktop	"Path menu": Open in Playdown, Reveal in Finder, Copy Path, Copy Message.
+C-138	drawn	Chat-Desktop	"Your message menu": Fork Session from Here, Copy Message. "Reply menu": Copy Message.
+C-139	changed	Chat-Desktop	"Skills in the palette": a palette mode ("/"), not a modal: kind icon, name, description, where it comes from.
+C-140	drawn	Chat-Desktop	"Skills in the palette", last line: Open ↩, Insert in message ⌘↩ (not for agents).
+C-141	drawn	Chat-Desktop	"Skills: looking", "Skills: none"; nothing matches is the palette's "No match" (Files-Palette).
+C-143	drawn	Chat-Desktop	"Queued while Claude works": the tablet's form, a bubble with "Sends when Claude is done · Cancel"; more text stays in the box. Also Chat-Composer "Sent while Claude works".
+C-145	changed	Chat-Desktop	"Context left": tooltip on the status line, "45.2k of 200k · 77% left". The line itself is unchanged; no red from 80% (decisions).
+C-147	drawn	Chat-Desktop	"Files dragged in": dashed accent outline on the pane; the files are attached.
+C-149	behaviour	Chat-Desktop	A hidden chat keeps its scroll place, open rows and draft (spec 6).
+C-150	behaviour	Chat-Desktop	Streaming text is drawn 10 to 15 times a second (spec 6).
+C-151	behaviour	Chat-Desktop	An unused chat frees its process after 30 min; nothing changes on screen.
+C-152	behaviour	Chat-Desktop	The effort level is kept when the process restarts.
+S-182	changed	Chat-Desktop	"Skills in the palette": reached from the palette by typing "/"; ⌘↵ puts /name in the message box.

@@ -1,0 +1,84 @@
+<!-- board w=1440 h=900 title="V3 Files: markdown preview with the file toolbar, Outline, split next to a chat, status bar of a file" -->
+<div class="pd dark v-app" style="width: 1440px; height: 900px">
+<<v3strip sel="web-app">>
+<div class="v-body">
+<<v3rail files="1" outline="1" split="1">>
+<aside class="v-side nb" aria-label="Sidebar">
+<<v3new>>
+<<v3filesp h="290" sel="readme">>
+<div class="v-rzh" role="separator" aria-label="Resize panels"></div>
+<section class="v-panel grow" aria-label="Outline">
+<div class="v-ph"><button class="ib" aria-label="Fold Outline">[[down:14]]</button><span>Outline · README.md</span><button class="ib" aria-label="Filter headings">[[search:16]]</button></div>
+<div class="v-pb">
+<div class="v-ol"><span class="lv">H1</span>web-app</div>
+<div class="v-ol l2"><span class="lv">H2</span>Getting started</div>
+<div class="v-ol l2 on"><span class="lv">H2</span>Running the tests</div>
+<div class="v-ol l3"><span class="lv">H3</span>One module</div>
+<div class="v-ol l3"><span class="lv">H3</span>Watch mode</div>
+<div class="v-ol l2"><span class="lv">H2</span>Project layout</div>
+<div class="v-ol l2"><span class="lv">H2</span>Chats module</div>
+<div class="v-ol l3"><span class="lv">H3</span>Privacy</div>
+<div class="v-ol l2"><span class="lv">H2</span>Release</div>
+</div>
+</section>
+<div class="v-ph fold"><button class="ib" aria-label="Unfold Meters">[[right:14]]</button><span>Meters · MacBook Kerja</span></div>
+</aside>
+<div class="v-rzv" role="separator" aria-label="Resize sidebar"></div>
+<main class="v-main">
+<div class="v-panes">
+<section class="v-pane" style="flex: 1.3">
+<div class="v-tabs" role="tablist">
+<div class="v-tab file on"><span class="v-ext">MD</span>README.md<span class="dirty" role="img" aria-label="Unsaved"></span></div>
+<div class="v-tab file"><span class="v-ext ts">TS</span>list.ts<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<div class="v-ftb">
+<div class="v-crumb">[[file:14]]<b>README.md</b>[[right:13]]<span class="here">Running the tests</span></div>
+<div class="v-sw" role="radiogroup" aria-label="View"><button role="radio" aria-checked="false">[[edit:14]]Edit</button><button role="radio" aria-checked="true" class="on">[[eye:14]]Preview</button></div>
+<button class="v-tbtn">[[addcomment:14]]Annotate</button>
+<button class="v-tbtn">[[search:14]]Find</button>
+</div>
+<div class="prev" data-cut="1"><div>
+<h1>web-app</h1>
+<p>The customer web app: chats, projects and account pages. Built with Vite and tested with Vitest.</p>
+<h2>Getting started</h2>
+<pre>pnpm install
+pnpm dev</pre>
+<p>The dev server runs on <code>localhost:5173</code> and proxies <code>/api</code> to the gateway.</p>
+<h2 class="here">Running the tests</h2>
+<p>All tests run before a push. A module can be run on its own while you work on it.</p>
+<h3>One module</h3>
+<pre>pnpm test --filter chats</pre>
+<h3>Watch mode</h3>
+<p>Add <code>--watch</code> to rerun on save.</p>
+<h2>Project layout</h2>
+<ul><li><code>src/chats</code> list, API client and export</li><li><code>src/db</code> local cache</li></ul>
+<h2>Chats module</h2>
+<p>The list is paged, 50 chats a page. Exports leave out chats marked private.</p>
+</div></div>
+</section>
+<section class="v-pane">
+<div class="v-tabs" role="tablist">
+<div class="v-tab on"><span class="v-sic">[[chat:13]]<i class="run"></i></span>Wave 2 build<span class="v-badge">UI</span><button class="x" aria-label="Close">[[close:13]]</button></div>
+<div class="v-tab"><span class="v-sic tm">[[term:13]]<i class="run"></i></span>pnpm dev<button class="x" aria-label="Close">[[close:13]]</button></div>
+<button class="tb" aria-label="New tab">[[plus:16]]</button>
+</div>
+<div class="chatpane">
+<div class="c-list split" data-cut="1"><div class="c-col">
+<div class="c-bubble">udah sampe mana?</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:00</span></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Bash</b><span class="d">Check workflow progress</span>[[right:16]]</button></div>
+<div class="c-md"><p>Checked at 14:01: <strong>phase 4 (Chats)</strong> is being checked.</p>
+<table><thead><tr><th>Step</th><th>Status</th></tr></thead><tbody><tr><td>Code review</td><td>done</td></tr><tr><td>Security review</td><td>done</td></tr><tr><td>Tests</td><td>running</td></tr></tbody></table>
+<p>Two findings in <code>src/chats/list.ts:58</code> are being fixed.</p></div>
+<div class="c-wf"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Workflow</b><span class="d">dg-wave</span><span class="t">12 agents · 1h 2m</span>[[right:16]]</button></div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<<composer send="stop">>
+</div>
+</section>
+</div>
+</main>
+</div>
+<footer class="v-sb" aria-label="Status bar"><span class="it">[[file:13]]<b>README.md</b><i class="dt un" role="img" aria-label="Unsaved"></i></span><span class="it">Ln 14, Col 1</span><span class="it">212 words · 1,384 characters · 38 lines</span><span class="it">[[branch:13]]feat/chats<span>↑2 ↓1</span></span><span class="sp"></span><<v3sbr counts="1" cpu="1" limit="1">></footer>
+</div>

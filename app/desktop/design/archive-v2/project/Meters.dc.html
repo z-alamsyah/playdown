@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meters</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pd.board.x-mb{padding:0;display:block}
+.x-under{padding:40px;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.x-col{display:flex;flex-direction:column;gap:24px}
+.x-col>.piece{align-items:flex-start}
+.pd .body.x-mt{flex-direction:row;gap:56px;padding:22px 36px 0 30px}
+.x-mcol{flex:1;min-width:0}
+.x-mcol.x-r{flex:none;width:420px}
+.x-lbl{font-size:13px;font-weight:600;margin:0}
+.x-num{text-align:right;font-variant-numeric:tabular-nums}
+.x-comp{display:flex;align-items:center;gap:26px;height:96px}
+.x-g1{display:flex;align-items:center;gap:12px}
+.x-gl{display:flex;flex-direction:column;gap:2px}
+.x-glm{display:flex;align-items:center;gap:6px}
+.x-ring{position:relative;width:92px;height:92px;display:grid;place-items:center;flex:none}
+.x-ring svg{position:absolute;inset:0}
+.x-ring .x-arc{stroke:var(--accent)}
+.x-ring.x-busy .x-arc{stroke:var(--warn)}
+.x-ring b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.x-spw{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.x-spi{position:relative;height:64px}
+.x-spark{display:block}
+.x-chead{display:flex;align-items:center;margin-top:32px}
+.x-cwrap{position:relative;margin-top:12px;height:290px}
+.x-chart{display:block}
+.x-chart .x-ax{fill:currentColor;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.x-chart .x-el{fill:currentColor;color:var(--text);font-size:11.5px}
+.x-slp{position:absolute;bottom:26px;color:var(--muted)}
+.x-tbl{border-collapse:collapse;width:100%;table-layout:fixed}
+.x-tbl th{font-weight:400;font-size:12px;color:var(--muted);text-align:left;height:26px;padding:0}
+.x-tbl thead th:first-child{font-size:13px;font-weight:600;color:var(--text)}
+.x-tbl td{height:27px;padding:0;white-space:nowrap}
+.x-tbl th.x-num,.x-tbl td.x-num{text-align:right}
+.x-tbl th button{display:inline-flex;align-items:center;gap:2px}
+.x-tbl th.x-sorted{color:var(--text)}
+.x-pt{margin-top:44px}
+.x-pt th:nth-child(2),.x-pt td:nth-child(2){width:82px}
+.x-pt th:nth-child(3),.x-pt td:nth-child(3){width:58px}
+.x-pt th:nth-child(4),.x-pt td:nth-child(4){width:76px}
+.x-pt .x-act{width:54px;text-align:right}
+.x-pt .x-act .btn{height:22px;padding:0 9px;font-size:12px}
+.x-pt tr.hov td{background:var(--hover)}
+.x-pt tr.hov td:first-child{box-shadow:-8px 0 0 var(--hover);border-radius:6px 0 0 6px}
+.x-pt tr.hov td:last-child{box-shadow:8px 0 0 var(--hover);border-radius:0 6px 6px 0}
+.x-shead{display:flex;align-items:center;gap:2px;height:26px}
+.acc{margin-top:10px}
+.acc+.acc{margin-top:16px}
+.x-acc-h{display:flex;align-items:center;gap:8px;height:26px}
+.x-acc-h .btn{height:22px;padding:0 9px;font-size:12px}
+.x-lim{display:grid;grid-template-columns:52px 1fr 38px 124px;align-items:center;column-gap:10px;height:24px;font-size:12.5px}
+.x-lim .x-rs{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap}
+.x-bw{position:relative;display:block}
+.tip.abs{z-index:2}
+.x-tm{position:absolute;top:-3px;width:1.5px;height:10px;background:var(--text);border-radius:1px}
+.x-stb{margin-top:26px}
+.x-stb th:nth-child(2),.x-stb td:nth-child(2){width:120px}
+.x-stb th:nth-child(3),.x-stb td:nth-child(3){width:140px}
+.x-stb th:nth-child(4),.x-stb td:nth-child(4){width:80px}
+.x-stb tr.x-g th{font-size:11.5px;font-weight:600;color:var(--muted);height:28px;vertical-align:bottom;padding-bottom:4px}
+.x-stb td.ell{overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.x-cx{display:flex;align-items:center;gap:8px}
+.x-cx .bar{width:72px}
+.x-cx .x-num{font-size:12.5px;width:34px}
+.frame.x-kaw{background:var(--low)}
+.x-kaw .sb-foot{position:absolute;left:0;right:0;bottom:0}
+.ib.x-mini{width:44px;display:flex;justify-content:center;align-items:center;gap:3px}
+.x-mini .x-a{stroke:var(--accent)}.x-mini .x-w{stroke:var(--warn)}
+.x-fr{padding:14px 20px}
+.x-fr .acc:first-child{margin-top:0}
+.x-empty{height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted)}
+.x-lr{margin-top:14px}
+.x-lr td:nth-child(2){width:70px}
+.x-lr td:nth-child(3){width:150px}
+.x-rs2{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:27px;color:var(--muted);font-size:12px}
+.toast .mark{margin-right:-2px}
+</style>
+</helmet>
+<div class="pd dark board x-mb" style="width: 1440px; height: 1402px">
+<div class="win" style="width: 1440px; height: 900px">
+<aside class="sb">
+<div class="sb-top">
+<span class="lights"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Sessions"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg></button>
+<button class="ib" aria-label="Files"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg></button>
+<button class="ib" aria-label="Search"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg></button>
+</div>
+
+<div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Discount codes at checkout</span><span class="mark need" role="img" aria-label="Needs you"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Fix flaky cart test</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">pnpm dev</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rollout notes</span><span class="mark done" role="img" aria-label="Finished"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">PR 214 review</span><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+</div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 18H4V8H20V18ZM18 17H12V15H18V17ZM7.5 17 6.1 15.6 8.7 13 6.1 10.4 7.5 9 11.5 13 7.5 17Z"/></svg><span class="ell grow">zsh</span></div>
+
+<div class="grp"><span class="ell grow">tide-api</span></div>
+<div class="row"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell grow">Rate limit headers</span><span class="mark work" role="img" aria-label="Working"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+</div>
+<div class="grp"><span class="ell grow">notes-site</span></div>
+
+</div>
+
+<div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+
+<button class="ib on" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+
+</aside>
+<main class="main">
+<div class="strip focus lead">
+<div class="tab"><span class="ell">Discount codes at checkout</span></div>
+<div class="tab"><span class="ell">discount.ts</span></div>
+<div class="tab on"><span class="ell">Meters</span></div>
+<button class="ib" aria-label="New chat"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+<span class="grow"></span>
+<button class="ib" aria-label="Show dock"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3C1.9 3 1 3.9 1 5V19C1 20.1 1.9 21 3 21H21C22.1 21 23 20.1 23 19V5C23 3.9 22.1 3 21 3ZM21 16H3V5H21V16Z"/></svg></button>
+</div>
+<div class="body x-mt">
+<section class="x-mcol" aria-label="This Mac">
+<div class="x-comp">
+<div class="x-g1"><span class="x-ring" role="img" aria-label="CPU 23%"><svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" fill="none" stroke="var(--highest)" stroke-width="9"/><circle class="x-arc" cx="46" cy="46" r="38" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="54.9 238.8" transform="rotate(-90 46 46)"/></svg><b>23%</b></span><div class="x-gl"><span>CPU</span><span class="sub">10 cores</span></div></div>
+<div class="x-g1"><span class="x-ring x-busy" role="img" aria-label="Memory 78%"><svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="38" fill="none" stroke="var(--highest)" stroke-width="9"/><circle class="x-arc" cx="46" cy="46" r="38" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="186.2 238.8" transform="rotate(-90 46 46)"/></svg><b>78%</b></span><div class="x-gl"><span class="x-glm">Memory<span class="mark need" role="img" aria-label="Busy"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span></span><span class="sub">25.0 of 32 GB</span></div></div>
+<div class="x-spw"><div class="x-spi"><svg class="x-spark" width="210" height="64" viewBox="0 0 210 64" role="img" aria-label="CPU, last 2 minutes"><path d="M0 63.5H210" stroke="var(--border)" fill="none"/><path d="M0.0 45.9 L3.6 49.9 L7.1 50.9 L10.7 54.4 L14.2 55.5 L17.8 55.5 L21.4 51.3 L24.9 48.3 L28.5 45.6 L32.0 48.4 L35.6 48.0 L39.2 50.3 L42.7 53.6 L46.3 55.5 L49.8 55.5 L53.4 51.2 L56.9 47.9 L60.5 44.8 L64.1 41.8 L67.6 44.9 L71.2 46.8 L74.7 45.5 L78.3 43.2 L81.9 39.6 L85.4 35.8 L89.0 39.9 L92.5 38.9 L96.1 37.1 L99.7 37.1 L103.2 40.3 L106.8 40.6 L110.3 44.7 L113.9 40.3 L117.5 36.7 L121.0 36.2 L124.6 32.6 L128.1 22.9 L131.7 16.5 L135.3 8.5 L138.8 8.5 L142.4 8.5 L145.9 8.5 L149.5 8.5 L153.1 8.5 L156.6 15.8 L160.2 21.7 L163.7 22.5 L167.3 31.0 L170.8 39.5 L174.4 42.1 L178.0 44.3 L181.5 44.0 L185.1 44.3 L188.6 45.9 L192.2 40.9 L195.8 43.9 L199.3 44.8 L202.9 47.8 L206.4 46.5 L210.0 48.7" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linejoin="round"/><path d="M145.9 0V64" stroke="var(--outline)" stroke-width="1"/><circle cx="145.9" cy="8.5" r="3.5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/></svg><span class="tip abs" style="right: 74px; top: 0px">92% <span class="k">14:32:10</span></span></div><span class="sub">CPU, 2 minutes</span></div>
+</div>
+<div class="x-chead"><span class="seg" role="radiogroup" aria-label="Measure"><button role="radio" aria-checked="true" class="on">CPU</button><button role="radio" aria-checked="false">Memory</button></span><span class="grow"></span><span class="seg" role="radiogroup" aria-label="Range"><button role="radio" aria-checked="true" class="on">1h</button><button role="radio" aria-checked="false">24h</button><button role="radio" aria-checked="false">7d</button></span></div>
+<div class="x-cwrap"><svg class="x-chart" width="650" height="290" viewBox="0 0 650 290" role="img" aria-label="CPU of this Mac, last hour: system, agents, engine, Playdown. Asleep from 14:21 to 14:30."><path d="M40 268.0H580" stroke="var(--border)" stroke-width="1" fill="none"/><text class="x-ax" x="32" y="272.0" text-anchor="end">0%</text><path d="M40 138.0H580" stroke="var(--border)" stroke-width="1" fill="none"/><text class="x-ax" x="32" y="142.0" text-anchor="end">50%</text><path d="M40 8.0H580" stroke="var(--border)" stroke-width="1" fill="none"/><text class="x-ax" x="32" y="12.0" text-anchor="end">100%</text><text class="x-ax" x="40.0" y="286" text-anchor="middle">14:00</text><text class="x-ax" x="177.3" y="286" text-anchor="middle">14:15</text><text class="x-ax" x="451.9" y="286" text-anchor="middle">14:45</text><text class="x-ax" x="580.0" y="286" text-anchor="middle">15:00</text><path d="M40.0 103.8 L49.2 89.7 L58.3 110.9 L67.5 115.1 L76.6 112.5 L85.8 103.8 L94.9 94.4 L104.1 110.1 L113.2 103.2 L122.4 98.4 L131.5 102.2 L140.7 118.4 L149.8 118.6 L159.0 122.9 L168.1 113.2 L177.3 103.9 L186.4 99.5 L195.6 107.7 L204.7 111.7 L213.9 108.7 L223.1 121.3 M314.6 159.8 L323.7 169.4 L332.9 168.2 L342.0 140.5 L351.2 139.0 L360.3 141.6 L369.5 121.7 L378.6 116.3 L387.8 110.9 L396.9 94.3 L406.1 92.6 L415.3 87.1 L424.4 87.2 L433.6 83.5 L442.7 73.0 L451.9 94.4 L461.0 89.6 L470.2 77.4 L479.3 90.9 L488.5 98.0 L497.6 102.7 L506.8 89.6 L515.9 91.9 L525.1 85.1 L534.2 94.5 L543.4 79.2 L552.5 69.7 L561.7 79.0 L570.8 76.4 L580.0 74.4" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M40.0 243.8 L49.2 242.4 L58.3 240.7 L67.5 238.3 L76.6 237.3 L85.8 235.2 L94.9 238.9 L104.1 239.6 L113.2 237.2 L122.4 236.9 L131.5 235.0 L140.7 238.2 L149.8 238.9 L159.0 240.9 L168.1 240.9 L177.3 240.8 L186.4 244.1 L195.6 245.9 L204.7 247.2 L213.9 244.4 L223.1 242.7 M314.6 246.8 L323.7 244.3 L332.9 245.6 L342.0 242.7 L351.2 242.6 L360.3 241.6 L369.5 243.7 L378.6 241.0 L387.8 240.1 L396.9 237.6 L406.1 235.7 L415.3 237.6 L424.4 239.1 L433.6 241.6 L442.7 244.0 L451.9 246.8 L461.0 247.9 L470.2 247.0 L479.3 249.9 L488.5 248.3 L497.6 249.1 L506.8 249.9 L515.9 247.5 L525.1 247.4 L534.2 248.3 L543.4 248.1 L552.5 246.6 L561.7 249.2 L570.8 245.8 L580.0 248.7" fill="none" stroke="var(--outline)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M40.0 261.2 L49.2 259.4 L58.3 260.9 L67.5 260.1 L76.6 261.6 L85.8 262.4 L94.9 260.4 L104.1 261.4 L113.2 260.8 L122.4 260.9 L131.5 261.0 L140.7 261.0 L149.8 262.0 L159.0 260.7 L168.1 262.1 L177.3 263.0 L186.4 264.1 L195.6 264.1 L204.7 264.1 L213.9 262.3 L223.1 262.6 M314.6 261.6 L323.7 261.0 L332.9 259.4 L342.0 259.2 L351.2 260.6 L360.3 262.1 L369.5 260.4 L378.6 260.4 L387.8 261.5 L396.9 259.8 L406.1 259.5 L415.3 258.7 L424.4 257.5 L433.6 258.5 L442.7 259.1 L451.9 257.8 L461.0 259.3 L470.2 258.5 L479.3 260.1 L488.5 259.4 L497.6 258.7 L506.8 257.2 L515.9 256.2 L525.1 256.5 L534.2 257.9 L543.4 259.3 L552.5 259.3 L561.7 259.3 L570.8 261.0 L580.0 259.4" fill="none" stroke="var(--outline)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 3"/><path d="M40.0 175.8 L49.2 162.9 L58.3 178.9 L67.5 192.8 L76.6 182.1 L85.8 175.4 L94.9 171.2 L104.1 178.7 L113.2 176.3 L122.4 174.1 L131.5 172.8 L140.7 184.9 L149.8 187.4 L159.0 191.0 L168.1 183.9 L177.3 169.0 L186.4 156.6 L195.6 157.9 L204.7 162.2 L213.9 171.7 L223.1 187.6 M314.6 217.9 L323.7 227.0 L332.9 223.7 L342.0 205.5 L351.2 198.8 L360.3 208.0 L369.5 194.3 L378.6 184.7 L387.8 177.8 L396.9 166.1 L406.1 159.8 L415.3 153.2 L424.4 160.7 L433.6 148.0 L442.7 137.0 L451.9 151.8 L461.0 146.9 L470.2 143.7 L479.3 148.6 L488.5 150.9 L497.6 154.4 L506.8 144.0 L515.9 147.6 L525.1 140.7 L534.2 149.2 L543.4 140.5 L552.5 132.0 L561.7 137.8 L570.8 139.9 L580.0 130.8" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text class="x-el" x="588" y="78.4">System</text><text class="x-el" x="588" y="134.8">Agents</text><text class="x-el" x="588" y="252.7">Engine</text><text class="x-el" x="588" y="270.0">Playdown</text></svg><span class="x-slp" style="left: 261px" role="img" aria-label="Asleep 14:21 to 14:30"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 4.5C7.6 12 13 16.9 16.9 18.3C15.6 19.4 13.8 20 12 20C7.6 20 4 16.4 4 12C4 8.5 6.2 5.6 9.3 4.5ZM12 2C6.4 2 2 6.6 2 12C2 17.5 6.5 22 12 22C15.7 22 18.9 20 20.7 17C13.2 16.7 8.6 8.5 12.3 2C12.2 2 12.1 2 12 2Z"/></svg></span></div>
+<table class="x-tbl x-stb"><thead><tr><th scope="col">Sessions, 6 hours</th><th scope="col">Model</th><th scope="col">Context</th><th scope="col" class="x-num">Cost, est.</th></tr></thead><tbody><tr class="x-g"><th colspan="4" scope="rowgroup">harbor-shop</th></tr><tr><td class="ell">Discount codes at checkout</td><td class="mut">Opus 5.5</td><td><span class="x-cx"><span class="bar" role="progressbar" aria-label="Context used" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100"><i style="width: 68%"></i></span><span class="x-num">68%</span></span></td><td class="x-num">$1.84</td></tr><tr><td class="ell">Fix flaky cart test</td><td class="mut">Sonnet 5.5</td><td><span class="x-cx"><span class="bar" role="progressbar" aria-label="Context used" aria-valuenow="31" aria-valuemin="0" aria-valuemax="100"><i style="width: 31%"></i></span><span class="x-num">31%</span></span></td><td class="x-num">$0.42</td></tr><tr><td class="ell">Rollout notes</td><td class="mut">Haiku 5.5</td><td><span class="x-cx"><span class="bar" role="progressbar" aria-label="Context used" aria-valuenow="12" aria-valuemin="0" aria-valuemax="100"><i style="width: 12%"></i></span><span class="x-num">12%</span></span></td><td class="x-num">$0.06</td></tr><tr><td class="ell">PR 214 review</td><td class="mut">Sonnet 5.5</td><td><span class="x-cx"><span class="bar" role="progressbar" aria-label="Context used" aria-valuenow="22" aria-valuemin="0" aria-valuemax="100"><i style="width: 22%"></i></span><span class="x-num">22%</span></span></td><td class="x-num">$0.31</td></tr><tr class="x-g"><th colspan="4" scope="rowgroup">tide-api</th></tr><tr><td class="ell">Rate limit headers</td><td class="mut">Fable 5.2</td><td><span class="x-cx"><span class="bar" role="progressbar" aria-label="Context used" aria-valuenow="44" aria-valuemin="0" aria-valuemax="100"><i style="width: 44%"></i></span><span class="x-num">44%</span></span></td><td class="x-num">$0.77</td></tr></tbody></table>
+</section>
+<section class="x-mcol x-r" aria-label="Accounts and sessions">
+<div class="x-shead"><h2 class="x-lbl">Accounts</h2><span class="grow"></span><button class="ib sm" aria-label="Refresh"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 6.3C16.2 4.9 14.2 4 12 4C7.6 4 4 7.6 4 12C4 16.4 7.6 20 12 20C15.8 20 18.8 17.4 19.7 14H17.7C16.8 16.3 14.6 18 12 18C8.7 18 6 15.3 6 12C6 8.7 8.7 6 12 6C13.6 6 15.1 6.7 16.2 7.8L13 11H20V4L17.7 6.3Z"/></svg></button><button class="ib sm" aria-label="Manage accounts"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V19H9V17H3ZM3 5V7H13V5H3ZM13 21V19H21V17H13V15H11V21H13ZM7 9V11H3V13H7V15H9V9H7ZM21 13V11H11V13H21ZM15 9H17V7H21V5H17V3H15V9Z"/></svg></button></div>
+<div class="acc"><div class="x-acc-h"><span>Claude Code</span><span class="mut ell grow">sam@example.com · Max</span><span class="mark done" role="img" aria-label="Live, updated 12 s ago"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="x-lim"><span>5-hour</span><span class="x-bw"><span class="bar" role="progressbar" aria-label="5-hour limit used" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100"><i style="width: 72%"></i></span><i class="x-tm" style="left: 57%" role="img" aria-label="Time passed"></i></span><span class="x-num">72%</span><span class="x-rs">resets in 2 h 10 min</span></div><div class="x-lim"><span>Weekly</span><span class="x-bw"><span class="bar" role="progressbar" aria-label="Weekly limit used" aria-valuenow="41" aria-valuemin="0" aria-valuemax="100"><i style="width: 41%"></i></span><i class="x-tm" style="left: 43%" role="img" aria-label="Time passed"></i></span><span class="x-num">41%</span><span class="x-rs">resets in 4 d</span></div></div><div class="acc"><div class="x-acc-h"><span>Claude Code</span><span class="mut ell grow">~/.claude-work</span><button class="btn sm">Log in</button><span class="mark need" role="img" aria-label="Log in needed"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span></div></div><div class="acc"><div class="x-acc-h"><span>Codex</span><span class="mut ell grow">sam@example.com · Plus</span><span class="mark done" role="img" aria-label="Live, updated 40 s ago"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><div class="x-lim"><span>5-hour</span><span class="x-bw"><span class="bar" role="progressbar" aria-label="5-hour limit used" aria-valuenow="18" aria-valuemin="0" aria-valuemax="100"><i style="width: 18%"></i></span><i class="x-tm" style="left: 9%" role="img" aria-label="Time passed"></i></span><span class="x-num">18%</span><span class="x-rs">resets in 4 h 32 min</span></div><div class="x-lim"><span>Weekly</span><span class="x-bw"><span class="bar warn" role="progressbar" aria-label="Weekly limit used" aria-valuenow="92" aria-valuemin="0" aria-valuemax="100"><i style="width: 92%"></i></span><i class="x-tm" style="left: 82%" role="img" aria-label="Time passed"></i><span class="tip abs" style="right: 0; top: 14px">May run out about 5 h before the reset</span></span><span class="x-num">92%</span><span class="x-rs">resets in 1 d 6 h</span></div></div>
+<table class="x-tbl x-pt"><thead><tr><th scope="col">Top processes</th><th scope="col" class="hid">App</th><th scope="col" class="x-num x-sorted" aria-sort="descending"><button aria-label="Sort by CPU">CPU<svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 18.6 10.6 13 16.2V4H11V16.2L5.4 10.6L4 12L12 20L20 12Z"/></svg></button></th><th scope="col" class="x-num"><button aria-label="Sort by memory">Memory</button></th><th class="x-act"></th></tr></thead><tbody><tr class="hov"><td>node</td><td class="mut">Playdown</td><td class="x-num">62.0%</td><td class="x-num">1.21 GB</td><td class="x-act"><button class="btn sm" aria-label="Quit node">Quit</button></td></tr><tr><td>claude</td><td class="mut">Playdown</td><td class="x-num">18.4%</td><td class="x-num">512 MB</td><td class="x-act"></td></tr><tr><td>Google Chrome Helper</td><td class="mut">Chrome</td><td class="x-num">9.1%</td><td class="x-num">880 MB</td><td class="x-act"></td></tr><tr><td>tsserver</td><td class="mut">Playdown</td><td class="x-num">6.3%</td><td class="x-num">1.02 GB</td><td class="x-act"></td></tr><tr><td>WindowServer</td><td class="mut">macOS</td><td class="x-num">4.8%</td><td class="x-num">410 MB</td><td class="x-act"></td></tr><tr><td>playdown-engine</td><td class="mut">Playdown</td><td class="x-num">3.2%</td><td class="x-num">212 MB</td><td class="x-act"></td></tr><tr><td>claude</td><td class="mut">Playdown</td><td class="x-num">2.9%</td><td class="x-num">498 MB</td><td class="x-act"></td></tr><tr><td>mds_stores</td><td class="mut">macOS</td><td class="x-num">2.1%</td><td class="x-num">96 MB</td><td class="x-act"></td></tr><tr><td>Playdown</td><td class="mut">Playdown</td><td class="x-num">1.7%</td><td class="x-num">240 MB</td><td class="x-act"></td></tr><tr><td>kernel_task</td><td class="mut">macOS</td><td class="x-num">1.2%</td><td class="x-num">68 MB</td><td class="x-act"></td></tr></tbody></table>
+</section>
+</div>
+</main>
+</div>
+<div class="x-under">
+<div class="piece"><div class="cap">Quit a process</div><div class="dlg" role="dialog" aria-label="Quit node?"><h3>Quit node?</h3><p>pnpm dev in harbor-shop stops.</p><div class="acts"><button class="btn quiet left">Force quit</button><button class="btn">Cancel</button><button class="btn dng">Quit</button></div></div></div>
+<div class="x-col"><div class="piece"><div class="cap">Process would not quit</div><div class="toast" role="alert"><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span><span>node did not quit</span><button class="btn sm">Force quit</button></div></div>
+<div class="piece"><div class="cap">Keep awake failed</div><div class="toast" role="alert"><span class="mark fail" role="img" aria-label="Failed"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span><span>The Mac could not be kept awake</span><button class="btn sm">Retry</button></div></div></div>
+<div class="piece"><div class="cap">Meters in the sidebar</div><div class="frame x-kaw" style="width: 248px; height: 80px"><span class="tip abs" style="right: 8px; bottom: 44px">CPU 74% · Memory 25.0 of 32 GB</span><div class="sb-foot"><button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button><span class="grow"></span><button class="ib x-mini" aria-label="Meters: CPU 74%, memory 78%, busy"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="var(--highest)" stroke-width="3"/><circle class="x-a" cx="9" cy="9" r="6" fill="none" stroke-width="3" stroke-dasharray="27.9 37.7" transform="rotate(-90 9 9)"/></svg><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="var(--highest)" stroke-width="3"/><circle class="x-w" cx="9" cy="9" r="6" fill="none" stroke-width="3" stroke-dasharray="29.4 37.7" transform="rotate(-90 9 9)"/></svg></button><button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button><button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button></div></div></div>
+<div class="piece"><div class="cap">No accounts</div><div class="frame x-fr" style="width: 420px; height: 196px"><div class="x-shead"><h2 class="x-lbl">Accounts</h2></div><div class="x-empty"><span>No account connected.</span><button class="btn sm">Connect…</button></div></div></div>
+<div class="piece"><div class="cap">Account states</div><div class="frame x-fr" style="width: 420px; height: 196px"><div class="acc"><div class="x-acc-h"><span>Claude Code</span><span class="mut ell grow">sam@example.com · Max</span><span class="mark done" role="img" aria-label="Live"><svg viewBox="0 0 12 12"><path d="M2.2 6.5l2.5 2.5 5-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div><div class="acc"><div class="x-acc-h"><span>Claude Code</span><span class="mut ell grow">~/.claude-work</span><span class="mark work" role="img" aria-label="Reading"><svg viewBox="0 0 12 12"><path d="M6 1.4a4.6 4.6 0 1 0 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></div></div><div class="acc"><div class="x-acc-h"><span>Codex</span><span class="mut ell grow">~/.codex-team</span><button class="btn sm">Log in</button><span class="mark need" role="img" aria-label="Log in needed"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="currentColor"/></svg></span></div></div><div class="acc"><div class="x-acc-h"><span>Cursor</span><span class="mut ell grow">sam@example.com</span><span class="mark off" role="img" aria-label="Not available"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2.3"/></svg></span></div></div></div></div>
+<div class="piece"><div class="cap">Limit reached</div><div class="frame x-fr" style="width: 420px; height: 196px"><div class="acc"><div class="x-acc-h"><span>Claude Code</span><span class="mut ell grow">sam@example.com · Max</span><span class="mark fail" role="img" aria-label="Weekly limit reached"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span></div><div class="x-lim"><span>5-hour</span><span class="x-bw"><span class="bar" role="progressbar" aria-label="5-hour limit used" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100"><i style="width: 38%"></i></span><i class="x-tm" style="left: 30%" role="img" aria-label="Time passed"></i></span><span class="x-num">38%</span><span class="x-rs">resets in 3 h 5 min</span></div><div class="x-lim"><span>Weekly</span><span class="x-bw"><span class="bar dng" role="progressbar" aria-label="Weekly limit used" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"><i style="width: 100%"></i></span><i class="x-tm" style="left: 71%" role="img" aria-label="Time passed"></i></span><span class="x-num">100%</span><span class="x-rs">resets in 2 d 4 h</span></div></div><table class="x-tbl x-stb x-lr"><tbody><tr><td class="ell">Rollout notes</td><td class="mut">Haiku 5.5</td><td class="x-rs2"><span class="mark fail" role="img" aria-label="Weekly limit reached"><svg viewBox="0 0 12 12"><path d="M6 1.9l4.6 8.2H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>until Friday 09:00</td></tr></tbody></table></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1402}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

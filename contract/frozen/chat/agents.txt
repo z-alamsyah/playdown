@@ -1,0 +1,463 @@
+# Agents: one the turn waits for, some in the background, and Claude going on by
+# itself when one is done.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"Look around"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Look around"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-opus-5-5","permissionMode":"default"}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Agent","input":{"description":"Find the cart","prompt":"Where is it?","subagent_type":"explorer"}}]}}
+claude → {"type":"system","subtype":"task_started","task_id":"a1","tool_use_id":"toolu_1","task_type":"local_agent","description":"Find the cart","is_backgrounded":false}
+chat ← {
+      "meta": {
+        "st": "working",
+        "busy": true,
+        "model": "claude-opus-5-5",
+        "modelName": "Opus 5.5",
+        "sid": "5e550001-0000-4000-8000-000000000001",
+        "bg": [{"id":"toolu_1","k":"agent","nm":"Find the cart","ty":"explorer","ln":"Starting…","el":0}]
+      },
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Look around",
+          "rows": [
+            {"t":"tool","n":"Agent","v":"Agent","d":"explorer · Find the cart","s":"run","id":"toolu_1","bg":"started","now":"Starting…"}
+          ]
+        }
+      ]
+    }
+row ← {"status":"working","title":"Look around"}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000002","timestamp":"2026-01-05T09:01:02.000Z","parent_tool_use_id":"toolu_1","message":{"id":"msg_2","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_11","name":"Grep","input":{"pattern":"cart"}}]}}
+chat ← {
+      "meta": {"bg":[{"id":"toolu_1","k":"agent","nm":"Find the cart","ty":"explorer","ln":"Search: cart","el":0}]},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "run",
+              "id": "toolu_1",
+              "bg": "started",
+              "now": "Search: cart",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"run"}]
+            }
+          ]
+        }
+      ]
+    }
+claude → {"type":"user","parent_tool_use_id":"toolu_1","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_11","content":"src/cart.ts"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000003","timestamp":"2026-01-05T09:01:03.000Z","parent_tool_use_id":"toolu_1","message":{"id":"msg_3","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"In src/cart.ts."}]}}
+claude → {"type":"stream_event","parent_tool_use_id":"toolu_1","event":{"type":"message_start","message":{"id":"msg_x"}}}
+claude → {"type":"system","subtype":"task_progress","task_id":"a1","tool_use_id":"toolu_1","description":"Reading"}
+claude → {"type":"system","subtype":"task_notification","task_id":"a1","tool_use_id":"toolu_1","status":"completed","summary":"Find the cart"}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":[{"type":"text","text":"It is in src/cart.ts."}]}]},"tool_use_result":{"agentType":"explorer","totalTokens":900}}
+chat ← {
+      "meta": {"bg":[]},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "ok",
+              "id": "toolu_1",
+              "bg": "completed",
+              "res": "It is in src/cart.ts.",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"ok"},{"t":"text","x":"In src/cart.ts."}]
+            },
+            {"t":"tl","w":"Task","n":"Find the cart","ok":true,"e":""}
+          ]
+        }
+      ]
+    }
+
+# Two in the background: the turn ends, they go on.
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000004","timestamp":"2026-01-05T09:01:04.000Z","parent_tool_use_id":null,"message":{"id":"msg_4","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_2","name":"Task","input":{"description":"Review the total","prompt":"Read it","subagent_type":"code-reviewer","run_in_background":true}}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000005","timestamp":"2026-01-05T09:01:05.000Z","parent_tool_use_id":null,"message":{"id":"msg_5","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_3","name":"Agent","input":{"description":"Write the tests","prompt":"Write","run_in_background":true}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_2","content":[{"type":"text","text":"Async agent launched successfully.\nagentId: a2 (internal ID)"}]}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_3","content":"Async agent launched successfully.\nagentId: a3 (internal ID)"}]}}
+claude → {"type":"system","subtype":"task_started","task_id":"a2","tool_use_id":"toolu_2","task_type":"local_agent","description":"Review the total","is_backgrounded":true}
+claude → {"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"a2","task_type":"local_agent","description":"Review the total","start_time":1767603600000},{"task_id":"a3","task_type":"local_agent","description":"Write the tests"}]}
+claude → {"type":"system","subtype":"task_started","task_id":"a3","tool_use_id":"toolu_3","task_type":"local_agent","description":"Write the tests","is_backgrounded":true}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000006","timestamp":"2026-01-05T09:01:06.000Z","parent_tool_use_id":null,"message":{"id":"msg_6","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Both are at work."}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":3000}
+chat ← {
+      "meta": {
+        "busy": false,
+        "bg": [
+          {"id":"toolu_2","k":"agent","nm":"Review the total","ty":"code-reviewer","ln":"Starting…","el":0},
+          {"id":"toolu_3","k":"agent","nm":"Write the tests","ty":"","ln":"Starting…","el":0}
+        ]
+      },
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603666000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "ok",
+              "id": "toolu_1",
+              "bg": "completed",
+              "res": "It is in src/cart.ts.",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"ok"},{"t":"text","x":"In src/cart.ts."}]
+            },
+            {"t":"tl","w":"Task","n":"Find the cart","ok":true,"e":""},
+            {
+              "t": "tool",
+              "n": "Task",
+              "v": "Agent",
+              "d": "code-reviewer · Review the total",
+              "s": "run",
+              "id": "toolu_2",
+              "bg": "running",
+              "now": "Starting…"
+            },
+            {"t":"tool","n":"Agent","v":"Agent","d":"Write the tests","s":"run","id":"toolu_3","bg":"running","now":"Starting…"},
+            {"t":"text","x":"Both are at work."}
+          ],
+          "ms": 3000
+        }
+      ]
+    }
+row ← {"status":"working","title":"Look around"}
+clock → 12500
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000007","timestamp":"2026-01-05T09:01:07.000Z","parent_tool_use_id":"toolu_2","message":{"id":"msg_7","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_21","name":"Read","input":{"file_path":"/work/shop/src/total.ts"}}]}}
+chat ← {
+      "meta": {
+        "bg": [
+          {"id":"toolu_2","k":"agent","nm":"Review the total","ty":"code-reviewer","ln":"Read: src/total.ts","el":10000},
+          {"id":"toolu_3","k":"agent","nm":"Write the tests","ty":"","ln":"Starting…","el":10000}
+        ]
+      },
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603666000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "ok",
+              "id": "toolu_1",
+              "bg": "completed",
+              "res": "It is in src/cart.ts.",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"ok"},{"t":"text","x":"In src/cart.ts."}]
+            },
+            {"t":"tl","w":"Task","n":"Find the cart","ok":true,"e":""},
+            {
+              "t": "tool",
+              "n": "Task",
+              "v": "Agent",
+              "d": "code-reviewer · Review the total",
+              "s": "run",
+              "id": "toolu_2",
+              "bg": "running",
+              "now": "Read: src/total.ts",
+              "kids": [{"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"run"}]
+            },
+            {"t":"tool","n":"Agent","v":"Agent","d":"Write the tests","s":"run","id":"toolu_3","bg":"running","now":"Starting…"},
+            {"t":"text","x":"Both are at work."}
+          ],
+          "ms": 3000
+        }
+      ]
+    }
+
+# One is done; Claude takes it up a moment later. No "done" in between.
+claude → {"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"a3","task_type":"local_agent","description":"Write the tests"}]}
+claude → {"type":"system","subtype":"task_notification","task_id":"a2","tool_use_id":"toolu_2","status":"completed","summary":"The total misses the tax.","summary_is_report":true,"usage":{"total_tokens":1200,"tool_uses":4,"duration_ms":9000}}
+row ← {"status":"working","title":"Look around"}
+clock → 200
+claude → {"type":"system","subtype":"status","status":"requesting"}
+claude → {"type":"user","parent_tool_use_id":null,"origin":{"kind":"task-notification"},"message":{"role":"user","content":"<task-notification>\n<task-id>a2</task-id>\n<tool-use-id>toolu_2</tool-use-id>\n<status>completed</status>\n<summary>Agent \"Review the total\" completed</summary>\n<result>The total misses the tax.</result>\n<usage><total_tokens>1200</total_tokens><tool_uses>4</tool_uses><duration_ms>9000</duration_ms></usage>\n</task-notification>"}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000008","timestamp":"2026-01-05T09:01:08.000Z","parent_tool_use_id":null,"message":{"id":"msg_8","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"The review says that the tax is missing."}]}}
+chat ← {
+      "meta": {"busy":true,"bg":[{"id":"toolu_3","k":"agent","nm":"Write the tests","ty":"","ln":"Starting…","el":10000}]},
+      "n": 2,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603666000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "ok",
+              "id": "toolu_1",
+              "bg": "completed",
+              "res": "It is in src/cart.ts.",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"ok"},{"t":"text","x":"In src/cart.ts."}]
+            },
+            {"t":"tl","w":"Task","n":"Find the cart","ok":true,"e":""},
+            {
+              "t": "tool",
+              "n": "Task",
+              "v": "Agent",
+              "d": "code-reviewer · Review the total",
+              "s": "ok",
+              "id": "toolu_2",
+              "bg": "done",
+              "ms": 9000,
+              "res": "The total misses the tax.",
+              "kids": [{"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"run"}]
+            },
+            {"t":"tool","n":"Agent","v":"Agent","d":"Write the tests","s":"run","id":"toolu_3","bg":"running","now":"Starting…"},
+            {"t":"text","x":"Both are at work."}
+          ],
+          "ms": 3000
+        },
+        {
+          "k": "t2",
+          "d": false,
+          "te": 1767603668000,
+          "rows": [
+            {"t":"tl","w":"Agent","n":"Review the total","ok":true,"e":"finished"},
+            {"t":"text","x":"The review says that the tax is missing."}
+          ]
+        }
+      ]
+    }
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":1500}
+chat ← {
+      "meta": {"busy":false},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603666000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "ok",
+              "id": "toolu_1",
+              "bg": "completed",
+              "res": "It is in src/cart.ts.",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"ok"},{"t":"text","x":"In src/cart.ts."}]
+            },
+            {"t":"tl","w":"Task","n":"Find the cart","ok":true,"e":""},
+            {
+              "t": "tool",
+              "n": "Task",
+              "v": "Agent",
+              "d": "code-reviewer · Review the total",
+              "s": "ok",
+              "id": "toolu_2",
+              "bg": "done",
+              "ms": 9000,
+              "res": "The total misses the tax.",
+              "kids": [{"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"ok"}]
+            },
+            {"t":"tool","n":"Agent","v":"Agent","d":"Write the tests","s":"run","id":"toolu_3","bg":"running","now":"Starting…"},
+            {"t":"text","x":"Both are at work."}
+          ],
+          "ms": 3000
+        },
+        {
+          "k": "t2",
+          "d": true,
+          "te": 1767603668000,
+          "rows": [
+            {"t":"tl","w":"Agent","n":"Review the total","ok":true,"e":"finished"},
+            {"t":"text","x":"The review says that the tax is missing."}
+          ],
+          "ms": 1500
+        }
+      ]
+    }
+row ← {"status":"working","title":"Look around"}
+
+# The other one is stopped by Claude, and nothing follows.
+phone → {"op":"ui_send","id":"c1","text":"Stop the other one"}
+claude ← {"type":"user","message":{"role":"user","content":"Stop the other one"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000009","timestamp":"2026-01-05T09:01:09.000Z","parent_tool_use_id":null,"message":{"id":"msg_9","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_4","name":"TaskStop","input":{"task_id":"a3"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_4","content":"Successfully stopped task: a3"}]}}
+claude → {"type":"system","subtype":"background_tasks_changed","tasks":[]}
+chat ← {
+      "meta": {"busy":true,"bg":[]},
+      "n": 3,
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603666000,
+          "u": "Look around",
+          "rows": [
+            {
+              "t": "tool",
+              "n": "Agent",
+              "v": "Agent",
+              "d": "explorer · Find the cart",
+              "s": "ok",
+              "id": "toolu_1",
+              "bg": "completed",
+              "res": "It is in src/cart.ts.",
+              "kids": [{"t":"tool","n":"Grep","v":"Search","d":"cart","s":"ok"},{"t":"text","x":"In src/cart.ts."}]
+            },
+            {"t":"tl","w":"Task","n":"Find the cart","ok":true,"e":""},
+            {
+              "t": "tool",
+              "n": "Task",
+              "v": "Agent",
+              "d": "code-reviewer · Review the total",
+              "s": "ok",
+              "id": "toolu_2",
+              "bg": "done",
+              "ms": 9000,
+              "res": "The total misses the tax.",
+              "kids": [{"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"ok"}]
+            },
+            {"t":"tool","n":"Agent","v":"Agent","d":"Write the tests","s":"off","id":"toolu_3","bg":"stopped"},
+            {"t":"text","x":"Both are at work."}
+          ],
+          "ms": 3000
+        },
+        {
+          "k": "t2",
+          "d": true,
+          "te": 1767603668000,
+          "rows": [
+            {"t":"tl","w":"Agent","n":"Review the total","ok":true,"e":"finished"},
+            {"t":"text","x":"The review says that the tax is missing."}
+          ],
+          "ms": 1500
+        },
+        {
+          "k": "t3",
+          "d": false,
+          "ts": 1767603612700,
+          "te": 1767603669000,
+          "u": "Stop the other one",
+          "rows": [{"t":"tool","n":"TaskStop","v":"TaskStop","d":"a3","s":"ok","out":"Successfully stopped task: a3"}]
+        }
+      ]
+    }
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000010","timestamp":"2026-01-05T09:01:10.000Z","parent_tool_use_id":null,"message":{"id":"msg_10","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Stopped."}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":1000}
+row ← {"status":"working","title":"Look around"}
+chat ← {
+      "meta": {"busy":false},
+      "from": 2,
+      "turns": [
+        {
+          "k": "t3",
+          "d": true,
+          "ts": 1767603612700,
+          "te": 1767603670000,
+          "u": "Stop the other one",
+          "rows": [
+            {"t":"tool","n":"TaskStop","v":"TaskStop","d":"a3","s":"ok","out":"Successfully stopped task: a3"},
+            {"t":"text","x":"Stopped."}
+          ],
+          "ms": 1000
+        }
+      ]
+    }
+clock → 3000
+row ← {"status":"idle","title":"Look around"}
+chat ← {"meta":{"st":"idle"}}
+
+# One that fails, and one that is still at work when Claude Code ends.
+phone → {"op":"ui_send","id":"c1","text":"Again"}
+claude ← {"type":"user","message":{"role":"user","content":"Again"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000011","timestamp":"2026-01-05T09:01:11.000Z","parent_tool_use_id":null,"message":{"id":"msg_11","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_5","name":"Agent","input":{"description":"Break","prompt":"x"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_5","content":"Async agent launched successfully.\nagentId: a5"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000012","timestamp":"2026-01-05T09:01:12.000Z","parent_tool_use_id":null,"message":{"id":"msg_12","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_6","name":"Agent","input":{"prompt":"x"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_6","content":"Async agent launched successfully.\nagentId: a6"}]}}
+claude → {"type":"system","subtype":"task_started","task_id":"a5","tool_use_id":"toolu_5","task_type":"local_agent","description":"Break"}
+claude → {"type":"system","subtype":"task_started","task_id":"a6","tool_use_id":"toolu_6","task_type":"local_agent"}
+claude → {"type":"system","subtype":"task_notification","task_id":"a5","tool_use_id":"toolu_5","status":"failed","summary":"Out of tokens","duration_ms":700}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":500}
+chat ← {
+      "meta": {"st":"working","bg":[{"id":"toolu_6","k":"agent","nm":"","ty":"","ln":"Starting…","el":0}]},
+      "n": 4,
+      "from": 3,
+      "turns": [
+        {
+          "k": "t4",
+          "d": true,
+          "ts": 1767603615700,
+          "te": 1767603672000,
+          "u": "Again",
+          "rows": [
+            {"t":"tool","n":"Agent","v":"Agent","d":"Break","s":"err","id":"toolu_5","bg":"failed","ms":700},
+            {"t":"tool","n":"Agent","v":"Agent","d":"","s":"run","id":"toolu_6","bg":"running","now":"Starting…"},
+            {"t":"tl","w":"Agent","n":"Break","ok":false,"e":"failed"}
+          ],
+          "ms": 500
+        }
+      ]
+    }
+row ← {"status":"working","title":"Look around"}
+claude → exit {"code":0,"stderr":""}
+chat ← {
+      "meta": {"st":"idle","bg":[]},
+      "from": 3,
+      "turns": [
+        {
+          "k": "t4",
+          "d": true,
+          "ts": 1767603615700,
+          "te": 1767603672000,
+          "u": "Again",
+          "rows": [
+            {"t":"tool","n":"Agent","v":"Agent","d":"Break","s":"err","id":"toolu_5","bg":"failed","ms":700},
+            {"t":"tool","n":"Agent","v":"Agent","d":"","s":"off","id":"toolu_6","bg":"stopped"},
+            {"t":"tl","w":"Agent","n":"Break","ok":false,"e":"failed"}
+          ],
+          "ms": 500
+        }
+      ]
+    }
+row ← {"status":"idle","title":"Look around"}

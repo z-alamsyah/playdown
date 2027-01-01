@@ -1,0 +1,150 @@
+S-001	behaviour	Main.dc.html	Default size 1100x720 and minimum 600x400 are kept; size and position are remembered per window. Artboards are drawn at 1440x900
+S-002	changed	Main.dc.html, Main-Windows.dc.html	41 px unified title bar: workspace tabs, Open folder, search box, attention chips, New chat ⌘N (caret: other kinds). The active tab name moves to the Window menu list and the system window title, because the bar now holds controls
+S-003	changed	Main-Windows.dc.html, Settings-General.dc.html	3 px stripe (orange back window, sky blue front window) instead of a filled bar: white text on the fill failed contrast. Five colours as swatches in the workspace tab menu; setting on Settings-General
+S-004	drawn	Main-Windows.dc.html, Main-Menus.dc.html, Main-Shortcuts.dc.html	Window menu 'New Window ⌘⇧N' highlighted; also File menu; listed under Fixed keys. Each window keeps its own workspace tabs
+S-005	changed	Main-Menus.dc.html	Playdown menu: adds Check for Updates, Settings ⌘, , Agent Setup, Install Command Line Tool, Keep Awake, Engine; system items kept. Why: every command needs a menu home
+S-006	changed	Main-Menus.dc.html	File menu now holds New Chat, New Terminal, New Window, Open Folder, Open Recent, New File, Save, Close Tab/Others/All, Close Group, Close Folder, Close Window
+S-007	changed	Main-Menus.dc.html	Edit menu adds Find ⌘F, Search in Files, Go to Line, Format and Minify JSON, Start Voice Input
+S-008	changed	Main-Menus.dc.html, Main-Windows.dc.html	Window menu: Minimize, Zoom, New Window, Move Workspace to New Window, Bring All to Front, window list. Close Window sits in File with no key of its own: ⌘W closes the tab, and the window only when no tab is open (ends the ⌘W clash)
+S-009	changed	Main-Windows.dc.html, State-Quit.dc.html	Tip 'Closing a window keeps its sessions running' on Main-Windows; the close-window notice and unsaved-files review sheet are on State-Quit
+S-010	changed	State-Quit.dc.html, Main-Menus.dc.html	Quit now asks (three choices) and reviews unsaved files: State-Quit. Entry: Playdown menu 'Quit Playdown ⌘Q'
+S-011	changed	Main-Start.dc.html	Windows, workspace tabs and tab layout reopen on launch; the start page shows only when no folder is open, and offers sessions that are still running. Needs the user's decision (see decisions file)
+S-012	changed	Main-Windows.dc.html	'From a shell' card: playdown tide-api opens as a workspace tab in the focused window only ('Only the focused window reacts'), not in every window
+S-013	changed	Main-Windows.dc.html, Main-Menus.dc.html	'From a shell' card: playdown README.md now opens the file as a tab (help text promised it). --version, --help, --update are unchanged and not drawn. Playdown menu 'Install Command Line Tool'
+S-014	drawn	Main-Windows.dc.html	Front window banner 'Opened from Pixel phone, which asked for notes-site' with Dismiss
+S-015	drawn	Main-Collapsed.dc.html, Main-Shortcuts.dc.html, Settings-General.dc.html	Zoom popover: − 100% + Reset, '50% to 300%', keys and pinch, 'Scales everything, terminals too'. Keys in the General table. Ctrl+wheel also zooms (behaviour)
+S-016	changed	Main-Collapsed.dc.html, Main-Light.dc.html, Settings-General.dc.html	Theme menu: Auto by time of day (with today's slots), Dark, Dimmed, Light. A menu replaces the silent cycle; Auto can be picked again. Light theme on Main-Light
+S-017	changed	Main.dc.html, Main-Collapsed.dc.html	Title bar, rail, sidebar, tab groups, dock, status bar. The dock replaces the terminal panel. Inset 'Sidebar on the right' on Main-Collapsed shows the mirrored layout
+S-018	changed	Main-Start.dc.html	Logo, Playdown, version, new one-line description, 'Open folder ⌘O', 'New session ⌘N', drop hint. The old line called it a markdown editor
+S-019	changed	Main-Start.dc.html	Shortcut grid captioned 'as set in Settings': keys come from the live keymap; adds New chat, New terminal, Session history; link 'See all shortcuts'
+S-020	changed	Main-Start.dc.html	'Recent folders' card: five rows with name, path, branch, Open or Connect, plus Remove per row and 'Clear list'
+S-021	changed	Main-DockBottom.dc.html	The dock is its own group under the main area, so a terminal never replaces the start page or an empty group
+S-022	changed	Main-DockBottom.dc.html	Empty group: 'No tab open' with Go to file ⌘P, New chat ⌘N, New terminal here ⌘T, Resume a session ⌘⇧H, Close group, drag hint
+S-023	changed	Main-Split.dc.html	Chat | editor over preview. Divider handle with tip 'Drag to resize · double-click to even' (new). Each side still keeps at least 12%
+S-024	drawn	Main-Split.dc.html	Ghost label 'totals.ts → New group, right of this chat' beside the dragged tab
+S-025	changed	State-Notify.dc.html	Toast with an action button and a close button: State-Notify
+S-026	changed	Main.dc.html, Main-Collapsed.dc.html	58 px rail with icon and label, on state with accent; stays when the sidebar is collapsed (Main-Collapsed)
+S-027	changed	Main-DockBottom.dc.html, Main-Collapsed.dc.html	Rail item 'Files' lit with the Files view open. The default view is now Sessions; the ⌘B hint moved to the tip on Main-Collapsed and View menu
+S-028	drawn	Main.dc.html	Rail item 'Servers' (label replaces the tooltip)
+S-029	drawn	Main.dc.html, Main-Menus.dc.html, Settings-Meters.dc.html	Rail item 'Meters'; View menu 'Meters'; status bar chip 'CPU 31% · RAM 10.7 of 16 GB'. The view is on Settings-Meters
+S-030	drawn	Main.dc.html, Main-Menus.dc.html	Rail item 'Outline'; View menu 'Outline ⌘⇧O'
+S-031	changed	Main.dc.html, Main-Menus.dc.html	The Agent setup rail item is gone: the rail ends with 'Settings', and Agent setup is a Settings section. Entries: Playdown menu 'Agent Setup…', command palette
+S-032	changed	Main-Collapsed.dc.html, Main-Menus.dc.html	One view at a time: a rail click swaps the view; clicking the lit item or ⌘B collapses; any item opens the sidebar again (tip 'Click a rail item to show it'). View menu shows the single check mark
+S-033	changed	Main.dc.html	Views no longer stack: the sidebar shows one view, full height. Stacking is a candidate to drop (decisions file)
+S-034	changed	Main.dc.html, Main-Start.dc.html	Groups inside a view fold by their header chevron (Other workspaces rows on Main; harbor-shop and tide-api groups on Main-Start); remembered
+S-035	drawn	Main-DockBottom.dc.html	Files view header reads 'harbor-shop'; tooltip gives the full path (behaviour)
+S-036	drawn	Main-Collapsed.dc.html, Main-Shortcuts.dc.html, Main-Menus.dc.html	Sidebar collapsed to the rail, tip 'Sidebar hidden ⌘B'; View menu 'Show Sidebar ⌘B'
+S-037	behaviour	Main-Collapsed.dc.html	Drag the inner edge, 160 px to half the window, saved on release: written in the 'Sidebar on the right' inset. Default is now 268 px
+S-038	drawn	Files-Outline.dc.html	Outline list is on Files-Outline
+S-090	drawn	Main-Split.dc.html, Main-DockBottom.dc.html	Tabs with name, unsaved dot, ×; focused-group tab and front tab of an unfocused group look different (Main-Split). Parent-folder hint on the two index.ts tabs (Main-DockBottom). Strip scrolls sideways (behaviour)
+S-091	changed	Main-Menus.dc.html	'Right-click a file tab' and 'Right-click a session tab': adds Copy Path, Reveal, Split Right/Down, Move to Dock, Show Changes, Rename, End Session
+S-092	changed	State-Quit.dc.html	Closing an unsaved tab asks Save / Don't save / Cancel: State-Quit
+S-093	changed	Main-Menus.dc.html, Main-Shortcuts.dc.html, State-Quit.dc.html	Close Others and Close All in File, tab and group menus; toast 'Closed 4 tabs. 2 with unsaved changes stay open.' with 'Review…' on State-Quit. Nothing is asked and nothing is lost. Change: the old app kept unsaved tabs open without a message
+S-094	drawn	Main-Split.dc.html	Dashed drop zone over the right half of the chat group while totals.ts is dragged. A group's only tab still cannot split itself (behaviour)
+S-095	changed	Main-Split.dc.html	Dropping on another group's tab strip lands at the insertion marker (tip 'Tab lands at the marker'), not at the end; a centre drop still moves it; an emptied group closes
+S-096	changed	Main-Split.dc.html	Reorder works: 2 px insertion marker between prd-checkout.md and README.md
+S-097	changed	Main-DockBottom.dc.html, Main-Menus.dc.html	Tab 'discount.ts (HEAD)' with a diff icon; tab menu 'Show Changes'. Compare and conflict tabs keep their names (behaviour). Agent setup is no longer a tab of its own
+S-098	drawn	Main-Split.dc.html, Main-Menus.dc.html, Editor-Annotate.dc.html	'Annotate' button in the preview group's context bar; View menu 'Annotate ⌘⇧A'. Switch and panel on Editor-Annotate
+S-099	changed	Main-Split.dc.html, Editor-Preview.dc.html	Labelled control 'Edit | Preview | Side by side' replaces the eye/pencil icon; ⌘E still toggles. Full states on Editor-Preview
+S-100	drawn	Main-Split.dc.html, Main-Menus.dc.html	'Split right ⌘\' button in the chat group's tab strip; also group ⋯ menu and View menu. Greyed out without a tab (behaviour)
+S-124	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Open folder ⌘O'; File menu
+S-125	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Go to file ⌘P'; Go menu. Go to file ⌘P; now one box for files, sessions and commands
+S-126	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Search in files ⌘⇧F'; Edit menu
+S-127	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Command palette ⌘⇧P'; Go menu
+S-128	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Save file ⌘S'; File menu
+S-129	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Go to line ⌘G'; Edit menu
+S-130	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Edit / preview ⌘E'; View menu
+S-131	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Show / hide sidebar ⌘B'; View menu
+S-132	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Show / hide Outline ⌘⇧O'; View menu
+S-133	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Close tab ⌘W'; File menu. ⌘W also closes the window when no tab is open
+S-134	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Close other tabs ⌘⌥W'; File menu
+S-135	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Close all tabs ⌘⇧W'; File menu
+S-136	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Split right ⌘\'; View menu
+S-137	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Next tab ⌃Tab'; Go menu. Uses the real Ctrl key on every platform; off macOS it never matched before
+S-138	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Previous tab ⌃⇧Tab'; Go menu. Uses the real Ctrl key on every platform
+S-139	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Focus next group ⌘⌥→'; Go menu
+S-140	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Focus previous group ⌘⌥←'; Go menu
+S-141	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Zoom in ⌘='; View menu
+S-142	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Zoom out ⌘-'; View menu
+S-143	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Reset zoom ⌘0'; View menu
+S-144	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Format JSON ⌥⇧F'; Edit menu
+S-145	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Minify JSON ⌘⇧M'; Edit menu
+S-146	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Show / hide dock ⌃`'; View menu. Now 'Show / hide dock'; real Ctrl on every platform
+S-147	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'New terminal ⌘T'; File menu. New terminals open in the dock
+S-148	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Next session ⌘⌥↓'; Go menu. Now 'Next session': walks the Sessions list, dock open or not
+S-149	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Previous session ⌘⌥↑'; Go menu. Now 'Previous session', same rule
+S-150	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'End session ⌘X'; Session menu. Now 'End session': terminal focus only, asks while working
+S-151	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Focus dock / editor ⌘J'; Go menu. Now 'Focus dock / editor'
+S-152	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Switch terminal pane ⌘⌥J'; Terminal menu
+S-153	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Unsplit terminal ⌘⇧\'; Terminal menu
+S-154	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Annotate on / off ⌘⇧A'; View menu
+S-155	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Skills, agents and commands, not set'; Session menu
+S-156	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Pull requests, not set'; Session menu
+S-157	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Agent setup, not set'; Playdown menu. Opens the Agent setup section of Settings
+S-158	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Show / hide Meters, not set'; View menu
+S-159	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Voice input, not set'; Edit menu
+S-160	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Keep awake on / off, not set'; Playdown menu
+S-161	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'New chat ⌘N'; File menu. New default key ⌘N (had none)
+S-162	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Resume from history ⌘⇧H'; Session menu. New default key ⌘⇧H (had none)
+S-163	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Show as chat / as terminal, not set'; Session menu. Also a labelled button 'Show as terminal' in the chat context bar
+S-164	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Shortcuts table row 'Open settings ⌘,'; Playdown menu
+S-165	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Fixed keys row 'Select tab 1 to 9'; Go menu 'Tab 1 to 9'
+S-166	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Fixed keys row 'Find in file or preview ⌘F'; Edit menu 'Find…' (new menu entry)
+S-167	drawn	Main-Shortcuts.dc.html	Fixed keys row 'Stop the turn in a chat ⌃C', with the off-macOS copy rule
+S-168	changed	Main-Shortcuts.dc.html	'Files tree' table: Enter opens (was Rename), F2 renames, arrows move and expand, letters jump; ⌘C, ⌘⌫/Delete, Esc as before
+S-169	drawn	Main-Shortcuts.dc.html, Main-Windows.dc.html, Main-Menus.dc.html	Fixed keys row 'New window ⌘⇧N'; Window and File menus
+S-170	drawn	Main-Shortcuts.dc.html, Editor-Voice.dc.html	Fixed keys row 'Voice: hold or tap, Right ⌥, Esc cancels'. Pill on Editor-Voice
+S-171	changed	Main-Shortcuts.dc.html, State-Notify.dc.html	Fixed keys row 'Prompt dialog': Enter, Esc, ⌘↵ for a multi-line box. New: app keys are off while a dialog is open. Dialog on State-Notify
+S-172	changed	Main-Shortcuts.dc.html	Fixed keys row 'Second action in PR and skill lists ⌘↵'. New: the same action is also a button on the row
+S-173	changed	Settings-Shortcuts.dc.html, Main-Shortcuts.dc.html	Rebinding with conflict warning, per-row reset and clear: Settings-Shortcuts. 'Rules' box on Main-Shortcuts says what can be rebound
+S-225	drawn	Main.dc.html	Status bar: 'src/checkout/discount.ts' and 'Unsaved' (a word next to the dot)
+S-226	changed	Main.dc.html	Status bar '64 words · 18 lines', spelled out; the character count is not shown (decisions file). Shown for text files only
+S-227	drawn	Editor-Voice.dc.html	Voice pill is on Editor-Voice
+S-228	changed	Main.dc.html, Main-Collapsed.dc.html	Status bar '100%' is now a button: it opens the Zoom popover drawn on Main-Collapsed
+S-229	drawn	Main.dc.html, Settings-Meters.dc.html	Status bar chip 'CPU 31% · RAM 10.7 of 16 GB'. Busy and Critical states and the view: Settings-Meters
+S-230	changed	Main.dc.html, Main-Collapsed.dc.html	Moved to the title bar as chips '1 needs you' and '2 working'. Main-Collapsed shows the chip menu with counts and 'Click the chip again to go to the next one': repeated clicks now walk through all
+S-231	drawn	Main-Windows.dc.html	Back window status bar: 'buildbox · connected' with a mark. Click opens the Servers view; amber and 'reconnecting' while the link is down (behaviour)
+S-232	changed	Main.dc.html, Main-DockBottom.dc.html	Status bar button 'Dock ⌃`' with an on state; 'Hide ⌃`' in the dock header on Main-DockBottom
+S-233	drawn	Main.dc.html, Settings-Meters.dc.html	Status bar 'Awake · agents'. Other states: Settings-Meters
+S-234	drawn	Main-Menus.dc.html, Settings-Meters.dc.html	'Submenu: Keep Awake' lists all seven items with check marks; the same menu from the cup is on Settings-Meters
+S-235	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	General table row 'Keep awake on / off, not set'; Playdown menu 'Keep Awake'
+S-236	changed	Main.dc.html, Main-Collapsed.dc.html	Status bar 'Theme: Auto (Dark)' in words; a click opens the Theme menu on Main-Collapsed instead of cycling, and the menu says that picking a theme turns Auto off
+S-237	changed	Main.dc.html, Main-Menus.dc.html	Settings moved from the status bar to the bottom of the rail ('Settings'); also Playdown menu 'Settings… ⌘,'
+S-238	changed	Main.dc.html	The status bar now shows the git branch and 'Ln 12, Col 5'. Language and encoding are still not shown
+E-001	drawn	Main-Split.dc.html	Three groups, each with its own tab strip and context bar; the focused group (chat) has the accent tab. View mode stays one per group
+E-002	changed	Main-DockBottom.dc.html	Same as S-022: 'No tab open' with four labelled actions and keys from the live keymap
+E-003	changed	Main-Start.dc.html	Same as S-018 to S-020: new start page
+E-004	changed	Main-DockBottom.dc.html, Main-DockRight.dc.html	The dock sits under or beside the main area and never removes it; it can be dragged up to 85% (bottom) or 80% (right), as the tips say
+E-005	drawn	Main-Split.dc.html, Main-Menus.dc.html	'Split right ⌘\' button in the tab strip; group ⋯ menu 'Split Right' and 'Split Down' (new)
+E-006	drawn	Main-Shortcuts.dc.html, Main-DockBottom.dc.html	Tabs and groups row 'Split right ⌘\' with note 'In the dock: adds a pane'; 'Split ⌘\' button in the dock header
+E-007	drawn	Main-Split.dc.html	Dragged tab totals.ts (dimmed in its strip), drop zone on the right half of the chat group
+E-008	drawn	Main-Split.dc.html	Ghost with the tab name and destination follows the pointer. Drag starts after 5 px; × never starts a drag (behaviour)
+E-009	changed	Main-Split.dc.html	The tab lands at the insertion marker instead of the end; if the file is already open there, that tab is shown
+E-010	changed	Main-Split.dc.html	Divider handle; new double-click to even (tip). Still no keyboard way: listed in the decisions file
+E-011	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Rows 'Focus next group ⌘⌥→' and 'Focus previous group ⌘⌥←'; Go menu. Change: keyboard focus now moves into the group
+E-012	changed	Main-Split.dc.html, Main-DockBottom.dc.html, Main-Menus.dc.html	'Close group' button on each split group and in the group ⋯ menu ('tabs move left'). A group left empty by closing its last tab shows the empty state; one emptied by dragging closes by itself
+E-013	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Row 'Focus dock / editor ⌘J'; Go menu. Change: it also works when the group shows a preview, image or diff
+E-014	changed	Main-Start.dc.html	Layout, tabs and view modes are restored on launch (see S-011); Main-Start is shown only when nothing was open
+E-015	drawn	Main-Split.dc.html, Main-DockBottom.dc.html	Tab strips; long name ellipsized ('Discount codes at c…'). Sideways scroll and path tooltip (behaviour)
+E-016	drawn	Main-Split.dc.html	Normal tab (Fix flaky cart test), front tab of an unfocused group (discount.ts, prd-checkout.md), front tab of the focused group (Discount codes…, accent)
+E-017	drawn	Main-DockBottom.dc.html	Tabs 'index.ts checkout' and 'index.ts cart': parent folder in muted text
+E-018	drawn	Main-Split.dc.html, Main.dc.html	Dot on the discount.ts tab; 'Unsaved' chip in the context bar and in the status bar
+E-019	changed	State-Quit.dc.html, Main-Menus.dc.html	Closing an unsaved tab asks (sheet on State-Quit). Entries: ×, ⌘W, File and tab menus
+E-020	changed	Main-Menus.dc.html, State-Quit.dc.html	'Close Others ⌘⌥W' in tab, group and File menus; unsaved tabs stay open, toast 'Closed 4 tabs. 2 with unsaved changes stay open.' with 'Review…' on State-Quit. Nothing is asked and nothing is lost. Change: the old app kept unsaved tabs open without a message
+E-021	changed	Main-Menus.dc.html, State-Quit.dc.html	'Close All ⌘⇧W', this group only; unsaved tabs stay open, toast 'Closed 4 tabs. 2 with unsaved changes stay open.' with 'Review…' on State-Quit. Nothing is asked and nothing is lost. Change: the old app kept unsaved tabs open without a message
+E-022	changed	Main-Menus.dc.html	Same as S-091: two tab menus drawn in full
+E-023	changed	Main-Shortcuts.dc.html, Main-Menus.dc.html	Rows 'Next tab ⌃Tab' and 'Previous tab ⌃⇧Tab' (real Ctrl everywhere); Go menu. Wraps, in tab order
+E-024	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Fixed keys row 'Select tab 1 to 9' with note 'In the focused group'; Go menu
+E-025	changed	Main-Split.dc.html	Same as S-096: insertion marker in the tab strip
+E-026	behaviour	Main-Split.dc.html	Opening a file that is already open in the group shows that tab; the same file may be open in several groups and shares one buffer
+E-027	behaviour	Main-DockBottom.dc.html, Main-Start.dc.html	Entry points kept: tree, Go to file, search, chat path, skills, new file, drop. Drawn here: 'Go to file' in the empty group, drop hint on the start page. A failure shows a toast (State-Notify)
+E-028	behaviour	Main-DockBottom.dc.html	A skill's file opens as a tab labelled '{skill}/SKILL.md'; same tab strip
+E-029	behaviour	State-Notify.dc.html	Rename keeps the tab and unsaved text; delete closes tabs under the path; closing a folder with unsaved files asks (confirm on State-Notify)
+E-030	changed	Main-Menus.dc.html, Main-Shortcuts.dc.html	Agent setup opens as a section of the Settings tab page (one Settings tab at most). Entry: Playdown menu 'Agent Setup…'
+E-031	changed	Main.dc.html, Main-Windows.dc.html	Same as S-002: the tab name shows in the Window menu ('harbor-shop — Discount codes at checkout'), not in the title bar
+N-029	drawn	Main-Start.dc.html	Sessions view: 'Still running 3' grouped by folder with Open; 'Ended with the last engine restart: zsh, screen lost'; note that chats resume from History and terminal screens cannot
+N-030	drawn	Main-Windows.dc.html, Main.dc.html	Workspace tabs in each title bar; workspace tab menu 'Move to new window', 'Close workspace'; Window menu 'Move Workspace to New Window'
+N-038	drawn	Main-Start.dc.html	Banner 'Theme, layout, shortcuts and notes were copied from the old Playdown. The old files were not changed. Your session list starts empty.' with 'See what was copied' and Dismiss
+N-041	drawn	Main-Shortcuts.dc.html, Main-Menus.dc.html	Every command has a menu item; the keymap is drawn in full; new tree keys. Gap: no key for resizing splits (decisions file)
+N-056	behaviour	Main-Shortcuts.dc.html	'Rules' box: 'Windows and Linux stay on the older app for now'; the Windows, Linux column is the plan for later
+N-057	behaviour	Main-Menus.dc.html	Nothing on this page is removed. Candidates to drop are listed in coverage/A-decisions.md for the user's decision

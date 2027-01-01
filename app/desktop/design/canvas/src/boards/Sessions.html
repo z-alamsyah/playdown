@@ -1,0 +1,131 @@
+<!-- board w=1920 h=1560 title="Sidebar and sessions" -->
+<div class="pd dark board" style="width: 1920px; height: 1560px">
+
+<div class="piece"><div class="cap">At rest</div>
+<<sbframe>><<sbtop view="sessions">><<sessions sel="s1">><<sbfoot>><</sbframe>></div>
+
+<div class="piece"><div class="cap">Pointer on a row and a folder</div>
+<<sbframe>><<sbtop view="sessions">>
+<div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span><button class="ib sm" aria-label="New chat in harbor-shop">[[plus:16]]</button></div>
+<div class="row on">[[chat:16]]<span class="ell grow">Discount codes at checkout</span><<m-need>></div>
+<div class="row hov">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><button class="ib sm" aria-label="More">[[dots:16]]</button><<m-work>></div>
+<div class="row">[[term:16]]<span class="ell grow">pnpm dev</span><<m-work>></div>
+<div class="row">[[chat:16]]<span class="ell grow">Rollout notes</span><<m-done>></div>
+<div class="row">[[term:16]]<span class="ell grow">PR 214 review</span><<m-fail>></div>
+<div class="row">[[term:16]]<span class="ell grow">zsh</span></div>
+<div class="grp"><span class="ell grow">tide-api</span></div>
+<div class="row">[[chat:16]]<span class="ell grow">Rate limit headers</span><<m-work>></div>
+<div class="grp"><span class="ell grow">notes-site</span></div>
+</div><<sbfoot>>
+<span class="tip abs" style="left: 112px; top: 130px">Working · 6 min</span>
+<span class="tip abs" style="left: 128px; top: 20px; z-index: 2">New chat <span class="k">⌘N</span></span>
+<</sbframe>></div>
+
+<div class="piece"><div class="cap">Session menu</div>
+<div class="menu">
+<div class="mi">Open</div><div class="mi">Open to the Side</div><div class="mi">Move to Dock</div>
+<div class="msep"></div>
+<div class="mi">Rename<span class="k">↩</span></div><div class="mi">Show as Terminal</div><div class="mi on">Details<span class="k">⌥⌘I</span></div><div class="mi">Copy Session ID</div>
+<div class="msep"></div>
+<div class="mi dng">End Session<span class="k">⌘X</span></div>
+</div></div>
+
+<div class="piece"><div class="cap">Details</div>
+<div class="pop det">
+<div class="nm"><span class="ell grow">Fix flaky cart test</span><<m-work>></div>
+<div class="wh">[[folder:14]]<span>harbor-shop</span><span style="width:6px"></span>[[branch:14]]<span>feat/discount-codes</span></div>
+<dl>
+<dt>Kind</dt><dd>Chat</dd>
+<dt>Opened</dt><dd>13:20</dd>
+<dt>Working</dt><dd>6 min</dd>
+<dt>Model</dt><dd>Opus 5.5 · High</dd>
+<dt>Mode</dt><dd>Accept edits</dd>
+<dt>Context</dt><dd><span class="bar grow"><i style="width:23%"></i></span><span>45.2k of 200k</span></dd>
+<dt>Tokens</dt><dd>212k</dd>
+<dt>Cost</dt><dd>$0.31</dd>
+</dl>
+<div class="gh"><span class="lg">CPU</span><span class="lg b">Memory</span><span class="grow"></span><div class="seg"><button class="on">1h</button><button>24h</button><button>7d</button></div></div>
+<svg class="g" viewBox="0 0 344 92" preserveAspectRatio="none" role="img" aria-label="CPU and memory, last hour"><path d="M0 91.5H344" stroke="var(--border)"/><path d="M0 70 20 66 40 72 60 40 80 44 100 30 120 52 140 58M196 60 216 34 236 22 256 38 276 50 296 46 316 28 344 36" fill="none" stroke="var(--primary)" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M0 60 40 58 80 54 120 52 140 52M196 56 236 50 276 48 316 44 344 44" fill="none" stroke="var(--ok)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+<dl style="margin-top: 8px"><dt>Average</dt><dd>18% · 1.2 GB</dd><dt>Peak</dt><dd>64% · 1.6 GB</dd></dl>
+<table><tbody>
+<tr><td>claude</td><td>12%</td><td>420 MB</td></tr>
+<tr><td>node (vitest)</td><td>31%</td><td>690 MB</td></tr>
+<tr><td>esbuild</td><td>4%</td><td>88 MB</td></tr>
+<tr><td>git</td><td>0%</td><td>12 MB</td></tr>
+<tr><td>zsh</td><td>0%</td><td>6 MB</td></tr>
+</tbody></table>
+</div></div>
+
+<div class="piece"><div class="cap">Details, session on a server</div>
+<div class="pop det">
+<div class="nm"><span class="ell grow">deploy logs</span></div>
+<div class="wh">[[server:14]]<span>buildbox</span><span style="width:6px"></span>[[folder:14]]<span>~/harbor-shop</span></div>
+<dl><dt>Kind</dt><dd>Terminal</dd><dt>Opened</dt><dd>09:12</dd></dl>
+<div class="empty" style="padding: 26px 0 12px">[[chart:24]]<span>No CPU or memory for server sessions yet</span></div>
+</div></div>
+
+<div class="piece"><div class="cap">Renaming</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top:8px">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row on">[[chat:16]]<input aria-label="Session name" value="Discount codes"><<m-need>></div>
+<div class="row">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><<m-work>></div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Typing filters the list</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top:8px">
+<label class="inp focus" style="margin: 0 10px 6px; height: 26px">[[search:16]]<input aria-label="Filter sessions" value="cart"></label>
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><<m-work>></div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Worktrees, a server, a folded folder</div>
+<<sbframe h="420">><div class="sb-list" style="padding-top:8px">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<div class="row">[[chat:16]]<span class="ell grow">Discount codes at checkout</span><<m-need>></div>
+<div class="row">[[term:16]]<span class="ell grow">pnpm dev</span><<m-work>></div>
+<div class="grp sub" style="margin-top:4px">[[branch:14]]<span class="ell grow">fix/cart-test</span></div>
+<div class="row">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><<m-work>></div>
+<div class="grp sub" style="margin-top:4px">[[branch:14]]<span class="ell grow">pr-214</span></div>
+<div class="row">[[term:16]]<span class="ell grow">PR 214 review</span><<m-fail>></div>
+<div class="grp">[[server:14]]<span class="ell grow">buildbox · harbor-shop</span></div>
+<div class="row">[[term:16]]<span class="ell grow">deploy logs</span><<m-off>></div>
+<div class="row dimmed">[[term:16]]<span class="ell grow">htop</span><<m-off>></div>
+<div class="grp">[[right:14]]<span class="ell grow">tide-api</span><<m-work>></div>
+<div class="grp">[[lock:14]]<span class="ell grow">notes-site</span></div>
+</div><span class="tip abs" style="left: 112px; top: 212px">Failed · exit 1</span><</sbframe>></div>
+
+<div class="piece"><div class="cap">Folder menu, also on + held</div>
+<div class="menu">
+<div class="mi on">New Chat<span class="k">⌘N</span></div><div class="mi">New Terminal<span class="k">⌘T</span></div><div class="mi">New Agent Terminal</div>
+<div class="msep"></div>
+<div class="mi">Resume…<span class="k">⇧⌘H</span></div><div class="mi">New Worktree…</div><div class="mi">Pull Requests…</div>
+<div class="msep"></div>
+<div class="mi">Reveal in Finder</div><div class="mi">Copy Path</div><div class="mi">Close Folder</div>
+</div></div>
+
+<div class="piece"><div class="cap">Foot: awake, a device, meters</div>
+<<sbframe h="86">><span class="grow"></span><<sbfoot awake="on" extra="<span class='mut' style='font-size:12px;margin-right:4px;white-space:nowrap'>31% · 10.7 GB</span><button class='ib' aria-label='Pixel phone is connected'>[[devices:18]]</button>">>
+<span class="tip abs" style="left: 96px; top: 8px">Awake until 16:20</span><</sbframe>></div>
+
+<div class="piece"><div class="cap">Foot: engine not reachable</div>
+<<sbframe h="86">><span class="grow"></span><<sbfoot extra="<button class='ib' style='color:var(--warn)' aria-label='Reconnecting to the engine'>[[cloudoff:18]]</button>">>
+<span class="tip abs" style="left: 70px; top: 8px">Reconnecting…</span><</sbframe>></div>
+
+<div class="piece"><div class="cap">Keep awake menu</div>
+<div class="menu" style="width: 210px">
+<div class="mi chk y">While Agents Work</div><div class="mi chk">For 1 Hour</div><div class="mi chk">For 2 Hours</div><div class="mi chk">For 4 Hours</div><div class="mi chk">Until Turned Off</div>
+<div class="msep"></div><div class="mi chk y">Keep Screen On</div><div class="msep"></div><div class="mi chk">Off</div>
+</div></div>
+
+<div class="piece"><div class="cap">Open folder, held</div>
+<div class="menu" style="width: 210px">
+<div class="mi on">Open Folder…<span class="k">⌘O</span></div><div class="mi">Connect to Server…</div>
+<div class="msep"></div><div class="mh">Recent</div><div class="mi">lab-notes</div><div class="mi">pier-ui</div><div class="msep"></div><div class="mi">Clear Recent</div>
+</div></div>
+
+<div class="piece"><div class="cap">Nothing open yet</div>
+<div class="frame" style="width: 560px; height: 300px; display: flex"><aside class="sb" style="width:180px"><<sbtop view="sessions">><div class="sb-list"></div><<sbfoot>></aside>
+<div class="empty">[[newfolder:28]]<button class="btn pri">Open Folder</button></div></div></div>
+
+</div>

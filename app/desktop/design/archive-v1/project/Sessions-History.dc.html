@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>History: resume and search</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.hl{color:var(--text)}
+.hr2{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);align-items:flex-start}
+</style>
+</helmet>
+<div class="pd dark" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="sessions" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Sessions" sel="none" h="835" hint-size="268px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="ell">History</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div class="cbar"><span class="t-h" style="color: var(--text)">Claude sessions you can resume</span><span>kept by Claude Code on this Mac</span><div class="sp"></div><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button></div>
+<div class="fx grow mh0" style="align-items: stretch; gap: 0">
+<div class="fc grow mh0">
+<div class="fx g8" style="padding: 12px 16px 8px"><div class="inp foc grow"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">discount<span class="pri">▍</span></span><span class="t-xs mu nw">Searches titles, prompts and messages</span><button class="ib" style="width: 20px; height: 20px" aria-label="Clear search"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="seg"><span class="on">This folder<span class="mu">38</span></span><span>All folders<span>212</span></span></div></div>
+<div class="fx g8 t-s mu" style="padding: 0 16px 8px"><span>6 sessions match “discount” in harbor-shop</span><div class="sp"></div><span>Newest first</span></div>
+<div class="fc grow mh0 hid bt" data-cut="1">
+<div class="hr2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><div class="fc grow g2"><div class="fx g8"><span class="b ell"><span class="hl">Discount</span> codes at checkout</span><span class="chip pri">Open in a tab</span><span class="sp"></span><span class="t-s mu nw">2m ago</span></div><span class="t-s mu ell">Last: Add percent <span class="hl">discount</span> codes to checkout. Sale items are excluded.</span><div class="fx g12 t-xs mu"><span>12 messages</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">feat/discount-codes</span></span><span class="sp"></span><button class="btn sm">Go to tab</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V7M12 13v4"/></svg>Fork</button></div></div></div>
+<div class="hr2" style="background: var(--sc)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><div class="fc grow g2"><div class="fx g8"><span class="b ell">Rollout notes</span><span class="sp"></span><span class="t-s mu nw">3h ago</span></div><span class="t-s mu ell">Last: Shorten the rollback section</span><span class="t-s mu ell">First: Write rollout notes for <span class="hl">discount</span> codes</span><span class="t-s ell">“…the <span class="hl">discount</span> flag stays off until the cart totals are checked…”</span><div class="fx g8 t-xs mu" style="padding-top: 4px"><span>42 messages</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">feat/discount-codes</span></span><span class="sp"></span><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>Open as chat<kbd>↵</kbd></button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>Open in terminal<kbd>⌘↵</kbd></button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V7M12 13v4"/></svg>Fork</button></div></div></div>
+<div class="hr2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><div class="fc grow g2"><div class="fx g8"><span class="b ell">Checkout error copy</span><span class="sp"></span><span class="t-s mu nw">Yesterday</span></div><span class="t-s mu ell">Last: Use the same words as the <span class="hl">discount</span> banner</span><span class="t-s mu ell">First: Rewrite the checkout error messages</span><div class="fx g12 t-xs mu"><span>18 messages</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">main</span></span><span class="sp"></span><button class="btn sm">Open as chat</button><button class="btn sm">Open in terminal</button><button class="btn sm">Fork</button></div></div></div>
+<div class="hr2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><div class="fc grow g2"><div class="fx g8"><span class="b ell">Spike: coupon stacking</span><span class="chip warn"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>History not available</span><span class="sp"></span><span class="t-s mu nw">3d ago</span></div><span class="t-s mu">Claude Code deleted this conversation file, so it cannot be opened or resumed.</span><div class="fx g12 t-xs mu"><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">spike/stacking</span></span><span class="sp"></span><button class="btn sm">Remove from list</button></div></div></div>
+<div class="hr2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><div class="fc grow g2"><div class="fx g8"><span class="b ell">Untitled session</span><span class="sp"></span><span class="t-s mu nw">5 Jan</span></div><span class="t-s mu ell">Last: what does applyCode return for an unknown <span class="hl">discount</span>?</span><div class="fx g12 t-xs mu"><span>3 messages</span><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-8 2-12 5"/></svg><span class="mono">main</span></span><span class="sp"></span><button class="btn sm">Open as chat</button><button class="btn sm">Open in terminal</button><button class="btn sm">Fork</button></div></div></div>
+<div class="fx g8 t-s mu" style="padding: 10px 16px"><span>Showing the 200 newest sessions.</span><button class="lnk">Load more</button></div>
+</div>
+<div class="bt fx g12 t-xs mu" style="height: 30px; padding: 0 16px"><span class="fx g4"><kbd>↑</kbd><kbd>↓</kbd>Move</span><span class="fx g4"><kbd>↵</kbd>Open as chat</span><span class="fx g4"><kbd>⌘↵</kbd>Open in terminal</span><span class="fx g4"><kbd>Tab</kbd>Row buttons</span><span class="fx g4"><kbd>⌘W</kbd>Close History</span></div>
+</div>
+<div class="fc g12 bl ns" style="width: 392px; padding: 12px 14px">
+<div class="spec"><span class="cap">Loading</span><div class="fx g8"><i class="st work"></i><span>Loading sessions…</span></div></div>
+<div class="spec"><span class="cap">Could not read</span><div class="banner dng" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Could not read the history: no access to ~/.claude/projects.</span><button class="btn sm">Try again</button></div></div>
+<div class="spec"><span class="cap">Search finds nothing</span><div class="fc g6"><span class="b">No sessions match “refund”</span><span class="t-s mu">Searched 38 sessions in harbor-shop.</span><div class="fx g6"><button class="btn sm">Search all folders</button><button class="btn sm">Clear search</button></div></div></div>
+<div class="spec"><span class="cap">Folder with no sessions</span><div class="fc g6"><span class="b">No Claude sessions in this folder yet</span><span class="t-s mu">Chats and agent terminals you start in harbor-shop show up here.</span><div class="fx g6"><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg>New chat<kbd>⌘N</kbd></button><button class="btn sm">Show all folders</button></div></div></div>
+<div class="spec"><span class="cap">Already open: no second copy</span><div class="fx g8"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="t-s grow">“Discount codes at checkout” is open. Resuming it goes to its tab.</span></div></div>
+<div class="spec"><span class="cap">All folders: rows name their folder</span><div class="fx g8"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="b nw">tide-api</span><span class="mono mu t-s ell grow">~/code/tide-api</span></div><span class="t-s mu">Opening it switches to that workspace.</span></div>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

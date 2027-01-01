@@ -1,0 +1,67 @@
+# The CPU and RAM of the whole computer and of one session: what was, and what
+# comes every 5 seconds.
+# needs: demo
+# group: usage
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"usage_history","args":{"range":"1h"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"step": 5, "cores": "${cores:int}", "ram": "${ram:int}", "points": "${points_a:list}"},
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"usage_history","args":{"id":"c3","range":"7d"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"step": 600, "cores": "${cores:int}", "ram": "${ram:int}", "points": "${points_b:list}"},
+      "rid": 2
+    }
+desktop → {"op":"rpc","rid":3,"cmd":"usage_watch","args":{"id":"c3","on":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {
+      "ev": "usage",
+      "id": "c3",
+      "point": {
+        "t": "${t_a:time}",
+        "cpu": "${c_a:num}",
+        "cpu_max": "${cm_a:num}",
+        "mem": "${m_a:int}",
+        "mem_max": "${mm_a:int}",
+        "tool_cpu": "${tc:num}",
+        "tool_mem": "${tm:int}"
+      }
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"usage_watch","args":{"id":"c3","on":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+
+# Without `id` it is the whole computer.
+desktop → {"op":"rpc","rid":5,"cmd":"usage_watch","args":{"on":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop ← {
+      "ev": "usage",
+      "point": {"t": "${t_b:time}", "cpu": "${c_b:num}", "cpu_max": "${cm_b:num}", "mem": "${m_b:int}", "mem_max": "${mm_b:int}", "swap": "${sw:int}"}
+    }
+desktop → {"op":"rpc","rid":6,"cmd":"usage_watch","args":{"on":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 6}
+
+# Removed, for all sessions too.
+desktop → {"op":"rpc","rid":7,"cmd":"usage_clear","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"usage_history","args":{"range":"24h"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"step": 60, "cores": "${cores:int}", "ram": "${ram:int}", "points": []}, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"usage_history","args":{"id":"c3","range":"24h"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"step": 60, "cores": "${cores:int}", "ram": "${ram:int}", "points": []}, "rid": 9}
+
+desktop → {"op":"rpc","rid":10,"cmd":"usage_history","args":{"range":"1y"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 10}
+desktop → {"op":"rpc","rid":11,"cmd":"usage_history","args":{"id":"gone","range":"1h"}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 11}
+desktop → {"op":"rpc","rid":12,"cmd":"usage_watch","args":{"id":"gone","on":true}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 12}
+desktop → {"op":"rpc","rid":13,"cmd":"usage_watch","args":{}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 13}
+desktop ← nothing

@@ -1,0 +1,21 @@
+# What a list says of a session besides its row: the step that runs, the model,
+# how much context is left, and that Claude Code stopped with an error.
+# needs: demo
+# group: chat
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop ← {"ev": "session_info", "id": "t4", "model": "${model:text}", "context_left": "${left:num}"}
+demo → fail c2 on
+desktop ← {"ev": "session_info", "id": "c2", "model": "Sonnet 5.5", "context_left": 0.794, "failed": true}
+demo → fail c2 off
+desktop ← {"ev": "session_info", "id": "c2", "model": "Sonnet 5.5", "context_left": 0.794}
+demo → long c1 40
+desktop ← {
+      "ev": "session_info",
+      "id": "c1",
+      "now": {"n": "${tool:text}", "v": "${verb:text}", "d": "${what:text}"},
+      "model": "Sonnet 5.5",
+      "context_left": 0.794
+    }

@@ -1,0 +1,22 @@
+# "Keep running after quitting" is switched on, and stays a setting.
+# needs: socket
+# group: engine hold settings
+# start: --hold
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"engine_hold","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"engine_mode","args":{"keep":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {"ev": "settings", "key": "keep", "value": true}
+desktop → {"op":"rpc","rid":3,"cmd":"engine_mode","args":{}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 3}
+
+# Only this command changes it, as the engine has to act on it.
+desktop → {"op":"rpc","rid":4,"cmd":"settings_set","args":{"key":"keep","value":false}}
+desktop ← {"ev": "rpc_result", "error": "engine_mode changes this one", "ok": false, "rid": 4}
+
+desktop → {"op":"rpc","rid":5,"cmd":"engine_quit","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"stops": false}, "rid": 5}

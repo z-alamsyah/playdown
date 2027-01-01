@@ -1,0 +1,22 @@
+# The first messages of a connection: who answers, then the newest lists.
+
+phone → WS /ws?dt=${full}
+phone ← 101
+phone ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": "${device:text?}",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": false,
+      "web": null
+    }
+phone ← {"ev": "sessions", "sessions": "${sessions:list}"}
+phone ← {"ev": "workspaces", "workspaces": "${workspaces:list}"}
+
+# The list of sessions again, for the asking.
+phone → {"op":"sessions"}
+phone ← {"ev": "sessions", "sessions": "${again:list}"}

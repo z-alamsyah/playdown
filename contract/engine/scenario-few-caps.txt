@@ -1,0 +1,31 @@
+# An engine that can hardly do more than run. What is not in `caps` is hidden.
+# needs: demo
+# start: --scenario few-caps
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← {
+      "ev": "hello",
+      "addrs": "${addrs:addrs}",
+      "device": null,
+      "engine": {
+        "api": 1,
+        "build": "${build:text}",
+        "caps": [
+          "engine",
+          "hold",
+          "settings"
+        ],
+        "node": "${me:id}",
+        "version": "${version:version}"
+      },
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version}",
+      "view_only": false,
+      "web": null
+    }
+desktop → {"op":"rpc","rid":1,"cmd":"session_detail","args":{"id":"t1"}}
+desktop ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": 1}

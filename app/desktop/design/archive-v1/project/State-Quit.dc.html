@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System states: quit, close, unsaved</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="pd dark doc fc g12" style="width: 1440px; height: 1300px; padding: 24px 28px">
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">1 · Quit with unsaved files: asked first</span>
+<div class="sheet" style="width: 100%; padding: 18px">
+<span class="t-l">3 files have unsaved changes</span>
+<span class="t-s mu">Choose for each file, or for all. Nothing closes until you do.</span>
+<div class="fc card" style="padding: 4px 0">
+<div class="row" style="height: 34px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">discount.ts</span><span class="mu mono t-xs ell grow">src/checkout</span><button class="btn sm">Compare</button><button class="btn sm">Don't save</button><button class="btn sm prim">Save</button></div>
+<div class="row" style="height: 34px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">prd-checkout.md</span><span class="mu mono t-xs ell grow">docs</span><button class="btn sm">Compare</button><button class="btn sm">Don't save</button><button class="btn sm prim">Save</button></div>
+<div class="row" style="height: 34px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">deploy.sh</span><span class="chip" style="height: 18px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg>buildbox</span><span class="mu mono t-xs ell grow">~/deploy</span><button class="btn sm">Compare</button><button class="btn sm">Don't save</button><button class="btn sm prim">Save</button></div>
+</div>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn dng">Don't save any</button><button class="btn prim">Save all<kbd>↵</kbd></button></div>
+</div>
+<span class="note">The same sheet comes before closing a window, closing a folder, disconnecting a server and restarting into an update.</span>
+</div>
+<div class="spec grow"><span class="cap">2 · Quit while something is working: three choices</span>
+<div class="sheet" style="width: 100%; padding: 18px">
+<span class="t-l">Quit Playdown?</span>
+<span class="t-s mu">2 sessions are working and 1 needs you.</span>
+<div class="fc card" style="padding: 4px 0">
+<div class="row"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="grow ell">Discount codes at checkout</span><span class="meta">Needs you · waits for your answer</span></div>
+<div class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="grow ell">Fix flaky cart test</span><span class="meta">Working · 6m</span></div>
+<div class="row"><i class="st work"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="grow ell">pnpm dev</span><span class="meta">Working · 41m</span></div>
+</div>
+<div class="fs g8 t-s"><span style="color: var(--pri)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg></span><span>"Keep running" turns on Engine mode: the engine, these sessions and remote access stay on after Playdown quits. Stop it later from the menu bar icon or Settings ▸ Engine.</span></div>
+<div class="acts"><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn dng">Stop sessions and quit</button><button class="btn prim">Keep running in the background<kbd>↵</kbd></button></div>
+</div>
+<span class="note">Also shown when the last window closes. Stopping ends chats (resumable from History) and terminals (screen lost).</span>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">Close a tab with unsaved changes</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="t-l">Save changes to discount.ts?</span>
+<span class="t-s mu">Your changes are lost if you don't save them.</span>
+<div class="acts"><button class="btn dng">Don't save<kbd>⌘D</kbd></button><button class="btn">Cancel<kbd>Esc</kbd></button><button class="btn prim">Save<kbd>↵</kbd></button></div>
+</div>
+<span class="note">Asked by ×, <kbd>⌘W</kbd> and the tab menu. No edits are kept out of sight.</span>
+</div>
+<div class="spec grow"><span class="cap">Close a window: sessions keep running</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18"/></svg>Close this window?</span>
+<span class="t-s">Its 6 sessions keep running in the engine. Find them again under Sessions in any window.</span>
+<label class="fx g8 t-s"><span class="chk on"></span>Don't tell me again</label>
+<div class="acts"><button class="btn">Cancel</button><button class="btn prim">Close window<kbd>↵</kbd></button></div>
+</div>
+<span class="note">Shown once. Unsaved files are reviewed first. Closing the last window follows the quit flow.</span>
+</div>
+<div class="spec grow"><span class="cap">Quit in Engine mode: no question</span>
+<div class="card fx" style="padding: 12px; align-items: flex-start; gap: 10px"><span class="fx ns" style="width: 30px; height: 30px; border-radius: 8px; background: var(--pc); color: var(--on-pc); justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.300 7a8 8 0 1 0 11.400 0"/></svg></span><span class="fc g4 grow"><span class="b">Playdown quit. The engine keeps running.</span><span class="t-s mu">3 sessions and remote access stay on. Open Playdown again, or use the menu bar icon to stop the engine.</span></span></div>
+<span class="note"><kbd>⌘Q</kbd> closes at once in Engine mode. Only unsaved files are asked about. This notice is a system notification.</span>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec grow"><span class="cap">End a working session</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="t-l">End "Fix flaky cart test"?</span>
+<span class="t-s">Claude is in the middle of a turn (6m) and 1 background command is running. Ending stops both now.</span>
+<span class="note">The chat stays in History and can be resumed.</span>
+<div class="acts"><button class="btn foc">Cancel<kbd>Esc</kbd></button><button class="btn dng">End session</button></div>
+</div>
+<span class="note">Only asked for Working and Needs you. Idle, Finished and Failed sessions end at once, with Undo for chats.</span>
+</div>
+<div class="spec grow"><span class="cap">End a terminal that runs something</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="t-l">End "pnpm dev"?</span>
+<span class="t-s">"vite" is still running in this terminal. Ending stops it. The terminal's screen cannot be brought back.</span>
+<div class="acts"><button class="btn foc">Cancel<kbd>Esc</kbd></button><button class="btn">Close tab only</button><button class="btn dng">End session</button></div>
+</div>
+<span class="note">Same question from the row's End button, the tab menu, the Session menu and <kbd>⌘X</kbd>.</span>
+</div>
+<div class="spec grow"><span class="cap">Closing a session's tab does not end it</span>
+<div class="toast" style="max-width: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow">Tab closed. "pnpm dev" is still running.</span><button class="btn sm">End it instead</button><button class="btn sm">Show</button><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<span class="note">Shown the first few times. The session stays in the Sessions list with its status.</span>
+<span class="cap" style="margin-top: 4px">Close others, close all</span>
+<div class="toast" style="max-width: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow">Closed 4 tabs. 2 with unsaved changes stay open.</span><button class="btn sm">Review…</button><button class="ib" aria-label="Dismiss"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
+</div>
+
+<div class="fx g12" style="align-items: stretch">
+<div class="spec" style="width: 520px"><span class="cap">Open a folder while one is open: never replaced silently</span>
+<div class="sheet" style="width: 100%; padding: 16px">
+<span class="fx g8 t-l"><svg class="i s18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open "tide-api"</span>
+<span class="t-s mu">harbor-shop is open in this window with 4 tabs and 6 sessions.</span>
+<div class="fc g6">
+<label class="fx g8"><span class="rad on"></span><span class="grow">As a new workspace tab in this window</span><kbd>↵</kbd></label>
+<label class="fx g8"><span class="rad"></span><span class="grow">In a new window</span><kbd>⌘↵</kbd></label>
+<label class="fx g8"><span class="rad"></span><span class="grow">In place of harbor-shop (its tabs close, its sessions keep running)</span></label>
+</div>
+<div class="acts"><button class="btn">Cancel</button><button class="btn prim">Open</button></div>
+</div>
+<span class="note">Same sheet for <kbd>⌘O</kbd>, a folder dropped on the window and "playdown ." from a shell.</span>
+</div>
+<div class="spec grow"><span class="cap">What now asks, and what never did</span>
+<table class="tbl">
+<thead><tr><th scope="col" style="width: 30%">Action</th><th scope="col" style="width: 22%">Before</th><th scope="col" style="width: 48%">Now</th></tr></thead>
+<tbody>
+<tr><th scope="row">Quit, last window</th><td>Never asked</td><td>Unsaved files, then the three choices when something works</td></tr>
+<tr><th scope="row">Close a window</th><td>Ended its sessions</td><td>Sessions keep running; unsaved files reviewed; one-time notice</td></tr>
+<tr><th scope="row">Close an unsaved tab</th><td>Hid the edits</td><td>Save / Don't save / Cancel</td></tr>
+<tr><th scope="row">End a session ("Kill")</th><td>Never asked</td><td>Asks when Working or Needs you</td></tr>
+<tr><th scope="row">Open another folder</th><td>Replaced the folder</td><td>New workspace tab by default; replacing is a choice</td></tr>
+<tr><th scope="row">Restart into an update</th><td>Counted one window</td><td>Counts every window: Settings ▸ Engine</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

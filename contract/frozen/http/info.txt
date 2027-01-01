@@ -1,0 +1,4 @@
+# What anyone may ask before anything else. No address in it.
+
+phone → GET /info
+phone ← 200 {"name": "${computer}", "pairing": false, "proto": 12, "version": "${version:version}"}

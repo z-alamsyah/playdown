@@ -1,0 +1,32 @@
+# The Web tab of the browser page, up to where a browser would be started.
+# needs: port
+
+page → WS /web
+page ← 401 "bad token"
+page → WS /web?token=junk
+page ← 401 "bad token"
+# An app has a browser of its own.
+phone → WS /web?dt=${full}
+phone ← 401 "bad token"
+page → WS /web?token=${run}
+page ← 101
+page ← {"ev": "marks", "list": []}
+page → {"op":"size","w":390,"h":700,"dpr":3}
+page ← {
+      "ev": "state",
+      "asleep": false,
+      "back": false,
+      "forward": false,
+      "loading": false,
+      "open": false,
+      "tab": 1,
+      "tabs": [
+        {
+          "id": 1,
+          "title": "",
+          "url": ""
+        }
+      ],
+      "title": "",
+      "url": ""
+    }

@@ -1,0 +1,14 @@
+# Engine mode, here because a person started it with `start`: it goes on after
+# Playdown Desktop is quit.
+# needs: socket
+# group: hold
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"engine_hold","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"engine_quit","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"stops": false}, "rid": 2}
+desktop → {"op":"ping"}
+desktop ← {"ev": "pong"}

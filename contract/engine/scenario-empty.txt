@@ -1,0 +1,12 @@
+# Nothing was ever opened: no project, no session.
+# needs: demo
+# group: engine
+# start: --scenario empty
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop ← {"ev": "sessions", "sessions": []}
+desktop ← {"ev": "workspaces", "workspaces": []}
+desktop → {"op":"rpc","rid":1,"cmd":"workspace_open","args":{"path":"${home}/proj"}}
+desktop ← {"ev": "rpc_result", "rid": 1, "ok": true, "result": {"ws": "win-1", "existing": false}}

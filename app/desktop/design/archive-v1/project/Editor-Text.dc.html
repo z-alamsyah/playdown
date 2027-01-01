@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text editor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.l{white-space:pre;display:block}.btn.tg{background:var(--sc);color:var(--pri);border-color:var(--pri)}.hl{color:var(--text)}.cm{outline:1.5px solid var(--warn)}.msg{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px 10px}
+</style>
+</helmet>
+<div class="pd dark doc fc" style="width: 1440px; height: 1650px">
+<div class="ns" style="width: 1440px; height: 900px">
+<div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="files" h="835" hint-size="58px,835px"></dc-import>
+<dc-import name="X-Files" sel="discount" h="835" hint-size="268px,835px"></dc-import>
+<div class="main rel">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell">prd-checkout.md</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab" style="border: 0" aria-label="New tab"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="sp"></div>
+<div class="fx g4" style="padding: 0 6px"><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Split right<kbd class="q">⌘\</kbd></button></div>
+</div>
+<div class="cbar">
+<span class="fx g4 mono ell">src <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> checkout <svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg> <span style="color: var(--text)">discount.ts</span></span>
+<span class="chip">TypeScript</span>
+<span class="chip warn"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Unsaved</span>
+<div class="sp"></div>
+<button class="btn sm tg"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Find<kbd class="q">⌘F</kbd></button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>Go to line<kbd class="q">⌘G</kbd></button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Changes</button>
+<button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Save<kbd class="q" style="color: var(--on-pri)">⌘S</kbd></button>
+<button class="ib on" aria-label="More file actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</div>
+<div class="fc g6 bb low" style="padding: 8px 14px">
+<div class="fx g6">
+<label class="inp foc" style="width: 250px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="grow">percent</span><span class="t-xs mu nw">3 of 12</span></label>
+<button class="btn sm tg">Aa Match case</button><button class="btn sm">Whole word</button><button class="btn sm">.* Regex</button>
+<button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Previous<kbd class="q">⇧↵</kbd></button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Next<kbd class="q">↵</kbd></button>
+</div>
+<div class="fx g6">
+<label class="inp" style="width: 250px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg><span class="grow">percentage</span></label>
+<button class="btn sm">Replace</button><button class="btn sm">Replace all 12</button>
+<button class="btn sm ghost">Select all matches<kbd class="q">⌘⇧L</kbd></button>
+<button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close<kbd class="q">Esc</kbd></button>
+</div>
+</div>
+<div class="ed grow mh0 hid" data-cut="1" style="padding: 8px 0; white-space: normal">
+<span class="l"><span class="ln">1</span><span class="k">import</span> { rules } <span class="k">from</span> <span class="s">'./rules'</span>;</span>
+<span class="l"><span class="ln">2</span><span class="k">import type</span> { Cart, Item } <span class="k">from</span> <span class="s">'../cart/types'</span>;</span>
+<span class="l"><span class="ln">3</span></span>
+<span class="l"><span class="ln">4</span><span class="c">// Codes are checked once, before tax.</span></span>
+<span class="l"><span class="ln">5<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="k">export class</span> <span class="f">CodeError</span> <span class="k">extends</span> Error {<span class="chip" style="height: 16px; margin: 0 6px">3 lines folded</span>}</span>
+<span class="l"><span class="ln">9<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="k">export function</span> <span class="f">applyCode</span>(cart: Cart, code: <span class="n">string</span>) {</span>
+<span class="l"><span class="ln">10</span>  <span class="k">const</span> rule = rules.<span class="f">find</span>((r) =&gt; r.code === code);</span>
+<span class="l"><span class="ln">11</span>  <span class="k">if</span> (!rule) <span class="k">throw new</span> <span class="f">CodeError</span>(<span class="s">'unknown'</span>);</span>
+<span class="l cur gut-a"><span class="ln" style="color: var(--text)">12</span>  <span class="k">const</span> items = cart.items.<span class="f">filter</span>((i) =&gt; !i.onSale);</span>
+<span class="l gut-a"><span class="ln">13</span>  <span class="k">if</span> (rule.kind === <span class="s">'<span class="hl">percent</span>'</span>) <span class="k">return</span> <span class="f"><span class="hl">percent</span>Off</span>(items, rule.value);</span>
+<span class="l gut-m"><span class="ln">14</span>  <span class="k">return</span> Math.<span class="f">max</span>(<span class="n">0</span>, cart.total - rule.amount);</span>
+<div class="card fc" style="margin: 3px 0 5px 48px; width: 640px; font-family: var(--sans); overflow: hidden">
+<div class="fx g8" style="height: 30px; padding: 0 6px 0 10px; font-size: 12px"><span class="b">Line 14 changed since HEAD</span><span class="mu">feat/discount-codes</span><span class="sp"></span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6L4 10l4 4M4 10h10a5 5 0 0 1 0 10h-3"/></svg>Revert change</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Open diff</button><button class="ib" aria-label="Close peek"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<span class="dl del">-   return cart.total - rule.amount;</span>
+<span class="dl add">+   return Math.max(0, cart.total - rule.amount);</span>
+</div>
+<span class="l"><span class="ln">15</span>}</span>
+<span class="l"><span class="ln">16</span></span>
+<span class="l gut-a"><span class="ln">17</span><span class="c">// Sale items never get a <span class="hl cm">percent</span> code.</span></span>
+<span class="l gut-a"><span class="ln">18<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="k">function</span> <span class="f"><span class="hl">percent</span>Off</span>(items: Item[], value: <span class="n">number</span>) {</span>
+<span class="l gut-a"><span class="ln">19</span>  <span class="k">const</span> base = <span class="f">sum</span>(items.<span class="f">map</span>((i) =&gt; i.price));</span>
+<span class="l gut-a"><span class="ln">20</span>  <span class="k">return</span> Math.<span class="f">round</span>(base * (<span class="n">100</span> - value)) / <span class="n">100</span>;</span>
+<span class="l gut-a"><span class="ln">21</span>}</span>
+<span class="l"><span class="ln">22</span></span>
+<span class="l"><span class="ln">23<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="k">export function</span> <span class="f">describe</span>(rule: Rule): <span class="n">string</span> {</span>
+<span class="l"><span class="ln">24</span>  <span class="k">if</span> (rule.kind === <span class="s">'<span class="hl">percent</span>'</span>) <span class="k">return</span> <span class="s">`${rule.value}% off`</span>;</span>
+<span class="l"><span class="ln">25</span>  <span class="k">return</span> <span class="s">`${rule.amount} off`</span>;</span>
+<span class="l"><span class="ln">26</span>}</span>
+<span class="l"><span class="ln">27</span></span>
+<span class="l"><span class="ln">28</span><span class="k">const</span> <span class="f">sum</span> = (xs: <span class="n">number</span>[]) =&gt; xs.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);</span>
+</div>
+<div class="menu" style="position: absolute; right: 10px; top: 66px; width: 280px">
+<div class="mh">This file</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Diff vs HEAD</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Compare with…</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Open to the side</div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Reveal in Files</div>
+<div class="mi on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Reveal in Finder</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy path</div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy relative path</div>
+<div class="msep"></div>
+<div class="mh">Only for some file kinds</div>
+<div class="mi dis" data-nolint="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L16 8M14 6l4 4M18 2v3M21 5h-3M6 4v2M7 5H5"/></svg>Format JSON<kbd>⌥⇧F</kbd></div>
+<div class="mi dis" data-nolint="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L16 8M14 6l4 4M18 2v3M21 5h-3M6 4v2M7 5H5"/></svg>Minify JSON<kbd>⌘⇧M</kbd></div>
+<div class="mi dis" data-nolint="1"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>Open in browser<span class="hint t-xs">HTML only</span></div>
+<div class="msep"></div>
+<div class="mi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Close tab<kbd>⌘W</kbd></div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" file="src/checkout/discount.ts" unsaved="yes" pos="Ln 12, Col 5" counts="64 words · 1,204 characters · 28 lines" w="1440" hint-size="1440px,24px"></dc-import>
+</div>
+</div>
+<div style="padding: 24px 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<div class="spec"><span class="cap">Go to line</span>
+<div class="pop fc g8"><div class="fx g8"><label class="inp foc grow"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg><span>42:7</span></label><button class="btn prim">Go<kbd>↵</kbd></button></div><span class="note">Line 12 of 28. Also: 42:7 for a column, +5, −5, 50%.</span></div></div>
+<div class="spec"><span class="cap">Save feedback</span>
+<div class="fx g8 wrap"><span class="chip warn"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Unsaved</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="chip">Saving…</span><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="chip ok"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Saved 14:06</span></div>
+<span class="note">Save works from Preview too. Text typed during a save stays Unsaved.</span></div>
+<div class="spec"><span class="cap">Frontmatter in a Markdown file</span>
+<div class="ed card" style="white-space: normal; padding: 6px 0; overflow: hidden">
+<span class="l" style="background: var(--sc)"><span class="ln">1<svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="c">---</span></span>
+<span class="l" style="background: var(--sc)"><span class="ln">2</span><span class="k">title</span>: Discount codes at checkout</span>
+<span class="l" style="background: var(--sc)"><span class="ln">3</span><span class="c">---</span></span>
+<span class="l"><span class="ln">4</span><span class="k"># Discount codes</span></span>
+</div></div>
+<div class="spec"><span class="cap">File kind with no grammar: plain text</span>
+<div class="card hid"><div class="cbar" style="padding-left: 10px"><span class="mono ell" style="color: var(--text)">deploy.conf</span><span class="chip">Plain text</span></div>
+<div class="ed" style="white-space: normal; padding: 6px 0"><span class="l"><span class="ln">1</span>region = eu-north</span><span class="l"><span class="ln">2</span>replicas = 3</span></div></div></div>
+<div class="spec"><span class="cap">Binary or not UTF-8</span>
+<div class="msg"><svg class="i s24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="b">Not a text file</span><span class="note">cart.sqlite cannot be shown as text.</span><div class="fx g8"><button class="btn sm">Open in default app</button><button class="btn sm">Reveal in Finder</button></div></div></div>
+<div class="spec"><span class="cap">Too large</span>
+<div class="msg"><svg class="i s24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="b">Too large to open here</span><span class="note">orders-export.csv is 48 MB. Server files open up to 10 MB.</span><div class="fx g8"><button class="btn sm">Download a copy</button><button class="btn sm">Copy path</button></div></div></div>
+<div class="spec"><span class="cap">Opening a slow server file</span>
+<div class="card hid"><div class="tabs" style="height: 30px"><span class="tab cur"><i class="st work"></i><span class="ell">nginx.conf</span><span class="chip">buildbox</span></span></div>
+<div class="msg"><span class="fx g8"><i class="st work"></i><span>Opening nginx.conf from buildbox…</span></span><button class="btn sm">Cancel</button></div></div></div>
+<div class="spec"><span class="cap">Read-only</span>
+<div class="card hid"><div class="banner"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="grow">Read-only: this device has Look only access.</span></div>
+<div class="ed" style="white-space: normal; padding: 6px 0"><span class="l"><span class="ln">1</span><span class="k">export const</span> TAX = <span class="n">0.11</span>;</span></div></div></div>
+<div class="spec" style="grid-column: span 2"><span class="cap">Editing keys (also listed in Settings, Shortcuts)</span>
+<div class="fs g12">
+<table class="tbl"><thead><tr><th scope="col" style="width: 40%">Keys</th><th scope="col" style="width: 60%">Action</th></tr></thead><tbody>
+<tr><td><kbd>⌘/</kbd></td><td>Comment or uncomment</td></tr>
+<tr><td><kbd>⌥↑</kbd> <kbd>⌥↓</kbd></td><td>Move line up or down</td></tr>
+<tr><td><kbd>⇧⌥↑</kbd> <kbd>⇧⌥↓</kbd></td><td>Copy line up or down</td></tr>
+<tr><td><kbd>⌘⇧K</kbd></td><td>Delete line</td></tr>
+<tr><td><kbd>⌘↵</kbd></td><td>Blank line below</td></tr>
+<tr><td><kbd>⌘[</kbd> <kbd>⌘]</kbd></td><td>Indent less or more</td></tr>
+<tr><td><kbd>Tab</kbd> <kbd>⇧Tab</kbd></td><td>Indent selection</td></tr>
+<tr><td><kbd>⌘Z</kbd> <kbd>⌘⇧Z</kbd></td><td>Undo, redo</td></tr>
+</tbody></table>
+<table class="tbl"><thead><tr><th scope="col" style="width: 40%">Keys</th><th scope="col" style="width: 60%">Action</th></tr></thead><tbody>
+<tr><td><kbd>⌘I</kbd></td><td>Select the enclosing block</td></tr>
+<tr><td><kbd>⌃L</kbd></td><td>Select line</td></tr>
+<tr><td><kbd>⌘D</kbd></td><td>Add next match to selection</td></tr>
+<tr><td><kbd>⌘U</kbd></td><td>Undo last selection</td></tr>
+<tr><td><kbd>⌥ drag</kbd></td><td>Select a column</td></tr>
+<tr><td><kbd>⌘⇧\</kbd></td><td>Jump to matching bracket</td></tr>
+<tr><td><kbd>⌘⌥[</kbd> <kbd>⌘⌥]</kbd></td><td>Fold, unfold</td></tr>
+<tr><td><kbd>F3</kbd> <kbd>⇧F3</kbd></td><td>Next, previous match</td></tr>
+</tbody></table>
+</div></div>
+<div class="spec" style="grid-column: span 2"><span class="cap">Status bar by tab kind</span>
+<span class="note">Text file</span>
+<div class="sbar card" style="border-radius: 6px"><span class="si mono">src/checkout/discount.ts</span><span class="si"><span class="dot" style="width: 7px; height: 7px"></span>Unsaved</span><div class="sp"></div><span class="si">Ln 12, Col 5</span><span class="si">64 words · 1,204 characters · 28 lines</span></div>
+<span class="note">Image, diff or preview-only tab: no counts, no cursor</span>
+<div class="sbar card" style="border-radius: 6px"><span class="si mono">docs/img/checkout-flow.png</span><div class="sp"></div><span class="si">1600 × 900 px · 212 KB</span></div>
+<span class="note">Server file</span>
+<div class="sbar card" style="border-radius: 6px"><span class="si"><i class="st done sm"></i>buildbox</span><span class="si mono">/etc/nginx/nginx.conf</span><div class="sp"></div><span class="si">Ln 1, Col 1</span><span class="si">310 words · 96 lines</span></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1650}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

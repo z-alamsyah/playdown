@@ -1,0 +1,192 @@
+<!-- board w=1440 h=900 title="Prototype: try +, Yes, the file tab, the red dot" radius=12 interactive -->
+<style>
+.pd .row.btnrow,.pd .tab.btnrow{cursor:pointer}
+.pd .lights button{width:12px;height:12px;border-radius:50%;background:#ff5f57;display:block;cursor:pointer}
+.pd .codein{all:unset;flex:1;font:inherit;color:var(--text);min-width:0}
+.pd .gone{position:absolute;inset:0;background:var(--page);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5}
+.pd .prev .pick{cursor:pointer}
+.pd .nfield.abs{z-index:2}
+.pd .nfield textarea{all:unset;min-height:54px;border-radius:8px;border:1px solid var(--accent);background:var(--bg);padding:7px 10px;line-height:1.4;font:inherit;color:var(--text);white-space:pre-wrap}
+</style>
+<script type="logic">
+state = { tab: "chat", perm: "ask", hasNew: false, sent: "", mode: "preview", notes: false, noteOpen: false, note: "", noteSent: false, dirty: false, dock: false, dlg: "", gone: "" };
+draft = ""; noteDraft = ""; line = "The discount is rounded per line, then summed.";
+go(tab) { this.setState({ tab }); }
+renderVals() {
+  const s = this.state;
+  const working = ["Fix flaky cart test", "pnpm dev"];
+  if (s.perm === "run") working.unshift("Discount codes at checkout");
+  if (s.sent) working.push("Round totals once");
+  return {
+    tChat: s.tab === "chat", tNew: s.tab === "new", tPrd: s.tab === "prd",
+    cChat: s.tab === "chat" ? "on" : "", cNew: s.tab === "new" ? "on" : "", cPrd: s.tab === "prd" ? "on" : "",
+    permAsk: s.perm === "ask", permRun: s.perm === "run", permDone: s.perm === "done",
+    hasNew: s.hasNew, newName: s.sent ? "Round totals once" : "New chat", newEmpty: s.hasNew && !s.sent, newSent: !!s.sent, sentText: s.sent,
+    preview: s.tab === "prd" && s.mode === "preview", editing: s.tab === "prd" && s.mode === "edit",
+    notesOn: s.notes, cNotes: s.notes ? "on" : "", noteOpen: s.noteOpen, hasNote: !!s.note, noNote: s.notes && !s.note, noteText: s.note,
+    noteLive: !!s.note && !s.noteSent, noteSent: s.noteSent, cHot: s.note ? "hot" : (s.notes ? "pick" : ""), cSent: s.noteSent ? "sent" : "",
+    composerText: s.noteSent ? "prd-checkout.md, “The discount is rounded per line, then summed.” " + s.note : "",
+    dirty: s.dirty, lineText: this.line, dock: s.dock, cDock: s.dock ? "on" : "",
+    dlgSave: s.dlg === "save", dlgWork: s.dlg === "work", anyDlg: !!s.dlg, workNames: working.join(", "), workTitle: working.length + " sessions are still working",
+    gone: !!s.gone, goneKeep: s.gone === "keep",
+    goChat: () => this.go("chat"), goNew: () => this.go("new"), goPrd: () => this.go("prd"),
+    newChat: () => this.setState({ hasNew: true, tab: "new" }),
+    onDraft: (e) => { this.draft = e.target.value; },
+    draftKey: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.send(); } },
+    send: () => this.send(),
+    yes: () => { this.setState({ perm: "run" }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ perm: "done" }), 2600); },
+    no: () => this.setState({ perm: "done" }),
+    toEdit: () => this.setState({ mode: "edit", noteOpen: false }), toPreview: () => this.setState({ mode: "preview" }),
+    toggleNotes: () => this.setState({ notes: !s.notes, noteOpen: false, mode: "preview" }),
+    pick: () => { if (s.notes && !s.note) this.setState({ noteOpen: true }); },
+    onNote: (e) => { this.noteDraft = e.target.value; },
+    addNote: () => this.setState({ note: this.noteDraft.trim() || "Round once, on the order total.", noteOpen: false }),
+    cancelNote: () => this.setState({ noteOpen: false }),
+    sendNote: () => this.setState({ noteSent: true }), undoNote: () => this.setState({ noteSent: false }),
+    onLine: (e) => { this.line = e.target.value; if (!s.dirty) this.setState({ dirty: true }); },
+    lineKey: (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); this.setState({ dirty: false }); } },
+    toggleDock: () => this.setState({ dock: !s.dock }),
+    quit: () => this.setState({ dlg: s.dirty ? "save" : "work" }),
+    cancel: () => this.setState({ dlg: "" }),
+    save: () => this.setState({ dirty: false, dlg: "work" }), dontSave: () => this.setState({ dlg: "work" }),
+    keep: () => this.setState({ dlg: "", gone: "keep" }), stopQuit: () => this.setState({ dlg: "", gone: "stop" }),
+    reopen: () => this.setState({ gone: "" }),
+  };
+}
+send() { const t = (this.draft || "").trim() || "Round the discount once, on the order total."; this.draft = ""; this.setState({ sent: t }); }
+</script>
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<aside class="sb">
+<div class="sb-top">
+<span class="lights"><button aria-label="Quit" onClick="{{quit}}"></button><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block">[[sidebar:18]]</span></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Sessions">[[chat:18]]</button>
+<button class="ib" aria-label="Files">[[file:18]]</button>
+<button class="ib" aria-label="Search">[[search:18]]</button>
+</div>
+<div class="sb-list">
+<div class="grp"><span class="ell grow">harbor-shop</span></div>
+<button class="row btnrow {{cChat}}" style="width: calc(100% - 16px)" onClick="{{goChat}}">[[chat:16]]<span class="ell grow" style="text-align: left">Discount codes at checkout</span><sc-if value="{{permAsk}}" hint-placeholder-val="{{true}}"><<m-need>></sc-if><sc-if value="{{permRun}}" hint-placeholder-val="{{false}}"><<m-work>></sc-if><sc-if value="{{permDone}}" hint-placeholder-val="{{false}}"><<m-done>></sc-if></button>
+<div class="row">[[chat:16]]<span class="ell grow">Fix flaky cart test</span><<m-work>></div>
+<div class="row">[[term:16]]<span class="ell grow">pnpm dev</span><<m-work>></div>
+<div class="row">[[chat:16]]<span class="ell grow">Rollout notes</span><<m-done>></div>
+<sc-if value="{{hasNew}}" hint-placeholder-val="{{false}}"><button class="row btnrow {{cNew}}" style="width: calc(100% - 16px)" onClick="{{goNew}}">[[chat:16]]<span class="ell grow" style="text-align: left">{{newName}}</span><sc-if value="{{newSent}}" hint-placeholder-val="{{false}}"><<m-work>></sc-if></button></sc-if>
+<div class="grp"><span class="ell grow">tide-api</span></div>
+<div class="row">[[chat:16]]<span class="ell grow">Rate limit headers</span><<m-work>></div>
+<div class="grp"><span class="ell grow">notes-site</span></div>
+</div>
+<<sbfoot>>
+</aside>
+<main class="main">
+<div class="strip focus lead">
+<button class="tab btnrow {{cChat}}" onClick="{{goChat}}"><span class="ell">Discount codes at checkout</span></button>
+<button class="tab btnrow {{cPrd}}" onClick="{{goPrd}}"><span class="ell">prd-checkout.md</span><sc-if value="{{dirty}}" hint-placeholder-val="{{false}}"><span class="unsaved" role="img" aria-label="Unsaved"></span></sc-if></button>
+<sc-if value="{{hasNew}}" hint-placeholder-val="{{false}}"><button class="tab btnrow {{cNew}}" onClick="{{goNew}}"><span class="ell">{{newName}}</span></button></sc-if>
+<button class="ib" aria-label="New chat" onClick="{{newChat}}">[[plus:18]]</button>
+<span class="grow"></span>
+<sc-if value="{{tPrd}}" hint-placeholder-val="{{false}}"><button class="ib {{cNotes}}" aria-label="Notes" onClick="{{toggleNotes}}">[[addcomment:18]]</button></sc-if>
+<sc-if value="{{preview}}" hint-placeholder-val="{{false}}"><button class="ib" aria-label="Edit" onClick="{{toEdit}}">[[edit:18]]</button></sc-if>
+<sc-if value="{{editing}}" hint-placeholder-val="{{false}}"><button class="ib" aria-label="Preview" onClick="{{toPreview}}">[[eye:18]]</button></sc-if>
+<button class="ib {{cDock}}" aria-label="Dock" onClick="{{toggleDock}}">[[dockb:18]]</button>
+</div>
+
+<sc-if value="{{tChat}}" hint-placeholder-val="{{true}}"><div class="body"><div class="chatpane">
+<div class="c-list" data-cut="1"><div class="c-col">
+<div class="c-bubble">Add percent discount codes to checkout. Sale items are excluded.</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:01</span></div>
+<div class="c-md"><p>Percent codes need one new rule in <code>src/checkout/discount.ts</code> and a guard for sale items.</p></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot"></i><b>Edit</b><span class="d">src/checkout/discount.ts</span>[[right:16]]</button></div>
+<sc-if value="{{permAsk}}" hint-placeholder-val="{{true}}"><div class="c-md"><p>The rule is in. I want to run the discount tests before I touch the cart totals.</p></div>
+<div class="c-card perm">
+<div class="c-card-t">Allow Bash?</div>
+<pre class="c-code">$ pnpm test discount</pre>
+<div class="c-acts"><button class="c-btn fill" onClick="{{yes}}">Yes</button><button class="c-btn" onClick="{{yes}}">Yes, and don't ask again for Bash(pnpm test:*)</button><button class="c-btn danger" onClick="{{no}}">No</button></div>
+<input class="c-reason" type="text" placeholder="Reason, if No (optional)" aria-label="Reason, if No (optional)">
+</div></sc-if>
+<sc-if value="{{permRun}}" hint-placeholder-val="{{false}}"><div class="c-md"><p>The rule is in. Running the discount tests now.</p></div>
+<div class="c-tool"><button class="c-tool-h" aria-expanded="false"><i class="c-dot run"></i><b>Bash</b><span class="d">pnpm test discount</span>[[right:16]]</button></div></sc-if>
+<sc-if value="{{permDone}}" hint-placeholder-val="{{false}}"><div class="c-md"><p>The rule is in and all 14 discount tests pass.</p></div>
+<div class="c-meta"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:03 · 1m 12s · $0.31 total</span></div></sc-if>
+</div></div>
+<sc-if value="{{permAsk}}" hint-placeholder-val="{{true}}"><div class="c-status on"><svg class="c-mark ask" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="3.36"/><circle class="ring" r="3.36"/></svg><span>Waiting for your answer</span></div></sc-if>
+<sc-if value="{{permRun}}" hint-placeholder-val="{{false}}"><div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div></sc-if>
+<sc-if value="{{permDone}}" hint-placeholder-val="{{false}}"><div class="c-status">[[folder:14]]<span>harbor-shop · 45.2k tokens · $0.31</span></div></sc-if>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message" defaultValue="{{composerText}}"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add">[[plus:18]]</button><button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice">[[mic:18]]</button><button class="c-cb send" aria-label="Send">[[up:18]]</button></div>
+</div>
+</div></div></sc-if>
+
+<sc-if value="{{tNew}}" hint-placeholder-val="{{false}}"><div class="body"><div class="chatpane">
+<sc-if value="{{newEmpty}}" hint-placeholder-val="{{false}}"><div class="c-list c-hint">Say something to Claude to begin.</div>
+<div class="c-status">[[folder:14]]<span>harbor-shop</span></div>
+<div class="c-composer">
+<textarea class="c-input" rows="1" placeholder="Message Claude…" aria-label="Message" onInput="{{onDraft}}" onKeyDown="{{draftKey}}"></textarea>
+<div class="c-cr"><button class="c-cb bright" aria-label="Add">[[plus:18]]</button><button class="c-cb" aria-label="Mode: Manual">[[shield:18]]</button><button class="c-model">Opus 5.5 · High</button><button class="c-cb" aria-label="Voice">[[mic:18]]</button><button class="c-cb send" aria-label="Send" onClick="{{send}}">[[up:18]]</button></div>
+</div></sc-if>
+<sc-if value="{{newSent}}" hint-placeholder-val="{{false}}"><div class="c-list" data-cut="1"><div class="c-col">
+<div class="c-bubble">{{sentText}}</div>
+<div class="c-utime"><button class="c-copy" aria-label="Copy message">[[copy:13]]</button><span>14:06</span></div>
+<div class="c-note">Thinking…</div>
+</div></div>
+<div class="c-status on"><svg class="c-mark work" width="14" height="14" viewBox="-7 -7 14 14" aria-hidden="true"><g><path d="M0 0V-6.44M0 0L5.577-3.22M0 0L5.577 3.22M0 0V6.44M0 0L-5.577 3.22M0 0L-5.577-3.22"/></g></svg><span>Working…</span></div>
+<<composer send="stop">></sc-if>
+</div></div></sc-if>
+
+<sc-if value="{{preview}}" hint-placeholder-val="{{false}}"><div class="jump"><span>docs</span>[[right:14]]<span>prd-checkout.md</span>[[right:14]]<b>Totals</b></div>
+<div class="body"><div class="cols">
+<div class="prev" data-cut="1" style="position: relative"><div>
+<h1>Discount codes at checkout</h1>
+<p>Shoppers can enter one code on the cart page. The code lowers the total before tax and shows as its own line.</p>
+<h2>Rules</h2>
+<ul><li>A code is either a fixed amount or a percent.</li><li>Percent codes skip sale items.</li><li>One code per order. A second code replaces the first.</li></ul>
+<h2>Totals</h2>
+<p class="blk {{cHot}}" onClick="{{pick}}"><sc-if value="{{hasNote}}" hint-placeholder-val="{{false}}"><i class="nn">1</i></sc-if>{{lineText}} The total can never go below zero.</p>
+<sc-if value="{{noteOpen}}" hint-placeholder-val="{{false}}"><div class="pop nfield" style="margin: 0 0 14px"><q>The discount is rounded per line, then summed.</q><textarea aria-label="Note" placeholder="Note" onInput="{{onNote}}"></textarea><div class="acts"><button class="btn sm quiet" onClick="{{cancelNote}}">Cancel</button><button class="btn sm pri" onClick="{{addNote}}">Add</button></div></div></sc-if>
+<p>Tax is worked out after the discount.</p>
+</div></div>
+<sc-if value="{{notesOn}}" hint-placeholder-val="{{false}}"><aside class="np" aria-label="Notes">
+<sc-if value="{{noNote}}" hint-placeholder-val="{{false}}"><div class="empty">[[addcomment:28]]<span>Click any part of the page</span></div></sc-if>
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{false}}"><div class="ls"><div class="nt {{cSent}}"><i class="nn"><sc-if value="{{noteLive}}" hint-placeholder-val="{{true}}">1</sc-if><sc-if value="{{noteSent}}" hint-placeholder-val="{{false}}">[[check:12]]</sc-if></i><div><q>The discount is rounded per line, then summed.</q><p>{{noteText}}</p></div></div></div>
+<sc-if value="{{noteLive}}" hint-placeholder-val="{{true}}"><div class="foot"><button class="sel" aria-label="Send to">[[chat:16]]<span class="ell">Discount codes at checkout</span>[[dropdown:16]]</button><button class="ib pri" aria-label="Send note" onClick="{{sendNote}}">[[up:18]]</button></div></sc-if>
+<sc-if value="{{noteSent}}" hint-placeholder-val="{{false}}"><div class="foot"><button class="btn sm" onClick="{{undoNote}}">Undo</button></div></sc-if></sc-if>
+</aside></sc-if>
+</div></div></sc-if>
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{false}}"><div class="jump"><span>docs</span>[[right:14]]<span>prd-checkout.md</span>[[right:14]]<b>Totals</b><span class="grow"></span><span>14:1</span></div>
+<div class="body"><div class="code"><<code lang="md" start="1">>
+# Discount codes at checkout
+
+Shoppers can enter one code on the cart page. The code lowers the total
+before tax and shows as its own line.
+
+## Rules
+
+- A code is either a fixed amount or a percent.
+- Percent codes skip sale items.
+- One code per order. A second code replaces the first.
+
+## Totals
+
+<</code>><div class="ln cur"><u>14</u><input class="codein" aria-label="Line 14" defaultValue="{{lineText}}" onInput="{{onLine}}" onKeyDown="{{lineKey}}"></div><<code lang="md" start="15">>
+The total can never go below zero.
+
+Tax is worked out after the discount.
+<</code>></div></div></sc-if>
+
+<sc-if value="{{dock}}" hint-placeholder-val="{{false}}"><div class="dock" style="height: 240px"><div class="pane"><div class="strip sm"><div class="tab on"><span class="ell">pnpm dev</span></div><div class="tab"><span class="ell">zsh</span></div><button class="ib" aria-label="New terminal">[[plus:18]]</button></div><<term-dev>></div></div></sc-if>
+</main>
+
+<sc-if value="{{anyDlg}}" hint-placeholder-val="{{false}}"><div class="scrim">
+<sc-if value="{{dlgSave}}" hint-placeholder-val="{{false}}"><div class="dlg"><h3>Save prd-checkout.md?</h3>
+<div class="acts"><button class="btn left" onClick="{{dontSave}}">Don’t Save</button><button class="btn quiet" onClick="{{cancel}}">Cancel</button><button class="btn pri" onClick="{{save}}">Save</button></div></div></sc-if>
+<sc-if value="{{dlgWork}}" hint-placeholder-val="{{false}}"><div class="dlg wide"><h3>{{workTitle}}</h3><p class="names">{{workNames}}</p>
+<div class="acts"><button class="btn quiet left" onClick="{{cancel}}">Cancel</button><button class="btn" onClick="{{keep}}">Keep Running</button><button class="btn dng" onClick="{{stopQuit}}">Stop and Quit</button></div></div></sc-if>
+</div></sc-if>
+
+<sc-if value="{{gone}}" hint-placeholder-val="{{false}}"><div class="gone">
+<sc-if value="{{goneKeep}}" hint-placeholder-val="{{false}}"><div class="mbar abs" style="top: 0; left: 0; right: 0">[[chat:16]]<span>Tue 14:07</span></div></sc-if>
+<button class="btn" onClick="{{reopen}}">Open Playdown</button>
+</div></sc-if>
+</div>

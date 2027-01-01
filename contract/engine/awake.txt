@@ -1,0 +1,34 @@
+# Keeping the computer awake: always, while an agent works, or for a while.
+# needs: demo
+# group: awake
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"keep_awake_get","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mode": "off", "display": false, "until": null, "held": false}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"keep_awake_set","args":{"mode":"until-off"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mode": "until-off", "display": false, "until": null, "held": true}, "rid": 2}
+desktop ← {"ev": "awake", "state": {"mode": "until-off", "display": false, "until": null, "held": true}}
+desktop → {"op":"rpc","rid":3,"cmd":"keep_awake_set","args":{"mode":90,"display":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mode": 90, "display": true, "until": "${until:time}", "held": true}, "rid": 3}
+desktop ← {"ev": "awake", "state": {"mode": 90, "display": true, "until": "${until}", "held": true}}
+
+# c1 is at work, so it is awake.
+desktop → {"op":"rpc","rid":4,"cmd":"keep_awake_set","args":{"mode":"agents"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mode": "agents", "display": true, "until": null, "held": true}, "rid": 4}
+desktop ← {"ev": "awake", "state": {"mode": "agents", "display": true, "until": null, "held": true}}
+
+# As it was: no event.
+desktop → {"op":"rpc","rid":5,"cmd":"keep_awake_set","args":{"mode":"agents"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mode": "agents", "display": true, "until": null, "held": true}, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"keep_awake_set","args":{"mode":"off","display":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mode": "off", "display": false, "until": null, "held": false}, "rid": 6}
+desktop ← {"ev": "awake", "state": {"mode": "off", "display": false, "until": null, "held": false}}
+desktop → {"op":"rpc","rid":7,"cmd":"keep_awake_set","args":{"mode":0}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"keep_awake_set","args":{"mode":"on"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"keep_awake_set","args":{}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 9}
+desktop ← nothing

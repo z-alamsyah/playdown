@@ -1,0 +1,23 @@
+# The files that an HTML page asks for, and nothing else.
+# needs: demo
+# group: preview
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/index.html","path":"index.html"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mime": "text/html", "dataBase64": "${page:text}"}, "rid": 1}
+desktop → {"op":"rpc","rid":2,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/index.html","path":"css/shop.css"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mime": "text/css", "dataBase64": "${style:text}"}, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/index.html","path":"css/../logo.svg"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"mime": "image/svg+xml", "dataBase64": "${logo:text}"}, "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/index.html","path":"gone.js"}}
+desktop ← {"ev": "rpc_result", "error": "no such file", "ok": false, "rid": 4}
+desktop → {"op":"rpc","rid":5,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/index.html","path":"../README.md"}}
+desktop ← {"ev": "rpc_result", "error": "outside the folder of the page", "ok": false, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/index.html","path":"/etc/hosts"}}
+desktop ← {"ev": "rpc_result", "error": "outside the folder of the page", "ok": false, "rid": 6}
+desktop → {"op":"rpc","rid":7,"cmd":"html_preview_file","args":{"page":"${home}/proj/package.json","path":"a.css"}}
+desktop ← {"ev": "rpc_result", "error": "no such page", "ok": false, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"html_preview_file","args":{"page":"${home}/proj3/site/gone.html","path":"a.css"}}
+desktop ← {"ev": "rpc_result", "error": "no such page", "ok": false, "rid": 8}

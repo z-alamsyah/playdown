@@ -1,0 +1,25 @@
+# How the engine is doing, and the last lines of its log.
+# needs: socket
+# group: engine
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"engine_status","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "build": "${build:text}",
+        "memory": "${memory:int}",
+        "mode": "${mode:text}",
+        "sessions": "${sessions:int}",
+        "started": "${started:time}",
+        "version": "${version:version}"
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"engine_log","args":{"lines":50}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"text": "${log:text}"}, "rid": 2}
+desktop → {"op":"rpc","rid":3,"cmd":"engine_log","args":{"lines":"all"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 3}

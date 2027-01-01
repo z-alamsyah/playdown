@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shortcuts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.r-g{display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:0 44px;margin-top:26px;align-items:start}
+.r-c{display:flex;flex-direction:column;gap:30px;min-width:0}
+.pd.ref .r-c th:first-child,.pd.ref .r-c td:first-child{padding-left:14px}
+.pd.ref .r-c td.k{width:128px}
+.pd.ref .r-ch td:first-child,.pd.ref .r-w td.k{width:150px}
+.pd.ref .r-ch td:nth-child(2){width:128px}
+.r-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin:0 8px 0 -14px;vertical-align:1px}
+.r-lg{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px;font-size:12px;color:var(--muted)}
+.r-lg .r-dot{margin:0 8px 0 0}
+</style>
+</helmet>
+<div class="pd dark ref" style="width: 1920px; height: 1382px">
+<h2>Shortcuts</h2>
+<div class="sub">All commands work from the keyboard. No shortcut is visible at rest in the window. Tooltips and menus always show the current key.</div>
+<div class="r-lg"><span><i class="r-dot" role="img" aria-label="New or changed"></i>New or changed</span><span>⌘ Command</span><span>⇧ Shift</span><span>⌥ Option</span><span>⌃ Control</span><span>↩ Return</span><span>⇥ Tab</span><span>⌫ Delete</span><span>⎋ Esc</span></div>
+<div class="r-g">
+<div class="r-c">
+<section><h4>General</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">⌘,</td><td>Settings</td></tr>
+<tr><td class="k">⌘O</td><td>Open folder</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘N</td><td>New window</td></tr>
+<tr><td class="k">⌘B</td><td>Show or hide the sidebar</td></tr>
+<tr><td class="k">⌘=, ⌘-, ⌘0</td><td>Zoom in, zoom out, actual size</td></tr>
+<tr><td class="k">⌘Q</td><td>Quit</td></tr>
+<tr><td class="k">⌘H, ⌥⌘H</td><td>Hide Playdown, hide others</td></tr>
+<tr><td class="k">⌘M</td><td>Minimize</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>↑ ↓, ↩, Esc</td><td>In a menu: move, choose, close</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>Esc</td><td>While dragging: cancel the drag</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>Esc, ⌘W</td><td>In Settings: close the window</td></tr>
+<tr><td class="k">Not set</td><td>Meters · Agent setup · Keep awake on or off</td></tr>
+</tbody></table></section>
+<section><h4>Tabs and panes</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘W</td><td>Close tab; the window stays on the last one</td></tr>
+<tr><td class="k">⌥⌘W</td><td>Close other tabs</td></tr>
+<tr><td class="k">⇧⌘W</td><td>Close all tabs</td></tr>
+<tr><td class="k">⌃⇥, ⌃⇧⇥</td><td>Next, previous tab</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘1 to ⌘9</td><td>Tab 1 to 9 of the focused pane</td></tr>
+<tr><td class="k">⌘\</td><td>Split right</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>Not set</td><td>Split down</td></tr>
+<tr><td class="k">⌥⌘→, ⌥⌘←</td><td>Next, previous pane</td></tr>
+<tr><td class="k">⌘J</td><td>Focus the dock or the pane</td></tr>
+</tbody></table></section>
+<section><h4>Sessions</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘N</td><td>New chat</td></tr>
+<tr><td class="k">⌘T</td><td>New terminal</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘H</td><td>Resume a session (History)</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌥⌘I</td><td>Session details</td></tr>
+<tr><td class="k">⌥⌘↓, ⌥⌘↑</td><td>Next, previous session</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>↩</td><td>On a session row: rename</td></tr>
+<tr><td class="k">Not set</td><td>Pull requests · Skills and commands · Show as terminal or chat</td></tr>
+</tbody></table></section>
+</div>
+<div class="r-c">
+<section><h4>Chat and message box</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">↩</td><td>Send</td></tr>
+<tr><td class="k">⇧↩</td><td>New line</td></tr>
+<tr><td class="k">Esc</td><td>Stop the turn</td></tr>
+<tr><td class="k">⌃C</td><td>Stop the turn, clear the box, arm exit, exit</td></tr>
+<tr><td class="k">↑, ↓</td><td>On the first, last line: earlier, later messages</td></tr>
+<tr><td class="k">⇧⇥</td><td>Next mode: Manual, Accept edits, Plan, Auto</td></tr>
+<tr><td class="k">↑ ↓, ↩ or ⇥</td><td>In the / and @ lists: move, insert</td></tr>
+<tr><td class="k">Esc or ⌃C</td><td>In the picture viewer: close</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>Esc</td><td>In a sheet: close it</td></tr>
+<tr><td class="k">⌘-click</td><td>An address: open in the browser. A path: reveal in Finder</td></tr>
+</tbody></table></section>
+<section><h4>Requests</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">1, 2, 3</td><td>Answer a request</td></tr>
+<tr><td class="k">↩, Esc</td><td>In the reason field: send, go back</td></tr>
+</tbody></table></section>
+<section><h4>Files tree</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>↑ ↓ ← →</td><td>Move, fold, unfold</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>↩</td><td>Open</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>F2</td><td>Rename</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>Typing</td><td>Jump to a name</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘C</td><td>Copy paths</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘⌫ or Delete</td><td>Delete</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>Esc</td><td>Clear the selection</td></tr>
+</tbody></table></section>
+<section><h4>Palette and pickers</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘P</td><td>Go to anything: files, sessions, commands</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>&gt;, @, :</td><td>In the palette: commands, symbols, line</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘P</td><td>The palette, on commands</td></tr>
+<tr><td class="k">↑ ↓, ↩, Esc</td><td>Move, choose, close</td></tr>
+<tr><td class="k">↩, ⌘↩</td><td>In History: open as a chat, open in a terminal</td></tr>
+<tr><td class="k">⌘↩</td><td>In Pull requests: open on GitHub</td></tr>
+<tr><td class="k">⌘↩</td><td>In Skills and commands: type /name into the chat</td></tr>
+<tr><td class="k">↩, Esc</td><td>In a name prompt: confirm, cancel</td></tr>
+<tr><td class="k">⌘↩</td><td>In a text prompt, the rule editor: confirm, save</td></tr>
+</tbody></table></section>
+</div>
+<div class="r-c">
+<section><h4>Editor</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">⌘S</td><td>Save</td></tr>
+<tr><td class="k">⌘G</td><td>Go to line</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘O</td><td>Outline list, from the jump bar</td></tr>
+<tr><td class="k">⌥⇧F, ⇧⌘M</td><td>Format JSON, minify JSON</td></tr>
+<tr><td class="k">⌘Z, ⇧⌘Z</td><td>Undo, redo</td></tr>
+<tr><td class="k">⌘/</td><td>Comment or uncomment</td></tr>
+<tr><td class="k">⌥↑, ⌥↓</td><td>Move line up, down</td></tr>
+<tr><td class="k">⇧⌥↑, ⇧⌥↓</td><td>Copy line up, down</td></tr>
+<tr><td class="k">⇧⌘K</td><td>Delete line</td></tr>
+<tr><td class="k">⌘↩</td><td>Insert line below</td></tr>
+<tr><td class="k">⌘], ⌘[</td><td>Indent, outdent</td></tr>
+<tr><td class="k">⇥, ⇧⇥</td><td>Indent, outdent the selected lines</td></tr>
+<tr><td class="k">⌃L</td><td>Select line</td></tr>
+<tr><td class="k">⌘I</td><td>Expand selection</td></tr>
+<tr><td class="k">⌘U</td><td>Undo selection</td></tr>
+<tr><td class="k">⇧⌘\</td><td>Go to bracket</td></tr>
+</tbody></table></section>
+<section><h4>Find</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘F</td><td>Find in the editor, the preview or the terminal</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘F</td><td>Search view in the sidebar</td></tr>
+<tr><td class="k">F3 or ↩</td><td>Next match</td></tr>
+<tr><td class="k">⇧F3 or ⇧↩</td><td>Previous match</td></tr>
+<tr><td class="k">⇧⌘L</td><td>Select all matches</td></tr>
+<tr><td class="k">⌘D</td><td>Add the next match</td></tr>
+<tr><td class="k">Esc</td><td>Close find</td></tr>
+</tbody></table></section>
+<section><h4>Preview and notes</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">⌘E</td><td>Preview or source</td></tr>
+<tr><td class="k">⇧⌘A</td><td>Notes</td></tr>
+<tr><td class="k">⌘↩</td><td>In a new note: add it</td></tr>
+</tbody></table></section>
+<section><h4>Terminal and dock</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">⌃`</td><td>Show or hide the dock</td></tr>
+<tr><td class="k"><i class="r-dot" role="img" aria-label="New or changed"></i>⌘X</td><td>End session, while a terminal has focus; asks first while it works</td></tr>
+<tr><td class="k">⌥⌘J</td><td>Next pane in the dock</td></tr>
+<tr><td class="k">⇧⌘\</td><td>Unsplit: keep the focused pane</td></tr>
+</tbody></table></section>
+</div>
+<div class="r-c r-w">
+<section><h4>Voice</h4>
+<table><thead><tr><th>Keys</th><th>Command</th></tr></thead><tbody>
+<tr><td class="k">Hold right ⌥</td><td>Talk while held</td></tr>
+<tr><td class="k">Tap right ⌥</td><td>Start, stop</td></tr>
+<tr><td class="k">Esc</td><td>Cancel</td></tr>
+<tr><td class="k">Not set</td><td>Start voice input</td></tr>
+</tbody></table></section>
+<section><h4>Changed or new</h4>
+<table class="r-ch"><thead><tr><th>Keys</th><th>Old</th><th>New</th></tr></thead><tbody>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌘N</td><td>Not set</td><td>New chat</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘H</td><td>Not set</td><td>Resume a session (History)</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌥⌘I</td><td>None</td><td>Session details</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>Not set</td><td>None</td><td>Split down, a new command</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘F</td><td>A picker</td><td>Search view in the sidebar</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌘P</td><td>Files only</td><td>Files, sessions and commands; &gt; commands, @ symbols, : line</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘P</td><td>Its own picker</td><td>The same palette, on commands</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⇧⌘O</td><td>Outline in the sidebar</td><td>Outline list from the jump bar</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>↩ in the files tree</td><td>Rename</td><td>Open</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>F2 in the files tree</td><td>None</td><td>Rename</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>↑ ↓ ← →, typing in the files tree</td><td>None</td><td>Move, fold, unfold; jump to a name</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌘X</td><td>Ends a terminal without asking</td><td>Ends a session only while a terminal has focus; asks first while it works</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌘W on the last tab</td><td>Also Close Window</td><td>Closes the tab; the window stays</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌘1 to ⌘9, ⌘F, ⇧⌘N, the tree keys</td><td>Fixed</td><td>Can be rebound</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>A taken key</td><td>Taken without a word</td><td>Names its owner and asks before replacing</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>Keys in tooltips and menus</td><td>The default keys</td><td>The current keys</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>↩ on a session row</td><td>Double-click only</td><td>Rename</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>↑ ↓, ↩, Esc in a menu</td><td>None</td><td>Move, choose, close</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>Esc in a chat sheet</td><td>None</td><td>Closes the sheet</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>Esc while dragging</td><td>None</td><td>Cancels the drag</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>Esc, ⌘W in Settings</td><td>None</td><td>Close the Settings window</td></tr>
+<tr><td><i class="r-dot" role="img" aria-label="New or changed"></i>⌘F in a terminal</td><td>None</td><td>Find in the output</td></tr>
+</tbody></table></section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1382}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

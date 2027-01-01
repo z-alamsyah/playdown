@@ -1,0 +1,41 @@
+C-010	changed	Chat-Rows	"Opening" shows "Loading…". No 6 MB cut and no "Earlier messages are not shown.": older turns load when you scroll to the top ("Older turns loading").
+C-011	changed	Chat-Rows	"Empty chat": the tablet line "Say something to Claude to begin."; the folder is in the status line, there and in every chat.
+C-012	drawn	Chat-Rows	"Ended session": "This session has ended."
+C-029	changed	Chat-Rows	"Your messages". Bubble at most 80% wide, column 740 (tablet), not 85% and 860.
+C-030	drawn	Chat-Rows	"Your messages": copy icon left of the time; a check for 1.5 s after a copy.
+C-031	drawn	Chat-Rows	"Your messages": the time under the bubble. Pointer on it gives the full date and time (system tooltip, not drawn).
+C-032	drawn	Chat-Rows	"Your messages": Yesterday, Today.
+C-033	drawn	Chat-Rows	"Your messages": 72 px thumbnails on the bubble; a picture that is not loaded shows the picture icon.
+C-034	changed	Chat-Rows	"Picture viewer", "Full picture failed". As on the tablet it zooms (click 2.5x, pinch to 6x); no save, no next and previous.
+C-035	drawn	Chat-Rows	"Your messages": file chip "discount-rules.pdf" on the bubble.
+C-036	changed	Chat-Rows	"Your messages": a slash command is a bubble with the command in the code font and a time (tablet), not a quiet line. No copy, no menu.
+C-037	drawn	Chat-Rows	"Notes and dividers": "Switched to Sonnet 5.5", "Effort: High", "Ultracode on".
+C-038	drawn	Chat-Rows	"Reply", "Other markdown": headings, lists, task list, quote, rule, table, code block, link. Never HTML; Mermaid stays a code block.
+C-039	drawn	Chat-Rows	"Reply being written". Only the last part is redrawn, 10 to 15 times a second (spec 6). No cursor mark, as on the tablet.
+C-040	changed	Chat-Rows	"Notes and dividers": "Thinking…", then "Thought for 12s". The line does not unfold (tablet).
+C-041	changed	Chat-Rows	"Notes and dividers": divider "Conversation compacted". No summary to unfold (tablet).
+C-042	drawn	Chat-Rows	"Notes and dividers": quiet line (info, warn) and red line (error).
+C-043	drawn	Chat-Rows	"Notes and dividers": "Stopped."
+C-044	drawn	Chat-Rows	"Notes and dividers": red line "API error: …"; "Could not send": the red box.
+C-046	drawn	Chat-Rows	"Reply": "14:02 · 48s · $0.18 total" under the reply.
+C-047	drawn	Chat-Rows	"Reply being written": status line "Working…" with the turning mark. No elapsed time, as on the tablet.
+C-048	behaviour	Chat-Rows	A turn Claude starts itself has no bubble above it; it begins with the first row of that turn.
+C-049	behaviour	Chat-Rows	Only the current branch is listed after a rewind; no switcher.
+C-050	behaviour	Chat-Rows	The list follows new output; scrolling up releases it, the bottom (or "Latest") takes it back.
+C-051	drawn	Chat-Rows	"Pinned message, Latest": the "Latest" button, no count.
+C-052	changed	Chat-Rows	"Pinned message, Latest": the latest own message pinned at the top, one line (tablet), not two. A click scrolls to it.
+C-126	behaviour	Chat-Rows	No own limit UI: the limit arrives as a notice line ("Notes and dividers": "The usage limit resets at 18:00."). Numbers are on the Meters board.
+C-127	behaviour	Chat-Rows	No login UI in the chat: a failed start shows the red box ("Could not send"); logging in is in Settings, Accounts.
+C-128	drawn	Chat-Rows	"Claude Code not found".
+C-129	drawn	Chat-Rows	"Process ended": exit code and the last error lines; the next message resumes.
+C-130	drawn	Chat-Rows	"Could not send": the same red box carries all five texts.
+C-131	behaviour	Chat-Rows	A web link opens the browser; the window never navigates. Drawn as a link in "Reply".
+C-132	drawn	Chat-Rows	"Reply": the path "src/checkout/discount.ts:21" in the accent colour.
+C-133	behaviour	Chat-Rows	A click on a path opens the file at the line and reveals it in the tree.
+C-134	behaviour	Chat-Rows	⌘-click: a web address opens the browser, a path shows in Finder.
+C-144	drawn	Chat-Rows	"Reply": copy icon at the start of the line under the reply; not while the reply is being written ("Reply being written" has none).
+C-148	behaviour	Chat-Rows	Only the rows near the screen are drawn. A cut turn says so: "Earlier steps" ("Show 42 earlier steps"), "Earlier steps loading".
+N-031	behaviour	Chat-Rows	An idle Claude process is stopped without any visible state; the next message resumes.
+N-032	changed	Chat-Rows	No "Show more" (tablet): output, diff and step boxes scroll inside (Chat-Tools "Bash, open"); a cut turn says "Show 42 earlier steps" ("Earlier steps").
+N-033	behaviour	Chat-Rows	Older turns are asked for page by page at the top of the list: "Older turns loading".
+N-054	removed	Chat-Rows	Spec ch.7: no chat cache on disk. Nothing to draw.

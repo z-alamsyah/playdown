@@ -1,0 +1,81 @@
+C-029	drawn	Chat-Rows.dc.html, Chat-Light.dc.html	"Your message": right-aligned tinted bubble, plain text
+C-030	changed	Chat-Rows.dc.html, Chat-Light.dc.html	Copy is a labelled button under the bubble, not an icon alone; right-click "Copy message" is on Chat-States
+C-031	drawn	Chat-Rows.dc.html, Chat-Light.dc.html	Time under the bubble; tip shows the full date and time with seconds
+C-032	drawn	Chat-Rows.dc.html, Chat-Light.dc.html	"Day dividers": Mon, 5 Jan / Yesterday / Today
+C-033	changed	Chat-Rows.dc.html	"Pictures on a message": 72 px thumbnails; extra ones read "+3 more" (a word, not an emoji chip)
+C-034	changed	Chat-Rows.dc.html	"Full-size picture viewer": adds previous/next with "2 of 6", Actual size, Save, Close (Esc)
+C-035	drawn	Chat-Rows.dc.html	"Files on a message": file chips with the "Show in folder" tip
+C-036	drawn	Chat-Rows.dc.html	"Slash command you ran": quiet line, no bubble, time, copy or fork
+C-037	drawn	Chat-Rows.dc.html	"Answered by Claude Code itself": dividers Switched to / Effort / Ultracode on, and command line + muted reply
+C-038	changed	Chat-Rows.dc.html	"Reply markdown": code block gets a language label and "Copy code"; task-list boxes are read-only. Mermaid in replies: see decisions
+C-039	drawn	Chat-Rows.dc.html	"Reply while streaming": cursor after the last block
+C-040	drawn	Chat-Rows.dc.html	"Thinking": Thinking… 8s, "Thought for 12s" folded, and open
+C-041	changed	Chat-Rows.dc.html	"Conversation compacted": adds a "Compacting…" progress state; folded and open with the summary
+C-042	drawn	Chat-Rows.dc.html	"Notices": info, warn (permission denied, API retry), error (API error), local command "(no output)"
+C-043	drawn	Chat-Rows.dc.html	"Stopped turn": "Stopped."
+C-044	changed	Chat-Rows.dc.html	"Failed turn": the three texts, plus a new "Try again" button
+C-045	drawn	Chat-Rows.dc.html	"Background task ended": agent, command and workflow lines; exit code as a chip; "Show" jumps to the card
+C-046	changed	Chat-Rows.dc.html	"Turn footer": cost split into "this turn $0.06 · session $0.31"; adds "Copy reply"
+C-047	changed	Chat-Rows.dc.html, Chat-Light.dc.html	"Working": adds elapsed time, token count and Stop (Esc)
+C-048	changed	Chat-Rows.dc.html	"Claude continued by itself": a visible line says why the turn started
+C-049	changed	Chat-States.dc.html	"Rewound conversation": a line says an earlier branch is not shown; still no branch switcher (see decisions)
+C-050	behaviour	Chat-Rows.dc.html	Sticks to the end; scrolling up releases it; within 40 px of the end, or sending, follows again. The Latest pill is the visible part
+C-051	changed	Chat-Rows.dc.html	"Latest" pill adds a count of new messages ("3 new")
+C-052	drawn	Chat-Rows.dc.html	"Pinned message": two lines at most, "Go to message"; reads "Picture" or "Attached files" when it has no text
+C-053	changed	Chat-Tools.dc.html, Chat-Light.dc.html	"Card states": status mark, verb, mono detail, notes, chevron; a stopped tool reads "Stopped" and one without a result "No result", never green
+C-054	behaviour	Chat-Tools.dc.html	Edit, MultiEdit, Write, Update todos, Plan and Question start open at top level; all others, and everything inside an agent, start folded
+C-055	drawn	Chat-Tools.dc.html	Every verb is on the board except Agent and Workflow, which are on Chat-Agents.dc.html
+C-056	drawn	Chat-Tools.dc.html	"Input still streaming": partial JSON with a cursor
+C-057	changed	Chat-Tools.dc.html	"Bash: failed, long output": first 14 lines, "Show 86 more lines"; new "Collapse" to fold back; the box scrolls at 480 px
+C-058	changed	Chat-Tools.dc.html, Chat-Light.dc.html	"Bash: open": command line, output, red when failed; adds an exit code chip and Copy command / Copy output
+C-059	changed	Chat-Tools.dc.html, Chat-Light.dc.html	"Edit · MultiEdit": adds line numbers and word-level marks; "Show 42 more lines", Open diff, Open file; error text when it failed
+C-060	changed	Chat-Tools.dc.html	"Write": added lines with line numbers, "4 of 12 lines", Show more, Open file
+C-061	changed	Chat-Tools.dc.html, Chat-Light.dc.html	"Read": path, "84 lines", "from line 40", and the error; adds "Open file"
+C-062	drawn	Chat-Tools.dc.html	"Update todos": done struck through, in progress bold with a spinner, pending ring
+C-063	changed	Chat-Tools.dc.html, Chat-Light.dc.html	"Search · Find files" and "Fetch · Web search": adds result counts in the header and "Show 3 more results"
+C-064	drawn	Chat-Tools.dc.html, Chat-Requests.dc.html	"Plan · Question (after you answered)": the outcome line. The plan itself and its buttons are on Chat-Requests.dc.html
+C-065	changed	Chat-Tools.dc.html, Chat-Requests.dc.html	Answered Question card lists each question with the picked answer, not the raw answer text. The live card is on Chat-Requests.dc.html
+C-066	changed	Chat-Tools.dc.html	"MCP tool": tool name as verb, server as a chip "MCP · tracker", Input and Output; adds Copy input / Copy output
+C-067	drawn	Chat-Tools.dc.html	"Skill", "Edit notebook", "Bash output · Stop shell", "Any other tool" with Input and Output
+C-068	changed	Chat-Tools.dc.html	"Picture in a tool result": a thumbnail with size and "Open full size", not the text "[image]"
+C-069	behaviour	Chat-Tools.dc.html	ToolSearch calls are never shown
+C-070	changed	Chat-Tools.dc.html	"Started in the background": chip reads "In background · running / completed", not the raw status word
+C-071	drawn	Chat-Agents.dc.html	Agent card folded: type · description, current step line, running clock
+C-072	drawn	Chat-Agents.dc.html	Agent card open: prompt, nested rows, report
+C-073	drawn	Chat-Agents.dc.html	Background agent chips and the stats line
+C-074	drawn	Chat-Agents.dc.html	Agent work from history: loading, then its rows
+C-075	drawn	Chat-Agents.dc.html	Workflow card header
+C-076	drawn	Chat-Agents.dc.html	The "now" line under the header
+C-077	drawn	Chat-Agents.dc.html	Phases line and unfolded chips
+C-078	drawn	Chat-Agents.dc.html	Agent rows
+C-079	drawn	Chat-Agents.dc.html	Agent row unfolded
+C-080	drawn	Chat-Agents.dc.html	All steps of an agent
+C-081	drawn	Chat-Agents.dc.html	Workflow footer
+C-082	drawn	Chat-Agents.dc.html	Starting state
+C-083	behaviour	Chat-Agents.dc.html	A resumed chat rebuilds the workflow card from the run files; it looks the same as a live one
+C-124	changed	Chat-Composer.dc.html, Chat-Light.dc.html	Context meter "45.2k of 200k · 23%" (red from 80%), not a bare token count; Chat-Rows "Working" also shows tokens of the turn
+C-125	changed	Chat-Composer.dc.html, Chat-Rows.dc.html	Cost next to the meter; the turn footer on Chat-Rows splits this turn and session
+C-126	changed	Chat-States.dc.html	"Plan limit reached": own banner with the reset time and "Open Meters", not raw text from Claude Code
+C-127	changed	Chat-States.dc.html	"Not logged in": own banner with "Log in" and "Check again"
+C-128	changed	Chat-States.dc.html	"Claude Code not found": banner; message goes back in the box; adds "Check again" and "Open Settings"
+C-129	changed	Chat-States.dc.html	"Process ended": exit code chip, last lines, new "Restart and resume" and "Copy error"
+C-130	changed	Chat-States.dc.html	"Could not send" (Retry, Dismiss) and "Folder not found" (Choose a folder…); the other start errors use the same banner
+C-131	drawn	Chat-Rows.dc.html, Chat-States.dc.html	Web link in "Reply markdown"; failure toast "Couldn't open the link" with "Copy link" on Chat-States. A link never navigates the window
+C-132	drawn	Chat-Rows.dc.html, Chat-States.dc.html	Path shown as a link in a reply; "Path in a reply: hover" shows the tip
+C-133	behaviour	Chat-States.dc.html	Click opens text and pictures in the editor at the line and shows the file in Files; folders and other files are only shown in Files
+C-134	behaviour	Chat-States.dc.html	⌘ click reveals a path in Finder or opens a web address; named in the hover tip
+C-135	changed	Chat-States.dc.html	"Link and path problems": toasts get an action (Reveal in Finder, Copy link); "folder is not loaded" is gone, Files loads the folder itself
+C-136	drawn	Chat-States.dc.html	"Right-click menus": a web link: Copy, Open in Browser, Copy Link
+C-137	drawn	Chat-States.dc.html	"Right-click menus": a path, and a path that does not exist ("Not found on this Mac")
+C-138	drawn	Chat-States.dc.html	"Right-click menus": your message: Fork session from here, Copy message
+C-142	changed	Chat-Rows.dc.html	"Sent from a paired device": the message carries "from Pixel phone". The rest (answer requests, stop, modes from the phone) needs no extra row
+C-148	changed	Chat-States.dc.html	"Long history": explicit "Load earlier messages" with a count, and "46 earlier steps of this turn are folded · Show"
+C-149	behaviour	-	Hidden chats keep scroll place, folded cards and draft
+C-150	behaviour	-	Streaming text is drawn 10 to 15 times a second (spec D 6)
+C-151	behaviour	Chat-States.dc.html	"Paused while idle": nothing is shown (spec E-17); the next message resumes with the same model, effort and mode
+C-152	behaviour	-	The effort level is kept when the process starts again
+N-018	drawn	Chat-States.dc.html	"History not available": the reason and what still works
+N-031	behaviour	Chat-States.dc.html	"Paused while idle": no visible state, as spec E-17 asks; the rule is written as a note on the board
+N-032	drawn	Chat-States.dc.html, Chat-Tools.dc.html	"A cut row" with "Show more"; on Chat-Tools "Show N more lines" and "Cut at 16,000 characters · Load the rest"
+N-033	drawn	Chat-States.dc.html	"Long history: top of the list": "Load earlier messages" and its loading state
+N-054	behaviour	-	No chat cache on disk in the desktop; the engine is on the same computer (spec D 7)

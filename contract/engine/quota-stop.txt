@@ -1,0 +1,38 @@
+# An install that is stopped: its answer comes then, and nothing was installed.
+# needs: demo
+# group: quota
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"quota_install","args":{}}
+desktop → {"op":"rpc","rid":2,"cmd":"quota_status","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "version": "0.1.74",
+        "installed": null,
+        "node": "24.11.0",
+        "node_ok": true,
+        "brew": true,
+        "installing": true,
+        "node_installing": false,
+        "providers": [
+          {"id": "claude", "name": "Claude Code"},
+          {"id": "codex", "name": "Codex"},
+          {"id": "cursor", "name": "Cursor"},
+          {"id": "copilot", "name": "GitHub Copilot"},
+          {"id": "grok", "name": "Grok"},
+          {"id": "kimi", "name": "Kimi"}
+        ]
+      },
+      "rid": 2
+    }
+desktop → {"op":"rpc","rid":3,"cmd":"quota_install","args":{}}
+desktop ← {"ev": "rpc_result", "error": "already running", "ok": false, "rid": 3}
+desktop → {"op":"rpc","rid":4,"cmd":"quota_setup_stop","args":{"job":"install"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "rpc_result", "error": "stopped", "ok": false, "rid": 1}
+desktop → {"op":"rpc","rid":5,"cmd":"quota_setup_stop","args":{"job":"coffee"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 5}

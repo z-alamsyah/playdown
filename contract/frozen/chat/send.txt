@@ -1,0 +1,60 @@
+# Sending: twice the same, while Claude works, nothing, and to a chat that is gone.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"one","cid":"m-1"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"one"},"parent_tool_use_id":null,"session_id":""}
+phone → {"op":"ui_send","id":"c1","text":"one","cid":"m-1"}
+phone → {"op":"ui_send","id":"c1","text":"two","cid":"m-2"}
+phone ← {"ev":"ui_ack","id":"c1","cid":"m-2","ok":false,"why":"busy"}
+phone → {"op":"ui_send","id":"c1","text":"three"}
+phone → {"op":"ui_send","id":"c1","text":"four","cid":"not an id"}
+phone → {"op":"ui_send","id":"c9","text":"five","cid":"m-5"}
+phone ← {"ev":"ui_ack","id":"c9","cid":"m-5","ok":false,"why":"gone"}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000}
+phone → {"op":"ui_send","id":"c1","text":"   ","cid":"m-6"}
+phone ← {"ev":"ui_ack","id":"c1","cid":"m-6","ok":false,"why":"empty"}
+phone → {"op":"ui_send","id":"c1","text":"one","cid":"m-1"}
+phone → {"op":"ui_send","id":"c1","text":"two","cid":"m-2"}
+claude ← {"type":"user","message":{"role":"user","content":"two"},"parent_tool_use_id":null,"session_id":""}
+chat ← {
+      "meta": {"st":"working","busy":true},
+      "n": 2,
+      "from": 0,
+      "turns": [
+        {"k":"t1","d":true,"ts":1767603600000,"u":"one","cid":"m-1","rows":[],"ms":2000},
+        {"k":"t2","d":false,"ts":1767603600000,"u":"two","cid":"m-2","rows":[]}
+      ]
+    }
+
+# Claude does not start. The next message tries again.
+claude → exit {"code":0,"stderr":""}
+start → "No such file or directory: /work/shop"
+phone → {"op":"ui_send","id":"c1","text":"six","cid":"m-7"}
+chat ← {
+      "meta": {"st":"idle","busy":false,"err":"No such file or directory: /work/shop"},
+      "n": 3,
+      "from": 2,
+      "turns": [
+        {
+          "k": "t3",
+          "d": false,
+          "ts": 1767603600000,
+          "u": "six",
+          "cid": "m-7",
+          "rows": [{"t":"note","l":"error","x":"Could not send: No such file or directory: /work/shop"}]
+        }
+      ]
+    }
+row ← {"status":"idle","title":"one"}
+phone → {"op":"ui_send","id":"c1","text":"seven"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-2","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"seven"},"parent_tool_use_id":null,"session_id":""}
+chat ← {
+      "meta": {"st":"working","busy":true,"err":null},
+      "n": 4,
+      "from": 3,
+      "turns": [{"k":"t4","d":false,"ts":1767603600000,"u":"seven","rows":[]}]
+    }

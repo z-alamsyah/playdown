@@ -22,6 +22,10 @@ src-tauri/gen/
 
 # Server helper (remote workspaces)
 server/target/
+
+# Engine (Playdown 2.0)
+engine/target/
+__pycache__/
 dist-tablet/
 playdown-mobile.apk
 playdown-mobile.apk.idsig

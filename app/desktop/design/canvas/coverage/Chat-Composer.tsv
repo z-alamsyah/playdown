@@ -1,0 +1,33 @@
+C-014	changed	Chat-Composer	"Short status messages": the two fork texts appear for a moment on the status line (tablet), not as toasts.
+C-027	changed	Chat-Composer	"Short status messages", last two lines: on the status line, not toasts. An engine error uses the same line.
+C-097	drawn	Chat-Composer	"Empty" ("Message Claude…"), "Several lines"; grows from 1 to 6 lines (tablet; was 240 px), then scrolls. One placeholder, not three.
+C-098	drawn	Chat-Composer	"Empty": the round Send button; it does nothing while the box is empty.
+C-099	drawn	Chat-Composer	"Claude works": Stop takes the place of Send while the box is empty. Key: Chat-Desktop "Stop key".
+C-100	behaviour	Chat-Composer	Text typed while Claude works is sent after the turn: see C-143.
+C-101	behaviour	Chat-Composer	Ctrl+C: stop, then clear the box, then (twice within 2 s) leave Claude Code. Unchanged.
+C-102	behaviour	Chat-Composer	↑ and ↓ in an empty box step through earlier messages. Unchanged.
+C-103	drawn	Chat-Composer	"Slash list": commands above the box, name and description; a click inserts, it does not run.
+C-104	changed	Chat-Composer	No "Loading commands…" and no "No commands" row (tablet): the list shows only when something matches.
+C-105	changed	Chat-Composer	"@" opens the sheet "Project file" ("Project file", "Project file, searching", "Project file, nothing matches"); it lists the chat's folder and inserts @path.
+C-107	behaviour	Chat-Composer	A dropped or attached file is attached, never opened as a tab: C-146, C-147.
+C-108	behaviour	Chat-Composer	Text from voice, a note or a skill is put at the cursor, never sent.
+C-109	behaviour	Chat-Composer	The draft stays with the session while it lives, also under a request card.
+C-110	behaviour	Chat-Composer	The box has the focus when its chat is shown; a request card takes it only in that chat.
+C-111	behaviour	Chat-Composer	"Claude is starting": the status line says "Starting Claude…" with its own mark, so a start no longer looks like work.
+C-112	changed	Chat-Composer	The mode is a round icon button (tablet), no word; "Bypass permissions": red icon and a red line around the box. The name is the tooltip.
+C-113	drawn	Chat-Composer	"Mode": the sheet with the five modes, icon, description, check; the list comes from the engine.
+C-114	behaviour	Chat-Composer	⇧⇥ steps through the modes; Bypass permissions is never in the round. Unchanged.
+C-115	drawn	Chat-Composer	"Bypass confirm": dialog inside the pane, Cancel and Turn on.
+C-116	drawn	Chat-Composer	"Mode refused": the red box above the status line.
+C-117	behaviour	Chat-Composer	The mode button follows a change made by Claude (Chat-Requests "After the plan: Accept edits").
+C-118	drawn	Chat-Composer	"Empty": "Opus 5.5 · High"; "Ultracode on": "Sonnet 5.5 · Ultracode". An unknown model reads "Model".
+C-119	drawn	Chat-Composer	"Model": the sheet; names and descriptions come from the engine; "Earlier versions" folds.
+C-120	behaviour	Chat-Composer	The model can change while Claude works ("Model while Claude works"); the chat gets "Switched to …" (Chat-Rows "Notes and dividers").
+C-121	drawn	Chat-Composer	"Model" (High), "Earlier versions, Auto, Ultracode" (Auto), "Model while Claude works" (off).
+C-122	drawn	Chat-Composer	"Model": "Ultracode off"; "Earlier versions, Auto, Ultracode": "Ultracode on". Only when Claude Code offers it.
+C-123	behaviour	Chat-Composer	A typed /model or /effort moves the pill and the sheet.
+C-124	drawn	Chat-Composer	"Status line": "45.2k tokens" in the idle line.
+C-125	drawn	Chat-Composer	"Status line": "$0.31" in the idle line.
+C-135	changed	Chat-Composer	"Short status messages": the four path texts appear on the status line, not as toasts.
+C-146	changed	Chat-Composer	"Add to message": + opens the sheet (tablet); "Attachments": chips with ✕ in the box. Pictures up to 5 MB, other files by path. Desktop tiles: decisions.
+N-034	drawn	Chat-Composer	"Mode": the Bypass permissions row is red; "Bypass permissions": red icon and box line.

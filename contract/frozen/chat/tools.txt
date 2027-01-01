@@ -1,0 +1,285 @@
+# Every kind of tool call, at work and when it is done.
+
+phone → {"op":"ui_open"}
+phone → {"op":"ui_send","id":"c1","text":"Fix the total"}
+claude ← start {"resume":null,"forkAt":null,"model":null,"permissionMode":null}
+claude ← {"type":"control_request","request_id":"pd-1","request":{"subtype":"initialize"}}
+claude ← {"type":"user","message":{"role":"user","content":"Fix the total"},"parent_tool_use_id":null,"session_id":""}
+claude → {"type":"system","subtype":"init","session_id":"5e550001-0000-4000-8000-000000000001","model":"claude-opus-5-5","permissionMode":"default"}
+
+# The input is written bit by bit.
+claude → {"type":"stream_event","parent_tool_use_id":null,"event":{"type":"message_start","message":{"id":"msg_1"}}}
+claude → {"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"Bash","input":{}}}}
+claude → {"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"command\":\"npm te"}}}
+chat ← {
+      "meta": {"st":"working","busy":true,"model":"claude-opus-5-5","modelName":"Opus 5.5","sid":"5e550001-0000-4000-8000-000000000001"},
+      "n": 1,
+      "from": 0,
+      "turns": [
+        {"k":"t1","d":false,"ts":1767603600000,"u":"Fix the total","rows":[{"t":"tool","n":"Bash","v":"Bash","d":"","s":"run","cmd":""}]}
+      ]
+    }
+claude → {"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"st\",\"description\":\"Run the tests\"}"}}}
+claude → {"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_stop","index":0}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "u": "Fix the total",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"run","cmd":"npm test"}]
+        }
+      ]
+    }
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000001","timestamp":"2026-01-05T09:01:01.000Z","parent_tool_use_id":null,"message":{"id":"msg_1","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_1","name":"Bash","input":{"command":"npm test","description":"Run the tests"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"Exit code 1\n2 failed\n","is_error":true}]},"tool_use_result":{"stdout":"cart ok\ntotal FAILED\n","stderr":"2 failed\n","interrupted":false}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603661000,
+          "u": "Fix the total",
+          "rows": [{"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"err","cmd":"npm test","out":"cart ok\ntotal FAILED\n\n2 failed"}]
+        }
+      ]
+    }
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000002","timestamp":"2026-01-05T09:01:02.000Z","parent_tool_use_id":null,"message":{"id":"msg_2","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_2","name":"Bash","input":{"command":"ls\npwd"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_2","content":"cart.ts\n/work/shop\n\n"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000003","timestamp":"2026-01-05T09:01:03.000Z","parent_tool_use_id":null,"message":{"id":"msg_3","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_3","name":"Bash","input":{"command":"true"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_3","content":""}]},"tool_use_result":{"stdout":"","stderr":""}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000004","timestamp":"2026-01-05T09:01:04.000Z","parent_tool_use_id":null,"message":{"id":"msg_4","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_4","name":"Read","input":{"file_path":"/work/shop/src/cart.ts"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_4","content":"1\tline"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000005","timestamp":"2026-01-05T09:01:05.000Z","parent_tool_use_id":null,"message":{"id":"msg_5","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_5","name":"Read","input":{"file_path":"/private/work/shop/src/total.ts"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_5","content":"File does not exist.","is_error":true}]}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603665000,
+          "u": "Fix the total",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"err","cmd":"npm test","out":"cart ok\ntotal FAILED\n\n2 failed"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"ls","s":"ok","cmd":"ls\npwd","out":"cart.ts\n/work/shop"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"true","s":"ok","cmd":"true"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/cart.ts","s":"ok"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"err","out":"File does not exist."}
+          ]
+        }
+      ]
+    }
+
+# Changes: with the patch Claude Code made, or from what was asked.
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000006","timestamp":"2026-01-05T09:01:06.000Z","parent_tool_use_id":null,"message":{"id":"msg_6","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_6","name":"Edit","input":{"file_path":"/work/shop/src/total.ts","old_string":"a + b","new_string":"a + b + tax"}}]}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603666000,
+          "u": "Fix the total",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"err","cmd":"npm test","out":"cart ok\ntotal FAILED\n\n2 failed"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"ls","s":"ok","cmd":"ls\npwd","out":"cart.ts\n/work/shop"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"true","s":"ok","cmd":"true"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/cart.ts","s":"ok"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"err","out":"File does not exist."},
+            {"t":"tool","n":"Edit","v":"Edit","d":"src/total.ts","s":"run","diff":[["-","a + b"],["+","a + b + tax"]]}
+          ]
+        }
+      ]
+    }
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_6","content":"The file has been updated."}]},"tool_use_result":{"filePath":"/work/shop/src/total.ts","structuredPatch":[{"oldStart":3,"oldLines":3,"newStart":3,"newLines":4,"lines":[" function total(a, b) {","-  return a + b","+  const tax = 1","+  return a + b + tax"," }"]}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000007","timestamp":"2026-01-05T09:01:07.000Z","parent_tool_use_id":null,"message":{"id":"msg_7","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_7","name":"MultiEdit","input":{"file_path":"/other/a.ts","edits":[{"old_string":"x\ny","new_string":"z"},{"old_string":"","new_string":"new"}]}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_7","content":"ok"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000008","timestamp":"2026-01-05T09:01:08.000Z","parent_tool_use_id":null,"message":{"id":"msg_8","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_8","name":"Write","input":{"file_path":"/work/shop/b.txt","content":"one\ntwo\n"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_8","content":"File created"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000009","timestamp":"2026-01-05T09:01:09.000Z","parent_tool_use_id":null,"message":{"id":"msg_9","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_9","name":"NotebookEdit","input":{"notebook_path":"/work/shop/n.ipynb","new_source":"1"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_9","content":"Updated cell"}]}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603669000,
+          "u": "Fix the total",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"err","cmd":"npm test","out":"cart ok\ntotal FAILED\n\n2 failed"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"ls","s":"ok","cmd":"ls\npwd","out":"cart.ts\n/work/shop"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"true","s":"ok","cmd":"true"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/cart.ts","s":"ok"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"err","out":"File does not exist."},
+            {
+              "t": "tool",
+              "n": "Edit",
+              "v": "Edit",
+              "d": "src/total.ts",
+              "s": "ok",
+              "diff": [
+                ["@","@@ -3,3 +3,4 @@"],
+                [" ","function total(a, b) {"],
+                ["-","  return a + b"],
+                ["+","  const tax = 1"],
+                ["+","  return a + b + tax"],
+                [" ","}"]
+              ]
+            },
+            {"t":"tool","n":"MultiEdit","v":"Edit","d":"/other/a.ts","s":"ok","diff":[["-","x"],["-","y"],["+","z"],["@","…"],["+","new"]]},
+            {"t":"tool","n":"Write","v":"Write","d":"b.txt","s":"ok","diff":[["+","one"],["+","two"],["+",""]]},
+            {"t":"tool","n":"NotebookEdit","v":"Edit notebook","d":"n.ipynb","s":"ok","out":"Updated cell"}
+          ]
+        }
+      ]
+    }
+
+# Looking around, the web, and tools of others.
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000010","timestamp":"2026-01-05T09:01:10.000Z","parent_tool_use_id":null,"message":{"id":"msg_10","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_10","name":"Grep","input":{"pattern":"total\\(","path":"/work/shop/src"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_10","content":"3 files"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000011","timestamp":"2026-01-05T09:01:11.000Z","parent_tool_use_id":null,"message":{"id":"msg_11","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_11","name":"Grep","input":{"pattern":"tax"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_11","content":"No files found"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000012","timestamp":"2026-01-05T09:01:12.000Z","parent_tool_use_id":null,"message":{"id":"msg_12","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_12","name":"Glob","input":{"pattern":"**/*.ts"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_12","content":"a.ts"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000013","timestamp":"2026-01-05T09:01:13.000Z","parent_tool_use_id":null,"message":{"id":"msg_13","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_13","name":"WebFetch","input":{"url":"https://example.com/tax","prompt":"rate?"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_13","content":"10%"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000014","timestamp":"2026-01-05T09:01:14.000Z","parent_tool_use_id":null,"message":{"id":"msg_14","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_14","name":"WebSearch","input":{"query":"tax rate"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_14","content":[{"type":"text","text":"Some results"},{"type":"image","source":{}},{"type":"other"}]}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000015","timestamp":"2026-01-05T09:01:15.000Z","parent_tool_use_id":null,"message":{"id":"msg_15","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_15","name":"Skill","input":{"skill":"code-review","args":"--fix"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_15","content":"Launching skill: code-review"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000016","timestamp":"2026-01-05T09:01:16.000Z","parent_tool_use_id":null,"message":{"id":"msg_16","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_16","name":"mcp__tickets__get_issue","input":{"id":"SHOP-1"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_16","content":"Total is wrong"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000017","timestamp":"2026-01-05T09:01:17.000Z","parent_tool_use_id":null,"message":{"id":"msg_17","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_17","name":"SomethingNew","input":{"count":3,"what":"first text\nsecond line","more":"x"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_17","content":null}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000018","timestamp":"2026-01-05T09:01:18.000Z","parent_tool_use_id":null,"message":{"id":"msg_18","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_18","name":"SomethingElse","input":{"count":3}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_18","content":"no such thing","is_error":true}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000019","timestamp":"2026-01-05T09:01:19.000Z","parent_tool_use_id":null,"message":{"id":"msg_19","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_19","name":"ToolSearch","input":{"query":"x"}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_19","content":"found"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000020","timestamp":"2026-01-05T09:01:20.000Z","parent_tool_use_id":null,"message":{"id":"msg_20","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_20","name":"TodoWrite","input":{"todos":[{"content":"Read the code","status":"completed","activeForm":"Reading the code"},{"content":"Fix the total","status":"in_progress","activeForm":"Fixing the total"},{"content":"Run the tests","status":"pending","activeForm":"Running the tests"}]}}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_20","content":"Todos have been modified"}]}}
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000021","timestamp":"2026-01-05T09:01:21.000Z","parent_tool_use_id":null,"message":{"id":"msg_21","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_21","name":"TodoWrite","input":{"todos":[{"content":"One","status":"pending"}]}}]}}
+chat ← {
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": false,
+          "ts": 1767603600000,
+          "te": 1767603681000,
+          "u": "Fix the total",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"err","cmd":"npm test","out":"cart ok\ntotal FAILED\n\n2 failed"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"ls","s":"ok","cmd":"ls\npwd","out":"cart.ts\n/work/shop"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"true","s":"ok","cmd":"true"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/cart.ts","s":"ok"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"err","out":"File does not exist."},
+            {
+              "t": "tool",
+              "n": "Edit",
+              "v": "Edit",
+              "d": "src/total.ts",
+              "s": "ok",
+              "diff": [
+                ["@","@@ -3,3 +3,4 @@"],
+                [" ","function total(a, b) {"],
+                ["-","  return a + b"],
+                ["+","  const tax = 1"],
+                ["+","  return a + b + tax"],
+                [" ","}"]
+              ]
+            },
+            {"t":"tool","n":"MultiEdit","v":"Edit","d":"/other/a.ts","s":"ok","diff":[["-","x"],["-","y"],["+","z"],["@","…"],["+","new"]]},
+            {"t":"tool","n":"Write","v":"Write","d":"b.txt","s":"ok","diff":[["+","one"],["+","two"],["+",""]]},
+            {"t":"tool","n":"NotebookEdit","v":"Edit notebook","d":"n.ipynb","s":"ok","out":"Updated cell"},
+            {"t":"tool","n":"Grep","v":"Search","d":"total\\(  in src","s":"ok"},
+            {"t":"tool","n":"Grep","v":"Search","d":"tax","s":"ok"},
+            {"t":"tool","n":"Glob","v":"Find files","d":"**/*.ts","s":"ok"},
+            {"t":"tool","n":"WebFetch","v":"Fetch","d":"https://example.com/tax","s":"ok","out":"10%"},
+            {"t":"tool","n":"WebSearch","v":"Web search","d":"tax rate","s":"ok","out":"Some results\n[image]"},
+            {"t":"tool","n":"Skill","v":"Skill","d":"code-review","s":"ok","out":"Launching skill: code-review"},
+            {"t":"tool","n":"mcp__tickets__get_issue","v":"get issue","d":"tickets","s":"ok","out":"Total is wrong"},
+            {"t":"tool","n":"SomethingNew","v":"SomethingNew","d":"first text","s":"ok"},
+            {"t":"tool","n":"SomethingElse","v":"SomethingElse","d":"","s":"err","out":"no such thing"},
+            {
+              "t": "tool",
+              "n": "TodoWrite",
+              "v": "Update todos",
+              "d": "3 items",
+              "s": "ok",
+              "todos": [["completed","Read the code"],["in_progress","Fixing the total"],["pending","Run the tests"]]
+            },
+            {"t":"tool","n":"TodoWrite","v":"Update todos","d":"1 item","s":"run","todos":[["pending","One"]]}
+          ]
+        }
+      ]
+    }
+claude → {"type":"assistant","uuid":"aaaa0001-0000-4000-8000-000000000022","timestamp":"2026-01-05T09:01:22.000Z","parent_tool_use_id":null,"message":{"id":"msg_22","role":"assistant","model":"claude-opus-5-5","content":[{"type":"text","text":"Done."}]}}
+claude → {"type":"user","parent_tool_use_id":null,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_99","content":"for nobody"}]}}
+claude → {"type":"result","subtype":"success","is_error":false,"duration_ms":2000}
+chat ← {
+      "meta": {"st":"idle","busy":false},
+      "from": 0,
+      "turns": [
+        {
+          "k": "t1",
+          "d": true,
+          "ts": 1767603600000,
+          "te": 1767603682000,
+          "u": "Fix the total",
+          "rows": [
+            {"t":"tool","n":"Bash","v":"Bash","d":"Run the tests","s":"err","cmd":"npm test","out":"cart ok\ntotal FAILED\n\n2 failed"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"ls","s":"ok","cmd":"ls\npwd","out":"cart.ts\n/work/shop"},
+            {"t":"tool","n":"Bash","v":"Bash","d":"true","s":"ok","cmd":"true"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/cart.ts","s":"ok"},
+            {"t":"tool","n":"Read","v":"Read","d":"src/total.ts","s":"err","out":"File does not exist."},
+            {
+              "t": "tool",
+              "n": "Edit",
+              "v": "Edit",
+              "d": "src/total.ts",
+              "s": "ok",
+              "diff": [
+                ["@","@@ -3,3 +3,4 @@"],
+                [" ","function total(a, b) {"],
+                ["-","  return a + b"],
+                ["+","  const tax = 1"],
+                ["+","  return a + b + tax"],
+                [" ","}"]
+              ]
+            },
+            {"t":"tool","n":"MultiEdit","v":"Edit","d":"/other/a.ts","s":"ok","diff":[["-","x"],["-","y"],["+","z"],["@","…"],["+","new"]]},
+            {"t":"tool","n":"Write","v":"Write","d":"b.txt","s":"ok","diff":[["+","one"],["+","two"],["+",""]]},
+            {"t":"tool","n":"NotebookEdit","v":"Edit notebook","d":"n.ipynb","s":"ok","out":"Updated cell"},
+            {"t":"tool","n":"Grep","v":"Search","d":"total\\(  in src","s":"ok"},
+            {"t":"tool","n":"Grep","v":"Search","d":"tax","s":"ok"},
+            {"t":"tool","n":"Glob","v":"Find files","d":"**/*.ts","s":"ok"},
+            {"t":"tool","n":"WebFetch","v":"Fetch","d":"https://example.com/tax","s":"ok","out":"10%"},
+            {"t":"tool","n":"WebSearch","v":"Web search","d":"tax rate","s":"ok","out":"Some results\n[image]"},
+            {"t":"tool","n":"Skill","v":"Skill","d":"code-review","s":"ok","out":"Launching skill: code-review"},
+            {"t":"tool","n":"mcp__tickets__get_issue","v":"get issue","d":"tickets","s":"ok","out":"Total is wrong"},
+            {"t":"tool","n":"SomethingNew","v":"SomethingNew","d":"first text","s":"ok"},
+            {"t":"tool","n":"SomethingElse","v":"SomethingElse","d":"","s":"err","out":"no such thing"},
+            {
+              "t": "tool",
+              "n": "TodoWrite",
+              "v": "Update todos",
+              "d": "3 items",
+              "s": "ok",
+              "todos": [["completed","Read the code"],["in_progress","Fixing the total"],["pending","Run the tests"]]
+            },
+            {"t":"tool","n":"TodoWrite","v":"Update todos","d":"1 item","s":"ok","todos":[["pending","One"]]},
+            {"t":"text","x":"Done."}
+          ],
+          "ms": 2000
+        }
+      ]
+    }

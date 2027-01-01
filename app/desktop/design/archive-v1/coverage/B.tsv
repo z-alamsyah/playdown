@@ -1,0 +1,75 @@
+S-174	changed	Sessions-Worktrees.dc.html, Sessions-New.dc.html	"New worktree": a form in the Git view, not a palette prompt. Same field hint and Create; adds the path preview and a checkbox "Start an agent terminal there (claude)". Also in the New session menu
+S-175	changed	Sessions-Worktrees.dc.html	"Create errors": all five shown under the field, not as toasts, each with a next step. New "While git runs" state with Cancel
+S-176	changed	Sessions-Worktrees.dc.html	"Remove…" on the worktree row, then a sheet ("The branch is kept"). The three refusals are banners with a way out: Switch to harbor-shop / Show session / Open terminal there
+S-177	changed	Sessions-PRs.dc.html	A "Pull requests" tab page plus a section in the Git view, not a palette picker. Same search hint, "up to 30"
+S-178	changed	Sessions-PRs.dc.html	PR rows: number, title, Draft chip, author and branch, checks as mark + word ("passed" replaces "ok"), review chips. The URL tooltip is replaced by the "Open on GitHub" button
+S-179	changed	Sessions-PRs.dc.html	"Check out in a worktree ↵" button; row "Checking out #205 into worktree pr-205…" with Cancel; result is a banner, not a toast; "Checked out: pr-209" row state
+S-180	changed	Sessions-PRs.dc.html	"Open on GitHub ⌘↵" is a button on each row; the key stays and is in the footer
+S-181	changed	Sessions-PRs.dc.html	Right column: Asking GitHub…, No open pull requests, Nothing matches, CLI not found, not signed in, no answer in time, not a git folder. Each now has a button. Rule: any other gh error shows gh's own text in the same box
+S-182	drawn	Chat-Skills.dc.html	Per contract: the skills, agents and commands browser is on that board (other owner)
+S-183	drawn	Sessions-Servers.dc.html	"Servers view: not connected": form, Recent, Tailscale machines, in the Servers rail view
+S-184	drawn	Sessions-Servers.dc.html	"Connected": mark + "Connected to buildbox", Linux · x86_64, New terminal on buildbox, Disconnect…; "Reconnecting" under "Connection dropped"
+S-185	drawn	Sessions-Servers.dc.html	Host field, shown filled and focused; the note under the form gives the hint text and that Enter connects
+S-186	changed	Sessions-Servers.dc.html	Folder field, plus "Browse…" and the "Open a folder on buildbox" browser so a path need not be typed
+S-187	drawn	Sessions-Servers.dc.html	Checkbox "Show this folder in Files" (the old word "explorer" is now "Files"), on by default
+S-188	changed	Sessions-Servers.dc.html	"Connect ↵" (off without a host, said in the note); while busy the steps show with "Cancel Esc". Decided: Esc always cancels
+S-189	drawn	Sessions-Servers.dc.html	"Connecting": the four step lines, as a done / now / next list
+S-190	drawn	Sessions-Servers.dc.html	"Open login page" button; other addresses as text with Copy; note "On a reconnect the button reads Approve login"
+S-191	changed	Sessions-Servers.dc.html	"Connect failed": the seven reasons, each with its fix; "Try again" and a Copy for the ssh-keygen line are new
+S-192	changed	Sessions-Servers.dc.html	Recent rows: click fills, a "Connect" button replaces double-click, and a remove (×) button is new
+S-193	changed	Sessions-Servers.dc.html	Tailscale rows: Online / Offline as words, "Connect" or "Fill in" buttons, "Linux only for now" as text on the row, not a tooltip
+S-194	changed	Sessions-Servers.dc.html	"Tailscale list: other states": all four messages. "Refresh" is new; the list loads when the view opens
+S-195	drawn	Sessions-Servers.dc.html	Panel note at the bottom of the Servers view, shortened
+S-196	behaviour	Sessions-Servers.dc.html	Note under "Connected": running sessions come back as tabs, new terminals open on the server, Files gets a second root. Also the "Could not open a folder" toast
+S-197	behaviour	Sessions-Servers.dc.html	"Another server, or the same one again": connecting again only changes the starting folder
+S-198	behaviour	Sessions-Servers.dc.html	Same box: one server per window; the old one's tabs keep working
+S-199	changed	Sessions-Servers.dc.html	"Disconnect" sheet now always lists what ends, what keeps running there and what is unsaved; Cancel / Save and disconnect / Disconnect. Old app asked only for unsaved files
+S-200	changed	Sessions-Servers.dc.html	"Connection dropped": Disconnected mark, reconnecting line, the terminal line as before; a needed login is an "Approve login" button, not a URL printed in the terminal
+S-201	changed	State-Files.dc.html	Per contract: save conflict for local and server files, Replace / Use theirs / Compare first (other owner)
+S-202	drawn	Sessions-Servers.dc.html, Sessions-New.dc.html	"Not available for files on a server": six greyed menu lines cover all nine limits; the chat limit is also the banner on Sessions-New
+C-001	changed	Sessions-New.dc.html, Main.dc.html	Title bar "New chat ⌘N (caret: other kinds)"; the "New session" menu: New chat, New terminal, New agent terminal, Resume from history…. New names; New chat gets a default key
+C-002	changed	Sessions-New.dc.html	Menu item "New agent terminal", second line "Runs the agent command: claude" with "Change"
+C-003	changed	Sessions-New.dc.html	Folder is now a choice (workspace, a worktree, Browse…) until the first message. The server case is a banner with "New terminal on buildbox", not a toast
+C-004	changed	Sessions-History.dc.html	History is a tab page, not a modal. "This folder" / "All folders"; "Showing the 200 newest sessions. Load more"
+C-005	changed	Sessions-History.dc.html	Rows: title (falls back to "Untitled session"), "Open in a tab" chip, age, Last prompt. New: message count, branch, match excerpt
+C-006	changed	Sessions-History.dc.html	Search also reads message text; the hit is shown as an excerpt with a highlight
+C-007	drawn	Sessions-History.dc.html	Right column: Loading, Could not read, Search finds nothing, Folder with no sessions; each with a button
+C-008	changed	Sessions-History.dc.html	Row buttons "Open as chat ↵", "Open in terminal ⌘↵", "Fork" replace ⌘-click. ⌘W closes the tab; no Esc or backdrop. Footer lists the keys
+C-009	drawn	Sessions-History.dc.html	"Open in a tab" chip with "Go to tab"; box "Already open: no second copy"
+C-010	drawn	Chat-States.dc.html	Per contract: loading, load earlier, cut mark (other owner)
+C-011	changed	Sessions-New.dc.html	"New chat in harbor-shop" and "Type a message below…", now with the setup card and recent chats
+C-012	drawn	Chat-States.dc.html	Per contract: ended session (other owner)
+C-013	drawn	Chat-States.dc.html, Sessions-List.dc.html, Sessions-History.dc.html	Per contract: fork from a message. Mine add "Fork…" in the row menu and "Fork" on a history row (whole conversation)
+C-014	drawn	Chat-States.dc.html	Per contract: fork refusals (other owner)
+C-015	drawn	Chat-Composer.dc.html	Per contract: /exit and Ctrl+C (other owner)
+C-016	changed	Sessions-List.dc.html, Sessions-Detail.dc.html, State-Quit.dc.html	"End session…" in the row menu, on the hovered row and on the detail tab; it asks when working (State-Quit). × on a tab only closes the tab: the row then reads "No tab"
+C-017	changed	Sessions-List.dc.html	The list is the record: a running session without a tab shows "No tab" and opens from its row; ended ones are in History
+C-018	changed	Sessions-List.dc.html, Sessions-Detail.dc.html	No "UI" badge. A chat has the chat icon on its row and tab, a terminal the terminal icon; the detail tab says "Chat" in words
+C-019	changed	Sessions-List.dc.html, Main.dc.html, Sessions-Detail.dc.html	Status is a mark plus a word; the list is grouped Needs you / Working / Finished / Failed / Idle. Failed with an exit chip is new. Tab marks on Main
+C-020	behaviour	Sessions-List.dc.html, Sessions-History.dc.html	Title order unchanged: given name, Claude's title, first prompt, else "Untitled session". "Use automatic name" in the rename box returns to it
+C-021	changed	Sessions-List.dc.html, Term-Tabs.dc.html	Rename in place in the row (F2): Save ↵, Cancel Esc, "Use automatic name". No dialog. Tab rename on Term-Tabs
+C-022	changed	Sessions-List.dc.html	"Row menu: chat". Kill is "End session…"; "Hide from split" is "Open in split"; new: Open, Details, Fork…, Move up, Move down
+C-023	drawn	Main-Split.dc.html, Sessions-List.dc.html	Main-Split: the chat 'Discount codes at checkout' fills the left group, beside file groups on the right, with 'Split right' in its tab strip. Sessions-List: row menu 'Open in split'. A chat can be any pane
+C-024	drawn	State-Notify.dc.html	Per contract (other owner). File was not in the folder when I finished
+C-025	drawn	Term-Tabs.dc.html, Sessions-List.dc.html	Per contract: the switch control. Mine: "Show as terminal" in the row menu, greyed "when idle" while Claude works
+C-026	drawn	Term-Tabs.dc.html, Sessions-List.dc.html	Per contract. Mine: "Show as chat" in the menu of a terminal running Claude Code
+C-027	drawn	Term-Tabs.dc.html	Per contract: refusal messages (other owner)
+C-028	behaviour	Term-Tabs.dc.html, Sessions-List.dc.html	Note under the menus: server terminals get the same menu without "Show as chat"
+E-152	changed	Sessions-Worktrees.dc.html	Same as S-174. "Ready" toast "Worktree ready: fix/login…" with "Switch to it" and "Copy path"
+E-153	changed	Sessions-Worktrees.dc.html	"Switch", "Terminal", "Remove…" buttons on the selected worktree row; sheet and refusals as S-176
+E-154	changed	Sessions-PRs.dc.html	Same as S-177, S-178, S-181
+E-155	changed	Sessions-PRs.dc.html	Banner "PR #209 is ready in a new agent terminal… The review prompt is copied." with "Paste it into the terminal" and "Show terminal"
+E-156	changed	Sessions-Worktrees.dc.html, Sessions-PRs.dc.html	The Git view now has a "Changes" section; on my boards it is folded ("Changes 3"). The open list is the Files owner's board
+N-021	drawn	Sessions-Detail.dc.html	Header and the "About" and "Claude" cards: every field. Rule: a part without data is left out
+N-022	drawn	Sessions-Detail.dc.html	"Right now": CPU and RAM, each split "claude" and "its tools", as words and a two-part bar
+N-023	drawn	Sessions-Detail.dc.html	Table "Top 5 processes of this session". Rule: read only while this tab is open
+N-024	drawn	Sessions-Detail.dc.html	"1 hour / 24 hours / 7 days", CPU and RAM graphs, Average and Peak; point sizes in the note
+N-025	drawn	Sessions-Detail.dc.html	Both graphs break at "Mac asleep": a labelled band, no line across, not zero
+N-027	drawn	Sessions-Detail.dc.html	Inset "Same tab for a session on a server", in English: "CPU and RAM are not available yet for sessions on a server."
+N-043	drawn	Sessions-Servers.dc.html	"Later (Server Group)": This Mac "Master", buildbox "Member"; the note names Standalone as default. Small mock only; the real page is Settings
+N-044	drawn	Sessions-Servers.dc.html	Same box: "Add a computer over SSH…"
+N-045	drawn	Sessions-Servers.dc.html	Same box: "Invite…", "Join a group…", and the warning (paired devices lose access, 10 minutes, Master approves)
+N-046	drawn	Sessions-Servers.dc.html, Sessions-List.dc.html	"Needs update" chip; "Disconnected · last seen 2h ago"
+N-047	drawn	Sessions-Servers.dc.html	Switch "Members may see the other computers" (off), "Member · Look only", "Remove…"; leaving is in the note
+N-048	drawn	Sessions-List.dc.html	"Later (Server Group): grouped by computer", with the Master / Member rule under it
+N-053	behaviour	Sessions-Servers.dc.html	The Servers view is drawn for today. The "Later" box says it goes away when Computers arrive (spec E-35, 12.13)

@@ -1,0 +1,276 @@
+S-001	drawn	Main	window 1440 x 900 shown; default 1100 x 720, minimum 600 x 400, size and place remembered per window
+S-002	changed	Main	no title bar text: the top row (44 px) drags the window; the active tab is the title
+S-003	changed	Settings	General: Window colour swatches (Plain, Orange, Sky, Red, Green); it tints only the active-tab line; default is plain, not orange
+S-004	drawn	Files-Palette	piece "Commands": New Window ⇧⌘N; also File menu (Ref-Menus)
+S-009	drawn	System-Dialogs	piece "Close a window": "Its 6 sessions keep running."
+S-010	drawn	System-Dialogs	pieces "Quit with unsaved files" then "Quit while sessions work"
+S-011	changed	-	Windows, tabs and splits reopen as they were (spec 7); first start shows Sessions "Nothing open yet"
+S-012	behaviour	-	`playdown <dir>` adds the folder to the focused window only
+S-013	behaviour	-	--version, --help, update print to the terminal; `playdown <file>` opens the file
+S-015	changed	System-Dialogs	piece "Zoom": the value flashes as a HUD; Settings, General: Zoom row
+S-016	drawn	Settings	General: Theme (Auto, Dark, Dimmed, Light); Main-Light shows light
+S-017	drawn	Main	sidebar, top row with tabs, pane; Settings, General: Sidebar Left / Right
+S-018	changed	Sessions	piece "Nothing open yet": one icon and Open Folder (no tagline)
+S-019	changed	-	No shortcut hints on the start: keys are in tooltips, menus and the palette (rule: none visible at rest)
+S-020	changed	Sessions	piece "Open folder, held": Recent list with Clear Recent; recent sessions are in the palette (Files-Palette "Palette, just opened") and History
+S-021	behaviour	-	Any tab may fill the main area; the start is the empty chat (Main-New)
+S-022	changed	Files-Views	piece "Empty pane": only the +
+S-023	drawn	Layout-Split	two panes, one 1 px divider; Layout-Drag "Divider: resize, double-click evens"
+S-024	changed	Layout-Drag	ghost names the item; "Drop to split right" names the destination; Files-Tree ghost "+ Copy 2 items" tells copy from move
+S-025	changed	System-Dialogs	pieces "Toast with undo", "Toast, error", "Toast, done": close and action buttons; errors stay
+S-026	changed	Main	no rail: three view icons in the sidebar's top row
+S-027	drawn	Files-Editor	top row: Files icon on
+S-028	changed	Sessions	a server is a group in the sidebar (piece "Worktrees, a server, a folded folder"); connecting is a dialog (Sessions-Sources)
+S-029	changed	Main	sidebar foot: Meters icon; opens the Meters tab
+S-030	changed	Files-Views	piece "Outline": opens from the jump bar (⇧⌘O)
+S-031	changed	Agent-Setup	a tab page, opened from the Go menu and the palette (no rail item)
+S-032	changed	-	One sidebar view at a time; choosing the shown view again does nothing; ⌘B hides the sidebar
+S-033	changed	Main	one view at a time (Sessions, Files, Search) instead of stacked sections
+S-034	drawn	Sessions	piece "Worktrees, a server, a folded folder": tide-api folded, its mark stays; remembered
+S-035	changed	Files-Editor	folder name is the group label (tooltip full path); no "Files" header
+S-036	drawn	Layout-Dock	sidebar hidden: lights and Show sidebar in the pane's strip; marks move into the tabs
+S-037	behaviour	-	Drag the sidebar edge: 180 to 420 px, default 248
+S-038	changed	Files-Views	piece "Outline": popover list
+S-039	changed	Sessions	piece "Open folder, held" and the foot icon: a folder is added as a group, never replaces one
+S-040	changed	Files-Tree	piece "Pointer on a folder": New file, New folder, Refresh, More on hover; all also in the menu
+S-041	changed	Files-Tree	piece "New file, rename": inline field in the tree
+S-042	changed	Files-Tree	piece "Pointer on a folder": New folder icon; same inline field
+S-043	changed	Files-Tree	pieces "Pointer on a folder" (Refresh) and "Reading the folder" (spinner)
+S-044	drawn	System-Dialogs	piece "Close a folder"; command in Sessions "Folder menu"
+S-045	changed	Files-Tree	piece "This Mac and a server": groups with a server glyph
+S-046	drawn	Sessions-Sources	piece "Folder on a server"
+S-047	drawn	Files-Tree	piece "Reading the folder"
+S-048	changed	Files-Tree	piece "No folder yet": icon and Open Folder
+S-049	changed	Files-Tree	piece "This Mac and a server": "buildbox" group with the open-folder icon
+S-050	changed	Files-Tree	piece "Folder cannot be read": reason and Try again
+S-051	changed	Files-Tree	piece "Empty folder": "Empty"
+S-052	changed	Files-Tree	piece "Very large folder": "First 60,000 files shown"
+S-053	changed	Files-Tree	piece "Pointer on a folder": node_modules shown greyed and folded; dotfiles listed
+S-054	behaviour	-	Refresh 150 ms after a burst; clean open files reload (toast "reloaded", System-Dialogs)
+S-055	behaviour	-	Reveal unfolds, selects and scrolls; also "Reveal in Files" in the tab menu (Ref-Menus)
+S-056	drawn	Files-Editor	folder rows with chevron; open subfolders are remembered
+S-057	changed	Files-Editor	file rows with git letters M and A at the right
+S-058	changed	Ref-Menus	File row menu: Open in Browser (double-click still works)
+S-059	drawn	Files-Tree	piece "Several selected, one marked to compare"
+S-060	behaviour	-	Shift-click selects the visible range from the anchor
+S-062	changed	Files-Tree	Enter opens, F2 renames (piece "New file, rename" shows the field)
+S-081	changed	Layout-Drag	piece "Esc cancels a drag"
+S-082	drawn	Layout-Drag	piece "Files: move into a folder": outlined target, "2 items → cart"
+S-083	behaviour	-	A refused target does not light up; a name clash is a toast
+S-084	changed	Files-Tree	piece "Copy to a server by drag": ghost says "+ Copy 2 items"
+S-085	behaviour	-	Dropped files are copied; a taken name gets " (1)"; a failure is a toast
+S-086	changed	Layout-Drag	piece "Files onto a chat: attach"; dropped anywhere else each file opens as a tab
+S-087	changed	Layout-Drag	piece "Folder from Finder: add it": the folder is added, nothing is replaced
+S-088	behaviour	-	A drop on a server folder uploads, folders included
+S-089	drawn	System-Dialogs	piece "Upload": name, bar, cancel
+S-090	drawn	Files-Views	piece "Tab states"
+S-092	changed	System-Dialogs	piece "Close an unsaved tab": asks (D-14)
+S-093	behaviour	-	Close Others and Close All keep unsaved tabs open
+S-094	drawn	Layout-Drag	piece "Tab to an edge: split"
+S-095	drawn	Layout-Drag	piece "Tab to the dock"; a pane that empties closes
+S-096	changed	Layout-Drag	piece "Tab between tabs: reorder": insertion line
+S-097	drawn	Files-Views	Diff strip: italic tab names "discount.ts ↔ HEAD", "↔ on disk", "totals.ts ↔ rules.ts"
+S-098	changed	Files-Preview	Notes icon in the top row, only for previewable files
+S-099	drawn	Files-Preview	pencil / eye icon in the top row
+S-100	drawn	Files-Views	piece "Tab states": split icon with tooltip
+S-101	drawn	Files-Palette	one overlay near the top, 600 wide; type, ↑ ↓, Enter, Esc
+S-102	changed	Files-Palette	pieces "Palette, just opened" (recent sessions and files) and "Typing a name"
+S-103	changed	Files-Search	sidebar Search view: field with case, word, regex
+S-104	drawn	Files-Search	results by folder and file with counts; a click opens at the line
+S-105	drawn	Files-Palette	piece "Search: working, none, too many": "First 500 of many. 2 large files skipped."
+S-106	changed	Files-Search	options, replace and lasting results added
+S-107	changed	Files-Palette	piece "Commands": same palette after ">" or ⇧⌘P, keys at the right
+S-108	drawn	Files-Palette	piece "Commands"; the full list is the menu bar (Ref-Menus); commands that cannot run here are left out
+S-109	drawn	Files-Palette	piece "Commands": New Agent Terminal (claude)
+S-110	drawn	Ref-Menus	View: Split Right, Split Down
+S-111	changed	Ref-Menus	View: Even Out Panes (replaces "arrange")
+S-112	drawn	Sessions	piece "Open folder, held": Connect to Server…
+S-113	drawn	Files-Palette	piece "Commands for a server": Disconnect from buildbox
+S-114	drawn	Files-Palette	piece "Commands for a server": Show buildbox in Files
+S-115	drawn	Files-Palette	piece "Commands for a server": Open a Folder on buildbox…
+S-116	drawn	Files-Palette	piece "Commands": New Local Terminal
+S-117	drawn	Files-Palette	pieces "Commands" and "Worktrees and recent folders": New Worktree…
+S-118	drawn	Files-Palette	piece "Worktrees and recent folders": Switch to Worktree fix/cart-test
+S-119	drawn	Files-Palette	piece "Worktrees and recent folders": Remove Worktree pr-214
+S-120	drawn	Sessions	piece "Folder menu": Close Folder
+S-121	drawn	Files-Palette	piece "Commands for a server": Close buildbox's Folder
+S-122	drawn	Files-Palette	piece "Worktrees and recent folders": Open Recent ~/code/pier-ui
+S-123	changed	-	Every menu command is in the palette, including window, theme, dock side, rename, update check
+S-174	drawn	Sessions-Sources	piece "New worktree": branch field, "Start an agent in it"
+S-175	changed	Sessions-Sources	piece "Worktree could not be made": the error sits at the field
+S-176	drawn	System-Dialogs	piece "Remove a worktree"
+S-177	changed	Sessions-Sources	piece "Pull requests"; also in the + menu and File menu
+S-178	changed	Sessions-Sources	PR row: number, title, author, branch; checks as a status mark
+S-179	drawn	Sessions-Sources	piece "Pull requests": "Checking out 214 into a worktree"
+S-180	changed	Sessions-Sources	PR row: Open on GitHub icon on hover (⌘↵ kept)
+S-181	drawn	Sessions-Sources	pieces "Pull requests, GitHub not ready" and "Pull requests, none"
+S-183	changed	Sessions-Sources	piece "Connect to a server": a dialog instead of a panel
+S-184	changed	Sessions	piece "Worktrees, a server, a folded folder": the group "buildbox · harbor-shop"; New Terminal, Reconnect, Disconnect in its menu (Ref-Menus)
+S-185	drawn	Sessions-Sources	piece "Connect to a server": Host
+S-186	drawn	Sessions-Sources	piece "Connect to a server": Folder
+S-187	changed	-	The server folder always shows as a group; the checkbox is gone
+S-188	drawn	Sessions-Sources	pieces "Connect to a server" (Cancel, Connect) and "Connecting" (Cancel; Esc cancels)
+S-189	drawn	Sessions-Sources	piece "Connecting": one step line
+S-190	drawn	Sessions-Sources	piece "Server wants a login": address and Open Login Page
+S-191	drawn	Sessions-Sources	piece "Could not connect": reason and Try Again
+S-192	changed	Sessions-Sources	piece "Connect to a server": the list under the fields; a click fills, Enter connects
+S-193	drawn	Sessions-Sources	piece "Connect to a server": buildbox, lab-linux, studio-mini greyed
+S-194	changed	Sessions-Sources	piece "Connect to a server": refresh icon at the left of the buttons
+S-195	changed	-	No note: machines that cannot be used are greyed
+S-196	behaviour	-	Running server sessions appear under the server's group
+S-197	behaviour	-	Connecting again only changes the start folder
+S-198	changed	-	Several servers may be connected, each as its own group
+S-199	changed	System-Dialogs	piece "Disconnect a server": also names running terminals
+S-200	changed	Sessions	piece "Worktrees, a server, a folded folder": dashed marks on the server's sessions while reconnecting
+S-201	drawn	System-Dialogs	piece "Save conflict"
+S-202	behaviour	-	Commands that cannot work on a server file are greyed in its menus
+S-203	changed	System-Dialogs	piece "Name prompt"; app shortcuts are off behind a dialog
+S-204	changed	Sessions	piece "Renaming": inline field; empty name returns to the automatic title
+S-205	drawn	System-Dialogs	piece "Delete"
+S-206	drawn	System-Dialogs	piece "Close a folder"
+S-207	drawn	System-Dialogs	piece "Disconnect a server"
+S-208	drawn	System-Dialogs	piece "Remove a worktree"
+S-211	changed	System-Dialogs	now asked: "End a working session", "Close an unsaved tab", "Close a window", quit
+S-212	changed	System-Dialogs	piece "Toast with undo": "Moved totals.ts to the Trash", Undo
+S-213	drawn	System-Dialogs	piece "Upload"; a cancelled upload says so in the same toast
+S-214	drawn	System-Dialogs	piece "Toast, error": "Couldn't save discount.ts", Retry
+S-215	changed	System-Dialogs	pieces "Toast, done" ("JSON formatted") and "More toasts" ("JSON minified")
+S-216	changed	Sessions-Sources	errors at the field ("Worktree could not be made"); progress in the PR list foot
+S-217	drawn	System-Dialogs	piece "More toasts": "buildbox: ~/tide-api opened"
+S-218	changed	-	No toast: commands that need a split are greyed when there is none
+S-219	drawn	Sessions-Sources	pieces "Chat becomes a terminal" and "Cannot switch yet"
+S-220	drawn	System-Dialogs	piece "More toasts": "Could not keep the Mac awake"
+S-221	drawn	System-Dialogs	piece "Notification, needs you"
+S-222	drawn	System-Dialogs	piece "Notification, finished"
+S-223	drawn	System-Dialogs	pieces "Notification, command failed" and "Notification, command finished"
+S-224	changed	-	A click on a notification opens that session
+S-225	changed	Files-Editor	jump bar: path segments (no status bar)
+S-226	changed	Files-Views	piece "Outline": tooltip on line:column "24 lines · 96 words · 702 characters"
+S-227	changed	Files-Palette	piece "Voice: listening": floating pill
+S-228	changed	System-Dialogs	piece "Zoom": HUD; zoom commands in the View menu
+S-230	changed	Sessions	marks at the right of each row; a folded folder shows its most urgent mark; Go > Next Session That Needs You (Ref-Menus)
+S-231	changed	Sessions	server glyph on the group; dashed marks while reconnecting
+S-232	changed	Main	dock toggle at the far right of the top row
+S-236	changed	Settings	General: Theme; View > Theme (Ref-Menus); no button in the window
+S-238	changed	Files-Editor	line and column at the right of the jump bar; branch in session Details (Sessions)
+S-239	drawn	Layout-Split	dock shown at the bottom; toggle at the top right; ⌃`
+S-240	changed	Layout-Split	bottom dock with a plain tab strip (no side list)
+S-241	drawn	Layout-Dock	dock at the right
+S-242	behaviour	-	Drag the dock edge; size remembered per side
+S-243	changed	Sessions	piece "Folder menu, also on + held": New Chat, New Terminal, New Agent Terminal, Resume…, New Worktree…, Pull Requests…
+S-244	drawn	Layout-Split	dock strip: + (New terminal)
+S-245	changed	Sessions	piece "At rest": kind glyph, name, mark; no chips; exit code in the tooltip
+S-246	changed	Sessions	piece "Pointer on a row and a folder": tooltip "Working · 6 min"
+S-247	behaviour	-	Your name, else the program's title, else the shell
+S-248	changed	Foundations	Status marks: idle has no mark
+S-249	drawn	Foundations	Status marks: Working, blue open ring, turning
+S-250	changed	Foundations	Status marks: Needs you, amber disc (one word for it everywhere)
+S-251	changed	Foundations	Status marks: Finished, green check
+S-252	changed	Sessions	piece "Worktrees, a server, a folded folder": red triangle, tooltip "Failed · exit 1"
+S-253	drawn	Sessions	piece "Session menu"
+S-254	drawn	Sessions	piece "Session menu": Show as Terminal, Copy Session ID
+S-255	changed	Sessions	server sessions get the same "Session menu"
+S-256	changed	System-Dialogs	piece "End a working session"; × on a hovered row (Foundations, Rows)
+S-257	changed	Files-Views	piece "Empty pane": the + (New terminal in the dock)
+S-258	drawn	Sessions-Sources	piece "Chat becomes a terminal"
+S-261	changed	Layout-Drag	piece "Session: reorder, or to a pane"
+S-262	drawn	Layout-Dock	dock split in two panes; split icon on the strip
+S-263	changed	Layout-Dock	a pane's own tab strip is its header
+S-264	changed	Layout-Split	focused pane: 2 px accent line under its active tab (no frame)
+S-265	drawn	Layout-Drag	piece "Tab to an edge: split"
+S-266	drawn	Layout-Drag	piece "Tab to the dock"
+S-267	behaviour	-	A drop in the middle of a pane moves the tab there
+S-268	drawn	Layout-Drag	piece "Divider: resize, double-click evens"
+S-269	changed	Ref-Menus	View: Even Out Panes
+S-270	behaviour	-	Closing or moving a pane's last tab removes the pane
+S-272	behaviour	-	A click on a tab shows it in its own pane
+S-273	drawn	Layout-Split	terminal in the dock
+S-274	changed	Sessions-Sources	piece "Terminal ended": "Exited with code 1", Run again
+S-275	changed	Sessions-Sources	piece "Terminal did not start": reason and Try Again
+S-276	drawn	Layout-Dock	cover "In use on Pixel phone", Take Back Here
+S-278	behaviour	-	Pasted text never sends Enter
+S-279	changed	Ref-Menus	Terminal view menu: Copy, Paste, Find…, Clear; links open on ⌘-click
+C-001	changed	Main-New	+ after the tabs starts an empty chat at once (⌘N)
+C-002	drawn	Sessions	piece "Folder menu": New Agent Terminal
+C-003	changed	Main-New	the folder is in the mobile status line above the message box; a click there changes it until the first message
+C-004	changed	Sessions-History	a tab page, all folders
+C-005	changed	Sessions-History	row: title, matching line, age; open sessions carry their mark
+C-006	changed	Sessions-History	search field: full text
+C-007	changed	Sessions-History	row "The transcript is no longer on this Mac"; empty and loading as in the search view (Files-Palette)
+C-008	changed	Sessions-History	row hover: Fork, Open in a terminal (tooltip ⌘↩)
+C-009	behaviour	-	Resuming an open session focuses its tab
+C-016	changed	System-Dialogs	piece "End a working session"
+C-017	changed	-	Sessions live in the engine and are listed again after a restart (spec 7)
+C-024	drawn	System-Dialogs	pieces "Notification, needs you" and "Notification, finished"
+P-003	drawn	System-Dialogs	toast pieces
+P-004	drawn	System-Dialogs	piece "Name prompt"
+P-014	behaviour	-	`playdown <path>` opens a folder, or a file as a tab
+P-015	behaviour	-	`playdown update` prints to the terminal
+P-016	behaviour	-	--version and --help print to the terminal
+P-058	changed	Files-Palette	piece "Voice: listening": floating pill (no status bar)
+P-059	behaviour	-	Focused field, else the active terminal or chat; never Enter
+P-060	changed	Files-Palette	piece "Voice messages": four toasts, two with a fix button
+P-087	drawn	Layout-Dock	cover "In use on Pixel phone", Take Back Here
+P-097	drawn	System-Dialogs	piece "Notification, needs you"
+P-098	drawn	System-Dialogs	piece "Notification, finished"
+P-099	drawn	System-Dialogs	piece "Notification, command failed"
+P-100	drawn	System-Dialogs	piece "Notification, command finished"
+P-102	changed	Sessions	marks per row instead of a count chip; Go > Next Session That Needs You
+P-168	drawn	System-Dialogs	piece "Close a window"
+P-169	drawn	System-Dialogs	piece "Quit while sessions work": Cancel, Keep Running, Stop and Quit
+N-001	drawn	System-Engine	pieces "Starting" and "Did not start" (reason, Try Again)
+N-005	drawn	System-Dialogs	piece "Background running off"
+N-006	drawn	System-Engine	piece "Menu bar, running in the background": Open Playdown, Stop Engine…
+N-008	drawn	System-Dialogs	piece "Quit while sessions work": names the busy sessions; three choices
+N-009	drawn	System-Dialogs	piece "Quit with unsaved files", shown first
+N-010	drawn	System-Dialogs	piece "Close a window": sessions keep running
+N-011	drawn	System-Engine	piece "Quit, background running on": no question
+N-012	drawn	System-Engine	piece "Connection lost: content stays": dashed marks, foot mark, "Waiting for connection"
+N-013	drawn	System-Engine	piece "Engine crashed and came back": Resume 3 Chats; lost terminals named
+N-014	drawn	System-Engine	piece "Engine too old for this app": "3 sessions will stop.", Later
+N-015	drawn	System-Engine	piece "Older engine: still used": foot mark with tooltip; missing features are hidden
+N-016	drawn	System-Engine	piece "Folder access refused": names notes-site, Open System Settings
+N-017	drawn	System-Engine	piece "Disk full"
+N-018	drawn	Sessions-History	greyed row "The transcript is no longer on this Mac"
+N-019	drawn	System-Engine	pieces "Engine data damaged" and "Engine data from a newer version"
+N-021	drawn	Sessions	piece "Details": popover; rows without data are left out
+N-022	drawn	Sessions	piece "Details": rows claude and its tools with CPU and memory
+N-023	drawn	Sessions	piece "Details": five processes
+N-024	drawn	Sessions	piece "Details": graph with 1h / 24h / 7d, Average and Peak
+N-027	drawn	Sessions	piece "Details, session on a server": "No CPU or memory for server sessions yet"
+N-029	drawn	System-Engine	piece "Engine crashed and came back"
+N-030	changed	Main	folders are groups in one sidebar; a window may hold several
+N-038	drawn	System-Engine	piece "First start": "Theme, layout, shortcuts and notes came over from the old app"
+N-042	behaviour	-	Engine shell commands (start, stop, status, logs, pair, devices, update) are terminal only
+N-043	drawn	Settings-Computers	pieces "Standalone", "Computers, on the Master", "On a Member"
+N-044	drawn	Settings-Computers	pieces "Add over SSH" and "Adding"
+N-045	drawn	Settings-Computers	pieces "Invite", "Join a group" (warning), "Master approves"
+N-046	drawn	Settings-Computers	piece "Computers, on the Master": lab-linux Update, old-nuc "seen 2 h ago"
+N-047	drawn	Settings-Computers	"Members see each other" switch, "Look only", "Remove, leave"
+N-048	drawn	Settings-Computers	piece "Sessions by computer"
+N-053	behaviour	-	Servers are drawn now (Sessions-Sources); Computers replace them later (Settings-Computers)
+N-055	behaviour	-	Notifications only while the desktop is open (D-23)
+N-056	behaviour	-	Linux and Windows stay on the old app for now
+N-057	behaviour	-	Open in the spec (R7)
+S-061	drawn	Ref-Shortcuts	Files tree: Esc clears the selection
+S-063	drawn	Ref-Shortcuts	Files tree: ⌘⌫ or Delete
+S-064	drawn	Ref-Shortcuts	Files tree: ⌘C copies paths
+S-065	changed	Ref-Shortcuts	Files tree: arrow keys move, typing jumps (new)
+S-066	drawn	Ref-Menus	File row menu: Open in Browser
+S-067	drawn	Ref-Menus	File row menu: Reveal in Finder
+S-068	drawn	Ref-Menus	File row menu: Copy Path
+S-069	drawn	Ref-Menus	File row menu: Copy Relative Path
+S-070	drawn	Ref-Menus	File row menu: Rename
+S-071	drawn	Ref-Menus	File row menu: New File
+S-072	drawn	Ref-Menus	File row menu: New Folder
+S-073	changed	Ref-Menus	File row menu: Compare with "totals.ts" names the marked file
+S-074	changed	Files-Tree	piece "Several selected, one marked to compare": compare mark on totals.ts; command in the file row menu (Ref-Menus)
+S-075	changed	Ref-Menus	File row menu: Diff Against HEAD, greyed for an unchanged file
+S-076	drawn	Ref-Menus	File row menu: Delete, red, last
+S-077	drawn	Ref-Menus	File row menu: groups open, copy, edit, compare, delete
+S-078	drawn	Files-Tree	piece "Several selected…": Copy 2 Paths, Delete 2 Items
+S-079	changed	Ref-Menus	Tree background menu added
+S-091	changed	Ref-Menus	Tab menu: Close, Close Others, Close All, Copy Path, Reveal in Files, Split Right, Split Down
+S-259	drawn	Ref-Shortcuts	Sessions: ⌥⌘↓ ⌥⌘↑ next, previous session
+S-260	drawn	Ref-Shortcuts	Tabs and panes: ⌘J
+S-271	drawn	Ref-Shortcuts	Tabs and panes: ⌥⌘→ ⌥⌘←

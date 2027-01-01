@@ -1,0 +1,83 @@
+# What a change to a rule writes over is kept, and can be had back.
+# needs: socket
+# group: setup
+# file: shop/README.md "A shop"
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"agentcfg_plan","args":{"root":"${home}/shop","intent":{"do":"rule_put","title":"Tests","body":"Run them.","agents":["codex"]}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": "${steps_a:list}",
+        "after": "${after_a:list}",
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": false,
+        "ok": "Continue",
+        "writes": ["${home}/shop/AGENTS.md"],
+        "token": "${token_a:text}"
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"agentcfg_apply","args":{"root":"${home}/shop","intent":{"do":"rule_put","title":"Tests","body":"Run them.","agents":["codex"]},"token":"${token_a}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"scan": "${scan_a:object}", "message": "${said_a:text}", "touched": ["${home}/shop/AGENTS.md"]},
+      "rid": 2
+    }
+desktop → {"op":"rpc","rid":3,"cmd":"agentcfg_plan","args":{"root":"${home}/shop","intent":{"do":"rule_put","title":"Tests","body":"Run all of them.","agents":["codex"]}}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "steps": "${steps_b:list}",
+        "after": "${after_b:list}",
+        "lost": [],
+        "warnings": [],
+        "blocked": null,
+        "destructive": false,
+        "simple": false,
+        "ok": "Continue",
+        "writes": ["${home}/shop/AGENTS.md"],
+        "token": "${token_b:text}"
+      },
+      "rid": 3
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"agentcfg_apply","args":{"root":"${home}/shop","intent":{"do":"rule_put","title":"Tests","body":"Run all of them.","agents":["codex"]},"token":"${token_b}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"scan": "${scan_b:object}", "message": "${said_b:text}", "touched": ["${home}/shop/AGENTS.md"]},
+      "rid": 4
+    }
+
+# The newest first. The older one is of before there was a file.
+desktop → {"op":"rpc","rid":5,"cmd":"agentcfg_backups","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {"id": "${new:text}", "when": "${when_new:int}", "what": "${what_new:text}", "files": ["${home}/shop/AGENTS.md"]},
+        {"id": "${old:text}", "when": "${when_old:int}", "what": "${what_old:text}", "files": ["${home}/shop/AGENTS.md"]}
+      ],
+      "rid": 5
+    }
+desktop → {"op":"rpc","rid":6,"cmd":"agentcfg_restore","args":{"root":"${home}/shop","id":"${new}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"scan": "${scan_c:object}", "message": "Restored ~/shop/AGENTS.md.", "touched": ["${home}/shop/AGENTS.md"]},
+      "rid": 6
+    }
+desktop → {"op":"rpc","rid":7,"cmd":"agentcfg_restore","args":{"root":"${home}/shop","id":"${new}"}}
+desktop ← {"ev": "rpc_result", "error": "Those files are as they were then.", "ok": false, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"agentcfg_restore","args":{"id":"1"}}
+desktop ← {"ev": "rpc_result", "error": "That backup is not there any more.", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"agentcfg_plan","args":{"root":"${home}/gone","intent":{"do":"rule_delete","title":"Tests"}}}
+desktop ← {"ev": "rpc_result", "error": "The project folder is not there any more.", "ok": false, "rid": 9}

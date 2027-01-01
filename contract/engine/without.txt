@@ -1,0 +1,21 @@
+# Without `engine=1` nothing of the engine is there: not in `hello` (see
+# socket/hello.txt), no command, no event.
+# needs: socket
+# group: engine hold settings
+
+page → WS /ws
+page ← 101
+page ← hello
+page → {"op":"rpc","rid":1,"cmd":"engine_status","args":{}}
+page ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": 1}
+page → {"op":"rpc","rid":2,"cmd":"engine_hold","args":{}}
+page ← {"ev": "rpc_result", "error": "not available remotely", "ok": false, "rid": 2}
+
+# Another client changes a setting, and it hears nothing of it.
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":3,"cmd":"settings_set","args":{"key":"shellIntegration","value":false}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {"ev": "settings", "key": "shellIntegration", "value": false}
+page ← nothing

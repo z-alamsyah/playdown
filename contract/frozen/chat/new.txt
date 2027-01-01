@@ -1,0 +1,43 @@
+# A chat that was just opened. The other examples start from here.
+
+phone → {"op":"ui_open"}
+chat ← all {
+      "meta": {
+        "st": "idle",
+        "busy": false,
+        "starting": false,
+        "mode": "default",
+        "model": "",
+        "modelName": "Default model",
+        "effort": null,
+        "ultra": false,
+        "tok": 0,
+        "cost": 0,
+        "cwd": "/work/shop",
+        "err": null,
+        "fork": true,
+        "t0": 1767603600000,
+        "models": [
+          {"v":"default","t":"Default (recommended)","s":"Use the default model","e":false},
+          {"v":"opus","t":"Opus 5.5","s":"For complex work and everyday tasks","e":false},
+          {"v":"fable","t":"Fable 5.2","s":"For your toughest challenges","e":false},
+          {"v":"sonnet","t":"Sonnet 5.5","s":"Most efficient for simpler tasks","e":false},
+          {"v":"haiku","t":"Haiku 5.5","s":"Fastest for quick answers","e":false},
+          {"v":"claude-opus-4-8","t":"Opus 4.8","s":"Pinned version","e":true},
+          {"v":"claude-sonnet-4-6","t":"Sonnet 4.6","s":"Pinned version","e":true},
+          {"v":"claude-haiku-4-5","t":"Haiku 4.5","s":"Pinned version","e":true}
+        ],
+        "levels": [["low","Low"],["medium","Medium"],["high","High"],["xhigh","Extra high"],["max","Max"]],
+        "modes": [
+          ["default","Manual","Asks before edits and most commands",false],
+          ["acceptEdits","Accept edits","Edits and deletes project files without asking",false],
+          ["plan","Plan","Explores and presents a plan before editing",false],
+          ["auto","Auto","Runs what it judges lower-risk, blocks the rest, rarely asks",false],
+          ["bypassPermissions","Bypass permissions","Runs even dangerous commands without asking",true]
+        ],
+        "ultraOk": false,
+        "bg": [],
+        "wfs": []
+      }
+    }
+row ← {"status":"idle"}

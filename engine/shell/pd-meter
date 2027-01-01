@@ -1,0 +1,23 @@
+#!/bin/sh
+# Playdown meters bridge for the Claude Code status line.
+#
+# Claude Code pipes a JSON status to the status line command after each reply.
+# Inside a Playdown terminal this copies that JSON to a file named after the
+# terminal, so Playdown can show the context size and plan limits per tab.
+# Then it runs the status line command you had before (the remaining
+# arguments), so your status line looks the same as before.
+# Outside Playdown it writes nothing. It never sends anything anywhere.
+input=$(cat)
+case "$PLAYDOWN_TERM_ID" in
+  "" | *[!0-9a-fA-F-]*) ;;
+  *)
+    if [ -d "$PLAYDOWN_METER_DIR" ]; then
+      tmp="$PLAYDOWN_METER_DIR/.$PLAYDOWN_TERM_ID.$$"
+      printf '%s' "$input" > "$tmp" && mv -f "$tmp" "$PLAYDOWN_METER_DIR/$PLAYDOWN_TERM_ID.json"
+    fi
+    ;;
+esac
+if [ $# -gt 0 ]; then
+  printf '%s' "$input" | "$@"
+fi
+exit 0

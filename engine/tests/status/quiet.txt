@@ -1,0 +1,44 @@
+# Without that: work is over when it is silent for four seconds.
+output "$ "
+is {"status":"idle"}
+typed "seq 1 9999\r"
+output "seq 1 9999\r\n"
+after 399
+output "${1*4000}"
+after 1000
+output "${1*2000}"
+after 1000
+output "${1*2001}"
+after 1000
+is {"status":"working"}
+output "${1*127}"
+after 1000
+output "${1*127}"
+after 1000
+output "${1*127}"
+after 1000
+output "${1*128}"
+after 1000
+after 1000
+after 1000
+after 1000
+after 1000
+is {"status":"idle"}
+hidden
+output "${1*2001}"
+after 1000
+is {"status":"working"}
+after 4000
+is {"status":"done"}
+after 1000
+output "${1*2001}"
+after 1000
+is {"status":"working"}
+after 4000
+is {"status":"done"}
+shown
+after 1000
+typed "\u001b[I"
+typed "\u001b[5;5R"
+typed "x"
+is {"status":"idle"}

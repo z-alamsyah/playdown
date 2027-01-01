@@ -1,0 +1,146 @@
+# Joining that comes to nothing. In the demo the code says how it ends.
+# needs: demo
+# group: group
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+
+desktop → {"op":"rpc","rid":1,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"DENY2222"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"confirm": "${confirm_denied:digits}", "name": "Mac mini", "state": "waiting"}}
+desktop ← {"ev": "group", "join": {"state": "denied"}}
+
+desktop → {"op":"rpc","rid":2,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"LATE2222"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"confirm": "${confirm_timeout:digits}", "name": "Mac mini", "state": "waiting"}}
+desktop ← {"ev": "group", "join": {"state": "timeout"}}
+
+desktop → {"op":"rpc","rid":3,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"FULL2222"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"confirm": "${confirm_full:digits}", "name": "Mac mini", "state": "waiting"}}
+desktop ← {"ev": "group", "join": {"state": "full"}}
+
+desktop → {"op":"rpc","rid":4,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"CODE2222"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 4}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"state": "code"}}
+
+desktop → {"op":"rpc","rid":5,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"KEYS2222"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 5}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"state": "fingerprint"}}
+
+desktop → {"op":"rpc","rid":6,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"AWAY2222"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 6}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"state": "unreachable"}}
+
+# The person gives up.
+desktop → {"op":"rpc","rid":20,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"K7Q2-9XMF"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 20}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop → {"op":"rpc","rid":21,"cmd":"group_join_cancel","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 21}
+desktop ← {"ev": "group", "join": {"state": "cancelled"}}
+desktop → {"op":"rpc","rid":22,"cmd":"group_state","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": null,
+            "last_seen": null,
+            "latency_ms": null,
+            "master": false,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "standalone"
+      },
+      "rid": 22
+    }
+
+# The Master takes this computer out.
+desktop → {"op":"rpc","rid":23,"cmd":"group_join","args":{"addr":"mac-mini:7423","code":"K7Q2-9XMF"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 23}
+desktop ← {"ev": "group", "join": {"state": "connecting"}}
+desktop ← {"ev": "group", "join": {"confirm": "${confirm:digits}", "name": "Mac mini", "state": "waiting"}}
+desktop ← {"ev": "group", "join": {"state": "approved"}}
+desktop ← {
+      "ev": "group",
+      "state": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": "${joined:time}",
+            "last_seen": null,
+            "latency_ms": null,
+            "master": false,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          },
+          {
+            "addr": "mac-mini:7423",
+            "master": true,
+            "name": "Mac mini",
+            "node": "${master:id}",
+            "self": false,
+            "status": "online"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "member"
+      }
+    }
+demo → group removed
+desktop ← {"ev": "group", "join": {"state": "removed"}}
+desktop ← {
+      "ev": "group",
+      "state": {
+        "computers": [
+          {
+            "access": "full",
+            "caps": "${caps:list}",
+            "cores": "${cores:int}",
+            "joined": null,
+            "last_seen": null,
+            "latency_ms": null,
+            "master": false,
+            "name": "${computer}",
+            "node": "${me:id}",
+            "platform": "${platform:text}",
+            "ram": "${ram:int}",
+            "self": true,
+            "status": "online",
+            "version": "${version:version}"
+          }
+        ],
+        "join": null,
+        "request": null,
+        "role": "standalone"
+      }
+    }

@@ -1,0 +1,95 @@
+# What Session Detail shows: of a chat, of a terminal with Claude in it, and of
+# one without. What does not exist is not named.
+# needs: demo
+# group: detail
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"session_detail","args":{"id":"c3"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "id": "c3",
+        "kind": "chat",
+        "name": "Long texts and subagents",
+        "ws": "main",
+        "cwd": "${home}/proj",
+        "opened": "${o_a:int}",
+        "status": "idle",
+        "since": "${s_a:int}",
+        "branch": "main",
+        "claude": {
+          "session_id": "5b1e7c44-20d9-4f6e-8a37-c2f0b96d1e58",
+          "model": "Sonnet 5.5",
+          "mode": "default",
+          "context_used": "${u_a:int}",
+          "context_size": 200000,
+          "input": "${i_a:int}",
+          "output": "${out_a:int}",
+          "cost_usd": "${usd_a:num}"
+        },
+        "now": {"cpu": "${cpu_a:num}", "mem": "${mem_a:int}", "tool_cpu": "${tc_a:num}", "tool_mem": "${tm_a:int}"},
+        "top": "${top_a:list}"
+      },
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"session_detail","args":{"id":"t4"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "id": "t4",
+        "kind": "terminal",
+        "name": "claude",
+        "ws": "win-2",
+        "cwd": "${home}/proj3",
+        "opened": "${o_b:int}",
+        "status": "idle",
+        "since": "${s_b:int}",
+        "claude": {
+          "session_id": "5e55t4-0000-4000-8000-000000000000",
+          "model": "claude-opus-5-5",
+          "context_used": "${u_b:int}",
+          "context_size": 200000,
+          "cost_usd": "${usd_b:num}"
+        },
+        "now": {"cpu": "${cpu_b:num}", "mem": "${mem_b:int}", "tool_cpu": "${tc_b:num}", "tool_mem": "${tm_b:int}"},
+        "top": "${top_b:list}"
+      },
+      "rid": 2
+    }
+desktop → {"op":"rpc","rid":3,"cmd":"session_detail","args":{"id":"t1"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "id": "t1",
+        "kind": "terminal",
+        "name": "Terminal 1",
+        "ws": "main",
+        "cwd": "${home}/proj",
+        "opened": "${o_c:int}",
+        "status": "idle",
+        "since": "${s_c:int}",
+        "branch": "main",
+        "now": {"cpu": "${cpu_c:num}", "mem": "${mem_c:int}"},
+        "top": [
+          {
+            "pid": "${pid:int}",
+            "started": "${started:int}",
+            "name": "zsh",
+            "app": null,
+            "cpu": "${cpu_d:num}",
+            "mem": "${mem_d:int}",
+            "own": false
+          }
+        ]
+      },
+      "rid": 3
+    }
+desktop → {"op":"rpc","rid":4,"cmd":"session_detail","args":{"id":"gone"}}
+desktop ← {"ev": "rpc_result", "error": "no such session", "ok": false, "rid": 4}
+desktop → {"op":"rpc","rid":5,"cmd":"session_detail","args":{}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 5}

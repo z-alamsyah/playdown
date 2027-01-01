@@ -1,0 +1,19 @@
+# What is refused.
+# needs: socket playdown
+# file: made/a.txt "x"
+
+phone → WS /ws
+phone ← 101
+phone ← hello
+phone → {"op":"rpc","rid":3,"cmd":"read_file","args":{}}
+phone ← {"ev": "rpc_result", "error": "missing argument: path", "ok": false, "rid": 3}
+phone → {"op":"rpc","rid":4,"cmd":"search_in_files","args":{"root":"${home}/made"}}
+phone ← {"ev": "rpc_result", "error": "missing argument: query", "ok": false, "rid": 4}
+phone → {"op":"rpc","rid":5,"cmd":"rename_path","args":{"from":"${home}/made/a.txt"}}
+phone ← {"ev": "rpc_result", "error": "missing argument: to", "ok": false, "rid": 5}
+phone → {"op":"rpc","rid":6,"cmd":"kill_process","args":{}}
+phone ← {"ev": "rpc_result", "error": "missing argument: pid", "ok": false, "rid": 6}
+phone → {"op":"rpc","rid":7,"cmd":"kill_process","args":{"pid":0}}
+phone ← {"ev": "rpc_result", "error": "missing argument: started", "ok": false, "rid": 7}
+phone → {"op":"rpc","rid":8,"cmd":"import_file","args":{"dir":"${home}/made","name":"x"}}
+phone ← {"ev": "rpc_result", "error": "missing argument: dataBase64", "ok": false, "rid": 8}

@@ -1,0 +1,42 @@
+# Agents, their accounts and limits, where none was ever used.
+# needs: socket playdown fresh
+
+phone → WS /ws
+phone ← 101
+phone ← hello
+phone → {"op":"rpc","rid":5,"cmd":"agent_usage","args":{"cwds":["${home}/made"]}}
+phone ← {"ev": "rpc_result", "ok": true, "result": [], "rid": 5}
+phone → {"op":"rpc","rid":6,"cmd":"agent_providers","args":{}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {
+          "account": null,
+          "connected": false,
+          "id": "claude",
+          "installed": "${installed:bool}",
+          "limits": "bridge",
+          "logged_in": false,
+          "login_cmd": "claude auth login",
+          "name": "Claude Code",
+          "plan": null
+        }
+      ],
+      "rid": 6
+    }
+phone → {"op":"rpc","rid":7,"cmd":"agent_meters","args":{"ids":[]}}
+phone ← {"ev": "rpc_result", "ok": true, "result": [], "rid": 7}
+phone → {"op":"rpc","rid":8,"cmd":"limits","args":{}}
+phone ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "claude": {
+          "five_hour": null,
+          "seven_day": null,
+          "src": null
+        }
+      },
+      "rid": 8
+    }

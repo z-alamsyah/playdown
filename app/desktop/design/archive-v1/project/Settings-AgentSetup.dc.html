@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: agent setup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sr{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);min-height:46px}
+.sr:last-child{border-bottom:0}
+.sr .t{font-weight:600}
+.sr .d,.d{font-size:12px;color:var(--muted)}
+.sec{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.spec .sheet{width:100%;padding:14px;gap:8px}
+.qr{width:112px;height:112px;border-radius:6px;border:8px solid #fff;flex-shrink:0;background-color:#fff;background-image:repeating-linear-gradient(0deg,#111 0 8px,transparent 8px 16px),repeating-linear-gradient(90deg,#111 0 8px,transparent 8px 24px)}
+</style>
+</helmet>
+<div class="pd dark doc" style="width: 1440px; height: 2050px">
+<div style="width: 1440px; height: 900px"><div class="win">
+<dc-import name="X-TitleBar" w="1440" hint-size="1440px,41px"></dc-import>
+<div class="body">
+<dc-import name="X-Rail" on="settings" h="835" hint-size="58px,835px"></dc-import>
+<div class="main">
+<div class="tabs">
+<button class="tab"><i class="st need"></i><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/></svg><span class="ell">Discount codes at checkout</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+<button class="tab cur"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span><span class="x"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+</div>
+<div class="fx grow mh0" style="align-items: stretch; gap: 0">
+<div class="fc low br ns" style="width: 216px; padding: 10px 2px; gap: 1px">
+<div style="padding: 0 6px 8px"><div class="inp" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="ph">Search settings</span></div></div>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span class="ell">Appearance</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg><span class="ell">Editor</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg><span class="ell">Terminal</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span class="ell">Notifications</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span class="ell">Shortcuts</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="ell">Agents and accounts</span></button>
+<button class="row sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4M9 13h.01M15 13h.01M3 13h2M19 13h2"/></svg><span class="ell">Agent setup</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span class="ell">Voice</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg><span class="ell">Remote and devices</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.300 7a8 8 0 1 0 11.400 0"/></svg><span class="ell">Engine</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="ell">Updates</span></button>
+<button class="row"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14"/></svg><span class="ell">Command line</span></button>
+</div>
+<div class="fc grow mh0 g8" style="padding: 18px 24px">
+<div class="fx"><h1 class="t-xl">Agent setup</h1><span class="chip">beta</span><span class="note grow">The skills, rules and subagents each agent reads on this computer.</span><span class="seg sm"><span class="on">Global</span><span>Project: harbor-shop</span></span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button></div>
+<div class="fx"><span class="seg"><span class="on">Skills<span class="badge q">7</span></span><span>Rules<span class="badge q">4</span></span><span>Subagents<span class="badge q">2</span></span></span><span class="fx g6 t-s"><i class="chk"></i>Show all agents<span class="mu">(2 were not found here)</span></span><span class="sp"></span><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Install from a repository…</button><button class="btn sm"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Backups…</button></div>
+<div class="fx g16 t-s"><span class="cap">Key</span><span class="fx g6"><i class="chk on"></i>Reads it</span><span class="fx g6 mu"><i class="chk"></i>Does not</span><span class="fx g6 warnc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Different copy</span><span class="fx g6 mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9.500 10a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/></svg>Not known</span><span class="fx g6 mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Locked</span><span class="sp"></span><span class="mu">Click a box to add or remove it for that agent</span></div>
+<div class="banner" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span class="grow">Codex reads AGENTS.md, not CLAUDE.md, so rules written in CLAUDE.md do not reach it.</span><button class="btn sm">Add the line @AGENTS.md to CLAUDE.md</button></div>
+<table class="tbl">
+<thead><tr><th scope="col" style="width: 25%">Skill</th><th scope="col" style="width: 15%">Claude Code<br><span class="mono">~/.claude</span></th><th scope="col" style="width: 15%">Codex<br><span class="mono">~/.codex</span></th><th scope="col" style="width: 15%">OpenCode<br><span class="mono">~/.config/opencode</span></th><th scope="col" style="width: 15%">Copilot CLI<br><span class="mono">~/.copilot</span></th><th scope="col" style="width: 15%">Antigravity<br><span class="mono">~/.antigravity</span></th></tr></thead>
+<tbody>
+<tr><th scope="row"><button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>commit-messages</button></th><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td></tr>
+<tr><th scope="row"><button class="fx g6 b"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>review-checklist</button></th><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><button class="fx g6 warnc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Different copy</button></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9.500 10a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 17h.01"/></svg>Not known</span></td></tr>
+<tr><th scope="row"><button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>release-notes</button></th><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td></tr>
+<tr><th scope="row"><button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>db-migrations</button></th><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td></tr>
+<tr><th scope="row"><button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>api-style</button></th><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td></tr>
+<tr><th scope="row"><button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>test-plan</button></th><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td></tr>
+<tr><th scope="row"><button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>changelog</button></th><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6"><i class="chk on"></i>Reads it</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td><td><span class="fx g6 mu"><i class="chk"></i>Does not</span></td></tr>
+</tbody>
+</table>
+<div class="card fc g6" style="padding: 10px 12px">
+<div class="fx"><span class="t-h">review-checklist</span><span class="note grow">Installed here from harbor-tools/skills · 2 places</span><button class="btn sm">Update from its repository…</button><button class="btn sm">Give to all agents shown…</button><button class="btn sm dng">Delete…</button></div>
+<div class="fx g6"><span class="mono t-s grow ell">~/.claude/skills/review-checklist</span><span class="chip">Main copy</span><button class="btn sm">Open</button><button class="btn sm">Reveal in Finder</button></div>
+<div class="fx g6"><span class="mono t-s grow ell">~/.codex/skills/review-checklist</span><span class="chip warn">Different content</span><button class="btn sm">Compare with the main copy</button><button class="btn sm">Keep this one</button><button class="btn sm">Open</button><button class="btn sm">Reveal in Finder</button></div>
+<div class="code" style="white-space: normal">Review checklist: read the diff, run the tests, check names, look for missing error handling…</div>
+</div>
+<button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b">Managed by Claude Code (3)</span><span class="note">From plugins and claude.ai · shown only</span></button>
+<button class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="b">Also read by the agents (4 files)</span><span class="note">Instruction files outside this table</span></button>
+</div>
+</div>
+</div>
+</div>
+<dc-import name="X-StatusBar" w="1440" hint-size="1440px,24px"></dc-import>
+</div></div>
+<div class="fx wrap" style="padding: 24px 32px; gap: 16px; align-items: stretch">
+<div class="spec" style="width: 448px"><span class="cap">Rules: a row opened</span>
+<div class="fx"><span class="t-h grow">Commit messages</span><button class="btn sm prim"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a rule…</button></div>
+<div class="fx g6"><span class="mono t-s grow ell">~/.claude/CLAUDE.md · line 14</span><span class="chip">Main text</span><button class="btn sm">Open</button></div>
+<div class="fx g6"><span class="mono t-s grow ell">~/.codex/AGENTS.md · line 3</span><span class="chip warn">Different text</span><button class="btn sm">Compare with the main text</button></div>
+<div class="fx g6 wrap"><button class="btn sm">Keep this text</button><button class="btn sm">Edit…</button><button class="btn sm">Rename…</button><button class="btn sm">Give to all agents shown…</button><button class="btn sm dng">Delete…</button></div>
+<div class="hr"></div>
+<div class="fx g6 t-s"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Codex is locked: AGENTS.override.md replaces its rules.</span></div>
+<div class="fx g6 t-s"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span>Limits: Codex reads 32 KiB of instructions (21 KiB used), Antigravity 24,000 bytes.</span></div></div>
+<div class="spec" style="width: 448px"><span class="cap">Managed skills and other files, opened</span>
+<div class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="b grow">Managed by Claude Code (3)</span></div>
+<div class="fx g6"><span class="grow">pr-summary</span><span class="chip">Plugin: harbor-tools</span><button class="btn sm">Copy to the shared folder…</button></div>
+<div class="fx g6"><span class="grow">brand-voice</span><span class="chip">claude.ai</span><span class="chip">Shown only</span></div>
+<span class="note">Other agents read the shared folder, so a copy there reaches them.</span>
+<div class="hr"></div>
+<div class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="b grow">Also read by the agents</span></div>
+<div class="fx g6"><span class="mono t-s grow ell">~/.claude/CLAUDE.md</span><button class="btn sm">Open</button><button class="btn sm">Reveal in Finder</button></div>
+<div class="fx g6"><span class="mono t-s grow ell">~/code/harbor-shop/AGENTS.md</span><button class="btn sm">Open</button><button class="btn sm">Reveal in Finder</button></div></div>
+<div class="spec" style="width: 448px"><span class="cap">A change shows its plan first</span>
+<div class="sheet"><span class="t-l">Give "Commit messages" to all agents shown?</span>
+<div class="fc g4 t-s"><span>1. Add the section to ~/.codex/AGENTS.md</span><span>2. Add the section to ~/.config/opencode/AGENTS.md</span></div>
+<div class="fc g4 t-s"><span><span class="b">Read by afterwards:</span> Claude Code, Codex, OpenCode</span><span><span class="b">No longer read by:</span> nobody</span></div>
+<div class="fs t-s"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Antigravity is left out: this would pass its 24,000 byte limit.</span></div>
+<span class="note">A backup is kept. The button reads Continue, Move to Trash, Delete or Remove, after what the change does.</span>
+<div class="acts"><button class="btn">Cancel</button><button class="btn prim">Continue</button></div></div></div>
+<div class="spec" style="width: 448px"><span class="cap">Blocked, guards and results</span>
+<div class="fs"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Can't delete "pr-summary": it belongs to a plugin. Turn the plugin off in Claude Code.</span></div>
+<div class="fs"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow">Save or close CLAUDE.md first: it has changes that are not saved.</span><button class="btn sm">Show file</button></div>
+<div class="fs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/></svg><span>The files changed in the meantime, so nothing was done. The table is up to date again.</span></div>
+<div class="hr"></div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Done. Some agents only notice in a new session.</div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Saved. Agents read rule files when a session starts.</div>
+<div class="toast"><span class="dangerc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span class="grow">Delete failed: permission denied. 1 of 3 steps were already done.</span><button class="btn sm">Restore…</button></div></div>
+<div class="spec" style="width: 448px"><span class="cap">Add or edit a rule</span>
+<div class="sheet"><span class="t-l">Add a rule</span>
+<label class="t-s b" for="rt">Title</label><input id="rt" class="inp" placeholder="For example: Commit messages">
+<label class="t-s b" for="rx">Text</label><div class="inp ta" id="rx"><span class="ph">What the agent should do, in plain words or Markdown.</span></div>
+<div class="fx g12 t-s wrap"><span class="b">For</span><span class="fx g6"><i class="chk on"></i>Claude Code</span><span class="fx g6"><i class="chk on"></i>OpenCode</span><span class="fx g6"><i class="chk"></i>Copilot CLI</span><span class="fx g6 mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Codex: locked</span></div>
+<div class="fx"><span class="note grow">0 of 120 in the title · text up to 64 KB</span><button class="btn">Cancel</button><button class="btn prim">Add rule…<kbd>⌘↵</kbd></button></div></div>
+<div class="sheet"><span class="t-h">Discard what you typed?</span><div class="acts"><button class="btn sm">Keep editing</button><button class="btn sm dng">Discard</button></div></div></div>
+<div class="spec" style="width: 448px"><span class="cap">Install skills from a repository</span>
+<div class="fx"><input class="inp" value="harbor-tools/skills#main" aria-label="owner/repo, or the address of a git repository"><button class="btn">Fetch</button></div>
+<div class="banner warn" style="border-radius: 6px; align-items: flex-start"><span class="warnc"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span>Skills are instructions and scripts that agents run. Playdown does not scan them. Read before you install.</span></div>
+<div class="fx g6"><i class="chk on"></i><span class="b grow">pr-review</span><span class="chip ok">New</span><button class="btn sm ghost">Read</button></div>
+<div class="fx g6"><i class="chk on"></i><span class="b grow">review-checklist</span><span class="chip warn">Installed, 2 files differ</span><button class="btn sm ghost">Read</button></div>
+<div class="fx g6 t-s" style="padding-left: 22px"><i class="chk on"></i>Replace the installed copy. The old folder goes to the Trash.</div>
+<div class="fx g6"><span class="mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="grow">asset-pack</span><span class="chip">Cannot be installed: over 2,000 files</span></div>
+<div class="fx g6"><span class="mu"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span class="grow">commit-messages</span><span class="chip">Installed, same content</span></div>
+<div class="fx" style="justify-content: flex-end"><button class="btn">Close</button><button class="btn prim">Install 2 skills</button></div></div>
+<div class="spec" style="width: 448px"><span class="cap">Read before install</span>
+<div class="fx g6"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="b grow">review-checklist</span><span class="note">5 files · 18 KB</span></div>
+<div class="code" style="white-space: normal">SKILL.md · Review checklist: read the diff, run the tests, check names… (cut at 20,000 characters)</div>
+<div class="fx g6 t-s"><span class="mono grow">SKILL.md · 2.1 KB</span><span class="chip warn">Changed</span><button class="btn sm">View changes</button><button class="btn sm">Open</button></div>
+<div class="fx g6 t-s"><span class="mono grow">scripts/run-checks.sh · 1.4 KB</span><span class="chip warn">Script</span><span class="chip ok">New</span><button class="btn sm">Open</button></div>
+<div class="fx g6 t-s"><span class="mono grow">docs → ../shared/docs</span><span class="chip">A link, not copied</span></div>
+<span class="note">And 2 more files. Not in this version any more: old-notes.md</span></div>
+<div class="spec" style="width: 448px"><span class="cap">Fetch: progress and errors</span>
+<div class="fx"><i class="st work"></i><span class="grow">git is fetching a copy…</span><button class="btn sm">Cancel</button></div>
+<div class="fx"><i class="st work"></i><span class="grow">Installing…</span><span class="note">Close waits until it ends</span></div>
+<div class="hr"></div>
+<div class="fc g4 t-s"><span>git was not found on this computer.</span><span>No skill was found there: no folder with a SKILL.md.</span><span>The repository is larger than 1 GB.</span><span>The fetch took longer than 2 minutes.</span><span>Another fetch or install is still running.</span><span>Take the password out of the address, then fetch again.</span></div>
+<div class="toast"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Installed pr-review, review-checklist.</div></div>
+<div class="spec" style="width: 448px"><span class="cap">Backups, empty lists, read error</span>
+<div class="fx g6"><span class="fc grow"><span class="b">Today 14:12 · Give "Commit messages" to all</span><span class="d">2 files changed</span></span><button class="btn sm">Restore…</button></div>
+<div class="fx g6"><span class="fc grow"><span class="b">Yesterday 18:40 · Delete skill old-lint</span><span class="d">12 files · the last 50 changes are kept</span></span><button class="btn sm">Restore…</button></div>
+<div class="hr"></div>
+<div class="fc g4 t-s"><span>No skills in the folders these agents read.</span><span>No rules found. A rule is a "## " section in an agent's instruction file.</span><span>No subagents in the folders these agents read. Subagents are shown only.</span><span>Agent setup is not available on Windows yet.</span></div>
+<div class="banner dng" style="border-radius: 6px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="grow">Couldn't read the agent files: no permission for ~/.codex</span><button class="btn sm">Try again</button></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2050}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

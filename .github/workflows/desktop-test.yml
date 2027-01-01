@@ -1,0 +1,106 @@
+name: Desktop tests
+
+# Analyzes app/desktop and runs its tests, those on a real engine included: that
+# engine is built here from engine/ with its demo, and `claude` is made up.
+# desktop.yml builds the app.
+on:
+  push:
+    branches: [main, feat/playdown_2.0]
+    paths:
+      - "app/desktop/**"
+      - "!app/desktop/**.md"
+      - "engine/src/**"
+      - "engine/Cargo.*"
+      - "engine/tests/claude.py"
+      - ".github/workflows/desktop.yml"
+      - ".github/workflows/desktop-test.yml"
+  pull_request:
+    paths:
+      - "app/desktop/**"
+      - "!app/desktop/**.md"
+      - "engine/src/**"
+      - "engine/Cargo.*"
+      - "engine/tests/claude.py"
+      - ".github/workflows/desktop.yml"
+      - ".github/workflows/desktop-test.yml"
+  workflow_dispatch:
+
+# Packages and build scripts of others run in this job; read-only is enough.
+permissions:
+  contents: read
+
+# One at a time: macOS runners are often all taken. A run that has begun is
+# finished, or a branch with many pushes would never have a result. Of those that
+# wait, GitHub keeps the newest.
+concurrency:
+  group: desktop-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    # Not Linux: the tests draw with the fonts of a Mac and use its tools.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Flutter and the phone app that the app is built with: written down once,
+      # in desktop.yml.
+      - name: Versions
+        run: |
+          for name in FLUTTER_ZIP FLUTTER_SHA256 PHONE_APP; do
+            value=$(sed -n "s/^  $name: *//p" .github/workflows/desktop.yml)
+            [ -n "$value" ] || { echo "::error::no $name in desktop.yml"; exit 1; }
+            echo "$name=$value" | tee -a "$GITHUB_ENV"
+          done
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: z-alamsyah/playdown-apps
+          ref: ${{ env.PHONE_APP }}
+          path: app/playdown-mobile
+          persist-credentials: false
+
+      - name: Flutter
+        run: |
+          curl -fsSL "$FLUTTER_ZIP" -o "$RUNNER_TEMP/flutter.zip"
+          echo "$FLUTTER_SHA256  $RUNNER_TEMP/flutter.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/flutter.zip" -d "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/flutter.zip"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
+
+      - name: Packages
+        working-directory: app/desktop
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze
+        working-directory: app/desktop
+        run: flutter analyze --no-pub
+
+      # Pinned on master, not on the action's `stable` branch: see server.yml.
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: "./engine -> target"
+      - name: Engine
+        working-directory: engine
+        run: cargo build --locked --features demo
+
+      # The engine asks the person's login shell, zsh on a Mac. The runner's is bash,
+      # which does not read the profile that the tests write.
+      - run: sudo chsh -s /bin/zsh "$USER"
+
+      - name: Test
+        working-directory: app/desktop
+        env:
+          PLAYDOWN_DEMO_ENGINE: ${{ github.workspace }}/engine/target/debug/playdown-engine
+          PLAYDOWN_TEST_CLAUDE: ${{ github.workspace }}/engine/tests/claude.py
+        run: |
+          set -o pipefail
+          # Without the sync log of the phone's code.
+          flutter test --no-pub -r failures-only | { grep -v '^PDSYNC' || true; }

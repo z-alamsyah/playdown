@@ -1,0 +1,37 @@
+# Playdown Desktop starts the engine with `start --hold`, holds it, and says
+# goodbye when it is quit. The engine ends with it.
+# needs: demo
+# group: hold
+# start: --hold
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+
+# Only who holds it can let go.
+desktop → {"op":"rpc","rid":1,"cmd":"engine_quit","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "error": "this connection does not hold the engine",
+      "ok": false,
+      "rid": 1
+    }
+desktop → {"op":"rpc","rid":2,"cmd":"engine_hold","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 2}
+
+# Something is at work: nothing happens, Desktop asks the person, and still
+# holds the engine.
+demo → status t1 working
+desktop → {"op":"rpc","rid":3,"cmd":"engine_quit","args":{}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"busy": "${busy:list}"}, "rid": 3}
+
+# Quit anyway. Everyone who is connected hears that this is no crash.
+menubar → WS /ws?engine=1
+menubar ← 101
+menubar ← hello
+desktop → {"op":"rpc","rid":4,"cmd":"engine_quit","args":{"force":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"stops": true}, "rid": 4}
+desktop ← {"ev": "engine", "stops": true}
+desktop ← closed
+menubar ← {"ev": "engine", "stops": true}
+menubar ← closed

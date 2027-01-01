@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Files tree and its menus</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sd{border:1px solid var(--border);border-radius:8px;overflow:hidden;width:268px}
+.tgt{box-shadow:inset 0 0 0 1.5px var(--pri);background:var(--sc)}
+.kr{display:flex;align-items:center;gap:8px;min-height:22px;font-size:12px}
+.kr kbd{flex-shrink:0}
+</style>
+</helmet>
+<div class="pd dark doc fc g16" style="width: 1440px; height: 1360px; padding: 32px">
+<div class="fx g16" style="align-items: stretch">
+
+<div class="spec ns" style="width: 508px"><span class="cap">Tree: actions always visible, git letters, unsaved dot</span>
+<div class="fs g12">
+<div class="side sd" style="height: 404px">
+<div class="sh"><span class="t-h grow ell">harbor-shop</span><button class="ib hov" aria-label="New file"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg></button><button class="ib" aria-label="New folder"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg></button><button class="ib" aria-label="Refresh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button><button class="ib on" aria-label="More folder actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+<div style="padding: 0 8px 6px"><div class="inp" style="height: 26px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="ph">Filter files</span></div></div>
+<div class="fc grow mh0">
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">docs</span></button>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">src</span></button>
+<button class="row d1"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">cart</span><span class="meta warnc b">M</span></button>
+<button class="row d1"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">checkout</span></button>
+<button class="row d2 sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow b">discount.ts</span><span class="dot" style="width: 7px; height: 7px"></span><span class="meta warnc b" style="margin-left: 0">M</span></button>
+<button class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.test.ts</span><span class="meta okc b">A</span></button>
+<button class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">totals.ts</span></button>
+<button class="row d1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">index.ts</span></button>
+<button class="row" style="padding-left: 31px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg><span class="ell grow">landing.html</span></button>
+<button class="row" style="padding-left: 31px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">package.json</span></button>
+</div>
+<div class="bt fx" style="height: 26px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span class="grow ell">Follows changes on disk · 14:04</span></div>
+<div class="bt fx" style="height: 28px; padding: 0 12px; font-size: 11.5px; color: var(--muted)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="grow ell">8 folders hidden: node_modules, dist…</span><button class="lnk">Show</button></div>
+</div>
+<div class="fc g8">
+<span class="tip"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>New file in src/checkout</span>
+<div class="menu" style="width: 200px; min-width: 0">
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open folder…<kbd>⌘O</kbd></button>
+<button class="mi">Open recent<span class="hint mu"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
+<button class="mi">Close folder</button>
+<div class="msep"></div>
+<button class="mi on">Reveal active file in tree</button>
+<button class="mi">Collapse all folders</button>
+<button class="mi">Show hidden folders</button>
+<div class="msep"></div>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4zM7 8h.01M7 16h.01"/></svg>Open on a server…</button>
+</div>
+<span class="note" style="width: 200px">M changed · A added · <span class="dot" style="width: 7px; height: 7px"></span> unsaved. A letter shows its word on hover.</span>
+</div>
+</div>
+</div>
+
+<div class="spec ns" style="width: 298px"><span class="cap">New file, new folder, rename</span>
+<div class="side sd" style="height: 404px">
+<div class="sh"><span class="t-h grow ell">harbor-shop</span></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">src</span></button>
+<button class="row d1"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">checkout</span></button>
+<div class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><div class="inp foc grow" style="height: 24px">coupon.ts<span class="pri">|</span></div></div>
+<div class="row d2 note" style="height: 20px">Enter creates · Esc cancels</div>
+<button class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.ts</span></button>
+<div class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><div class="inp foc grow" style="height: 24px"><span class="ph">folder-name</span></div></div>
+<div class="row d2 note" style="height: 20px">New folder in src/checkout</div>
+<div class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><div class="inp err grow" style="height: 24px">totals.ts</div></div>
+<div class="row d2 dangerc t-xs" style="height: 20px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>totals.ts already exists here</div>
+<button class="row d2"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">totals.ts</span></button>
+<div class="sp"></div>
+<div class="bt p8 note">A new file opens in edit mode. Open tabs follow a rename.</div>
+</div>
+</div>
+
+<div class="spec ns" style="width: 298px"><span class="cap">Several rows selected</span>
+<div class="side sd" style="height: 250px">
+<div class="sh"><span class="t-h grow ell">harbor-shop</span></div>
+<button class="row d1"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">checkout</span></button>
+<button class="row d2 sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.ts</span></button>
+<button class="row d2 sel foc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.test.ts</span></button>
+<button class="row d2 sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">totals.ts</span></button>
+<button class="row d1"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">index.ts</span></button>
+<div class="sp"></div>
+<div class="bt fx g6" style="height: 36px; padding: 0 8px 0 12px; background: var(--sc)"><span class="b grow t-s">3 selected</span><button class="btn sm">Copy paths</button><button class="btn sm dng">Delete…</button></div>
+</div>
+<div class="menu" style="width: 268px; min-width: 0">
+<div class="mh">Right-click inside the selection</div>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy 3 paths<kbd>⌘C</kbd></button>
+<div class="msep"></div>
+<button class="mi dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Delete 3 items…<kbd>⌘⌫</kbd></button>
+</div>
+<span class="note">⌘-click adds one row. ⇧-click selects a range. Esc clears.</span>
+</div>
+
+<div class="spec grow"><span class="cap">Keyboard in the tree</span>
+<div class="kr"><kbd>↑</kbd><kbd>↓</kbd>Move</div>
+<div class="kr"><kbd>→</kbd><kbd>←</kbd>Open, close folder</div>
+<div class="kr"><kbd>↵</kbd>Open the file</div>
+<div class="kr"><kbd>F2</kbd>Rename</div>
+<div class="kr"><kbd>⌘⌫</kbd>Delete…</div>
+<div class="kr"><kbd>⌘C</kbd>Copy path</div>
+<div class="kr"><kbd>⌘-click</kbd>Add to selection</div>
+<div class="kr"><kbd>⇧-click</kbd>Select a range</div>
+<div class="kr"><kbd>Esc</kbd>Clear, cancel a drag</div>
+<div class="kr"><kbd>a–z</kbd>Type to find a row</div>
+<div class="hr"></div>
+<span class="note">Keys follow the live keymap. Every menu closes on Esc and moves with the arrow keys.</span>
+</div>
+</div>
+
+<div class="fx g16" style="align-items: stretch">
+<div class="spec ns" style="width: 286px"><span class="cap">Row menu: a changed .html file</span>
+<div class="menu" style="width: 256px; min-width: 0">
+<button class="mi on">Open<kbd>↵</kbd></button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14"/></svg>Open in split</button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>Open in browser</button>
+<button class="mi">Reveal in Finder</button>
+<div class="msep"></div>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copy path<kbd>⌘C</kbd></button>
+<button class="mi">Copy relative path</button>
+<div class="msep"></div>
+<button class="mi">Rename…<kbd>F2</kbd></button>
+<button class="mi">New file…</button>
+<button class="mi">New folder…</button>
+<div class="msep"></div>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Select for compare</button>
+<button class="mi">Compare with totals.ts</button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M8 8h8M8 18h8"/></svg>Diff vs HEAD</button>
+<div class="msep"></div>
+<button class="mi dng"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Delete…<kbd>⌘⌫</kbd></button>
+</div>
+<div class="fx g6" style="width: 256px; height: 30px; padding: 0 6px 0 10px; border-radius: 6px; background: var(--sc); font-size: 12px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg><span class="grow ell">Selected for compare: <span class="b">totals.ts</span></span><button class="ib" style="width: 22px; height: 22px" aria-label="Clear compare selection"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
+
+<div class="spec ns" style="width: 256px"><span class="cap">Folder menu</span>
+<div class="menu" style="width: 226px; min-width: 0">
+<button class="mi">New file…</button>
+<button class="mi">New folder…</button>
+<button class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10l3 2-3 2M12 15h5"/></svg>New terminal here</button>
+<div class="msep"></div>
+<button class="mi">Reveal in Finder</button>
+<button class="mi">Copy path<kbd>⌘C</kbd></button>
+<button class="mi">Copy relative path</button>
+<button class="mi">Rename…<kbd>F2</kbd></button>
+<div class="msep"></div>
+<button class="mi dng">Delete…<kbd>⌘⌫</kbd></button>
+</div>
+<span class="cap">Empty space or root header</span>
+<div class="menu" style="width: 226px; min-width: 0">
+<button class="mi">New file…</button>
+<button class="mi">New folder…</button>
+<button class="mi">Refresh</button>
+<button class="mi">Collapse all folders</button>
+<div class="msep"></div>
+<button class="mi">Open folder…<kbd>⌘O</kbd></button>
+<button class="mi dis" data-nolint="1">Close folder</button>
+</div>
+</div>
+
+<div class="spec ns" style="width: 298px"><span class="cap">Drag in the tree: move, copy, refused</span>
+<div class="side sd rel" style="height: 392px">
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">src</span></button>
+<button class="row d1 tgt"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow b">cart</span><span class="chip pri" style="height: 18px">Move here</span></button>
+<button class="row d2" style="background: var(--hover)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">cart.ts</span></button>
+<button class="row d1"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">checkout</span></button>
+<button class="row d2 sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">discount.ts</span></button>
+<button class="row d2 sel"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">totals.ts</span></button>
+<span class="tip abs" style="left: 96px; top: 62px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Move 2 items to src/cart</span>
+<div class="hr" style="margin: 8px 0"></div>
+<div class="gh"><span class="chip" style="height: 18px">buildbox</span><span>shop-api</span></div>
+<button class="row tgt"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow b">src</span><span class="chip ok" style="height: 18px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Copy here</span></button>
+<span class="tip abs" style="left: 60px; top: 262px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></svg>Copy 2 items to buildbox:src</span>
+<div class="sp"></div>
+<div class="bt p8 fc g4 note"><span>No highlight means refused: into itself, already there, or from a server.</span><span class="fx g6"><kbd>Esc</kbd>cancels the drag</span></div>
+</div>
+</div>
+
+<div class="spec grow"><span class="cap">Drop from Finder</span>
+<div class="fs g12">
+<div class="fc g8" style="width: 250px">
+<div class="side sd" style="width: 250px; height: 96px"><button class="row tgt" style="margin-top: 6px"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow b">checkout</span></button><div class="row d1 note"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Copy 3 files into src/checkout</div></div>
+<div class="toast" style="align-items: flex-start"><i class="st done" style="margin-top: 3px"></i><span class="grow">Copied 3 files. report.pdf was there: saved as report (1).pdf</span></div>
+<div class="toast" style="align-items: flex-start"><i class="st fail" style="margin-top: 3px"></i><span class="fc grow g4"><span>1 of 3 files was not copied</span><span class="note">locked.db: permission denied</span></span><button class="btn sm">Details</button></div>
+</div>
+<div class="fc g8 grow">
+<div class="card p12 fc g6" style="border-style: dashed; border-color: var(--pri)"><span class="b fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Dropped on the main area</span><span class="note">Each file opens as a tab. On a chat it is attached instead.</span></div>
+<div class="pop fc g8">
+<span class="b fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>You dropped the folder “fixtures”</span>
+<span class="note">Over the tree row src</span>
+<div class="fx g8 wrap"><button class="btn sm prim">Copy into src</button><button class="btn sm">Open as workspace</button><button class="btn sm ghost">Cancel</button></div>
+</div>
+<span class="note">Dropped anywhere else, a folder opens as a new workspace tab. The open workspace is never replaced.</span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="fx g16" style="align-items: stretch">
+<div class="spec ns" style="width: 298px"><span class="cap">This Mac + a server, upload</span>
+<div class="side sd" style="height: 252px">
+<div class="gh" style="height: 28px"><span class="chip" style="height: 18px">This Mac</span><span class="grow ell" style="text-transform: none; letter-spacing: 0; color: var(--text)">harbor-shop</span><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">src</span></button>
+<div class="hr"></div>
+<div class="gh" style="height: 28px"><span class="chip pri" style="height: 18px">buildbox</span><span class="grow ell" style="text-transform: none; letter-spacing: 0; color: var(--text)">~/projects/shop-api</span><button class="ib" style="width: 22px; height: 22px" aria-label="Open a folder on buildbox"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg></button></div>
+<button class="row"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="ell grow">src</span></button>
+<button class="row" style="padding-left: 31px"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="ell grow">Makefile</span></button>
+<div class="sp"></div>
+<div class="bt fc g4" style="padding: 8px 12px"><div class="fx g6 t-s"><span class="grow ell">Uploading fixtures to buildbox:src</span><button class="btn sm">Cancel</button></div><div class="bar"><i style="width: 42%"></i></div><span class="note">5.1 MB of 12 MB</span></div>
+</div>
+</div>
+
+<div class="spec grow"><span class="cap">States</span>
+<div class="fx g12 wrap" style="align-items: stretch">
+<div class="card p12 fx g8" style="width: 244px"><i class="st work"></i><span>Loading…</span></div>
+<div class="card p12 fc g8" style="width: 244px"><span class="b">No folder open</span><span class="note">Open a folder, or drop one here.</span><button class="btn sm prim" style="align-self: flex-start"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open folder<kbd>⌘O</kbd></button></div>
+<div class="card p12 fc g8" style="width: 244px"><span class="b">No folder open on buildbox</span><button class="btn sm" style="align-self: flex-start">Open a folder on buildbox…</button></div>
+<div class="card p12 fc g8" style="width: 244px"><span class="b fx g6 dangerc"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>Can't show this folder</span><span class="note">Permission denied: ~/code/vault</span><button class="btn sm" style="align-self: flex-start">Try again</button></div>
+<div class="card p12 fc g4" style="width: 244px"><span class="b">This folder is empty</span><span class="note">New file and New folder are in the header.</span></div>
+<div class="card p12 fc g4" style="width: 244px; background: var(--warn-c)"><span class="b">Very large folder</span><span class="t-s">Only part of it is shown (60,000 entries). Open a subfolder to see the rest.</span></div>
+<div class="card p12 fc g4" style="width: 244px"><span class="b fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Hidden folders</span><span class="note">node_modules, .git, target, dist, build, .svelte-kit, .next, .cache. “Show” lists them, greyed.</span></div>
+<div class="card p12 fc g4" style="width: 244px"><span class="b fx g6"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Changed on disk</span><span class="note">The tree refreshes by itself. Changed open files reload, files with unsaved edits get a notice.</span></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

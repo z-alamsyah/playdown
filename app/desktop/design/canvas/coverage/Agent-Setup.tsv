@@ -1,0 +1,39 @@
+E-030	drawn	Agent-Setup	Tab "Agent setup" in the main window, one at most.
+P-122	changed	Agent-Setup	Tab page; opened from the palette and the Go menu; no beta badge in the tab.
+P-123	drawn	Agent-Setup	Toolbar: segmented Global / harbor-shop (the project).
+P-124	drawn	Agent-Setup	Toolbar right: reload icon (Refresh).
+P-125	drawn	Agent-Setup	Piece "Read error": fail mark, "~/.codex/skills could not be read.", Retry.
+P-126	drawn	Agent-Setup	Toolbar: segmented Skills 13 / Rules 4 / Subagents 3; subagents are read-only (no cell buttons).
+P-127	drawn	Agent-Setup	Piece "No rules": "No rules yet." + Add a rule; skills and subagents use the same line.
+P-128	changed	Agent-Setup	Eye icon "Show all agents" in the toolbar (on), only shown when some agents are absent.
+P-129	drawn	Agent-Setup	Piece "Rules": "CLAUDE.md does not load AGENTS.md." + button "Add the line".
+P-130	drawn	Agent-Setup	Piece "Rules": "Also read", ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md with Open and Reveal icons.
+P-131	changed	Agent-Setup	No legend: check = reads it, empty = does not, amber not-equal sign = a different copy, "?" = not known; each cell has a tooltip (drawn: "Codex reads a different copy").
+P-132	drawn	Agent-Setup	Table item x agent (Claude Code, Codex, OpenCode, Copilot CLI, Antigravity); lock in the Antigravity column of piece "Rules".
+P-133	behaviour	Agent-Setup	Every cell is a button: a click adds or removes through the change plan (dialog "Change plan").
+P-134	drawn	Agent-Setup	Row "commit-style" opened: places with the agents that read them, source and size, Open, Reveal, preview of SKILL.md.
+P-135	drawn	Agent-Setup	Compare icon on the differing place of the opened row; "Compare copies" in piece "Row menu"; opens a diff tab.
+P-136	drawn	Agent-Setup	Piece "Row menu": "Keep one copy…".
+P-137	drawn	Agent-Setup	Piece "Rules": pencil on row hover; "Edit…" in the row menu (disabled for a skill).
+P-138	drawn	Agent-Setup	Piece "Rules": check-circle icon on row hover; "Give to all agents shown…" in the row menu.
+P-139	drawn	Agent-Setup	Piece "Row menu": "Delete…" (red); skills go to the Trash.
+P-140	drawn	Agent-Setup	Piece "Row menu": "Update from its repository…"; what changes is shown in the change plan.
+P-141	drawn	Agent-Setup	Piece "Row menu": "Copy to the shared folder…" (enabled for managed skills).
+P-142	drawn	Agent-Setup	Group "Managed by Claude Code" at the end of the table, with the source word (plugin, claude.ai) after the name.
+P-143	drawn	Agent-Setup	Dialog "Change plan": steps, "Read by afterwards", "No longer read by", one .risk line, Cancel / Apply.
+P-144	changed	Agent-Setup	A toast instead of a dialog (piece "Blocked change": "Rules for Antigravity are locked").
+P-145	changed	Agent-Setup	A toast with "Show" instead of a dialog (piece "Unsaved file guard").
+P-146	drawn	Agent-Setup	Piece "Files changed meanwhile": toast; the table is refreshed.
+P-147	drawn	Agent-Setup	Piece "Change failed": "Stopped after step 1 of 2" + Details; success uses the same toast with a check.
+P-148	behaviour	Agent-Setup	The last 50 backups are kept; the change plan says "A backup is kept". A restore screen is still open (decisions).
+P-149	changed	Agent-Setup	The rule editor shows the size ("412 bytes"); an agent whose limit the text exceeds is switched off under "For" (Antigravity, tooltip names the limit).
+P-150	drawn	Agent-Setup	Dialog "Rule editor": title, text, "For" with a checkbox per agent, Cancel / Save.
+P-151	changed	Agent-Setup	Edit uses the same dialog; proposal: the title can be changed (rename).
+P-152	drawn	Agent-Setup	Dialog "Discard guard": "Discard what you typed?", Keep editing / Discard.
+P-153	drawn	Agent-Setup	Dialog "Install from a repository": address field + Fetch; opened with the download icon in the toolbar.
+P-154	drawn	Agent-Setup	Dialog "Install from a repository": .risk line "Skills can run commands. Playdown does not check them."
+P-155	drawn	Agent-Setup	Dialog "Install from a repository": skills with checkboxes; words "differs from yours", "same as yours" (a skill that cannot be installed is greyed the same way).
+P-156	drawn	Agent-Setup	Dialog "Install from a repository": eye icon per skill; it opens SKILL.md and the file list in a preview tab.
+P-157	drawn	Agent-Setup	Dialog "Install from a repository": checkbox "Replace my copy of commit-style".
+P-158	drawn	Agent-Setup	Dialog "Install from a repository": primary button "Install 3 skills"; Cancel is off while installing.
+P-159	drawn	Agent-Setup	Piece "Fetch error": .risk line under the address ("No repository at this address."); the six texts use this line.

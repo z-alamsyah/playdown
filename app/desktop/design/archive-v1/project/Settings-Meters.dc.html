@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meters and keep awake</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="pd.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sr{display:flex;align-items:center;gap:16px;min-height:38px;border-bottom:1px solid var(--border);padding:2px 0}
+.sr .l{flex:1 1 0;display:flex;flex-direction:column;min-width:0}
+.sr .h{font-size:12px;color:var(--muted)}
+.sec{font-size:15px;font-weight:600;margin:9px 0 1px}
+</style>
+</helmet>
+<div class="pd dark doc fc g16" style="width: 1440px; height: 1320px; padding: 28px 32px">
+<h1 class="t-xl">Meters and Keep awake</h1>
+<div class="fs" style="gap: 24px">
+<div class="fc g12" style="width: 298px">
+<div class="spec" style="width: 298px; padding: 14px">
+<span class="cap">Meters view in the sidebar</span>
+<div class="pd fc low" style="width: 268px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden">
+<div class="sh"><span class="t-h grow">Meters</span><button class="btn sm ghost"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M11 7H5v12h12v-6"/></svg>Open Meters page</button></div>
+<div class="gh"><span>Computer</span></div>
+<div class="fx" style="justify-content: center; gap: 12px; padding: 4px 0">
+<div class="fc g4" style="align-items: center; width: 116px"><div class="rel" style="width: 84px; height: 84px"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="CPU 31 percent, Normal"><circle cx="42" cy="42" r="32" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="150.8 201.1" transform="rotate(135 42 42)" style="stroke: var(--highest)"></circle><circle cx="42" cy="42" r="32" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="46.7 201.1" transform="rotate(135 42 42)" style="stroke: var(--ok)"></circle></svg><div class="abs fc" style="inset: 0; align-items: center; justify-content: center"><span class="t-l">31%</span><span class="t-xs mu">8 cores</span></div></div><span class="fx g4 t-s"><i class="st done sm"></i>CPU · Normal</span></div>
+<div class="fc g4" style="align-items: center; width: 116px"><div class="rel" style="width: 84px; height: 84px"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="Memory 10.7 of 16 gigabytes, Normal"><circle cx="42" cy="42" r="32" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="150.8 201.1" transform="rotate(135 42 42)" style="stroke: var(--highest)"></circle><circle cx="42" cy="42" r="32" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="101 201.1" transform="rotate(135 42 42)" style="stroke: var(--ok)"></circle></svg><div class="abs fc" style="inset: 0; align-items: center; justify-content: center"><span class="t-l">10.7</span><span class="t-xs mu">of 16 GB</span></div></div><span class="fx g4 t-s"><i class="st done sm"></i>Memory · Normal</span></div>
+</div>
+<p class="note" style="padding: 2px 12px 6px; font-size: 11.5px">Memory state is the pressure reading of macOS: a full RAM is normal on a Mac.</p>
+<div class="fc g4" style="padding: 4px 12px 8px"><span class="fx t-s"><span class="grow">CPU, last 2 min</span><span class="mu">42% · 30s ago</span></span>
+<svg width="244" height="40" viewBox="0 0 244 40" role="img" aria-label="CPU over the last 2 minutes, between 20 and 60 percent"><path d="M0 39.5h244" style="stroke: var(--border)" fill="none"></path><polyline points="0,30 20,28 40,31 60,24 80,20 100,26 120,16 140,18 160,25 183,22 200,27 220,29 244,27" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" style="stroke: var(--pri)"></polyline><path d="M183 2v37" style="stroke: var(--outline)" fill="none"></path><circle cx="183" cy="22" r="4" style="fill: var(--pri); stroke: var(--low)" stroke-width="2"></circle></svg></div>
+<div class="hr"></div>
+<div class="fx" style="height: 30px; padding: 0 8px 0 12px"><button class="fx g4 grow b t-s"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>Top processes</button><div class="seg sm" style="height: 22px"><span class="on">CPU</span><span>RAM</span></div></div>
+<div class="fc" style="padding: 0 10px 0 12px">
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">node</span> <span class="mu">pnpm dev</span></span><span class="mono" style="width: 34px; text-align: right">62%</span><span class="mono mu" style="width: 52px; text-align: right">412 MB</span><button class="btn sm" style="height: 20px; padding: 0 6px; font-size: 11px">End</button></div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">claude</span> <span class="mu">Terminal</span></span><span class="mono" style="width: 34px; text-align: right">12%</span><span class="mono mu" style="width: 52px; text-align: right">380 MB</span><button class="btn sm" style="height: 20px; padding: 0 6px; font-size: 11px">End</button></div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">tsserver</span> <span class="mu">node</span></span><span class="mono" style="width: 34px; text-align: right">9%</span><span class="mono mu" style="width: 52px; text-align: right">655 MB</span><button class="btn sm" style="height: 20px; padding: 0 6px; font-size: 11px">End</button></div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">Playdown</span> <span class="mu"></span></span><span class="mono" style="width: 34px; text-align: right">4%</span><span class="mono mu" style="width: 52px; text-align: right">190 MB</span><span style="width: 37px"></span></div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">mdworker</span> <span class="mu">Spotlight</span></span><span class="mono" style="width: 34px; text-align: right">2%</span><span class="mono mu" style="width: 52px; text-align: right">48 MB</span><button class="btn sm" style="height: 20px; padding: 0 6px; font-size: 11px">End</button></div>
+</div>
+<p class="note" style="padding: 4px 12px 8px; font-size: 11.5px">Your own processes only. One core = 100%. End asks once more.</p>
+<div class="hr"></div>
+<div class="gh" style="height: 30px"><span class="grow">Accounts</span><button class="btn sm ghost" style="text-transform: none; letter-spacing: 0"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Refresh</button><button class="btn sm ghost" style="text-transform: none; letter-spacing: 0">Manage</button></div>
+<div class="card fc g6" style="margin: 0 8px 8px; padding: 10px">
+<div class="fx"><span class="b grow">Claude Code</span><span class="chip ok">Live</span></div>
+<span class="t-s mu">sam@example.com · Max</span>
+<div class="fc g2"><span class="fx t-s"><span class="grow">5-hour</span><span>72% used</span></span><div class="bar"><i class="w" style="width: 72%"></i><span class="abs" style="left: 58%; top: 0; width: 2px; height: 6px; background: var(--text)"></span></div><span class="t-xs mu">resets in 2h 10m · may run out</span></div>
+<div class="fc g2"><span class="fx t-s"><span class="grow">Weekly</span><span>41% used</span></span><div class="bar"><i style="width: 41%"></i><span class="abs" style="left: 55%; top: 0; width: 2px; height: 6px; background: var(--text)"></span></div><span class="t-xs mu">resets in 3d 4h · on track</span></div>
+<span class="t-xs mu">The mark shows how much of the time has passed. Updated 12s ago.</span>
+<div class="hr"></div>
+<span class="cap">Sessions on this account</span>
+<div class="fc g2"><span class="fx t-s"><span class="grow ell">Discount codes at checkout</span><span class="mu">Opus 5.5</span></span><div class="bar"><i style="width: 23%"></i></div><span class="t-xs mu">context 45.2k of 200k · $0.31 estimate</span></div>
+</div>
+<div class="gh"><span>Sessions · Claude Code, last 6 h</span></div>
+<div class="fc g2" style="padding: 0 12px 10px; font-size: 12px"><span class="fx g4"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="b">harbor-shop</span></span><span>Opus 5.5 · active 2m ago · context 45.2k</span><span class="mu">in 12.3k · out 3.1k · cache read 210k · $0.31 estimate</span><span class="mu" style="padding-top: 4px">Sonnet 5.5 · idle 48m · context 8.9k · $0.04 estimate</span></div>
+</div>
+</div>
+<div class="spec" style="padding: 14px">
+<span class="cap">Limit details and limit reached</span>
+<div class="fc g2"><span class="fx t-s"><span class="grow">5-hour</span><span>4% left</span></span><div class="bar"><i class="d" style="width: 96%"></i></div><span class="t-xs mu">reset time n/a · spend $12.40 of $50 · credits $37.60 left</span></div>
+<span class="t-xs mu">Other forms: “unlimited” · “from the status line, 2m ago”</span>
+<span class="fx g6 t-s sw-fail"><i class="st fail sm"></i>Weekly limit reached · resets in 3d 4h</span>
+<span class="t-s mu">No other Claude Code session for the open folder or local terminals.</span>
+</div>
+</div>
+<div class="fc g12" style="width: 340px">
+<div class="spec">
+<span class="cap">Gauge states: word and mark, not colour alone</span>
+<div class="fx t-s"><i class="st done sm"></i><span style="width: 92px">Normal</span><div class="bar grow"><i class="k" style="width: 31%"></i></div><span class="mono" style="width: 34px; text-align: right">31%</span></div>
+<div class="fx t-s"><span class="warnc" style="display: flex"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><span style="width: 92px">Busy</span><div class="bar grow"><i class="w" style="width: 78%"></i></div><span class="mono" style="width: 34px; text-align: right">78%</span></div>
+<div class="fx t-s"><i class="st fail sm"></i><span style="width: 92px">Critical</span><div class="bar grow"><i class="d" style="width: 94%"></i></div><span class="mono" style="width: 34px; text-align: right">94%</span></div>
+<div class="fx t-s"><i class="st idle sm"></i><span style="width: 92px">Not known</span><div class="bar grow"></div><span class="mono" style="width: 34px; text-align: right">n/a</span></div>
+<span class="note">Busy from 70%, Critical from 90%, smoothed over 10 s.</span>
+</div>
+<div class="spec">
+<span class="cap">Top processes: folded · reading · other systems</span>
+<div class="fx" style="height: 26px"><button class="fx g4 grow b t-s"><svg class="i s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Top processes</button><span class="t-xs mu">folded, remembered</span></div>
+<span class="t-s mu">Reading…</span>
+<span class="t-s mu">Top processes: macOS only for now.</span>
+</div>
+<div class="spec">
+<span class="cap">Ending a process, in words</span>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">node</span> <span class="mu">pnpm dev</span></span><span class="mono" style="width: 34px; text-align: right">62%</span><span class="mono mu" style="width: 52px; text-align: right">412 MB</span><button class="btn sm" style="height: 20px; padding: 0 6px; font-size: 11px">End</button></div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">node</span> <span class="mu">pnpm dev</span></span><span class="mono" style="width: 34px; text-align: right">62%</span><span class="mono mu" style="width: 52px; text-align: right">412 MB</span><button class="btn sm dng" style="height: 20px; padding: 0 6px; font-size: 11px">End process?</button></div>
+<div class="toast" style="min-height: 30px; font-size: 12px"><i class="st done sm"></i>Asked node to quit.</div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">node</span> <span class="mu">still running</span></span><span class="mono" style="width: 34px; text-align: right">58%</span><span class="mono mu" style="width: 52px; text-align: right">410 MB</span><button class="btn sm" style="height: 20px; padding: 0 6px; font-size: 11px">Force quit</button></div>
+<div class="fx g6" style="height: 26px; font-size: 12px"><span class="grow ell"><span class="mono">node</span> <span class="mu">still running</span></span><span class="mono" style="width: 34px; text-align: right">58%</span><span class="mono mu" style="width: 52px; text-align: right">410 MB</span><button class="btn sm dng" style="height: 20px; padding: 0 6px; font-size: 11px">Force quit?</button></div>
+<div class="toast" style="min-height: 30px; font-size: 12px"><i class="st done sm"></i>Force quit node.</div>
+<div class="toast" style="min-height: 30px; font-size: 12px"><i class="st fail sm"></i>That process has already ended, or is not yours.</div>
+<div class="toast" style="min-height: 30px; font-size: 12px"><i class="st fail sm"></i>That process cannot be ended from here.</div>
+<span class="note">“End process?” goes back to “End” after 3 s. Playdown itself has no button.</span>
+</div>
+<div class="spec">
+<span class="cap">Account badges and card actions</span>
+<div class="fx g4 wrap"><span class="chip ok">Live</span><span class="chip">Waiting</span><span class="chip">Reading</span><span class="chip warn">Stale</span><span class="chip warn">Setup</span><span class="chip warn">Keychain</span><span class="chip">Busy</span><span class="chip fail">Log in</span><span class="chip fail">Unavailable</span></div>
+<div class="card fc g6" style="padding: 10px"><div class="fx"><span class="b grow">Claude Code <span class="chip" style="font-weight: 400">work</span></span><span class="chip fail">Log in</span></div><span class="t-s mu">The login expired.</span><div class="fx g6"><button class="btn sm prim">Log in to Claude Code</button><button class="btn sm">Open Settings</button></div></div>
+<div class="toast" style="min-height: 30px; font-size: 12px">Log in in the new terminal. Meters refreshes by itself.</div>
+</div>
+</div>
+<div class="fc g12" style="width: 690px">
+<div class="spec">
+<span class="cap">Meters page (a tab): the whole computer, 1 hour / 24 hours / 7 days</span>
+<div class="fx"><span class="t-l grow">This Mac</span><button class="btn sm ghost">Show as table</button><div class="seg sm"><span class="on">1 hour</span><span>24 hours</span><span>7 days</span></div></div>
+<div class="fx g16 wrap t-s" style="row-gap: 2px"><span class="b">CPU</span><span class="fx g6"><i style="width: 14px; height: 3px; border-radius: 2px; background: #388bfd"></i>System<span class="mu">avg 48% · peak 78%</span></span><span class="fx g6"><i style="width: 14px; height: 3px; border-radius: 2px; background: #1b9aaa"></i>All agents<span class="mu">avg 28% · peak 56%</span></span><span class="fx g6"><i style="width: 14px; height: 3px; border-radius: 2px; background: #a371f7"></i>Desktop<span class="mu">avg 5%</span></span><span class="fx g6"><i style="width: 14px; height: 3px; border-radius: 2px; background: #db6d28"></i>Engine<span class="mu">avg 1%</span></span></div>
+<div class="rel" style="width: 660px; height: 170px"><svg width="660" height="170" viewBox="0 0 660 170" role="img" aria-label="CPU in the last hour for system, all agents, desktop and engine, with a gap while the Mac slept">
+<g style="stroke: var(--border)" fill="none"><path d="M40 10.5h570M40 75.5h570M40 140.5h570"></path></g>
+<g style="fill: var(--muted)" font-size="11"><text x="32" y="14" text-anchor="end">100%</text><text x="32" y="79" text-anchor="end">50%</text><text x="32" y="144" text-anchor="end">0</text><text x="40" y="160">13:10</text><text x="180" y="160">13:25</text><text x="325" y="160" text-anchor="middle">Mac asleep</text><text x="430" y="160">13:50</text><text x="582" y="160">14:10</text></g>
+<rect x="290" y="10" width="70" height="130" style="fill: var(--high)"></rect>
+<g fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g stroke="#db6d28"><polyline points="40,138.7 80,138.7 120,137.4 160,138.7 200,137.4 240,138.7 280,138.7"></polyline><polyline points="370,138.7 410,137.4 450,137.4 490,138.7 530,138.7 570,138.7 610,138.7"></polyline></g>
+<g stroke="#a371f7"><polyline points="40,133.5 80,133.5 120,132.2 160,133.5 200,130.9 240,132.2 280,133.5"></polyline><polyline points="370,133.5 410,132.2 450,130.9 490,130.9 530,132.2 570,133.5 610,134.8"></polyline></g>
+<g stroke="#1b9aaa"><polyline points="40,124.4 80,116.6 120,107.5 160,114 200,93.2 240,86.7 280,101"></polyline><polyline points="370,111.4 410,97.1 450,75 490,67.2 530,88 570,104.9 610,121.8"></polyline></g>
+<g stroke="#388bfd"><polyline points="40,103.6 80,94.5 120,85.4 160,90.6 200,68.5 240,59.4 280,77.6"></polyline><polyline points="370,88 410,72.4 450,47.7 490,38.6 530,62 570,81.5 610,99.7"></polyline></g>
+</g>
+<path d="M490 10v130" style="stroke: var(--outline)" fill="none"></path>
+<circle cx="490" cy="38.6" r="4" fill="#388bfd" style="stroke: var(--bg)" stroke-width="2"></circle><circle cx="490" cy="67.2" r="4" fill="#1b9aaa" style="stroke: var(--bg)" stroke-width="2"></circle>
+<g style="fill: var(--text)" font-size="11"><text x="616" y="103">System</text><text x="616" y="125">Agents</text></g>
+</svg><div class="tip abs" style="right: 178px; top: 10px"><span class="b">14:00</span><span>System 78%</span><span>Agents 56%</span><span>Desktop 6%</span><span>Engine 1%</span></div></div>
+
+<div class="fx g16 wrap t-s" style="row-gap: 2px"><span class="b">Memory</span><span class="fx g6 mu"><i style="width: 14px; height: 3px; border-radius: 2px; background: #388bfd"></i>System avg 10.6 GB · peak 12.9 of 16 GB</span><span class="fx g6 mu"><i style="width: 14px; height: 3px; border-radius: 2px; background: #1b9aaa"></i>All agents avg 2.1 GB</span><span class="fx g6 mu"><i style="width: 14px; height: 3px; border-radius: 2px; background: #a371f7"></i>Desktop 190 MB</span><span class="fx g6 mu"><i style="width: 14px; height: 3px; border-radius: 2px; background: #db6d28"></i>Engine 84 MB</span></div>
+<svg width="660" height="96" viewBox="0 0 660 96" role="img" aria-label="Memory in the last hour for system, all agents, desktop and engine, with the same gap">
+<g style="stroke: var(--border)" fill="none"><path d="M40 8.5h570M40 78.5h570"></path></g>
+<g style="fill: var(--muted)" font-size="11"><text x="32" y="12" text-anchor="end">16 GB</text><text x="32" y="82" text-anchor="end">0</text></g>
+<rect x="290" y="8" width="70" height="70" style="fill: var(--high)"></rect>
+<g fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g stroke="#db6d28"><polyline points="40,77.5 280,77.5"></polyline><polyline points="370,77.5 610,77.5"></polyline></g>
+<g stroke="#a371f7"><polyline points="40,75 280,75"></polyline><polyline points="370,75 610,75"></polyline></g>
+<g stroke="#1b9aaa"><polyline points="40,70 120,69 200,67 280,68"></polyline><polyline points="370,69 450,66 530,68 610,69"></polyline></g>
+<g stroke="#388bfd"><polyline points="40,33 120,32 200,29 280,30"></polyline><polyline points="370,32 450,22 530,28 610,31"></polyline></g>
+</g>
+</svg>
+<span class="note">A gap means no data: Mac asleep, engine off, or session closed. It is never drawn as zero or joined by a line.</span>
+</div>
+<div class="spec">
+<span class="cap">Status bar chip · Settings › Appearance › CPU and memory in the status bar</span>
+<div class="sbar" style="border: 1px solid var(--border); border-radius: 6px"><button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/></svg>CPU 31% · RAM 10.7 of 16 GB</button><span class="sp"></span><span class="mu">Normal</span></div>
+<div class="sbar" style="border: 1px solid var(--border); border-radius: 6px"><button class="si" style="background: var(--warn-c); color: var(--warn)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>Busy · CPU 78% · RAM 12.9 of 16 GB</button><span class="sp"></span><span class="mu">Busy</span></div>
+<div class="sbar" style="border: 1px solid var(--border); border-radius: 6px"><button class="si" style="background: var(--danger-c); color: var(--danger-t)"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>Critical · CPU 94% · RAM 15.6 of 16 GB</button><span class="sp"></span><span class="mu">Critical</span></div>
+<div class="sr" style="border: 0"><div class="l"><span>CPU and memory in the status bar</span><span class="h">Off by default. Click the chip to open Meters.</span></div><i class="swt on"></i></div>
+</div>
+<div class="spec">
+<span class="cap">Keep awake: status bar label, its menu, quick toggle, error</span>
+<div class="fs g16">
+<div class="fc g6 grow">
+<div class="fx g8 t-s"><span class="sbar" style="border: 1px solid var(--border); border-radius: 6px; width: 150px"><button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Keep awake</button></span><span class="mu">Off</span></div>
+<div class="fx g8 t-s"><span class="sbar" style="border: 1px solid var(--border); border-radius: 6px; width: 150px"><button class="si on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Awake</button></span><span class="mu">Until I turn it off</span></div>
+<div class="fx g8 t-s"><span class="sbar" style="border: 1px solid var(--border); border-radius: 6px; width: 150px"><button class="si on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Awake · agents</button></span><span class="mu">Agents are working</span></div>
+<div class="fx g8 t-s"><span class="sbar" style="border: 1px solid var(--border); border-radius: 6px; width: 150px"><button class="si"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Agents</button></span><span class="mu">Waiting for an agent to work</span></div>
+<div class="fx g8 t-s"><span class="sbar" style="border: 1px solid var(--border); border-radius: 6px; width: 150px"><button class="si on"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>Awake 1h 20m</button></span><span class="mu">Timed, time left</span></div>
+<div class="menu" style="min-width: 0"><span class="mh">Command palette</span><span class="mi on">Keep awake on / off<span class="hint">Off ⇄ Until I turn it off</span></span></div>
+<div class="toast" style="min-height: 30px; font-size: 12px"><i class="st fail sm"></i>Keep awake failed: macOS refused the request.</div>
+</div>
+<div class="menu" style="width: 280px">
+<span class="mh">Keep this Mac awake</span>
+<span class="mi"><svg class="i s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>While agents are working</span>
+<span class="mi" style="padding-left: 30px">For 1 hour</span>
+<span class="mi" style="padding-left: 30px">For 2 hours</span>
+<span class="mi" style="padding-left: 30px">For 4 hours</span>
+<span class="mi" style="padding-left: 30px">Until I turn it off</span>
+<span class="msep"></span>
+<span class="mi"><i class="chk"></i>Keep the screen on too</span>
+<span class="msep"></span>
+<span class="mi" style="padding-left: 30px">Off</span>
+<span class="msep"></span>
+<span class="note" style="padding: 2px 8px 4px; white-space: normal">Remembered after restart, same for every window. Agents mode lets go 5 minutes after the last one stops. Closing the lid still puts the Mac to sleep.</span>
+</div>
+</div>
+</div>
+<div class="spec">
+<span class="cap">Accounts: checking · none connected</span>
+<span class="fx g6 t-s mu"><i class="st work sm"></i>Checking your agents…</span>
+<div class="card fc g6" style="padding: 10px"><span class="t-s">No account connected. Connect your agents to see their plan limits here.</span><button class="btn sm" style="align-self: flex-start">Connect in Settings</button></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -36,6 +36,13 @@ if [ "$OS" = "Darwin" ]; then
   echo "==> Downloading: $DMG_URL"
   curl -fSL --progress-bar "$DMG_URL" -o "$TMP/playdown.dmg"
   hdiutil attach "$TMP/playdown.dmg" -nobrowse -quiet -mountpoint "$MNT"
+  # An app that this macOS cannot open does not take the place of one that it can.
+  NEED=$(defaults read "$MNT/$APP.app/Contents/Info" LSMinimumSystemVersion 2>/dev/null || echo 0)
+  HAVE=$(sw_vers -productVersion)
+  if [ "${HAVE%%.*}" -lt "${NEED%%.*}" ]; then
+    echo "This Playdown needs macOS $NEED or later, and this Mac has $HAVE. Nothing was changed." >&2
+    exit 1
+  fi
   # Copy next to the installed app, then swap: a stop halfway leaves the old
   # one whole.
   NEW="/Applications/.$APP.app.new"
@@ -45,10 +52,18 @@ if [ "$OS" = "Darwin" ]; then
   xattr -dr com.apple.quarantine "$NEW" 2>/dev/null || true
   rm -rf "/Applications/$APP.app"
   mv "$NEW" "/Applications/$APP.app"
-  for dir in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin"; do
-    mkdir -p "$dir" 2>/dev/null || true
-    if [ -d "$dir" ] && [ -w "$dir" ]; then
-      cat > "$dir/playdown" <<'WRAP'
+  if [ -e "/Applications/$APP.app/Contents/MacOS/playdown-engine" ]; then
+    # Version 2. Word by word what its Settings install as well: it knows its own
+    # command by the text, and can take it away again.
+    cat > "$TMP/playdown" <<'WRAP'
+#!/bin/sh
+# Playdown Desktop 2: opens a folder, or the one a file is in.
+p=${1:-.}
+[ -d "$p" ] || p=$(dirname "$p")
+exec open -b app.playdown.playdownDesktop "$p"
+WRAP
+  else
+    cat > "$TMP/playdown" <<'WRAP'
 #!/bin/sh
 BIN="/Applications/Playdown.app/Contents/MacOS/playdown"
 case "$1" in
@@ -58,6 +73,11 @@ target="${1:-.}"
 abs=$(cd "$target" 2>/dev/null && pwd) || abs="$target"
 open -a Playdown --args "$abs"
 WRAP
+  fi
+  for dir in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin"; do
+    mkdir -p "$dir" 2>/dev/null || true
+    if [ -d "$dir" ] && [ -w "$dir" ]; then
+      cat "$TMP/playdown" > "$dir/playdown"
       chmod +x "$dir/playdown"
       echo "==> Installed 'playdown' command → $dir/playdown"
       break

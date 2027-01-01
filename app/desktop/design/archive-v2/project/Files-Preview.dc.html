@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview and notes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="desk.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+</style>
+</helmet>
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<aside class="sb">
+<div class="sb-top">
+<span class="lights"><i></i><i></i><i></i></span>
+<button class="ib" aria-label="Hide sidebar"><span style="transform:scaleX(-1);display:block"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4V20H22V4H2ZM20 8.7H17.5V6H20V8.7ZM17.5 10.7H20V13.4H17.5V10.7ZM4 6H15.5V18H4V6ZM17.5 18V15.3H20V18H17.5Z"/></svg></span></button>
+<span class="grow"></span>
+<button class="ib" aria-label="Sessions"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg></button>
+<button class="ib on" aria-label="Files"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg></button>
+<button class="ib" aria-label="Search"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14H14.7L14.4 13.7C15.4 12.6 16 11.1 16 9.5C16 5.9 13.1 3 9.5 3C5.9 3 3 5.9 3 9.5C3 13.1 5.9 16 9.5 16C11.1 16 12.6 15.4 13.7 14.4L14 14.7V15.5L19 20.5L20.5 19L15.5 14ZM9.5 14C7 14 5 12 5 9.5C5 7 7 5 9.5 5C12 5 14 7 14 9.5C14 12 12 14 9.5 14Z"/></svg></button>
+</div>
+
+<div class="sb-list">
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="ell grow">harbor-shop</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">src</span></div>
+<div class="tr l1"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">checkout</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.ts</span><span class="gs" role="img" aria-label="Modified">M</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">discount.test.ts</span><span class="gs a" role="img" aria-label="Added">A</span></div>
+<div class="tr l2"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">totals.ts</span></div>
+<div class="tr l1"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">cart</span></div>
+<div class="tr"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 8.6 12 13.2 7.4 8.6 6 10 12 16 18 10 16.6 8.6Z"/></svg><span class="fo"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6H12L10 4Z"/></svg></span><span class="ell grow">docs</span></div>
+<div class="tr l1 on"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">prd-checkout.md</span></div>
+<div class="tr l1"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5V19H5V5H19ZM19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM14.2 11.9 11.2 15.8 9 13.1 6 17H18L14.2 11.9Z"/></svg><span class="ell grow">checkout-flow.png</span></div>
+<div class="tr"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">README.md</span></div>
+<div class="tr"><span style="width:16px"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6C4.9 2 4 2.9 4 4L4 20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2ZM6 20V4H13V9H18V20H6Z"/></svg><span class="ell grow">package.json</span></div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="ell grow">tide-api</span></div>
+<div class="grp"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span class="ell grow">notes-site</span></div>
+
+</div>
+
+<div class="sb-foot">
+<button class="ib" aria-label="Open folder"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V6H9.2L11.2 8H20V18ZM12 14H14V16H16V14H18V12H16V10H14V12H12V14Z"/></svg></button>
+<span class="grow"></span>
+
+<button class="ib" aria-label="Meters"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 8.6 19.2 10.4C20.3 12.8 20.2 15.7 18.9 18H5.1C3.3 15 3.8 11.1 6.2 8.5C8.6 6 12.4 5.2 15.6 6.8L17.4 5.6C13.5 3.1 8.5 3.6 5.2 6.8C1.8 10 1.1 15 3.3 19C3.7 19.6 4.4 20 5.1 20H18.9C19.6 20 20.3 19.6 20.7 19C22.5 15.8 22.5 11.7 20.4 8.6ZM10.6 15.4C11 15.8 11.5 16 12 16C12.5 16 13 15.8 13.4 15.4L19.1 6.9L10.6 12.6C10.2 12.9 10 13.5 10 14C10 14.5 10.2 15 10.6 15.4Z"/></svg></button>
+<button class="ib" aria-label="Keep awake"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 3H6C4.9 3 4 3.9 4 5V10.7C4 14.5 6.9 17.9 10.8 18C14.7 18.1 18 15 18 11V10H18.5C20.4 10 22 8.4 22 6.5C22 4.5 20.4 3 18.5 3ZM16 5V8H6V5H16ZM16 10V11C16 13.8 13.8 16 11 16C8.2 16 6 13.8 6 11V10ZM18.5 8H18V5H18.5C19.3 5 20 5.7 20 6.5C20 7.3 19.3 8 18.5 8ZM4 19H20V21H4V19Z"/></svg></button>
+<button class="ib" aria-label="Settings"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 12.9C19.2 12.7 19.2 12.3 19.2 12C19.2 11.7 19.2 11.3 19.1 11.1L21.1 9.5C21.3 9.3 21.4 9 21.3 8.9L19.4 5.5C19.2 5.3 19 5.2 18.8 5.3L16.4 6.3C15.9 5.9 15.3 5.6 14.8 5.3L14.4 2.8C14.3 2.6 14.2 2.4 13.9 2.4H10.1C9.8 2.4 9.7 2.6 9.6 2.8L9.2 5.3C8.7 5.6 8.1 5.9 7.6 6.3L5.2 5.3C5 5.2 4.8 5.3 4.6 5.5L2.7 8.9C2.6 9.1 2.7 9.3 2.9 9.5L4.9 11.1C4.8 11.3 4.8 11.7 4.8 12C4.8 12.3 4.8 12.7 4.9 12.9L2.9 14.5C2.7 14.7 2.6 15 2.7 15.1L4.6 18.5C4.8 18.7 5 18.8 5.2 18.7L7.6 17.7C8.1 18.1 8.7 18.4 9.2 18.7L9.6 21.2C9.7 21.4 9.8 21.6 10.1 21.6H13.9C14.2 21.6 14.3 21.4 14.4 21.2L14.8 18.7C15.3 18.4 15.9 18.1 16.4 17.7L18.8 18.7C19 18.8 19.2 18.7 19.4 18.5L21.3 15.1C21.4 14.9 21.3 14.7 21.1 14.5L19.1 12.9ZM12 15.6C10 15.6 8.4 14 8.4 12C8.4 10 10 8.4 12 8.4C14 8.4 15.6 10 15.6 12C15.6 14 14 15.6 12 15.6Z"/></svg></button>
+</div>
+
+</aside>
+<main class="main">
+<div class="strip focus lead">
+<div class="tab"><span class="ell">Discount codes at checkout</span></div>
+<div class="tab"><span class="ell">discount.ts</span></div>
+<div class="tab on"><span class="ell">prd-checkout.md</span></div>
+<button class="ib" aria-label="New chat"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Notes"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 4C22 2.9 21.1 2 20 2H4C2.9 2 2 2.9 2 4V16C2 17.1 2.9 18 4 18H18L22 22V4ZM20 17.2 18.8 16H4V4H20V17.2ZM13 5H11V9H7V11H11V15H13V11H17V9H13V5Z"/></svg></button>
+<button class="ib" aria-label="Edit"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 9 15 9.9 5.9 19H5V18.1L14.1 9ZM17.7 3C17.4 3 17.2 3.1 17 3.3L15.1 5.1L18.9 8.9L20.7 7C21.1 6.7 21.1 6 20.7 5.6L18.4 3.3C18.2 3.1 17.9 3 17.7 3ZM14.1 6.2 3 17.2V21H6.8L17.8 9.9L14.1 6.2Z"/></svg></button>
+<button class="ib" aria-label="Show dock"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3H3C1.9 3 1 3.9 1 5V19C1 20.1 1.9 21 3 21H21C22.1 21 23 20.1 23 19V5C23 3.9 22.1 3 21 3ZM21 16H3V5H21V16Z"/></svg></button>
+</div>
+<div class="jump"><span>docs</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><span>prd-checkout.md</span><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12 8.6 16.6 10 18 16 12 10 6Z"/></svg><b>Rules</b></div>
+<div class="body"><div class="cols">
+<div class="prev" data-cut="1"><div>
+<div class="fmc"><span>title</span><b>Discount codes at checkout</b><span>owner</span><b>checkout team</b><span>status</span><b>draft</b></div>
+<h1>Discount codes at checkout</h1>
+<p>Shoppers can enter one code on the cart page. The code lowers the total before tax and shows as its own line.</p>
+<h2>Rules</h2>
+<ul>
+<li>A code is either a fixed amount or a percent.</li>
+<li class="blk hot"><i class="nn">1</i>Percent codes apply to every item in the cart.</li>
+<li>One code per order. A second code replaces the first.</li>
+</ul>
+<table>
+<thead><tr><th>Code</th><th>Kind</th><th>Value</th></tr></thead>
+<tbody><tr><td>FIVEOFF</td><td>Amount</td><td>5.00</td></tr><tr><td>SPRING10</td><td>Percent</td><td>10</td></tr></tbody>
+</table>
+<h2>Totals</h2>
+<p class="blk hot"><i class="nn">2</i>The discount is rounded per line, then summed. The total can never go below zero.</p>
+<p class="blk hovb"><i class="nn add"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></i>Tax is worked out after the discount. See <a href="#totals">totals.ts</a> for the order of steps.</p>
+<h2>Open points</h2>
+<ul class="task">
+<li class="y"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM10 17 5 12 6.4 10.6 10 14.2 17.6 6.6 19 8 10 17Z"/></svg><span>Percent codes</span></li>
+<li><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5V19H5V5H19ZM19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3Z"/></svg><span>Codes that expire</span></li>
+<li><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5V19H5V5H19ZM19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3Z"/></svg><span>Codes for one product group</span></li>
+</ul>
+<pre>POST /cart/code   { "code": "SPRING10" }
+200               { "total": 4410, "discount": 490 }</pre>
+</div></div>
+<aside class="np" aria-label="Notes">
+<div class="ls">
+<div class="nt"><i class="nn">1</i><div><q>Percent codes apply to every item in the cart.</q><p>Sale items are excluded. Say so here and in the table.</p></div></div>
+<div class="nt hov"><i class="nn">2</i><div><q>The discount is rounded per line, then summed.</q><p>Round once, on the order total. Per line drifts by a cent.</p></div>
+<span class="acts"><button class="ib sm" aria-label="Edit note"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.1 9 15 9.9 5.9 19H5V18.1L14.1 9ZM17.7 3C17.4 3 17.2 3.1 17 3.3L15.1 5.1L18.9 8.9L20.7 7C21.1 6.7 21.1 6 20.7 5.6L18.4 3.3C18.2 3.1 17.9 3 17.7 3ZM14.1 6.2 3 17.2V21H6.8L17.8 9.9L14.1 6.2Z"/></svg></button><button class="ib sm" aria-label="Delete note"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM8 9H16V19H8V9ZM15.5 4 14.5 3H9.5L8.5 4H5V6H19V4H15.5Z"/></svg></button></span></div>
+<div class="grp" style="padding: 0 8px; margin-top: 14px"><span class="ell grow">README.md</span></div>
+<div class="nt"><i class="nn">3</i><div><q>Run pnpm dev and open the cart page.</q><p>Add the seed step first.</p></div></div>
+</div>
+<div class="foot">
+<button class="sel" aria-label="Send to"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4C2.9 2 2 2.9 2 4V22L6 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM6 9H18V11H6V9ZM14 14H6V12H14V14ZM18 8H6V6H18V8Z"/></svg><span class="ell">Discount codes at checkout</span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10 12 15 17 10H7Z"/></svg></button>
+<button class="ib" aria-label="Copy as prompt"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3V17H4V3H16V1ZM19 5H8C6.9 5 6 5.9 6 7V21C6 22.1 6.9 23 8 23H19C20.1 23 21 22.1 21 21V7C21 5.9 20.1 5 19 5ZM19 21H8V7H19V21Z"/></svg></button>
+<button class="ib pri" aria-label="Send 3 notes"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5.4 13.4 11 7.8V20H13V7.8L18.6 13.4L20 12L12 4L4 12Z"/></svg></button>
+</div>
+</aside>
+</div></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

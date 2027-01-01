@@ -1,0 +1,86 @@
+<!-- board w=1920 h=660 title="File tree states" -->
+<div class="pd dark board" style="width: 1920px; height: 660px">
+
+<div class="piece"><div class="cap">Pointer on a folder</div>
+<<sbframe h="330">><div class="sb-list" style="padding-top: 8px">
+<div class="grp hov">[[down:14]]<span class="ell grow">harbor-shop</span><button class="ib sm" aria-label="Refresh">[[reload:14]]</button><button class="ib sm" aria-label="More">[[more:14]]</button></div>
+<div class="tr">[[down:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">src</span></div>
+<div class="tr l1 hov">[[down:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">checkout</span><button class="ib sm" aria-label="New file">[[newfile:14]]</button><button class="ib sm" aria-label="New folder">[[newfolder:14]]</button></div>
+<div class="tr l2 on"><span style="width:16px"></span>[[file:16]]<span class="ell grow">discount.ts</span><span class="gs" role="img" aria-label="Modified">M</span></div>
+<div class="tr l2"><span style="width:16px"></span>[[file:16]]<span class="ell grow">discount.test.ts</span><span class="gs a" role="img" aria-label="Added">A</span></div>
+<div class="tr l2"><span style="width:16px"></span>[[file:16]]<span class="ell grow">totals.ts</span></div>
+<div class="tr" style="color: var(--muted)">[[right:16]]<span class="fo" style="opacity: .5">[[folder:16]]</span><span class="ell grow">node_modules</span></div>
+<div class="tr"><span style="width:16px"></span>[[file:16]]<span class="ell grow">.env.example</span></div>
+</div>
+<span class="tip abs" style="left: 176px; top: 38px">New file</span><</sbframe>></div>
+
+<div class="piece"><div class="cap">New file, rename</div>
+<<sbframe h="330">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">harbor-shop</span></div>
+<div class="tr">[[down:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">src</span></div>
+<div class="tr l1">[[down:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">checkout</span></div>
+<div class="tr l2"><span style="width:16px"></span>[[file:16]]<input aria-label="File name" value="coupons.ts"></div>
+<div class="tr l2"><span style="width:16px"></span>[[file:16]]<span class="ell grow">discount.ts</span></div>
+<div class="tr l2"><span style="width:16px"></span>[[file:16]]<input aria-label="New name" value="totals.ts" style="border-color: var(--danger)"></div>
+<div class="sbnote" style="padding-left: 66px; color: var(--danger-sub)">Name is taken</div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Several selected, one marked to compare</div>
+<<sbframe h="330">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">harbor-shop</span></div>
+<div class="tr">[[down:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">src</span></div>
+<div class="tr l1">[[down:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">checkout</span></div>
+<div class="tr l2 sel2"><span style="width:16px"></span>[[file:16]]<span class="ell grow">discount.ts</span></div>
+<div class="tr l2 sel2"><span style="width:16px"></span>[[file:16]]<span class="ell grow">discount.test.ts</span></div>
+<div class="tr l2"><span style="width:16px"></span>[[file:16]]<span class="ell grow">totals.ts</span><span class="cmp" role="img" aria-label="Marked to compare">[[compare:14]]</span></div>
+<div class="tr l1">[[right:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">cart</span></div>
+</div>
+<div class="menu abs" style="left: 60px; top: 236px; width: 180px"><div class="mi on">Copy 2 Paths</div><div class="msep"></div><div class="mi dng">Delete 2 Items</div></div><</sbframe>></div>
+
+<div class="piece"><div class="cap">This Mac and a server</div>
+<<sbframe h="330">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">harbor-shop</span></div>
+<div class="tr">[[right:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">src</span></div>
+<div class="tr"><span style="width:16px"></span>[[file:16]]<span class="ell grow">package.json</span></div>
+<div class="grp">[[down:14]][[server:14]]<span class="ell grow">buildbox · harbor-shop</span></div>
+<div class="tr">[[right:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">deploy</span></div>
+<div class="tr"><span style="width:16px"></span>[[file:16]]<span class="ell grow">Caddyfile</span></div>
+<div class="grp">[[right:14]][[server:14]]<span class="ell grow">buildbox</span><button class="ib sm" aria-label="Open a folder on buildbox">[[newfolder:14]]</button></div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Reading the folder</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">tide-api</span><span class="c-spin"></span></div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Empty folder</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">notes-site</span></div>
+<div class="sbnote">Empty</div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Folder cannot be read</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">tide-api</span><button class="ib sm" aria-label="Try again">[[reload:14]]</button></div>
+<div class="sbnote" style="color: var(--danger-sub)">Permission denied</div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Very large folder</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]]<span class="ell grow">data-lake</span></div>
+<div class="tr">[[right:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">2024</span></div>
+<div class="tr">[[right:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">2025</span></div>
+<div class="sbnote">First 60,000 files shown</div>
+</div><</sbframe>></div>
+
+<div class="piece"><div class="cap">No folder yet</div>
+<<sbframe h="150">><div class="empty">[[newfolder:24]]<button class="btn sm">Open Folder</button></div><</sbframe>></div>
+
+<div class="piece"><div class="cap">Copy to a server by drag</div>
+<<sbframe h="150">><div class="sb-list" style="padding-top: 8px">
+<div class="grp">[[down:14]][[server:14]]<span class="ell grow">buildbox · harbor-shop</span></div>
+<div class="tr drop">[[right:16]]<span class="fo">[[folder:16]]</span><span class="ell grow">deploy</span></div>
+</div>
+<span class="ghost abs" style="left: 96px; top: 74px">[[plus:14]]Copy 2 items</span><</sbframe>></div>
+
+</div>

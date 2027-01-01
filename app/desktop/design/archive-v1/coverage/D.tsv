@@ -1,0 +1,76 @@
+S-203	changed	State-Notify.dc.html	"Prompt dialog: one line" and "several lines". Same parts (title, detail, field with the name selected, Cancel, a named button). Changed: app shortcuts are blocked while it is open; an empty field keeps the button off; an error line sits under the field
+S-204	changed	Term-Tabs.dc.html	"Rename" sheet for a session (double-click the tab name, or its menu). New: "Use automatic name" brings the automatic title back
+S-205	changed	State-Notify.dc.html	"Delete": an in-app sheet, not a system dialog. Same four texts (one, several, server, mixed). The button says "Move to Trash"; Cancel has the focus
+S-206	changed	State-Notify.dc.html, State-Quit.dc.html	"Close folder": still only with unsaved files, now Save all and close / Review files… / Close without saving / Cancel. Says the sessions keep running
+S-207	changed	State-Notify.dc.html, Sessions-Servers.dc.html	"Disconnect": same question, now with Save and disconnect, and a line that the server's sessions keep running there
+S-208	changed	State-Notify.dc.html, Sessions-Worktrees.dc.html	"Remove worktree": in-app sheet with the branch, the path, "The folder is deleted. The branch is kept." and a button named "Remove worktree"
+S-209	changed	Settings-Engine.dc.html, State-Quit.dc.html	"Restart into 1.3.0?" sheet lives in Settings, Engine. Changed: counts the sessions of every window, and unsaved files are reviewed first (row "Restart into an update" in the State-Quit table)
+S-210	drawn	Settings-Engine.dc.html	Update states in Settings, Engine: up to date with the last check, update found, downloading, installed (restart to finish), by command or download page, and both error texts
+S-211	changed	State-Quit.dc.html	Table "What now asks, and what never did": quit, close a window, close an unsaved tab, end a session and open another folder all ask or keep work now. Closing a saved tab still does not ask
+S-212	changed	State-Notify.dc.html	Group "Explorer" in "Toast texts in use". Same texts. Changed: moves and Trash carry Undo; one item to Trash now also shows a toast; "the file manager" reads "Finder"
+S-213	changed	State-Notify.dc.html	Group "Upload". Same texts; a failed upload has Retry and stays until closed. Cancelled stays silent
+S-214	changed	State-Notify.dc.html, State-Files.dc.html	"Couldn't save cart.ts: reason" as a toast and as a banner that stays in the tab with Retry, Save as…, Copy details. A good save still shows nothing
+S-215	changed	State-Notify.dc.html	Group "Save and JSON". "JSON formatted" loses the tick character; minify says "JSON minified"; "Invalid JSON (line 12)" has "Go to line"
+S-216	changed	State-Notify.dc.html, Sessions-Worktrees.dc.html	Group "Worktree and PR". "Worktree ready" has Open; "Close the terminals…" reads "End the sessions running in this worktree first" with Show; PR text says "paste it into Claude"
+S-217	changed	State-Notify.dc.html	Group "Server": "Couldn't open ~/deploy on buildbox: reason" with Retry
+S-218	changed	State-Notify.dc.html	Group "Terminal": "The dock has one pane. Press Cmd+\ to add one." Still shown for Cmd+Opt+J with one pane
+S-219	changed	State-Notify.dc.html, Term-Tabs.dc.html	Group "Chat and terminal switch": the five texts, with "chat" for "chat UI" and "this Mac" for "this computer". Also by the switch button in Term-Tabs
+S-220	drawn	State-Notify.dc.html	Group "Keep awake": "Keep awake failed: reason"
+S-221	changed	State-Notify.dc.html	Notification "Needs you" (was "Agent needs input"): session name, plus the question when a chat asks
+S-222	changed	State-Notify.dc.html	Notification "Finished" (was "Agent finished"): session name, files changed, time. Same rule: only when you are not looking at it
+S-223	drawn	State-Notify.dc.html	Notifications "Command failed (exit 1)" and "Command finished" with the command and its time. Over 10 s only; exit 130 never notifies (note under the cards)
+S-224	changed	State-Notify.dc.html, Settings-General.dc.html	Rules in the note under the cards. Changed: a click opens the session; one switch per kind in Settings, General. Permission is still asked at the first one
+S-239	drawn	Term-Panes.dc.html, Term-Tabs.dc.html	"Hide" button with Ctrl+` in the dock header; "Show or hide the dock" in the shortcut hints. Hiding keeps every session
+S-240	changed	Main-DockBottom.dc.html, Term-Panes.dc.html	Dock at the bottom is the default. Changed: sessions are a tab strip on top in both docks, not a list on the right. Sizes kept (240 px, 120 px to 85%)
+S-241	drawn	Main-DockRight.dc.html, Term-Panes.dc.html	"Dock right" button in the dock header; the result is Main-DockRight. Sizes kept (480 px, 240 px to 80%), remembered
+S-242	behaviour	Term-Panes.dc.html	Drag the dock's edge to resize; the size is remembered per dock. Not drawn as its own state
+S-243	changed	Sessions-New.dc.html, Term-Tabs.dc.html	The plus menu is the New session menu (New chat, New terminal, Claude in a terminal, Resume…). The dock strip keeps a "New terminal Cmd+T" button
+S-244	drawn	Term-Tabs.dc.html	"New terminal" with Cmd+T at the end of the tab strip and in the empty dock. Starts in the open folder or on the connected server; in a split it takes the focused pane's place
+S-245	changed	Term-Tabs.dc.html	Tab strip, one tab per status. Changed: an icon tells chat from terminal (no "UI" chip), no number before the name, "exit 1" chip for "x1", the cross is "Close tab" and no longer kills
+S-246	changed	Term-Tabs.dc.html	Tips: "Close tab Cmd+W. The session keeps running." and "Double-click the name to rename, drag to split or reorder"
+S-247	drawn	Term-Tabs.dc.html	Naming rule in the note under the strip: your name, else the program's title, else the shell's name
+S-248	drawn	Term-Tabs.dc.html	"Idle" in the status legend and on the zsh tab
+S-249	drawn	Term-Tabs.dc.html	"Working" in the legend and on the pnpm dev tab
+S-250	changed	Term-Tabs.dc.html	"Blocked" is "Needs you": amber mark plus the words, same for chats and terminals. Still cleared by typing there
+S-251	changed	Term-Tabs.dc.html	"Done" is "Finished". New next to it: "Failed" and "Disconnected", so the six words match the phone
+S-252	changed	Term-Tabs.dc.html, Settings-General.dc.html	"exit 1" chip on the tab with the tip "The last command exited with code 1". The switch is in Settings, General
+S-253	changed	Term-Tabs.dc.html	Menu "local terminal": Rename…, Move to main area, Show in a new pane, Show as chat (hint "when Claude is idle"), Session details, Close tab, End session… (red). "Hide from split" is "Hide pane" on the pane header
+S-254	changed	Term-Tabs.dc.html	Menu "chat": the same items with Show as terminal and Copy session ID
+S-255	changed	Term-Tabs.dc.html	Menu "server terminal": now has the same menu; Show as chat is off with the reason "this Mac only"
+S-256	changed	State-Quit.dc.html, Term-Tabs.dc.html	"Kill" is "End session". It asks when the session is Working or Needs you (two sheets in State-Quit). Cmd+X with the terminal focused is kept. The cross and Cmd+W only close the tab
+S-257	changed	Term-Tabs.dc.html	"Empty dock": the text plus two buttons, New terminal and New chat
+S-258	changed	Term-Tabs.dc.html	"Chat and terminal" box: the switch button in the context bar, in the tab menu and in the palette. Between turns only; the refusals are the toasts of S-219
+S-259	drawn	Term-Tabs.dc.html	Shortcut hints "Next session Cmd+Opt+Down" and "Previous Cmd+Opt+Up". Wraps
+S-260	drawn	Term-Tabs.dc.html	Shortcut hint "Focus terminal or editor Cmd+J". Opens the dock when hidden
+S-261	changed	Term-Drop.dc.html	New: drag a tab along the strip to reorder; a blue line marks the place
+S-262	drawn	Term-Panes.dc.html	"Add pane" with Cmd+\ in the dock header and in the Arrange menu
+S-263	changed	Term-Panes.dc.html	Pane header: grip, status, name, "Hide pane". The number before the name is gone. Click focuses, drag moves, right-click opens the tab menu
+S-264	drawn	Term-Panes.dc.html	The focused pane (pnpm dev) has the 2 px primary frame; the others a faint line
+S-265	drawn	Term-Drop.dc.html	Lit zone "Pane edge, outer 28%: new pane right of zsh"
+S-266	drawn	Term-Drop.dc.html	Zone "Dock rim, outer 14 px: the new pane takes this whole side"
+S-267	drawn	Term-Drop.dc.html	Zone "Pane middle: swaps places with pnpm dev"
+S-268	drawn	Term-Panes.dc.html	Tip on the divider: "Drag to resize, double-click to even". Each pane keeps about a tenth; not remembered
+S-269	changed	Term-Panes.dc.html	"Arrange" is a menu that names the layouts (Grid, One line, Stacked, Side by side) with a tick on the current one, not a button that cycles. The choice is still remembered
+S-270	drawn	Term-Panes.dc.html	"Unsplit" with Cmd+Shift+\ in the header and the menu ("keep the focused pane")
+S-271	drawn	Term-Panes.dc.html	Arrange menu, part "Panes": Next pane Cmd+Opt+Right, Previous pane Cmd+Opt+Left, Cycle panes Cmd+Opt+J
+S-272	behaviour	Term-Panes.dc.html	Click a tab while split: one on screen gets the focus, a hidden one takes the focused pane's place
+S-273	changed	Term-Tabs.dc.html, Settings-General.dc.html	Note under the strip: SF Mono 12.5 px (system font, was JuliaMono 13), 5,000 lines, theme colours, follows zoom. Terminal settings are in Settings, General
+S-274	changed	Term-Tabs.dc.html	"Process ended" is a banner in the pane with Restart and Close tab. The tab stays
+S-275	changed	Term-Tabs.dc.html	"Could not start" shows the reason with Try again and Terminal settings
+S-276	drawn	Term-Remote.dc.html	Cover "In use on another device" on pnpm dev, with the device name and its size, "Take back here", and "goes away by itself"
+S-277	drawn	Term-Remote.dc.html	Toast 'Pixel phone opened "release check"' with Show, chip "opened by Pixel phone" on the pane, and the "Approve login" banner for a login the device started
+S-278	drawn	Term-Remote.dc.html	Banner "Pasted from Notes. Nothing was run." over the pasted line in the release check pane
+S-279	behaviour	Term-Tabs.dc.html	Still not there: output search, clickable links, a right-click menu inside the terminal, a clear command. Listed as an open choice in D-decisions.md
+N-001	drawn	State-Engine.dc.html	"Engine starting" and "Engine did not start" (reason, Try again, Show log, Copy details)
+N-008	drawn	State-Quit.dc.html	Sheet 2 "Quit Playdown?": the working sessions listed, Stop sessions and quit / Keep running in the background / Cancel, with what Engine mode means
+N-009	drawn	State-Quit.dc.html	Sheet 1 "3 files have unsaved changes": Save / Don't save / Compare per file, Save all, Don't save any, Cancel. Comes before the quit question
+N-010	drawn	State-Quit.dc.html	Sheet "Close this window?": sessions keep running, shown once
+N-011	drawn	State-Quit.dc.html	"Quit in Engine mode: no question": the notice "Playdown quit. The engine keeps running."
+N-012	drawn	State-Engine.dc.html	"Disconnected" window: chip and banner, last content kept, sessions marked Disconnected, composer off, Retry now
+N-013	drawn	State-Engine.dc.html	"Engine crashed and was started again": Resume per chat, Resume all chats, the lost terminals named with Open again
+N-014	drawn	State-Engine.dc.html	Sheet "The engine needs a restart": the 3 sessions that will stop, Not now / Restart the engine. Never forced
+N-015	drawn	State-Engine.dc.html	"Older engine": version chip, the features that are hidden, the rail without Meters and Servers, "Update the engine…"
+N-016	drawn	State-Engine.dc.html	"Folder access denied": names the folder, Open System Settings, Other folder…, note about the recheck when Engine mode turns on
+N-017	drawn	State-Engine.dc.html	"Disk full" banner: meter recording stopped, sessions go on
+N-019	drawn	State-Engine.dc.html	Two sheets: "Engine data damaged" (started empty, pair devices again) and "Data from a newer version" (refused)
+N-055	behaviour	State-Notify.dc.html, Settings-General.dc.html	Rule in the note under the notification cards: with Playdown closed, the phone or Telegram tells you instead

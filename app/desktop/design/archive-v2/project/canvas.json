@@ -1,0 +1,779 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-29T16:50:00Z"
+ },
+ "title": "Playdown desktop",
+ "launch": {
+  "view": "canvas",
+  "page": "optb"
+ },
+ "pages": [
+  {
+   "id": "optb",
+   "name": "Option B"
+  },
+  {
+   "id": "v3",
+   "name": "Version 3"
+  },
+  {
+   "id": "main",
+   "name": "1 Main window"
+  },
+  {
+   "id": "chat",
+   "name": "2 Chat"
+  },
+  {
+   "id": "sessions",
+   "name": "3 Sessions and layout"
+  },
+  {
+   "id": "files",
+   "name": "4 Files and editor"
+  },
+  {
+   "id": "settings",
+   "name": "5 Settings"
+  },
+  {
+   "id": "system",
+   "name": "6 System states"
+  },
+  {
+   "id": "ref",
+   "name": "7 Reference"
+  }
+ ],
+ "boards": {
+  "V3-Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Main: menu bar, rail, folders, Files and Meters, chat, terminal dock, status bar",
+   "page": "v3"
+  },
+  "V3-Files.dc.html": {
+   "x": 1520,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Files: markdown preview with the file toolbar, Outline, split next to a chat, status bar of a file",
+   "page": "v3"
+  },
+  "V3-Sessions.dc.html": {
+   "x": 3040,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Sessions: a sidebar panel beside the tabs, and the New agent popup",
+   "page": "v3"
+  },
+  "V3-Computers.dc.html": {
+   "x": 4560,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Computers: a sidebar panel beside the tabs, and the Add a computer popup",
+   "page": "v3"
+  },
+  "V3-Settings.dc.html": {
+   "x": 6080,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Settings: opens as a tab, sections on the left",
+   "page": "v3"
+  },
+  "V3-Windows.dc.html": {
+   "x": 7600,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 Windows: one window for one folder, one for a computer and its folders",
+   "page": "v3"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Everyday window",
+   "page": "main",
+   "radius": 12
+  },
+  "Main-Light.dc.html": {
+   "x": 1520,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Everyday window, light",
+   "page": "main",
+   "radius": 12
+  },
+  "Main-New.dc.html": {
+   "x": 3040,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "A new session",
+   "page": "main",
+   "radius": 12
+  },
+  "Proto.dc.html": {
+   "x": 0,
+   "y": 1620,
+   "w": 1440,
+   "h": 900,
+   "title": "Prototype: try +, Yes, the file tab, the red dot",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 12
+  },
+  "Concepts.dc.html": {
+   "x": 1520,
+   "y": 1620,
+   "w": 1440,
+   "h": 900,
+   "title": "Four ways to arrange it",
+   "page": "main"
+  },
+  "Chat-Rows.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 2540,
+   "h": 3114,
+   "title": "Rows and list states",
+   "page": "chat"
+  },
+  "Chat-Tools.dc.html": {
+   "x": 2620,
+   "y": 300,
+   "w": 2540,
+   "h": 3085,
+   "title": "Tools and workflows",
+   "page": "chat"
+  },
+  "Chat-Requests.dc.html": {
+   "x": 5240,
+   "y": 300,
+   "w": 2540,
+   "h": 1957,
+   "title": "Requests",
+   "page": "chat"
+  },
+  "Chat-Composer.dc.html": {
+   "x": 0,
+   "y": 3834,
+   "w": 2540,
+   "h": 3511,
+   "title": "Composer and choosers",
+   "page": "chat"
+  },
+  "Chat-Desktop.dc.html": {
+   "x": 2620,
+   "y": 3834,
+   "w": 2612,
+   "h": 1737,
+   "title": "Chat on the desktop",
+   "page": "chat"
+  },
+  "Sessions.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1560,
+   "title": "Sidebar and sessions",
+   "page": "sessions"
+  },
+  "Sessions-History.dc.html": {
+   "x": 2000,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "History",
+   "page": "sessions",
+   "radius": 12
+  },
+  "Sessions-Sources.dc.html": {
+   "x": 3520,
+   "y": 300,
+   "w": 1920,
+   "h": 1200,
+   "title": "Pull requests, worktrees, servers",
+   "page": "sessions"
+  },
+  "Layout-Split.dc.html": {
+   "x": 0,
+   "y": 2280,
+   "w": 1440,
+   "h": 900,
+   "title": "Split and dock below",
+   "page": "sessions",
+   "radius": 12
+  },
+  "Layout-Dock.dc.html": {
+   "x": 1520,
+   "y": 2280,
+   "w": 1440,
+   "h": 900,
+   "title": "Sidebar hidden, dock at the right",
+   "page": "sessions",
+   "radius": 12
+  },
+  "Layout-Drag.dc.html": {
+   "x": 3040,
+   "y": 2280,
+   "w": 1920,
+   "h": 1340,
+   "title": "Dragging",
+   "page": "sessions"
+  },
+  "Files-Editor.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Files and editor",
+   "page": "files",
+   "radius": 12
+  },
+  "Files-Preview.dc.html": {
+   "x": 1520,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Preview and notes",
+   "page": "files",
+   "radius": 12
+  },
+  "Files-Views.dc.html": {
+   "x": 3040,
+   "y": 300,
+   "w": 1920,
+   "h": 2520,
+   "title": "File views and states",
+   "page": "files"
+  },
+  "Files-Search.dc.html": {
+   "x": 0,
+   "y": 3240,
+   "w": 1440,
+   "h": 900,
+   "title": "Search in files",
+   "page": "files",
+   "radius": 12
+  },
+  "Files-Palette.dc.html": {
+   "x": 1520,
+   "y": 3240,
+   "w": 1920,
+   "h": 1440,
+   "title": "Palette, search states, voice",
+   "page": "files"
+  },
+  "Files-Tree.dc.html": {
+   "x": 3520,
+   "y": 3240,
+   "w": 1920,
+   "h": 660,
+   "title": "File tree states",
+   "page": "files"
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 3320,
+   "h": 2000,
+   "title": "Settings",
+   "page": "settings"
+  },
+  "Settings-Remote.dc.html": {
+   "x": 3400,
+   "y": 300,
+   "w": 2180,
+   "h": 1360,
+   "title": "Remote and pairing",
+   "page": "settings"
+  },
+  "Meters.dc.html": {
+   "x": 5660,
+   "y": 300,
+   "w": 1440,
+   "h": 1402,
+   "title": "Meters",
+   "page": "settings"
+  },
+  "Agent-Setup.dc.html": {
+   "x": 7180,
+   "y": 300,
+   "w": 1440,
+   "h": 1900,
+   "title": "Agent setup",
+   "page": "settings"
+  },
+  "Settings-Computers.dc.html": {
+   "x": 8700,
+   "y": 300,
+   "w": 1920,
+   "h": 2260,
+   "title": "Other computers: pair and list (later)",
+   "page": "settings"
+  },
+  "System-Engine.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 1540,
+   "title": "Engine states",
+   "page": "system"
+  },
+  "System-Dialogs.dc.html": {
+   "x": 2000,
+   "y": 300,
+   "w": 1920,
+   "h": 1460,
+   "title": "Dialogs and messages",
+   "page": "system"
+  },
+  "Ref-Menus.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1920,
+   "h": 2852,
+   "title": "Menus",
+   "page": "ref"
+  },
+  "Ref-Shortcuts.dc.html": {
+   "x": 2000,
+   "y": 300,
+   "w": 1920,
+   "h": 1382,
+   "title": "Shortcuts",
+   "page": "ref"
+  },
+  "Foundations.dc.html": {
+   "x": 4000,
+   "y": 300,
+   "w": 1920,
+   "h": 1160,
+   "title": "Foundations",
+   "page": "ref"
+  },
+  "O2-Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Main: files, chat and code side by side, terminal dock, Activity column",
+   "page": "optb"
+  },
+  "O2-Files.dc.html": {
+   "x": 1520,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Files: code with find and outline, preview with notes, chat",
+   "page": "optb"
+  },
+  "O2-Sessions.dc.html": {
+   "x": 3040,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Sessions: full page with needs-you cards, history and the New agent popup",
+   "page": "optb"
+  },
+  "O2-Computers.dc.html": {
+   "x": 4560,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Devices: every computer, phone, tablet and browser, and one pairing popup",
+   "page": "optb"
+  },
+  "O2-Settings.dc.html": {
+   "x": 6080,
+   "y": 300,
+   "w": 1440,
+   "h": 900,
+   "title": "Option B Settings: its own window",
+   "page": "optb"
+  },
+  "O2-Window.dc.html": {
+   "x": 0,
+   "y": 1700,
+   "w": 1440,
+   "h": 1288,
+   "title": "A1 Switch folder, open and move to a new window",
+   "page": "optb"
+  },
+  "O2-Start.dc.html": {
+   "x": 1520,
+   "y": 1700,
+   "w": 1440,
+   "h": 2310,
+   "title": "A2 First start and empty states",
+   "page": "optb"
+  },
+  "O2-ChatTools.dc.html": {
+   "x": 3040,
+   "y": 1700,
+   "w": 1440,
+   "h": 1880,
+   "title": "A3 Find, History, Details, Chat to Terminal",
+   "page": "optb"
+  },
+  "O2-Layout.dc.html": {
+   "x": 4560,
+   "y": 1700,
+   "w": 1440,
+   "h": 1532,
+   "title": "A4 Split, dock, hidden columns, dragging a tab",
+   "page": "optb"
+  },
+  "O2-Terminal.dc.html": {
+   "x": 6080,
+   "y": 1700,
+   "w": 1440,
+   "h": 1486,
+   "title": "A5 Terminal: split, find, exited, failed",
+   "page": "optb"
+  },
+  "O2-Chat.dc.html": {
+   "x": 7600,
+   "y": 1700,
+   "w": 1440,
+   "h": 5579,
+   "title": "A6 Everything in a chat",
+   "page": "optb"
+  },
+  "O2-Composer.dc.html": {
+   "x": 9120,
+   "y": 1700,
+   "w": 1440,
+   "h": 5712,
+   "title": "A7 Requests and the message box",
+   "page": "optb"
+  },
+  "O2-Tree.dc.html": {
+   "x": 0,
+   "y": 8000,
+   "w": 1440,
+   "h": 1260,
+   "title": "B1 File list: menus, new, rename, move, copy",
+   "page": "optb"
+  },
+  "O2-Search.dc.html": {
+   "x": 1520,
+   "y": 8000,
+   "w": 1440,
+   "h": 1840,
+   "title": "B2 Search everything, files, commands, text",
+   "page": "optb"
+  },
+  "O2-FileViews.dc.html": {
+   "x": 3040,
+   "y": 8000,
+   "w": 1440,
+   "h": 3030,
+   "title": "B3 File views and states",
+   "page": "optb"
+  },
+  "O2-SetApp.dc.html": {
+   "x": 0,
+   "y": 11600,
+   "w": 1440,
+   "h": 2057,
+   "title": "C1 Shortcuts, Editor, Terminal, Updates, playdown command",
+   "page": "optb"
+  },
+  "O2-SetAccounts.dc.html": {
+   "x": 1520,
+   "y": 11600,
+   "w": 1440,
+   "h": 2591,
+   "title": "C2 Accounts, limits and Voice",
+   "page": "optb"
+  },
+  "O2-SetAgent.dc.html": {
+   "x": 3040,
+   "y": 11600,
+   "w": 1440,
+   "h": 2576,
+   "title": "C3 Agent setup",
+   "page": "optb"
+  },
+  "O2-Devices.dc.html": {
+   "x": 4560,
+   "y": 11600,
+   "w": 1440,
+   "h": 5940,
+   "title": "C4 Devices: this Mac as master, joined to a master, pairing and all states",
+   "page": "optb"
+  },
+  "O2-Engine.dc.html": {
+   "x": 0,
+   "y": 18000,
+   "w": 1440,
+   "h": 2809,
+   "title": "D1 Engine states",
+   "page": "optb"
+  },
+  "O2-Dialogs.dc.html": {
+   "x": 1520,
+   "y": 18000,
+   "w": 1440,
+   "h": 1114,
+   "title": "D2 Dialogs, notifications, messages",
+   "page": "optb"
+  },
+  "O2-Menus.dc.html": {
+   "x": 3040,
+   "y": 18000,
+   "w": 1440,
+   "h": 2821,
+   "title": "D3 All menus and the skills picker",
+   "page": "optb"
+  },
+  "O2-Light.dc.html": {
+   "x": 4560,
+   "y": 18000,
+   "w": 1440,
+   "h": 3832,
+   "title": "D4 Light theme",
+   "page": "optb"
+  },
+  "O2-MoreWork.dc.html": {
+   "x": 0,
+   "y": 22500,
+   "w": 1440,
+   "h": 3202,
+   "title": "E1 Smaller states: window, files, editor, chat, terminal",
+   "page": "optb"
+  },
+  "O2-MoreSettings.dc.html": {
+   "x": 1520,
+   "y": 22500,
+   "w": 1440,
+   "h": 2393,
+   "title": "E2 Smaller states: meters, accounts, agent setup",
+   "page": "optb"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "V3-Main.dc.html",
+  "V3-Files.dc.html",
+  "V3-Sessions.dc.html",
+  "V3-Computers.dc.html",
+  "V3-Settings.dc.html",
+  "V3-Windows.dc.html",
+  "O2-Main.dc.html",
+  "O2-Files.dc.html",
+  "O2-Sessions.dc.html",
+  "O2-Computers.dc.html",
+  "O2-Settings.dc.html",
+  "O2-Window.dc.html",
+  "O2-Start.dc.html",
+  "O2-ChatTools.dc.html",
+  "O2-Layout.dc.html",
+  "O2-Terminal.dc.html",
+  "O2-Chat.dc.html",
+  "O2-Composer.dc.html",
+  "O2-Tree.dc.html",
+  "O2-Search.dc.html",
+  "O2-FileViews.dc.html",
+  "O2-SetApp.dc.html",
+  "O2-SetAccounts.dc.html",
+  "O2-SetAgent.dc.html",
+  "O2-Devices.dc.html",
+  "O2-Engine.dc.html",
+  "O2-Dialogs.dc.html",
+  "O2-Menus.dc.html",
+  "O2-Light.dc.html",
+  "O2-MoreWork.dc.html",
+  "O2-MoreSettings.dc.html",
+  "Main-Light.dc.html",
+  "Main-New.dc.html",
+  "Proto.dc.html",
+  "Concepts.dc.html",
+  "Chat-Rows.dc.html",
+  "Chat-Tools.dc.html",
+  "Chat-Requests.dc.html",
+  "Chat-Composer.dc.html",
+  "Chat-Desktop.dc.html",
+  "Sessions.dc.html",
+  "Sessions-History.dc.html",
+  "Sessions-Sources.dc.html",
+  "Layout-Split.dc.html",
+  "Layout-Dock.dc.html",
+  "Layout-Drag.dc.html",
+  "Files-Editor.dc.html",
+  "Files-Preview.dc.html",
+  "Files-Views.dc.html",
+  "Files-Search.dc.html",
+  "Files-Palette.dc.html",
+  "Files-Tree.dc.html",
+  "Settings.dc.html",
+  "Settings-Remote.dc.html",
+  "Meters.dc.html",
+  "Agent-Setup.dc.html",
+  "Settings-Computers.dc.html",
+  "System-Engine.dc.html",
+  "System-Dialogs.dc.html",
+  "Ref-Menus.dc.html",
+  "Ref-Shortcuts.dc.html",
+  "Foundations.dc.html"
+ ],
+ "notes": {
+  "t-v3-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Version 3: the tablet app at desktop density",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "v3"
+  },
+  "t-main-0": {
+   "x": 0,
+   "y": 0,
+   "text": "The window",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "main"
+  },
+  "t-main-1": {
+   "x": 0,
+   "y": 1320,
+   "text": "Try it, and the roads not taken",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "main"
+  },
+  "t-chat-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Chat, as on mobile",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "chat"
+  },
+  "t-chat-1": {
+   "x": 0,
+   "y": 3534,
+   "text": "Composer and desktop extras",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "chat"
+  },
+  "t-sessions-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Sidebar and sessions",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "sessions"
+  },
+  "t-sessions-1": {
+   "x": 0,
+   "y": 1980,
+   "text": "Splits, docks, terminal",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "sessions"
+  },
+  "t-files-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Files",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "files"
+  },
+  "t-files-1": {
+   "x": 0,
+   "y": 2940,
+   "text": "Finding things",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "files"
+  },
+  "t-settings-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Settings",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "settings"
+  },
+  "t-system-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Engine, dialogs, messages",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "system"
+  },
+  "t-ref-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Where the words went",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "ref"
+  },
+  "t-optb-0": {
+   "x": 0,
+   "y": 0,
+   "text": "Option B: one place per window, everything else in the Activity column",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-1": {
+   "x": 0,
+   "y": 1400,
+   "text": "Group A: every day",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-2": {
+   "x": 0,
+   "y": 7700,
+   "text": "Group B: files",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-3": {
+   "x": 0,
+   "y": 11300,
+   "text": "Group C: settings and devices",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-4": {
+   "x": 0,
+   "y": 17700,
+   "text": "Group D: special states, menus, light theme",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  },
+  "t-optb-5": {
+   "x": 0,
+   "y": 22200,
+   "text": "Group E: smaller states",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "optb"
+  }
+ },
+ "designSystems": []
+}

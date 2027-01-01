@@ -1,0 +1,18 @@
+# Every file of a folder: name, size, and when it was written (in ns).
+# needs: port
+# file: papers/a.txt "Hello\n"
+# file: papers/sub/b.txt "Hello there\n"
+# file: papers/node_modules/left-out.js "1\n"
+
+phone → GET /files?dt=${full}&root=${home}/papers
+phone ← 200 {"bytes": 18, "files": [["a.txt", 6, "${first:int}"], ["sub/b.txt", 12, "${second:int}"]], "skipped": 0}
+phone → GET /files?dt=${full}&root=${home}/papers/a.txt
+phone ← 400 "not a folder"
+phone → GET /files?dt=${full}&root=${home}
+phone ← 400 "the home folder is not a project"
+phone → GET /files?dt=${full}&root=${home}/none
+phone ← 404 "no such file"
+phone → GET /files?root=${home}/papers
+phone ← 401 "not paired"
+tablet → GET /files?dt=${view}&root=${home}/papers
+tablet ← 403 "outside the folders open in Playdown"

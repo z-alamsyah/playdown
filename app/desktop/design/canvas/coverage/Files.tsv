@@ -1,0 +1,148 @@
+E-001	drawn	Layout-Split	each pane has its own plain-text tab strip; right pane holds discount.ts
+E-002	changed	Files-Views	piece "Empty pane": only the + (no "No file open" text, no key hint)
+E-003	changed	Sessions	piece "Nothing open yet": one icon and Open Folder; with a folder open the start is the empty chat (Main-New)
+E-004	behaviour	-	A pane shows whatever tab is in it; a terminal may fill the main area (D-05), no separate editor area
+E-005	drawn	Files-Views	piece "Tab states", fourth strip: split icon on hover with tooltip "Split right ⌘\"
+E-006	drawn	Ref-Shortcuts	Tabs and panes: ⌘\ Split right
+E-007	drawn	Layout-Drag	piece "Tab to an edge: split": half-pane overlay
+E-008	drawn	Layout-Drag	drag ghost chip with the tab name under the pointer
+E-009	changed	Layout-Drag	piece "Tab between tabs: reorder": insertion line gives a real drop position
+E-010	changed	Layout-Drag	piece "Divider: resize, double-click evens"; keyboard resize in View menu (Ref-Menus)
+E-011	drawn	Ref-Shortcuts	Tabs and panes: ⌥⌘→ ⌥⌘← Next, previous pane
+E-012	behaviour	-	A pane closes when its last tab closes; the last pane stays, empty (Files-Views "Empty pane")
+E-013	drawn	Ref-Shortcuts	Tabs and panes: ⌘J moves focus between dock and pane
+E-014	changed	-	Layout, tabs and splits are restored at start (spec 7: desktop stores tab layout); nothing to draw
+E-015	drawn	Files-Views	piece "Tab states": plain-text tabs, tooltip with the full path
+E-016	drawn	Layout-Split	normal, active (weight 600), active in the focused pane (accent line)
+E-017	drawn	Files-Views	piece "Tab states", second strip: "cart / types.ts", "checkout / types.ts"
+E-018	changed	Files-Editor	dot after the tab name only (no status bar)
+E-019	changed	System-Dialogs	piece "Close an unsaved tab": closing an unsaved tab asks (D-14)
+E-020	behaviour	-	Close Others keeps unsaved tabs open; they keep their dot
+E-021	behaviour	-	Close All keeps unsaved tabs open; they keep their dot
+E-022	changed	Ref-Menus	Tab menu: adds Copy Path, Reveal, Split Right, Split Down, Move to Dock
+E-023	drawn	Ref-Shortcuts	Tabs and panes: ⌃Tab, ⌃⇧Tab
+E-024	drawn	Ref-Shortcuts	Tabs and panes: ⌘1 to ⌘9
+E-025	changed	Layout-Drag	piece "Tab between tabs: reorder": drop at any position
+E-026	behaviour	-	One buffer per file, shared by all panes that show it
+E-027	behaviour	System-Dialogs	Tree, palette, search, chat path, drop, new file; a failed open shows a toast (piece "More toasts")
+E-028	behaviour	-	A skill file's tab reads "{skill} / SKILL.md" (same form as the duplicate-name hint)
+E-029	behaviour	-	Tabs follow rename; a deleted file keeps its tab struck through (Files-Views "Tab states")
+E-031	changed	Main	no title text in the window; the active tab is the title (macOS window title kept for Mission Control and the Window menu)
+E-032	behaviour	-	Markdown opens in preview
+E-033	behaviour	-	Local HTML opens in preview on macOS; elsewhere as code
+E-034	changed	-	.json, .jsonc and .json5 all get JSON colours and tools
+E-035	changed	Ref-Menus	Image tab menu: "Open as Text" for SVG
+E-036	behaviour	-	Highlighting only
+E-037	behaviour	-	Plain text
+E-038	drawn	Files-Views	piece "Not text": one line and Show in Finder
+E-039	drawn	Files-Views	piece "Large file": size and Open Anyway
+E-040	drawn	Files-Views	piece "Opening": tab appears at once with a spinner
+E-041	drawn	Files-Editor	unsaved dot on the discount.ts tab; it goes when saved (⌘S, File menu)
+E-042	changed	Files-Views	piece "Save failed": toast stays until dismissed, with Save As…
+E-043	changed	System-Dialogs	piece "Save conflict": also for local files
+E-044	drawn	System-Dialogs	piece "Save conflict", Compare button; opens the tab "discount.ts ↔ on disk" (Files-Views, Diff)
+E-045	changed	Files-Views	piece "Tab states": changed-on-disk mark on the tab for a moment
+E-046	changed	System-Dialogs	piece "Save conflict" is shown at the next save instead of overwriting
+E-047	changed	Files-Views	piece "Tab states": name struck through
+E-048	drawn	System-Dialogs	piece "Quit with unsaved files"
+E-049	changed	Files-Editor	no status bar: line and column at the right end of the jump bar
+E-050	drawn	Files-Editor	line numbers, active line, 13 px mono
+E-051	behaviour	-	Single selection, as before
+E-052	behaviour	-	Fenced code coloured; lists continue on Enter
+E-053	drawn	Files-Views	piece "Markdown source, folding": tinted frontmatter block with a left line
+E-054	drawn	Files-Views	piece "Markdown source, folding": chevrons in the gutter, folded "5 lines"
+E-055	behaviour	-	Editor colours follow the app theme (Main-Light, Foundations)
+E-056	changed	Files-Views	piece "Find and replace": match counter added; options are icons
+E-057	drawn	Ref-Shortcuts	Find: F3, ⇧F3, Enter, ⇧Enter, Esc, ⇧⌘L, ⌘D
+E-058	changed	Files-Views	piece "Go to line": field under line:column in the jump bar
+E-059	drawn	Ref-Shortcuts	Editing keys
+E-060	drawn	Files-Views	piece "JSON": Format ⌥⇧F in the jump bar menu
+E-061	drawn	Files-Views	piece "JSON": Minify ⇧⌘M in the jump bar menu
+E-062	drawn	Files-Views	piece "JSON": the line is tinted and named ("Trailing comma")
+E-063	drawn	Files-Views	piece "JSON": Sort Keys check in the jump bar menu
+E-064	drawn	Files-Editor	gutter: green lines 10 and 11, blue line 12
+E-065	drawn	Files-Editor	gutter marks; a click opens the diff tab (Files-Views, Diff)
+E-066	behaviour	-	Baseline refreshes when .git changes, in worktrees too
+E-067	behaviour	-	Zoom applies to the whole window
+E-068	drawn	Files-Views	piece "Read only": lock in the jump bar, tooltip names the device
+E-069	drawn	Files-Preview	top right: pencil (Edit) when in preview, eye when editing
+E-070	changed	-	View mode is kept per file, not per pane
+E-071	behaviour	-	Split right, then switch one side to edit; no scroll sync
+E-072	drawn	Files-Preview	rendered page, column 740
+E-073	drawn	Files-Preview	code block at the bottom of the page
+E-074	drawn	Files-Preview	"Open points" task list; a tick writes to the file (proposal)
+E-075	behaviour	-	Web links open the browser; relative file links open a tab
+E-076	behaviour	-	Relative images load from the file's folder
+E-077	drawn	Files-Preview	frontmatter card at the top
+E-078	drawn	Files-Views	piece "Diagram": drawn diagram
+E-079	drawn	Files-Views	piece "Diagram": source outlined in red with the error line
+E-080	behaviour	-	```mermaid and ~~~mermaid fences are read
+E-081	drawn	Files-Views	piece "Find in preview": field, 3 / 9, previous, next, close
+E-082	behaviour	-	Plain text, no options, about 500 hits
+E-083	behaviour	-	Still unreachable, as today (proposal: delete the dead code)
+E-084	behaviour	-	An empty document shows a blank page
+E-085	changed	Files-Views	piece "Web page preview": Reload and Open in browser added to the strip
+E-086	changed	-	Reloads when the page or a file it loads changes
+E-087	drawn	Files-Views	piece "Opening": the same spinner while a page loads
+E-088	drawn	Files-Views	piece "Preview failed": one line and Open in Browser
+E-089	behaviour	-	Same limits; a refused file is named in a toast
+E-090	behaviour	-	More than 8 previews: the oldest reloads when shown again
+E-091	behaviour	-	Web links to the browser; local files as tabs
+E-092	changed	-	⌘W, ⌘S, ⌘\, ⌘1 to 9, ⌘F always reach the app
+E-093	behaviour	-	⌘F in a web page preview does nothing; Find is greyed in the Edit menu
+E-094	drawn	Files-Views	piece "Web page preview": Open in browser icon in the strip
+E-095	drawn	Files-Views	piece "Image": centred on a checkerboard
+E-096	changed	Files-Views	piece "Image": zoom out, percent, zoom in, fit; size in the jump bar
+E-097	drawn	Files-Views	pieces "Opening" and "Large file" serve images too
+E-098	changed	-	The image reloads when the file changes
+E-099	drawn	Files-Views	piece "Diff against HEAD"
+E-100	drawn	Files-Views	Diff strip: tab "totals.ts ↔ rules.ts"; the marked file is named in the tree menu (Ref-Menus)
+E-101	drawn	Files-Views	Diff strip: tab "discount.ts ↔ on disk"
+E-102	behaviour	-	Agent setup opens the same diff tab
+E-103	changed	Files-Views	piece "Diff against HEAD": side by side with syntax colours; icon switches to one column
+E-104	changed	Files-Views	no legend: removed rows red, added rows green, changed characters marked (line 13)
+E-105	drawn	Files-Views	"8 unchanged lines", "6 unchanged lines"
+E-106	drawn	Files-Views	pieces "Opening" and "Diff failed"
+E-107	changed	Files-Views	piece "Nothing differs": "No differences"
+E-108	changed	Files-Views	Diff strip: change count "2 / 3", previous, next, one-column toggle
+E-109	changed	-	The diff follows the file while it is open
+E-110	changed	Files-Preview	Notes icon at the top right, on per file
+E-111	drawn	Files-Preview	notes panel at the right
+E-112	behaviour	-	Panel width 200 px to 60%, remembered
+E-113	drawn	Files-Preview	hovered paragraph with a + mark
+E-114	behaviour	-	Selected text is quoted (300 characters), else the block
+E-115	changed	Files-Views	piece "Web page preview": dashed amber outline and a number
+E-116	changed	Files-Views	piece "New note": inline field with the quote; Esc keeps the draft
+E-117	changed	Files-Preview	accent bar plus the note's number in the margin
+E-118	changed	Files-Preview	panel: number, quote, comment; delete on hover
+E-119	behaviour	-	A click on a note scrolls to its place and flashes it
+E-120	changed	Files-Preview	trash on the hovered note; a toast offers Undo
+E-121	changed	Files-Preview	pencil on the hovered note
+E-122	changed	Ref-Menus	Notes panel menu: Clear Notes in This File (asks first)
+E-123	changed	Files-Preview	other files' notes are listed under the file name (README.md)
+E-124	changed	Files-Views	piece "No notes yet": one icon and one line
+E-125	drawn	Files-Preview	copy icon in the panel foot
+E-126	changed	Files-Preview	panel foot: target session and send; Files-Views "Send to", "Notes sent" with Undo
+E-127	behaviour	-	Same prompt format
+E-128	behaviour	-	Kept by the desktop app (spec 7), copied once from the old app
+E-129	changed	-	A note is tied to its quote and follows a rename
+E-130	changed	Files-Views	piece "Outline": opens from the symbol in the jump bar (no sidebar section)
+E-131	drawn	Files-Views	piece "Outline": list of symbols; headings for markdown
+E-132	behaviour	-	Choosing an entry moves the cursor or scrolls the preview
+E-133	changed	Files-Views	piece "Outline": the current entry is marked; typing filters
+E-134	changed	-	Code files list symbols, not # comments
+E-135	drawn	Files-Palette	piece "Voice tooltip": "Voice hold right ⌥"
+E-136	drawn	Ref-Shortcuts	Voice: tap right ⌥ to start and stop
+E-138	changed	Files-Palette	piece "Voice: listening": × on the pill; Esc also cancels
+E-139	changed	Files-Palette	piece "Voice: listening": floating pill above the focused field (no status bar)
+E-140	changed	Files-Palette	piece "Voice: last 10 seconds": the time turns amber
+E-141	drawn	Files-Palette	piece "Voice: writing it down"
+E-142	changed	-	Text goes to the focused field; an editor counts as a field
+E-143	drawn	Files-Palette	piece "Voice messages": "No speech heard"
+E-144	changed	Files-Palette	piece "Voice messages": blocked microphone with Open System Settings
+E-145	changed	Files-Palette	piece "Voice messages": "Voice is off" with Turn On
+E-152	drawn	Sessions-Sources	New worktree
+E-153	drawn	Files-Palette	piece "Worktrees and recent folders": Switch to Worktree, Remove Worktree
+E-154	drawn	Sessions-Sources	Pull requests
+E-155	drawn	Sessions-Sources	piece "Pull requests": Enter checks out ("Checking out 214 into a worktree"); Open on GitHub icon on the row
+E-156	behaviour	Files-Editor	Changed files carry M and A letters in the tree; no stage or commit (open question, D-15)

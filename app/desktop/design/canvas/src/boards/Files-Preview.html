@@ -1,0 +1,63 @@
+<!-- board w=1440 h=900 title="Preview and notes" radius=12 -->
+<div class="pd dark win" style="width: 1440px; height: 900px">
+<aside class="sb">
+<<sbtop view="files">>
+<<tree sel="prd">>
+<<sbfoot>>
+</aside>
+<main class="main">
+<div class="strip focus lead">
+<div class="tab"><span class="ell">Discount codes at checkout</span></div>
+<div class="tab"><span class="ell">discount.ts</span></div>
+<div class="tab on"><span class="ell">prd-checkout.md</span></div>
+<button class="ib" aria-label="New chat">[[plus:18]]</button>
+<span class="grow"></span>
+<button class="ib on" aria-label="Notes">[[addcomment:18]]</button>
+<button class="ib" aria-label="Edit">[[edit:18]]</button>
+<button class="ib" aria-label="Show dock">[[dockb:18]]</button>
+</div>
+<div class="jump"><span>docs</span>[[right:14]]<span>prd-checkout.md</span>[[right:14]]<b>Rules</b></div>
+<div class="body"><div class="cols">
+<div class="prev" data-cut="1"><div>
+<div class="fmc"><span>title</span><b>Discount codes at checkout</b><span>owner</span><b>checkout team</b><span>status</span><b>draft</b></div>
+<h1>Discount codes at checkout</h1>
+<p>Shoppers can enter one code on the cart page. The code lowers the total before tax and shows as its own line.</p>
+<h2>Rules</h2>
+<ul>
+<li>A code is either a fixed amount or a percent.</li>
+<li class="blk hot"><i class="nn">1</i>Percent codes apply to every item in the cart.</li>
+<li>One code per order. A second code replaces the first.</li>
+</ul>
+<table>
+<thead><tr><th>Code</th><th>Kind</th><th>Value</th></tr></thead>
+<tbody><tr><td>FIVEOFF</td><td>Amount</td><td>5.00</td></tr><tr><td>SPRING10</td><td>Percent</td><td>10</td></tr></tbody>
+</table>
+<h2>Totals</h2>
+<p class="blk hot"><i class="nn">2</i>The discount is rounded per line, then summed. The total can never go below zero.</p>
+<p class="blk hovb"><i class="nn add">[[plus:14]]</i>Tax is worked out after the discount. See <a href="#totals">totals.ts</a> for the order of steps.</p>
+<h2>Open points</h2>
+<ul class="task">
+<li class="y">[[checkbox:18]]<span>Percent codes</span></li>
+<li>[[checkoff:18]]<span>Codes that expire</span></li>
+<li>[[checkoff:18]]<span>Codes for one product group</span></li>
+</ul>
+<pre>POST /cart/code   { "code": "SPRING10" }
+200               { "total": 4410, "discount": 490 }</pre>
+</div></div>
+<aside class="np" aria-label="Notes">
+<div class="ls">
+<div class="nt"><i class="nn">1</i><div><q>Percent codes apply to every item in the cart.</q><p>Sale items are excluded. Say so here and in the table.</p></div></div>
+<div class="nt hov"><i class="nn">2</i><div><q>The discount is rounded per line, then summed.</q><p>Round once, on the order total. Per line drifts by a cent.</p></div>
+<span class="acts"><button class="ib sm" aria-label="Edit note">[[edit:14]]</button><button class="ib sm" aria-label="Delete note">[[trash:14]]</button></span></div>
+<div class="grp" style="padding: 0 8px; margin-top: 14px"><span class="ell grow">README.md</span></div>
+<div class="nt"><i class="nn">3</i><div><q>Run pnpm dev and open the cart page.</q><p>Add the seed step first.</p></div></div>
+</div>
+<div class="foot">
+<button class="sel" aria-label="Send to">[[chat:16]]<span class="ell">Discount codes at checkout</span>[[dropdown:16]]</button>
+<button class="ib" aria-label="Copy as prompt">[[copy:18]]</button>
+<button class="ib pri" aria-label="Send 3 notes">[[up:18]]</button>
+</div>
+</aside>
+</div></div>
+</main>
+</div>

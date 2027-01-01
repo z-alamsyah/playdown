@@ -2,6 +2,7 @@ name: Release
 
 # Build and publish desktop bundles when a version tag (vX.Y.Z) is pushed:
 #   git tag v0.6.1 && git push origin v0.6.1
+# From v2.0.0 on a tag is for desktop.yml, which has the Playdown with an engine.
 # Run it by hand (Actions > Release > Run workflow) for a dry run: every
 # bundle is built and kept as a workflow artifact, and nothing is released.
 #
@@ -13,7 +14,7 @@ name: Release
 on:
   push:
     tags:
-      - "v*"
+      - "v[01].*"
   workflow_dispatch:
 
 permissions:
@@ -104,8 +105,9 @@ jobs:
 
   # Runs only for a version tag, after every build has succeeded, so a failed
   # build leaves no release behind. Creates (or reuses) the draft, uploads
-  # every file, checks the set is complete, then publishes: `releases/latest`
-  # never serves a partial set.
+  # every file, checks the set is complete, then publishes, so nobody gets a
+  # partial set. `releases/latest` stays with version 2 (desktop.yml): install.sh
+  # and Playdown look further back for a system that one has no file for.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, server]
@@ -162,4 +164,4 @@ jobs:
           [ "$missing" = 0 ]
 
           gh api --method PATCH "repos/$REPO/releases/$id" \
-            -F draft=false -F make_latest=true --jq '"published: " + .html_url'
+            -F draft=false -F make_latest=false --jq '"published: " + .html_url'

@@ -1,0 +1,34 @@
+C-045	changed	Chat-Tools	"Row end words": a background command that ended is a row "Command" with "finished" (green dot) or "exit 1" (amber dot), not a line of text.
+C-053	drawn	Chat-Tools	"Tool rows, closed", "Row end words": dot (blue running, green done, amber with a red border failed, grey stopped), bold verb, detail in the code font, end word, chevron.
+C-054	changed	Chat-Tools	Rows start closed (tablet); only "Update todos" and the workflow card start open. Edit, Write, Plan and Question open on a click.
+C-055	drawn	Chat-Tools	"Tool rows, closed": the 17 verbs; any other tool by its own name.
+C-056	changed	Chat-Tools	No raw JSON while the input arrives: the row shows the verb and the blue dot ("Row end words", first row).
+C-057	changed	Chat-Tools	"Bash, open": long output scrolls inside the box (260 high), as on the tablet. No "Show N more lines".
+C-058	drawn	Chat-Tools	"Bash, open", "Bash, failed": "$ command", then the output.
+C-059	drawn	Chat-Tools	"Edit, open": diff without line numbers.
+C-060	drawn	Chat-Tools	"Write, open": the content as added lines.
+C-061	drawn	Chat-Tools	"Tool rows, closed": "Read" with the path; the row has nothing to open.
+C-062	drawn	Chat-Tools	"Update todos": done struck through with a check, in progress bold, pending with a ring.
+C-063	drawn	Chat-Tools	"Search and fetch, open": Search, Find files, Fetch, Web search with their output.
+C-064	drawn	Chat-Tools	"Plan, open": the plan as markdown.
+C-065	drawn	Chat-Tools	"Question, answered": question and answer as text.
+C-066	drawn	Chat-Tools	"Other tools, open": "create_issue" with the server "tracker", input as JSON, result.
+C-067	drawn	Chat-Tools	"Other tools, open": "NotebookRead", input as JSON plus output.
+C-068	drawn	Chat-Tools	"Other tools, open": "Read docs/checkout-flow.png" shows "[image]".
+C-069	behaviour	Chat-Tools	ToolSearch calls never get a row.
+C-070	drawn	Chat-Tools	"Row end words": running, done, failed, stopped, no result.
+C-071	drawn	Chat-Tools	"Tool rows, closed" and "Row end words": "Agent", "type · description", end word.
+C-072	drawn	Chat-Tools	"Agent, open": nested rows, then the report.
+C-073	drawn	Chat-Tools	"Row end words": the five agent rows. No stop action, as on the tablet.
+C-074	changed	Chat-Tools	No "Loading the agent's work…" line (tablet has none): the nested rows appear when they are loaded.
+C-075	drawn	Chat-Tools	"Workflow running": header "Workflow", "name · task id", "5 agents · 2m · 86k tokens"; open at first.
+C-076	drawn	Chat-Tools	"Workflow running": the line "implementer: Edit: src/checkout/discount.ts".
+C-077	drawn	Chat-Tools	"Workflow running": "Phase 2 of 4 · Implement · next: Verify" with chips done, now, to-do, skipped; "Workflow failed": failed and stopped chips.
+C-078	drawn	Chat-Tools	"Workflow running": agent rows, "Show 2 earlier agents"; "Workflow failed": "3 older agents not shown".
+C-079	drawn	Chat-Tools	"Workflow running": "implementer" unfolded to its newest steps.
+C-080	drawn	Chat-Tools	"Workflow running": "Hide steps" with the numbered list; "Workflow failed": "The oldest 30 steps are left out."; "Agent steps: loading, none, failed".
+C-081	drawn	Chat-Tools	Last line of each workflow card: "Started in the background", "Completed", "Not finished in this session", with the counts.
+C-082	drawn	Chat-Tools	"Workflow starting": "starting…", "Starting agents…".
+C-083	behaviour	Chat-Tools	In a resumed chat the card is rebuilt from the run's files and looks the same.
+C-084	drawn	Chat-Tools	"Background pill" (accent mark: agents run), "Background pill, commands only" (quiet). Shown only while something runs.
+C-085	drawn	Chat-Tools	"Running in the background": the sheet inside the pane; a row scrolls to its card. Esc and a click outside close it.

@@ -1,0 +1,52 @@
+# A yes without "full": the app may look only.
+# needs: port
+
+computer → {"cmd":"pair","open":true}
+computer ← {
+      "event": "pairing",
+      "app": {
+        "addrs": "${app_addrs:addrs}",
+        "code": "${code:code}",
+        "link": "${link:text}",
+        "name": "${computer}",
+        "qr": "${qr:text}"
+      },
+      "expires": "${expires:time}",
+      "open": true
+    }
+
+# The code counts in any case, with or without the dash.
+tablet → POST /pair
+    {"code":"${code}","deviceName":"Tablet","platform":"iPadOS 17","nonce":"tablet-nonce_1"}
+computer ← {
+      "event": "request",
+      "confirm": "${confirm}",
+      "encrypted": false,
+      "name": "Tablet",
+      "pid": "${pid:int}",
+      "platform": "iPadOS 17",
+      "via": "lan"
+    }
+computer → {"cmd":"decide","pid":"${pid}","approve":true}
+tablet ← 200
+    {
+      "access": "view",
+      "addrs": "${addrs:addrs}",
+      "computerName": "${computer}",
+      "deviceId": "${id:id}",
+      "token": "${token:key}"
+    }
+tablet → WS /ws?dt=${token}
+tablet ← 101
+tablet ← {
+      "ev": "hello",
+      "addrs": "${addrs}",
+      "device": "Tablet",
+      "home": "${home}",
+      "playdown": true,
+      "proto": 12,
+      "tailscale": "${tailscale:text?}",
+      "version": "${version:version}",
+      "view_only": true,
+      "web": "view-only"
+    }
