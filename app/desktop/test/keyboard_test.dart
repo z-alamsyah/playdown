@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart';
+import 'package:playdown_desktop/data/sample/engine.dart' show SampleEngine;
 import 'package:playdown_desktop/files/desk.dart';
 import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/state/files.dart';
@@ -352,5 +353,25 @@ void main() {
     expect(await key(up), 'go on');
     expect(await key(up), '$second Please.');
     await app.settle(const Duration(seconds: 3));
+  });
+
+  testWindow('⇧Tab goes through the permission modes, without Bypass', (tester) async {
+    final app = await pumpWindow(tester), sessions = app.read<SessionsCubit>();
+    app.window.openSession(fixPaging);
+    app.read<SampleEngine>().configure(fixPaging, mode: 'default');
+    await app.settle();
+    await tester.tap(find.descendant(of: find.byType(Composer), matching: find.byType(EditableText)).first);
+    await app.settle();
+    Future<String> next() async {
+      await press(tester, LogicalKeyboardKey.tab, shift: true);
+      await app.settle();
+      return sessions.find(fixPaging)!.mode;
+    }
+
+    expect([await next(), await next(), await next()], ['acceptEdits', 'plan', 'default']);
+    app.read<SampleEngine>().configure(fixPaging, mode: 'bypassPermissions');
+    await app.settle(const Duration(seconds: 5));
+    expect(await next(), 'default');
+    expect(typing(), 'Message');
   });
 }

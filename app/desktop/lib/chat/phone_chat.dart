@@ -1,7 +1,8 @@
 // The phone app's chat as it is, for any width of a pane, and what a Mac adds
 // around it: Enter sends, Esc and ⌃C stop, the arrows bring back earlier
-// messages, links open in a pane, a right click, copy with line breaks, find,
-// and pictures and files pasted or dropped in the message.
+// messages, ⇧Tab changes the mode, links open in a pane, a right click, copy
+// with line breaks, find, and pictures and files pasted or dropped in the
+// message.
 
 import 'dart:async';
 
@@ -12,7 +13,9 @@ import 'package:material_ui/material_ui.dart' show SelectionArea;
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/cubits.dart' show ChatSync, ChatViewCubit;
 import 'package:playdown_mobile/features/composer/attachments.dart' show AttachLimits, PickedMedia, addAttachments;
+import 'package:playdown_mobile/features/composer/composer_cubits.dart' show ComposerPicksCubit;
 import 'package:playdown_mobile/features/composer/drafts.dart' show draftKey;
+import 'package:playdown_mobile/features/composer/live_meta.dart' show modeChoices;
 import 'package:playdown_mobile/features/composer/project_files.dart' show insertMention;
 import 'package:playdown_mobile/features/composer/unsent_files.dart' show UnsentFiles;
 import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, ComposerSendMode, LiveChatBody;
@@ -130,6 +133,10 @@ class PhoneChatState extends State<PhoneChat> {
       return KeyEventResult.ignored;
     }
     final field = at.findAncestorStateOfType<EditableTextState>(), others = keys.isMetaPressed || keys.isAltPressed;
+    if (e.logicalKey == LogicalKeyboardKey.tab) {
+      if (!keys.isShiftPressed || others || keys.isControlPressed || !composer.enabled) return KeyEventResult.ignored;
+      return _nextMode(e is KeyDownEvent);
+    }
     if (e.logicalKey == LogicalKeyboardKey.arrowUp || e.logicalKey == LogicalKeyboardKey.arrowDown) {
       if (keys.isShiftPressed || others || keys.isControlPressed || !composer.enabled || field == null) {
         return KeyEventResult.ignored;
@@ -153,9 +160,27 @@ class PhoneChatState extends State<PhoneChat> {
   static final _keys = {
     LogicalKeyboardKey.enter,
     LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.tab,
     LogicalKeyboardKey.arrowUp,
     LogicalKeyboardKey.arrowDown,
   };
+
+  /// The next permission mode, as ⇧Tab does in Claude Code's terminal. Bypass
+  /// is only picked in the menu, where it asks first.
+  KeyEventResult _nextMode(bool pressed) {
+    final chat = widget.session.chat, meta = context.read<ChatViewCubit>(chat).state.meta;
+    final modes = [
+      for (final m in modeChoices(meta))
+        if (!m.danger) m.id,
+    ];
+    if (modes.isEmpty) return KeyEventResult.ignored;
+    if (pressed) {
+      final picks = context.read<ComposerPicksCubit>(chat);
+      final next = modes[(modes.indexOf('${picks.state['mode'] ?? meta?['mode']}') + 1) % modes.length];
+      picks.pick({'op': 'ui_mode', 'mode': next}, 'mode', next);
+    }
+    return KeyEventResult.handled;
+  }
 
   /// The arrow up on the first line and down on the last one, as they are on
   /// screen: an earlier message, or the draft again.
