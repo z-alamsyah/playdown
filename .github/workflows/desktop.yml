@@ -39,7 +39,13 @@ on:
       - ".github/workflows/desktop.yml"
       - "app/desktop/tool/build_app.sh"
       - "engine/mac/**"
+      - "install.sh"
   workflow_dispatch:
+    inputs:
+      as_released:
+        description: "The engine with the version of the app, as in a release. It takes the place, the data and the port of the Playdown before 2"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,6 +69,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: The engine as in a release
+        if: inputs.as_released
+        run: |
+          version=$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' app/desktop/pubspec.yaml)
+          V=$version perl -0pi -e 's/(name = "playdown-engine"\nversion = ")[^"]*/$1$ENV{V}/' engine/Cargo.toml engine/Cargo.lock
+          git diff --stat
 
       - name: One version everywhere
         env:
@@ -182,14 +195,47 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playdown-mac
+          name: ${{ inputs.as_released && 'playdown-mac-as-released' || 'playdown-mac' }}
           path: out/*
           if-no-files-found: error
           retention-days: 7
 
+  # Everyone who has the Playdown before 2 gets this one with its update button. What
+  # that does wrong cannot be put right afterwards.
+  update:
+    needs: sign
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: engine/mac
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.as_released && 'playdown-mac-as-released' || 'playdown-mac' }}
+          path: new
+      - name: The last Playdown before 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq \
+            '[.[] | select((.tag_name | test("^v[01][.]")) and any(.assets[]; .name | endswith("_aarch64.dmg")))][0].tag_name')
+          echo "$tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*_aarch64.dmg' --dir before
+          mkdir pictures
+      - run: engine/mac/update_check.sh before/*.dmg new/*.dmg pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: update-pictures
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 7
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: sign
+    needs: [sign, update]
     runs-on: ubuntu-latest
     permissions:
       contents: write

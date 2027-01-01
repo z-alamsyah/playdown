@@ -36,6 +36,13 @@ if [ "$OS" = "Darwin" ]; then
   echo "==> Downloading: $DMG_URL"
   curl -fSL --progress-bar "$DMG_URL" -o "$TMP/playdown.dmg"
   hdiutil attach "$TMP/playdown.dmg" -nobrowse -quiet -mountpoint "$MNT"
+  # An app that this macOS cannot open does not take the place of one that it can.
+  NEED=$(defaults read "$MNT/$APP.app/Contents/Info" LSMinimumSystemVersion 2>/dev/null || echo 0)
+  HAVE=$(sw_vers -productVersion)
+  if [ "${HAVE%%.*}" -lt "${NEED%%.*}" ]; then
+    echo "This Playdown needs macOS $NEED or later, and this Mac has $HAVE. Nothing was changed." >&2
+    exit 1
+  fi
   # Copy next to the installed app, then swap: a stop halfway leaves the old
   # one whole.
   NEW="/Applications/.$APP.app.new"
