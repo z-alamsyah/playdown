@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, setContext, tick } from "svelte";
+  import { onDestroy, onMount, setContext, tick, untrack } from "svelte";
   import { terminal } from "../stores/terminal.svelte";
   import { drag } from "../stores/drag.svelte";
   import type { MenuItem } from "../stores/ui.svelte";
@@ -7,12 +7,14 @@
   import { claudeUi } from "./store.svelte";
   import { revealItemInDir } from "@tauri-apps/plugin-opener";
   import { chatLinks } from "./links";
+  import type { Row } from "./model.svelte";
   import { dayBreak, fmtClock, fmtDuration, fmtFull, localReply, splitAttached } from "./tools";
   import Rows from "./Rows.svelte";
   import PermissionCard from "./PermissionCard.svelte";
   import Composer from "./Composer.svelte";
   import AgentsPill from "./AgentsPill.svelte";
   import CopyButton from "./CopyButton.svelte";
+  import { TOP, WINDOW, atTop, drawn, earlier, latest, type Start } from "./window";
   import "./claude-ui.css";
 
   // A chat-UI Claude session in the terminal stage: same slot, same
@@ -63,14 +65,51 @@
   // leaves the view short of the bottom for a moment, and reading that as
   // "scrolled away" stopped the chat following a fast reply.
   function onScroll() {
-    if (!scroller) return;
+    if (!scroller || !visible) return; // hidden: the messages are off the page
     const top = scroller.scrollTop;
     const gap = scroller.scrollHeight - top - scroller.clientHeight;
     if (top < lastTop - 1 && gap > 2) stick = false;
     else if (gap < 40) stick = true;
     lastTop = top;
+    if (!stick && top < NEAR_TOP) void showEarlier();
     schedulePin();
   }
+
+  // Only the end of a long chat is on the page (window.ts), and nothing of a
+  // chat that is not shown: messages are what takes the memory.
+  const NEAR_TOP = 800;
+  let start = $state.raw<Start>(TOP);
+  /** Rows to keep when cutting back; grows when they do not fill the pane. */
+  let size = WINDOW;
+  const turns = $derived(session?.chat.turns ?? []);
+  // Before the page is updated, so a long history is never drawn in full.
+  $effect.pre(() => {
+    const n = drawn(turns, start);
+    if (n < 0 || (stick && n > size * 2)) start = latest(turns, size);
+  });
+  let growing = false;
+  /** Draw the rows before the first one, without moving what you are reading. */
+  async function showEarlier(from: Start = earlier(turns, start)) {
+    if (!scroller || growing || atTop(start)) return;
+    growing = true;
+    const was = scroller.scrollHeight - scroller.scrollTop;
+    start = from;
+    await tick();
+    if (scroller && !stick) scroller.scrollTop = lastTop = scroller.scrollHeight - was;
+    growing = false;
+  }
+  /** Have a turn (and one of its rows) on the page, to scroll to it. */
+  async function reveal(turn: number, row = 0) {
+    if (turn < 0) return;
+    stick = false;
+    if (turn < start.turn || (turn === start.turn && row < start.row)) await showEarlier({ turn, row: 0 });
+  }
+  /** Have the card of a tool call on the page (AgentsPill jumps to it). */
+  function revealTool(id: string) {
+    const has = (rows: Row[]): boolean => rows.some((r) => r.kind === "tool" && (r.id === id || has(r.children)));
+    return reveal(turns.findIndex((t) => has(t.rows)));
+  }
+
   function toLatest() {
     if (!scroller) return;
     stick = true;
@@ -102,9 +141,10 @@
         break;
       }
     }
-    const key = cur?.dataset.turn;
-    const turn = key ? session.chat.turns.find((t) => t.key === key) : undefined;
-    if (!key || !turn?.user) {
+    // A turn drawn from its middle has its message above everything here.
+    const turn = cur ? turns.find((t) => t.key === cur.dataset.turn) : start.row ? turns[start.turn] : undefined;
+    const key = turn?.key;
+    if (!key || !turn?.user || turn.user.command) {
       pinned = null;
       return;
     }
@@ -118,7 +158,8 @@
     void pinH;
     schedulePin();
   });
-  function jumpToPinned() {
+  async function jumpToPinned() {
+    if (pinned) await reveal(turns.findIndex((t) => t.key === pinned?.key));
     const el = pinned && content?.querySelector<HTMLElement>(`.cu-user[data-turn="${CSS.escape(pinned.key)}"]`);
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -131,7 +172,13 @@
       session.attach = (paths) => void composer?.attach(paths);
     }
     ro = new ResizeObserver(() => {
-      if (stick && scroller) scroller.scrollTop = scroller.scrollHeight;
+      if (!scroller || !visible) return;
+      if (stick) scroller.scrollTop = scroller.scrollHeight;
+      // Too few rows to scroll (small ones, or a tall pane): add some.
+      if (!atTop(start) && scroller.scrollHeight < scroller.clientHeight + NEAR_TOP) {
+        size += WINDOW;
+        void showEarlier();
+      }
       schedulePin();
     });
     if (content) ro.observe(content);
@@ -146,7 +193,8 @@
     if (focused && visible && !session?.pending.length) void tick().then(() => composer?.focus());
   });
   $effect(() => {
-    if (visible && scroller && stick) scroller.scrollTop = scroller.scrollHeight;
+    // Back on screen: where it was, or at the end when following.
+    if (visible && scroller) untrack(() => (scroller!.scrollTop = stick ? scroller!.scrollHeight : lastTop));
   });
 
   // Text sent to "the terminal" (voice, annotations, skills) lands in the
@@ -187,7 +235,7 @@
   {/if}
   {#if session}
     <div class="cu-scroll-wrap">
-    {#if pinned}
+    {#if pinned && visible}
       <div class="cu-pin-row" style:transform="translateY({pinned.shift}px)">
         <button class="cu-pinned" bind:clientHeight={pinH} onclick={jumpToPinned} title="Go to this message"><span class="cu-pinned-text">{pinned.text}</span></button>
       </div>
@@ -200,9 +248,10 @@
     {/if}
     <div class="cu-scroll" bind:this={scroller} onscroll={onScroll}>
       <div class="cu-content" bind:this={content}>
+        {#if visible}
         {#if session.loading}
           <div class="cu-faint cu-center">Loading conversation…</div>
-        {:else if session.chat.truncated}
+        {:else if session.chat.truncated && atTop(start)}
           <div class="cu-faint cu-center">Earlier messages are not shown.</div>
         {/if}
         {#if !session.chat.turns.length && !session.loading}
@@ -212,9 +261,11 @@
             <div class="cu-faint">Type a message below. Claude Code runs on this computer with your usual settings.</div>
           </div>
         {/if}
-        {#each session.chat.turns as t, i (t.key)}
+        {#each turns.slice(start.turn) as t, k (t.key)}
+          {@const i = start.turn + k}
+          {@const cut = k === 0 ? start.row : 0}
           {@const lr = localReply(t)}
-          {@const brk = dayBreak(session.chat.turns[i - 1]?.at ?? session.chat.turns[i - 1]?.endAt, t.at ?? t.endAt)}
+          {@const brk = cut ? null : dayBreak(turns[i - 1]?.at ?? turns[i - 1]?.endAt, t.at ?? t.endAt)}
           {#if brk}<div class="cu-divider cu-day"><span>{brk}</span></div>{/if}
           <div class="cu-turn">
             {#if lr?.label}
@@ -223,7 +274,9 @@
               <div class="cu-cmdline">{t.user?.text}</div>
               <div class="cu-notice">{lr.text}</div>
             {:else}
-              {#if t.user?.command}
+              {#if cut}
+                <div class="cu-faint cu-center">Scroll up for the earlier steps.</div>
+              {:else if t.user?.command}
                 <div class="cu-cmdline">{t.user.text}</div>
               {:else if t.user}
                 {@const att = splitAttached(t.user.text)}
@@ -253,7 +306,7 @@
                   {#if t.at}<span title={fmtFull(t.at)}>{fmtClock(t.at)}</span>{/if}
                 </div>
               {/if}
-              <Rows rows={t.rows} {session} />
+              <Rows rows={cut ? t.rows.slice(cut) : t.rows} {session} />
             {/if}
             {#if t.done && !lr}
               {@const reply = t.rows.flatMap((r) => (r.kind === "text" ? [r.text] : [])).join("\n\n").trim()}
@@ -265,7 +318,7 @@
               {#if parts.length || reply}
                 <div class="cu-turn-meta" title={t.endAt ? fmtFull(t.endAt) : undefined}>
                   <!-- Not while this reply is still being written. -->
-                  {#if reply && !(session.chat.busy && i === session.chat.turns.length - 1)}<CopyButton text={reply} title="Copy reply" />{/if}
+                  {#if reply && !(session.chat.busy && i === turns.length - 1)}<CopyButton text={reply} title="Copy reply" />{/if}
                   {parts.join(" · ")}
                 </div>
               {/if}
@@ -278,6 +331,7 @@
         {#if session.error}
           <div class="cu-notice error">{session.error}</div>
         {/if}
+        {/if}
       </div>
     </div>
     </div>
@@ -288,7 +342,7 @@
           <PermissionCard {session} req={session.pending[0]} active={focused && visible} />
         {/key}
       {/if}
-      <AgentsPill {session} />
+      <AgentsPill {session} {revealTool} />
       <!-- Stays mounted under a request card, so a half-typed message survives. -->
       <Composer bind:this={composer} {session} />
     </div>

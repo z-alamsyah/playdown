@@ -7,7 +7,7 @@
 
   // The bar above the composer: what works in the background, wherever the chat is
   // scrolled to. A click lists all of it, and a row there jumps to its card.
-  let { session }: { session: ClaudeUiSession } = $props();
+  let { session, revealTool }: { session: ClaudeUiSession; revealTool: (id: string) => Promise<void> } = $props();
 
   let open = $state(false);
 
@@ -45,9 +45,11 @@
     if (!total) open = false;
   });
 
-  function jump(id: string, block: ScrollLogicalPosition) {
+  async function jump(card: "wf" | "cu-tool", toolId: string | undefined, block: ScrollLogicalPosition) {
     open = false;
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block });
+    if (!toolId) return;
+    await revealTool(toolId);
+    document.getElementById(`${card}-${toolId}`)?.scrollIntoView({ behavior: "smooth", block });
   }
 </script>
 
@@ -61,12 +63,12 @@
       <div class="cu-pop" role="dialog" aria-label="Running in the background">
         {#each runs as t (t.id)}
           {@const live = t.wf?.agents.filter(agentRunning) ?? []}
-          <button class="cu-pop-wf" onclick={() => jump(`wf-${t.id}`, "start")}>
+          <button class="cu-pop-wf" onclick={() => jump("wf", t.id, "start")}>
             <span class="cu-pop-name">{t.wf?.name ?? "Workflow"}</span>
             <span class="cu-faint">{live.length} active</span>
           </button>
           {#each live as a (a.agentId ?? a.index)}
-            <button class="cu-pop-agent" onclick={() => jump(`wf-${t.id}`, "start")}>
+            <button class="cu-pop-agent" onclick={() => jump("wf", t.id, "start")}>
               {@render ring()}
               <span class="cu-pop-label">{a.label}</span>
               <span class="cu-pop-line">{agentLine(a)}</span>
@@ -76,7 +78,7 @@
           {/each}
         {/each}
         {#each agents as r (r.id)}
-          <button class="cu-pop-agent" onclick={() => jump(`cu-tool-${r.toolId}`, "center")}>
+          <button class="cu-pop-agent" onclick={() => jump("cu-tool", r.toolId, "center")}>
             {@render ring()}
             <span class="cu-pop-label" title={typeOf(chat.toolRow(r.toolId))}>{r.name}</span>
             <span class="cu-pop-line">{step(r)}</span>
@@ -84,7 +86,7 @@
           </button>
         {/each}
         {#each commands as r (r.id)}
-          <button class="cu-pop-agent" onclick={() => jump(`cu-tool-${r.toolId}`, "center")}>
+          <button class="cu-pop-agent" onclick={() => jump("cu-tool", r.toolId, "center")}>
             <span class="cu-run-dot"></span>
             <span class="cu-pop-label">{r.name}</span>
             <span class="cu-pop-line">command</span>

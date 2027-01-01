@@ -597,7 +597,7 @@ mark.pv-hit.on {
   word-wrap: break-word;
 }
 
-.markdown-body > *:first-child {
+.markdown-body:where(:not(.cu-cont)) > *:first-child {
   margin-top: 0;
 }
 .markdown-body h1,

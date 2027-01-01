@@ -4,7 +4,7 @@
 // own work nests under its Agent card via parent_tool_use_id.
 
 import { resultText, type ContentBlock, type Json, type Line } from "./protocol";
-import { isAgentTool } from "./tools";
+import { isAgentTool, shownMeta } from "./tools";
 import { readModelUsage } from "./usage";
 import { agentRunning, applyProgress, applyToolCalls, newWorkflow, taskLine, type TaskLine, type WfState } from "./workflow";
 
@@ -361,7 +361,7 @@ export class ChatModel {
     if (!t) return;
     t.result = resultText(b.content);
     t.isError = !!b.is_error;
-    if (meta && typeof meta === "object") t.meta = meta;
+    if (meta && typeof meta === "object") t.meta = shownMeta(meta, t.result);
     t.done = true;
     // An Agent launched in the background returns a receipt, not a result.
     if (isAgentTool(t.name) && /^Async agent launched/.test(t.result ?? "")) {

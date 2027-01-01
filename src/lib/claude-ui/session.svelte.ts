@@ -21,6 +21,7 @@ import {
   type PermissionRequest,
 } from "./protocol";
 import { splitAttached, withFiles } from "./tools";
+import { mayRest, ties } from "./idle";
 
 /** How long to wait for Claude to take up a finished background agent (it starts in about 0.1 s). */
 const WAKE_MS = 3000;
@@ -209,6 +210,7 @@ export class ClaudeUiSession {
     this.error = null;
     this.emitStatus();
     try {
+      await this.resting; // the one before it must be gone: they share the session file
       this.unlisten.push(
         await listen<string>(`claude://${this.id}`, (e) => this.onLine(e.payload)),
         await listen<{ code: number | null; stderr: string }>(`claude-exit://${this.id}`, (e) => this.onExit(e.payload)),
@@ -223,6 +225,7 @@ export class ClaudeUiSession {
         resume: this.fork?.id ?? this.sessionId,
         forkAt: this.fork?.at ?? null,
         model: this.wantModel,
+        effort: this.chat.effort,
         permissionMode: this.wantMode !== "default" ? this.wantMode : null,
       });
       if (this.disposed) {
@@ -235,6 +238,8 @@ export class ClaudeUiSession {
       if (this.exitedSeq === seq) throw new Error("Claude Code stopped before it was ready.");
       this.fork = null; // the new session exists now; a restart resumes it by its own id
       this.running = true;
+      this.used();
+      this.restTimer ??= setInterval(() => void this.restIfUnused(), 60_000);
       const init = requestId();
       this.pendingCtl.set(init, (r) => {
         if (Array.isArray(r.commands)) this.chat.commands = r.commands;
@@ -255,7 +260,52 @@ export class ClaudeUiSession {
     }
   }
 
+  // ---- an unused process -----------------------------------------------------
+
+  private usedAt = Date.now();
+  private used() {
+    this.usedAt = Date.now();
+  }
+  private restTimer: ReturnType<typeof setInterval> | null = null;
+  /** Ending the process of an unused chat, until it is gone. */
+  private resting: Promise<void> | null = null;
+  /** This process holds something a new one would not have (idle.ts). */
+  private tied = false;
+  /** A turn has ended: Claude Code has the conversation on disk. */
+  private talked = false;
+
+  /** End the process of a chat nobody used for a while (idle.ts). Nothing changes
+   *  on screen, and the next message starts it again where it was. */
+  private async restIfUnused() {
+    const may = mayRest({
+      unused: Date.now() - this.usedAt,
+      running: this.running,
+      idle: this.status === "idle",
+      background: this.chat.running.length + this.chat.wfTools.filter((t) => wfRunning(t.wf)).length,
+      queued: !!this.queued,
+      resumable: !!this.sessionId && !this.fork && this.talked,
+      tied: this.tied,
+      ultracode: this.chat.ultracode,
+    });
+    if (!may) return;
+    this.stopRestTimer();
+    this.wantMode = this.chat.permissionMode; // plan mode, for one, is also left by Claude
+    this.running = false;
+    this.warmed = false;
+    this.pendingCtl.clear();
+    this.pendingErr.clear();
+    this.dropListeners(); // its exit is no news
+    this.resting = invoke<void>("claude_close", { id: this.id }).catch(() => {});
+    await this.resting;
+    this.resting = null;
+  }
+  private stopRestTimer() {
+    if (this.restTimer) clearInterval(this.restTimer);
+    this.restTimer = null;
+  }
+
   private async write(line: string) {
+    this.used();
     await invoke("claude_send", { id: this.id, line });
   }
 
@@ -297,6 +347,7 @@ export class ClaudeUiSession {
 
   /** Keep the model pill in step with /model and /effort, however they were sent. */
   private trackCommand(t: string) {
+    if (/^\/(add-dir|mcp)\b/.test(t)) this.tied = true; // holds for this process only
     let m: RegExpExecArray | null;
     if ((m = /^\/model\s+(\S+)/.exec(t))) this.wantModel = m[1] === "default" ? null : m[1];
     else if ((m = /^\/effort\s+ultracode(?:\s+(on|off))?\s*$/.exec(t))) this.chat.ultracode = m[1] !== "off";
@@ -362,7 +413,10 @@ export class ClaudeUiSession {
   async allow(req: PermissionRequest, opts: { always?: boolean; updatedInput?: Json; setMode?: string } = {}) {
     this.take(req);
     const perms: Json[] = [];
-    if (opts.always && req.suggestions?.length) perms.push(...req.suggestions);
+    if (opts.always && req.suggestions?.length) {
+      perms.push(...req.suggestions);
+      if (req.suggestions.some((s: Json) => s?.destination === "session")) this.tied = true;
+    }
     if (opts.setMode) {
       perms.push({ type: "setMode", mode: opts.setMode, destination: "session" });
       this.chat.permissionMode = opts.setMode;
@@ -396,6 +450,9 @@ export class ClaudeUiSession {
       else eb?.(String(r.error ?? "The request was refused."));
       return;
     }
+    this.used();
+    if (ties(line)) this.tied = true;
+    if (line.type === "result") this.talked = true;
     const before = this.status;
     const agents = this.chat.running.filter((r) => r.kind !== "command" && !r.waits).length;
     this.chat.ingest(line);
@@ -472,6 +529,8 @@ export class ClaudeUiSession {
   }
 
   private onExit(p: { code: number | null; stderr: string }) {
+    this.stopRestTimer();
+    this.tied = false;
     this.running = false;
     this.exitedSeq = this.startSeq;
     this.pending = [];
@@ -614,10 +673,12 @@ export class ClaudeUiSession {
     this.stopExtras();
     this.awaitWake(false);
     this.stopWatching();
+    this.stopRestTimer();
     // A start in flight may already have a process that `running` does not
     // show yet: let it finish (it ends the process itself once it sees
     // `disposed`), then close. Resolves when the process is gone.
     await this.startP?.catch(() => {});
+    await this.resting;
     this.dropListeners();
     if (this.running) await invoke("claude_close", { id: this.id }).catch(() => {});
     this.running = false;

@@ -4,7 +4,8 @@
   import { markPaths } from "./links";
 
   // Playdown's own renderer (raw HTML off) and .markdown-body styles.
-  let { text }: { text: string } = $props();
+  // `cont`: goes on from the block above it (StreamText).
+  let { text, cont = false }: { text: string; cont?: boolean } = $props();
 
   let highlighted = $state(false);
   onMount(() => {
@@ -33,4 +34,4 @@
 </script>
 
 <!-- Link clicks are handled by the transcript (links.ts). -->
-<div class="markdown-body cu-md" bind:this={box}>{@html html}</div>
+<div class="markdown-body cu-md" class:cu-cont={cont} bind:this={box}>{@html html}</div>
