@@ -22,6 +22,7 @@ use crate::scenario::Scenario;
 use crate::settings::Settings;
 use rand::Rng;
 use serde_json::{json, Value};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -179,7 +180,7 @@ async fn run(
                 }
             }
             _ = look.tick() => {
-                if let Some(line) = command(&home) {
+                if let Some(line) = command(&home.dir().join("demo/group")) {
                     act(&line, &api, &group, &key, server.as_mut(), &mut tasks);
                 }
             }
@@ -191,12 +192,16 @@ async fn run(
     }
 }
 
-/// What someone wrote into `demo/group`, to have something happen.
-fn command(home: &Home) -> Option<String> {
-    let path = home.dir().join("demo/group");
-    let line = std::fs::read_to_string(&path).ok()?;
-    let _ = std::fs::remove_file(&path);
-    Some(line.trim().to_string())
+/// What someone wrote into this file, to have something happen.
+fn command(file: &Path) -> Option<String> {
+    let line = std::fs::read_to_string(file).ok()?;
+    let line = line.trim();
+    // Just made, and what it says is still to come.
+    if line.is_empty() {
+        return None;
+    }
+    let _ = std::fs::remove_file(file);
+    Some(line.to_string())
 }
 
 fn act(
@@ -381,5 +386,21 @@ impl Reach for Inside {
     fn fetch(&self, through: Through, what: Value) -> Fetched {
         let (state, through) = (self.state.clone(), self.through(through));
         Box::pin(async move { Some(fetched(&state, &through, &what).await) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_command_counts_once_it_is_written() {
+        let file = crate::home::of_a_test("pretend-group").join("group");
+        std::fs::write(&file, "").unwrap();
+        assert_eq!(command(&file), None);
+        assert!(file.exists());
+        std::fs::write(&file, "offline\n").unwrap();
+        assert_eq!(command(&file).as_deref(), Some("offline"));
+        assert!(!file.exists());
     }
 }
