@@ -89,6 +89,10 @@ jobs:
         working-directory: engine
         run: cargo build --locked --features demo
 
+      # The engine asks the person's login shell, zsh on a Mac. The runner's is bash,
+      # which does not read the profile that the tests write.
+      - run: sudo chsh -s /bin/zsh "$USER"
+
       - name: Test
         working-directory: app/desktop
         env:
