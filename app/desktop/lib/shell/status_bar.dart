@@ -294,17 +294,21 @@ class _Item extends StatelessWidget {
   final (String, Widget)? opens;
   final String? tip;
 
-  /// On the ground of the theme, not on the colour of the bar.
+  /// On a round ground of the theme, not on the colour of the bar.
   final bool themed;
 
   @override
   Widget build(BuildContext context) {
     Widget body(bool hovered) => Container(
-      height: 29,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      color: themed
-          ? (hovered ? Color.alphaBlend(Ink.hover, PdColors.elev) : PdColors.elev)
-          : (hovered ? _ink.withValues(alpha: .1) : null),
+      height: themed ? 21 : 29,
+      margin: themed ? const EdgeInsets.symmetric(vertical: 4) : null,
+      padding: EdgeInsets.symmetric(horizontal: themed ? 8 : 6),
+      decoration: BoxDecoration(
+        color: themed
+            ? (hovered ? Color.alphaBlend(Ink.hover, PdColors.elev) : PdColors.elev)
+            : (hovered ? _ink.withValues(alpha: .1) : null),
+        borderRadius: themed ? BorderRadius.circular(5) : null,
+      ),
       child: DefaultTextStyle(
         style: ui(12, w: FontWeight.w500, color: themed ? Ink.muted : _ink),
         maxLines: 1,
