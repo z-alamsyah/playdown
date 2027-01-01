@@ -49,6 +49,9 @@ void main() {
   });
   tearDownAll(() => demo.end());
 
+  /// Not only answered: for a moment it still asks then.
+  bool rests(SessionRef ref) => !const [SessionState.work, SessionState.ask].contains(sessions.find(ref)!.state);
+
   /// A chat as its pane has it.
   Future<(SessionRef, ChatViewCubit, ChatSync, void Function())> chat([String prompt = '']) async {
     final ref = await sessions.start(place: shop, prompt: prompt);
@@ -107,17 +110,17 @@ void main() {
     sessions.answer(ref, allow: true);
     await until(() => said(view).contains('It ran.'), 'the run');
     expect(said(view), contains('sum 42'));
-    await until(() => sessions.find(ref)!.state != SessionState.work, 'the end of the turn');
+    await until(() => rests(ref), 'the end of the turn');
     expect(sessions.send(ref, 'run touch never'), isTrue);
     await until(() => sessions.find(ref)!.ask != null, 'the second question');
     sessions.answer(ref, allow: false);
     await until(() => said(view).contains('Then not.'), 'the no');
     expect(File('${demo.home.path}.of/web-shop/never').existsSync(), isFalse);
-    await until(() => sessions.find(ref)!.state != SessionState.work, 'the end of the turn');
+    await until(() => rests(ref), 'the end of the turn');
     sessions.send(ref, 'wait');
     await until(() => said(view).contains('I wait.'), 'it working');
     sessions.stop(ref);
-    await until(() => sessions.find(ref)!.state != SessionState.work, 'it stopped');
+    await until(() => rests(ref), 'it stopped');
     close();
     sessions.end(ref);
   });
@@ -175,12 +178,12 @@ void main() {
     final (ref, view, _, close) = await chat('remember blue');
     await until(() => said(view).contains('You said: remember blue'), 'the answer');
     final turn = view.state.turns.firstWhere((t) => t.isUser);
-    await until(() => sessions.find(ref)!.state != SessionState.work, 'the end of the turn');
+    await until(() => rests(ref), 'the end of the turn');
     sessions.send(ref, 'and red');
     await until(() => said(view).contains('You said: and red'), 'the second');
     final red = view.state.turns.lastWhere((t) => t.isUser);
     expect(red.ix, isNot(turn.ix));
-    await until(() => sessions.find(ref)!.state != SessionState.work, 'the end of the turn');
+    await until(() => rests(ref), 'the end of the turn');
     final copy = await sessions.fork(ref, ix: red.ix, key: '${red.json['k']}', before: const []);
     final its = deps.lease<ChatViewCubit>(copy.chat);
     await until(() => said(its.it).contains('remember blue'), 'the copy');
@@ -211,7 +214,7 @@ void main() {
     final terms = deps.read<TerminalsCubit>();
     final (ref, view, _, close) = await chat('keep this');
     await until(() => said(view).contains('You said: keep this'), 'the answer');
-    await until(() => sessions.find(ref)!.state != SessionState.work, 'the end of the turn');
+    await until(() => rests(ref), 'the end of the turn');
     final id = (await sessions.asTerminal(ref))!, hide = terms.show(id);
     String text() => terms.screen(id)!.buffer.lines.toList().map((l) => l.getText().trimRight()).join('\n');
     await until(() => text().contains('going on'), 'Claude in it');

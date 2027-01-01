@@ -124,7 +124,18 @@ esac
     final sock = File('${home.path}/engine.sock');
     await until(() => FileSystemEntity.typeSync(sock.path) == FileSystemEntityType.notFound, 'the engine gone');
     await deps.close();
-    home.deleteSync(recursive: true);
-    if (person.existsSync()) person.parent.deleteSync(recursive: true);
+    for (final folder in [home, if (person.existsSync()) person.parent]) {
+      // A program that the engine asked something may still write its last there.
+      Object? left;
+      await until(() {
+        try {
+          folder.deleteSync(recursive: true);
+          return true;
+        } on FileSystemException catch (e) {
+          left = e;
+          return !folder.existsSync();
+        }
+      }, '${folder.path} gone: $left');
+    }
   }
 }
