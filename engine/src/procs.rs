@@ -600,9 +600,10 @@ mod tests {
             assert!(end(pid, started, false).is_err(), "{pid}");
         }
         // Again, right away: over a time that says something.
-        let again = Instant::now();
+        let read = || procs.last.lock().unwrap().as_ref().unwrap().at;
+        let first = read();
         assert_eq!(procs.top("mem", 1)["rows"].as_array().unwrap().len(), 1);
-        assert!(again.elapsed() >= Duration::from_millis(400));
+        assert!(read() - first >= APART);
     }
 
     #[test]
