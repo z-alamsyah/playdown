@@ -18,7 +18,9 @@ use tokio_rustls::rustls::client::danger::{
     HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier,
 };
 use tokio_rustls::rustls::client::{AlwaysResolvesClientRawPublicKeys, Resumption};
-use tokio_rustls::rustls::crypto::{ring as provider, verify_tls13_signature_with_raw_key};
+use tokio_rustls::rustls::crypto::{
+    ring as provider, verify_tls13_signature_with_raw_key, CryptoProvider,
+};
 use tokio_rustls::rustls::pki_types::{
     CertificateDer, PrivatePkcs8KeyDer, ServerName, SubjectPublicKeyInfoDer, UnixTime,
 };
@@ -75,7 +77,7 @@ impl Key {
         let public = key.public_key()?.to_vec();
         let fingerprint = fingerprint_of(&public);
         let own = Arc::new(CertifiedKey::new(vec![CertificateDer::from(public)], key));
-        let (rules, anyone) = (Arc::new(provider::default_provider()), Arc::new(Anyone));
+        let (rules, anyone) = (Arc::new(rules()), Arc::new(Anyone));
         let mut client = ClientConfig::builder_with_provider(rules.clone())
             .with_protocol_versions(&[&TLS13])
             .ok()?
@@ -121,6 +123,14 @@ impl Key {
     }
 }
 
+/// What TLS is made with. rustls calls this one deprecated because it has no key
+/// exchange that withstands a quantum computer. The one that has (aws-lc-rs) is
+/// another large library, for connections that are inside Tailscale already.
+#[allow(deprecated)]
+fn rules() -> CryptoProvider {
+    provider::default_provider()
+}
+
 fn with_fingerprint<S>(tls: TlsStream<S>) -> Result<(TlsStream<S>, String), Error> {
     let public = tls.get_ref().1.peer_certificates().and_then(<[_]>::first);
     let fingerprint = fingerprint_of(public.ok_or(ErrorKind::PermissionDenied)?);
@@ -138,7 +148,7 @@ impl Anyone {
         key: &CertificateDer<'_>,
         signed: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, rustls::Error> {
-        let known = provider::default_provider().signature_verification_algorithms;
+        let known = rules().signature_verification_algorithms;
         let key = SubjectPublicKeyInfoDer::from(key.as_ref());
         verify_tls13_signature_with_raw_key(message, &key, signed, &known)
     }
