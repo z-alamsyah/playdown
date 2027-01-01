@@ -279,4 +279,78 @@ void main() {
     expect(app.window.state.panes.allTabs, isNot(contains(const ChatTab(fixPaging))));
     await app.settle(const Duration(seconds: 3));
   });
+
+  testWindow('the arrows bring back what was written in the chat, and the draft', (tester) async {
+    final app = await pumpWindow(tester), sessions = app.read<SessionsCubit>();
+    app.window.openSession(fixPaging);
+    await app.settle();
+    final message = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText)).first;
+    TextEditingController text() => tester.widget<EditableText>(message).controller;
+    // Through the lines of a longer message first.
+    Future<String> key(LogicalKeyboardKey k) async {
+      final was = text().text;
+      for (var caret = -1; text().text == was && text().selection.extentOffset != caret;) {
+        caret = text().selection.extentOffset;
+        await tester.sendKeyEvent(k);
+        await app.settle();
+      }
+      return text().text;
+    }
+
+    const up = LogicalKeyboardKey.arrowUp, down = LogicalKeyboardKey.arrowDown;
+    const first = 'The paging tests fail on the last page. Fix them.';
+    const second = 'Tests pass. Now the table: load the next page when the last row is visible.';
+    await tester.tap(message);
+    await tester.enterText(message, 'a draft');
+    await app.settle(const Duration(seconds: 1));
+    expect(await key(down), 'a draft');
+    expect(await key(up), second);
+    expect(text().selection, const TextSelection.collapsed(offset: second.length));
+    // It takes two lines here, and the caret is on the last one.
+    await tester.sendKeyEvent(up);
+    await app.settle();
+    expect(text().text, second);
+    expect(await key(up), first);
+    // No earlier one.
+    expect(await key(up), first);
+    expect(await key(down), second);
+    expect(await key(down), 'a draft');
+    expect(await key(down), 'a draft');
+
+    // Among the lines of a draft they are the caret's.
+    await tester.enterText(message, 'one\ntwo');
+    await app.settle(const Duration(seconds: 1));
+    await tester.sendKeyEvent(up);
+    await app.settle();
+    expect((text().text, text().selection.extentOffset), ('one\ntwo', 3));
+    expect(await key(up), second);
+
+    // Changed it is a new draft, and the one before is kept after what was sent.
+    await tester.enterText(message, '$second Please.');
+    await app.settle(const Duration(seconds: 1));
+    expect(await key(up), 'one\ntwo');
+    expect(await key(down), '$second Please.');
+
+    // So is what ⌃C clears.
+    if (sessions.find(fixPaging)!.state == SessionState.work) sessions.stop(fixPaging);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyC, control: true);
+    await app.settle();
+    expect(text().text, isEmpty);
+    expect(await key(up), '$second Please.');
+    expect(await key(down), isEmpty);
+
+    // Still so after another tab was there; what was sent comes last.
+    app.window.openSession(wave);
+    await app.settle();
+    app.window.openSession(fixPaging);
+    await app.settle();
+    sessions.send(fixPaging, 'go on');
+    await app.settle();
+    await tester.tap(message);
+    await app.settle();
+    expect(await key(up), 'go on');
+    expect(await key(up), '$second Please.');
+    await app.settle(const Duration(seconds: 3));
+  });
 }

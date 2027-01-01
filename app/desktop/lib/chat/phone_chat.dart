@@ -1,7 +1,7 @@
 // The phone app's chat as it is, for any width of a pane, and what a Mac adds
-// around it: Enter sends, Esc and ⌃C stop, links open in a pane, a right click,
-// copy with line breaks, find, and pictures and files pasted or dropped in the
-// message.
+// around it: Enter sends, Esc and ⌃C stop, the arrows bring back earlier
+// messages, links open in a pane, a right click, copy with line breaks, find,
+// and pictures and files pasted or dropped in the message.
 
 import 'dart:async';
 
@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show SelectionArea;
 import 'package:playdown_mobile/app/di/di.dart';
-import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
+import 'package:playdown_mobile/data/cubits.dart' show ChatSync, ChatViewCubit;
 import 'package:playdown_mobile/features/composer/attachments.dart' show AttachLimits, PickedMedia, addAttachments;
 import 'package:playdown_mobile/features/composer/drafts.dart' show draftKey;
 import 'package:playdown_mobile/features/composer/project_files.dart' show insertMention;
@@ -35,6 +35,7 @@ import 'copy_text.dart';
 import 'find.dart';
 import 'list_lines.dart';
 import 'message_menu.dart';
+import 'recall.dart';
 import 'typing.dart';
 
 class PhoneChat extends StatefulWidget {
@@ -117,13 +118,10 @@ class PhoneChatState extends State<PhoneChat> {
     ui.unfolded = widget.pattern != null;
   }
 
-  /// On the phone Enter makes a new line; here it sends, and Shift+Enter makes
-  /// the new line.
+  /// In the message field. On the phone Enter makes a new line; here it sends,
+  /// and Shift+Enter makes the new line.
   KeyEventResult _key(KeyEvent e) {
-    if (e is KeyUpEvent) return KeyEventResult.ignored;
-    if (e.logicalKey != LogicalKeyboardKey.enter && e.logicalKey != LogicalKeyboardKey.numpadEnter) {
-      return KeyEventResult.ignored;
-    }
+    if (e is KeyUpEvent || !_keys.contains(e.logicalKey)) return KeyEventResult.ignored;
     final at = FocusManager.instance.primaryFocus?.context, composer = at?.findAncestorWidgetOfExactType<Composer>();
     if (composer == null || at!.findAncestorStateOfType<PhoneChatState>() != this) return KeyEventResult.ignored;
     final text = composer.controller, keys = HardwareKeyboard.instance;
@@ -131,20 +129,59 @@ class PhoneChatState extends State<PhoneChat> {
     if (text == null || text.value.composing.isValid && !text.value.composing.isCollapsed) {
       return KeyEventResult.ignored;
     }
+    final field = at.findAncestorStateOfType<EditableTextState>(), others = keys.isMetaPressed || keys.isAltPressed;
+    if (e.logicalKey == LogicalKeyboardKey.arrowUp || e.logicalKey == LogicalKeyboardKey.arrowDown) {
+      if (keys.isShiftPressed || others || keys.isControlPressed || !composer.enabled || field == null) {
+        return KeyEventResult.ignored;
+      }
+      return _earlier(field, up: e.logicalKey == LogicalKeyboardKey.arrowUp);
+    }
     if (keys.isShiftPressed) {
       // As typed: the field scrolls to the caret, ⌘Z takes it back, and
       // onChanged is told.
-      at.findAncestorStateOfType<EditableTextState>()?.userUpdateTextEditingValue(
-        withNewLine(text.value),
-        SelectionChangedCause.keyboard,
-      );
+      field?.userUpdateTextEditingValue(withNewLine(text.value), SelectionChangedCause.keyboard);
       return KeyEventResult.handled;
     }
-    if (keys.isMetaPressed || keys.isAltPressed || keys.isControlPressed) return KeyEventResult.ignored;
+    if (others || keys.isControlPressed) return KeyEventResult.ignored;
     final something = text.text.trim().isNotEmpty || composer.attachments.isNotEmpty;
     if (e is KeyDownEvent && composer.enabled && something && composer.sendMode == ComposerSendMode.send) {
       composer.onSend?.call(text.text);
     }
+    return KeyEventResult.handled;
+  }
+
+  static final _keys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+  };
+
+  /// The arrow up on the first line and down on the last one, as they are on
+  /// screen: an earlier message, or the draft again.
+  KeyEventResult _earlier(EditableTextState field, {required bool up}) {
+    final now = field.textEditingValue, drawn = field.renderEditable;
+    if (!now.selection.isValid || !now.selection.isCollapsed) return KeyEventResult.ignored;
+    final edge = drawn.getLocalRectForCaret(TextPosition(offset: up ? 0 : now.text.length));
+    final caret = drawn.getLocalRectForCaret(now.selection.extent);
+    if ((caret.top - edge.top).abs() > drawn.preferredLineHeight / 2) return KeyEventResult.ignored;
+    final chat = widget.session.chat, view = context.read<ChatViewCubit>(chat).state;
+    final text = context
+        .read<Recall>(chat)
+        .step(
+          now.text,
+          up: up,
+          sent: sentIn(view),
+          older: view.olderAvailable ? () => unawaited(context.read<ChatSync>(chat).loadOlder()) : null,
+        );
+    if (text == null) return KeyEventResult.ignored;
+    field.userUpdateTextEditingValue(
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+      SelectionChangedCause.keyboard,
+    );
     return KeyEventResult.handled;
   }
 
@@ -185,9 +222,9 @@ class PhoneChatState extends State<PhoneChat> {
   }
 
   /// Esc and ⌃C that nothing else wanted, as in Claude Code's terminal: both
-  /// stop the turn. When there is none ⌃C clears the message (⌘Z brings it
-  /// back), and with nothing to clear a second one ends the session. A turn
-  /// that does not stop does not keep one from that.
+  /// stop the turn. When there is none ⌃C clears the message (⌘Z and the arrow
+  /// up bring it back), and with nothing to clear a second one ends the session.
+  /// A turn that does not stop does not keep one from that.
   KeyEventResult _unused(KeyEvent e) {
     final keys = HardwareKeyboard.instance;
     if (e is! KeyDownEvent || keys.isMetaPressed || keys.isAltPressed || keys.isShiftPressed) {
@@ -208,6 +245,7 @@ class PhoneChatState extends State<PhoneChat> {
     } else if (isEsc) {
       return KeyEventResult.ignored;
     } else if (composer != null && (text!.text.isNotEmpty || composer.attachments.isNotEmpty)) {
+      context.read<Recall>(ref.chat).clear(text.text, sentIn(context.read<ChatViewCubit>(ref.chat).state));
       text.clear();
       composer.onChanged?.call('');
       unawaited(context.read<UnsentFiles>().write(draftKey(ref.chat), const []));
