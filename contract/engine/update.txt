@@ -1,4 +1,5 @@
-# A newer Playdown. It opens once this one has ended.
+# A newer Playdown. It opens once this one has ended. `busy` has the sessions that
+# work or wait for an answer: in the demo t2, t3 and c1, and now and then c2.
 # needs: demo
 # group: update
 
@@ -10,7 +11,7 @@ desktop ← {"ev": "rpc_result", "ok": true, "result": {"latest": "9.9.9", "newe
 desktop → {"op":"rpc","rid":2,"cmd":"app_update_install","args":{}}
 desktop ← {"ev": "rpc_result", "ok": true, "result": "9.9.9", "rid": 2}
 desktop → {"op":"rpc","rid":3,"cmd":"app_update_restart","args":{}}
-desktop ← {"ev": "rpc_result", "ok": true, "result": {"busy": ["t2", "t3", "c1"]}, "rid": 3}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"busy": "${busy:list}"}, "rid": 3}
 desktop → {"op":"rpc","rid":4,"cmd":"app_update_restart","args":{"force":true}}
 desktop ← {"ev": "rpc_result", "ok": true, "result": {"stops": true}, "rid": 4}
 desktop ← {"ev": "engine", "stops": true}
