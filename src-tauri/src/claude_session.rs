@@ -299,7 +299,8 @@ fn unix_command(args: &[String], env: Option<crate::shell_env::Vars>) -> Command
 
 /// Start a session. Output arrives as `claude://{id}` events, one JSON line
 /// each (non-JSON lines, e.g. a login shell's greeting, are the frontend's to
-/// skip); `claude-exit://{id}` carries the exit code and the stderr tail.
+/// skip); `claude-exit://{id}` carries the exit code and the stderr tail. It
+/// comes only when claude ends by itself, not after `claude_close`.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub fn claude_open(
@@ -438,8 +439,11 @@ fn spawn_session(
                 None
             }
         };
+        // Ended on request: no news, and the id may be in use again. An exit
+        // told now would be taken for that of the process that came after.
+        let Some(mine) = mine else { return };
         // reap() also ends what claude started and left running.
-        let code = mine.and_then(reap);
+        let code = reap(mine);
         // The group is gone now, so stderr normally ends at once. A process
         // that left the group (setsid) may still hold it: do not wait on that.
         let _ = err_done_rx.recv_timeout(Duration::from_millis(500));
@@ -755,6 +759,21 @@ mod tests {
             dead
         });
         assert!(gone, "child holding stderr outlived its session");
+    }
+
+    /// Ended on request, the id is free for the next process at once. An exit
+    /// event of the old one would come after that and be taken for the new one's.
+    #[cfg(unix)]
+    #[test]
+    fn a_session_ended_on_request_reports_no_exit() {
+        let state = ClaudeState::default();
+        let (emit, rx) = collector();
+        assert!(spawn_session(&state, "asked", "main", sh("echo up; sleep 30"), emit).unwrap());
+        assert_eq!(rx.recv_timeout(Duration::from_secs(10)).unwrap().1, "up");
+        let p = state.0.lock().unwrap().remove("asked").unwrap();
+        end(p, true);
+        // The reader is done: its sender is gone, and nothing was sent before.
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(10)), Err(std::sync::mpsc::RecvTimeoutError::Disconnected)));
     }
 
     /// A normal self-exit with nothing left behind does not wait for the grace period.

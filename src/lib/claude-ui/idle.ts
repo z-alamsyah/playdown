@@ -8,11 +8,14 @@ export const IDLE_MS = 30 * 60_000;
 /** Tools that leave something in the process which its transcript does not bring back:
  *  a wake-up or schedule, a watch, another folder. */
 const TIES = new Set(["ScheduleWakeup", "CronCreate", "Monitor", "EnterWorktree"]);
+/** An MCP server ends with the process, and a browser it drives closes with it
+ *  (Playwright, Chrome DevTools): the page and its sign-in would be gone. */
+const DRIVES_A_BROWSER = /^mcp__.*(browser|chrome|playwright|puppeteer)/i;
 
 /** Does this line from Claude tie the chat to its process? */
 export function ties(line: { type?: string; message?: { content?: unknown } }): boolean {
   const c = line.type === "assistant" ? line.message?.content : null;
-  return Array.isArray(c) && c.some((b) => b?.type === "tool_use" && TIES.has(b.name));
+  return Array.isArray(c) && c.some((b) => b?.type === "tool_use" && (TIES.has(b.name) || DRIVES_A_BROWSER.test(b.name)));
 }
 
 export interface Rest {
