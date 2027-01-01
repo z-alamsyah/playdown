@@ -31,7 +31,7 @@ Playdown puts the two halves of agent-driven work in one light window: the markd
 curl -fsSL https://raw.githubusercontent.com/z-alamsyah/playdown/main/install.sh | bash
 ```
 
-- **macOS:** installs the `.dmg` to `/Applications`, clears the quarantine flag (unsigned), launches it, and adds the `playdown` command. Intel Macs: not every release has an Intel build, so you get the newest one that does.
+- **macOS:** installs the `.dmg` to `/Applications`, clears the quarantine flag (unsigned), launches it, and adds the `playdown` command. Apple silicon with macOS 12 or later gets [version 2](#version-2-for-mac). Intel Macs get the newest 0.x release with an Intel build.
 - **Linux:** installs the `.deb` (Debian/Ubuntu/**WSL**), `.rpm` (Fedora), or falls back to the AppImage in `~/.local/bin`. The `playdown` command works from your shell.
 
 ### macOS — manual (.dmg)
@@ -59,6 +59,17 @@ pnpm install
 pnpm tauri build      # bundle for your OS
 # or: pnpm tauri dev   # run in dev mode
 ```
+
+## Version 2 for Mac
+
+On a Mac with Apple silicon and macOS 12 or later, Playdown 2 is a new app (37 MB). Linux, Windows and Intel Macs stay on 0.x, which is what most of this page describes.
+
+- **Sessions outlive the window.** An engine inside the app owns terminals and chats. They go on when you quit Playdown, unless you switch that off in Settings.
+- **Several computers in one window.** One computer is the Master, and opens terminals, chats, files and meters of the others. A Linux server joins with [`playdown-engine`](engine/README.md#on-a-linux-server).
+- **Remote access is part of the engine**, without the separate companion, and works **only over Tailscale**. The same Wi-Fi is not enough any more.
+- **Not in version 2:** SSH servers, worktrees, and the list of pull requests.
+- **Updating from 0.x** takes over your settings, shortcuts, recent folders, notes and paired devices. macOS may ask again for the folders Playdown may open.
+- **Going back:** the files of 0.x stay as they are. Stop the engine with `/Applications/Playdown.app/Contents/MacOS/playdown-engine mode off` and then the same with `stop`, quit Playdown, and install the `.dmg` of [v0.41.1](https://github.com/z-alamsyah/playdown/releases/tag/v0.41.1).
 
 ## Features
 

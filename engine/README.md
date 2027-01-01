@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/z-alamsyah/playdown/main/engine/ins
 playdown-engine remote on && playdown-engine pair    # over SSH: shows the codes, and asks you
 ```
 
-(Once there is a release. Until then: `PLAYDOWN_ENGINE_FILE=<a .tar.gz> engine/install.sh`,
+(For a build that is not released: `PLAYDOWN_ENGINE_FILE=<a .tar.gz> engine/install.sh`,
 with the file that the workflow "Engine" built.)
 
 It needs no root and no Desktop: the program goes to `~/.local/bin`, and
@@ -90,15 +90,15 @@ playdown-engine group remove <id>           # on the Master
   one, and so do messages with pictures: typing does not wait for them. The Master
   keeps nothing of a file, nor of a chat.
 
-Its folder is `~/.playdown-next` (`~/.playdown-demo` for the demo), or the one in
-`PLAYDOWN_ENGINE_HOME`. It is separate from that of the Playdown you use now, so
-the two can run beside each other. They share the voice models and quota-axi in
-`~/.playdown`.
+Its folder is `~/.playdown/engine` (`~/.playdown-demo` for the demo), or the one in
+`PLAYDOWN_ENGINE_HOME`. At the first start there it takes over what the Playdown
+before version 2 knew, such as its settings and the paired devices (`src/before.rs`),
+and leaves the files of that one as they are.
 
-**From version 2.0.0 on** the folder is `~/.playdown/engine` and the port 7423: the
-version in `Cargo.toml` alone decides (`BESIDE` in `src/home.rs`). At the first start
-there it takes over what the Playdown before knew, such as its settings and the
-paired devices (`src/before.rs`), and leaves the files of that one as they are.
+An engine before version 2.0.0 was for trying out beside that Playdown, in
+`~/.playdown-next` and at port 7424: the version in `Cargo.toml` alone decides
+(`BESIDE` in `src/home.rs`). The voice models and quota-axi are in `~/.playdown` for
+all of them.
 
 | File | What |
 |---|---|
@@ -232,7 +232,7 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
   conversation. One in which nothing was said yet is not offered.
 - **Phones, tablets and browsers** that were paired. Everything is as with
   `playdown-remote` 0.12.1, but for one thing: only Tailscale gets in.
-  - The port, 7424, is open on this computer's Tailscale addresses and on
+  - The port, 7423, is open on this computer's Tailscale addresses and on
     loopback, which Tailscale needs for the HTTPS address. Nobody on the Wi-Fi
     reaches it, and no setting changes that.
   - It opens and closes with Tailscale, and every connection ends with it. Why it
