@@ -631,7 +631,8 @@ class Real(Engine):
     on goes over its port, as from a phone; the computer's side is then a
     Playdown Desktop on the socket (K6: the group `remote`)."""
     has = {"socket", "port", "https", "playdown", "fresh"}
-    name = socket.gethostname().split(".")[0]
+    # As `computer_name` in the engine: without the domain, 40 characters at most.
+    name = socket.gethostname().split(".")[0][:40].strip()
     line, pair, port = Remote.line, Remote.pair, None
     # Recorded on a Mac, which says more of its memory.
     of_a_mac = {"frozen/rpc/computer"}

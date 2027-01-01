@@ -6,6 +6,7 @@ on:
     paths: ["engine/**", "contract/**", ".github/workflows/engine*.yml"]
   pull_request:
     paths: ["engine/**", "contract/**", ".github/workflows/engine*.yml"]
+  workflow_dispatch:
 
 # Build scripts and dependencies run in this job; read-only is enough.
 permissions:
@@ -16,8 +17,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runners are often all taken: there only what was merged is tested.
-        os: ${{ fromJSON(github.ref == 'refs/heads/main' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # macOS runners are often all taken: there only what was merged is tested,
+        # and what somebody asks for (Actions > Run workflow).
+        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
