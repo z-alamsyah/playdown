@@ -5,11 +5,12 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Material, MaterialApp, MaterialPageRoute, MaterialType;
 import 'package:playdown_mobile/app/di/app_deps.dart' show appDeps;
 import 'package:playdown_mobile/app/di/di.dart';
-import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatSyncHub;
+import 'package:playdown_mobile/data/sync/chat_sync.dart' show ChatRef, ChatSyncHub;
 import 'package:playdown_mobile/data/sync/store.dart' show ChatStore;
 import 'package:playdown_mobile/features/composer/voice.dart' show VoiceEngine;
 
 import '../chat/composer_menus.dart' show DeskNavigator;
+import '../chat/recall.dart';
 import '../commands/commands.dart';
 import '../data/caps.dart';
 import '../data/sample/engine.dart';
@@ -58,7 +59,8 @@ Deps desktopDeps([List<Setup> setups = const []]) => appDeps([
       ..lazy<NativeWindows>((_) => NativeWindows())
       ..lazy<WindowsCubit>(WindowsCubit.new)
       ..lazy<Notices>(Notices.new)
-      ..keyed<WindowCubit, String>(WindowCubit.new);
+      ..keyed<WindowCubit, String>(WindowCubit.new)
+      ..keyed<Recall, ChatRef>((_, _) => Recall());
     registerTheme(deps);
   },
   ...setups,

@@ -15,11 +15,14 @@ import 'package:playdown_desktop/settings/tools.dart' show ToolSettings;
 import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/accounts.dart';
 import 'package:playdown_desktop/state/files.dart';
+import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/settings.dart';
 import 'package:playdown_desktop/state/setup.dart';
 import 'package:playdown_desktop/state/skills.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/tools.dart';
+import 'package:playdown_desktop/state/window.dart';
+import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
@@ -363,6 +366,38 @@ void main() {
     final back = await sessions.asTerminal(chat);
     expect(terms.find(back!)!.agent, isTrue);
     terms.end(back);
+  });
+
+  test('a split has a chat or a terminal of its own', () async {
+    const c1 = SessionRef('mac', 'c1');
+    final windows = deps.read<WindowsCubit>(), id = windows.openWork(proj), w = deps.read<WindowCubit>(id);
+    w.panes((_) => Panes.of(const [ChatTab(c1)]));
+    await w.split(DropSide.right);
+    final chat = (w.state.tab! as ChatTab).session;
+    expect(chat, isNot(c1));
+    expect(sessions.find(chat)!.place, proj);
+    expect(w.state.panes.leaves.map((l) => l.tabs), [
+      const [ChatTab(c1)],
+      [ChatTab(chat)],
+    ]);
+    sessions.end(chat);
+    await until(() => w.state.panes.leaves.length == 1, 'the end of its pane');
+
+    final first = await terms.open(proj);
+    w.panes((_) => Panes.of([TerminalTab(first)]));
+    final dock = [...w.state.bench.dock]..remove(first);
+    w.dropOnPane(TerminalTab(first), null, w.state.panes.focused, DropSide.centre);
+    await w.split(DropSide.down);
+    final second = (w.state.tab! as TerminalTab).id;
+    expect(second, isNot(first));
+    expect(terms.find(second)!.place, proj);
+    expect(w.state.panes.leaves, hasLength(2));
+    expect(w.state.bench.dock, dock);
+    terms
+      ..end(first)
+      ..end(second);
+    await until(() => terms.find(first) == null && terms.find(second) == null, 'their end');
+    windows.closeWindow(id);
   });
 
   test('files: tree, read, save, changed outside, made, moved, deleted', () async {

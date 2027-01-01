@@ -215,6 +215,35 @@ void testWindow(String name, Future<void> Function(WidgetTester tester) body) =>
   }
 });
 
+Future<void> press(
+  WidgetTester tester,
+  LogicalKeyboardKey key, {
+  bool meta = false,
+  bool shift = false,
+  bool alt = false,
+  bool control = false,
+}) async {
+  final held = [
+    if (control) LogicalKeyboardKey.controlLeft,
+    if (meta) LogicalKeyboardKey.metaLeft,
+    if (alt) LogicalKeyboardKey.altLeft,
+    if (shift) LogicalKeyboardKey.shiftLeft,
+  ];
+  for (final k in held) {
+    await tester.sendKeyDownEvent(k);
+  }
+  await tester.sendKeyEvent(key);
+  for (final k in held.reversed) {
+    await tester.sendKeyUpEvent(k);
+  }
+}
+
+/// The text field with this name.
+Finder field(String name) => find.descendant(
+  of: find.byWidgetPredicate((w) => w is Semantics && w.properties.label == name),
+  matching: find.byType(EditableText),
+);
+
 class _Lights extends StatelessWidget {
   const _Lights();
 

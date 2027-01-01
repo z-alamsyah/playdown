@@ -11,6 +11,7 @@ import 'desk.dart';
 import 'file_pane.dart' show hasPreview;
 import 'json_text.dart';
 import 'saving.dart';
+import 'search.dart' show typeInSearch;
 import 'tree_actions.dart';
 
 void registerFilesCommands(Commands all) {
@@ -93,7 +94,13 @@ void registerFilesCommands(Commands all) {
         group: 'Edit',
         shortcut: const SingleActivator(LogicalKeyboardKey.keyF, meta: true, shift: true),
         enabled: hasPlace,
-        run: (c) => c.window.showLeft(LeftTab.search),
+        run: (c) {
+          c.window.showLeft(LeftTab.search);
+          // It takes the keyboard when it appears, but it may be there already.
+          WidgetsBinding.instance
+            ..addPostFrameCallback((_) => typeInSearch(c.windowId))
+            ..scheduleFrame();
+        },
       ),
     )
     ..add(

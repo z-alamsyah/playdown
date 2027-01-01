@@ -164,8 +164,9 @@ const _names = {
   'minifyDoc': 'edit.minifyJson',
   'toggleTerminal': 'view.dock',
   'newTerminal': 'terminal.new',
-  'nextTerminal': 'terminal.next',
-  'prevTerminal': 'terminal.previous',
+  // They went through the chats too.
+  'nextTerminal': 'session.next',
+  'prevTerminal': 'session.previous',
   'closeTerminal': 'terminal.kill',
   'focusTerminal': 'terminal.focus',
   'switchTerminalPane': 'terminal.switchPane',

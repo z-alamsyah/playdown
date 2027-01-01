@@ -142,9 +142,12 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
 
   @override
   void stop(SessionRef ref) {
-    if (find(ref)?.state != SessionState.work) return;
+    if (!const {SessionState.work, SessionState.ask}.contains(find(ref)?.state)) return;
     _timers.remove(ref)?.cancel();
-    _chats[ref]?.stopRows();
+    // What it asked goes with the turn.
+    _chats[ref]
+      ?..pending = null
+      ..stopRows();
     _finish(ref, [text('Stopped.')], 'Stopped');
   }
 
@@ -288,7 +291,7 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
   void _finish(SessionRef ref, List<Json> rows, String now) {
     _append(ref, rows);
     _chats[ref]?.closeTurn();
-    _change(ref, (s) => s.copyWith(state: SessionState.done, now: now, age: 'now'));
+    _change(ref, (s) => s.copyWith(state: SessionState.done, now: now, age: 'now', ask: null));
   }
 
   void _append(SessionRef ref, List<Json> rows) {

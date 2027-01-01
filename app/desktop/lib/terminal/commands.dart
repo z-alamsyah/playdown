@@ -23,22 +23,31 @@ String? _front(CommandContext c) {
   return shown.where((id) => extras.info(id).focus.hasFocus).firstOrNull ?? shown.firstOrNull;
 }
 
-void _focusOn(CommandContext c, String id) {
+/// The terminal one types in now.
+String? typedTerminal(CommandContext c) {
+  final front = _front(c);
+  return front != null && TermExtras.from(c.deps).info(front).focus.hasFocus ? front : null;
+}
+
+/// Shows it and gives it the keyboard.
+void focusTerminal(CommandContext c, String id) {
   c.window.showTerminal(id);
   // It may have been hidden until now.
-  WidgetsBinding.instance.addPostFrameCallback((_) => TermExtras.from(c.deps).info(id).focus.requestFocus());
+  WidgetsBinding.instance
+    ..addPostFrameCallback((_) => TermExtras.from(c.deps).info(id).focus.requestFocus())
+    ..scheduleFrame();
 }
 
 /// From a terminal to the file in front, and back.
 void _terminalOrEditor(CommandContext c) {
   final front = _front(c), place = c.state.place;
-  if (front != null && TermExtras.from(c.deps).info(front).focus.hasFocus && place != null) {
+  if (typedTerminal(c) != null && place != null) {
     final file = c.state.file;
     if (file == null) return;
     c.window.openTab(FileTab(file));
     return FilesDesk.from(c.files).doc(place, file).editor?.requestFocus();
   }
-  front == null ? c.window.newTerminal() : _focusOn(c, front);
+  front == null ? c.window.newTerminal() : focusTerminal(c, front);
 }
 
 void registerTerminalCommands(Commands all) {
@@ -70,7 +79,7 @@ void registerTerminalCommands(Commands all) {
         run: (c) {
           final all = c.state.bench.dockSplit, extras = TermExtras.from(c.deps);
           final at = all.indexWhere((id) => extras.info(id).focus.hasFocus);
-          _focusOn(c, at < 0 ? c.state.bench.dockActive! : all[(at + 1) % all.length]);
+          focusTerminal(c, at < 0 ? c.state.bench.dockActive! : all[(at + 1) % all.length]);
         },
       ),
     )
@@ -125,25 +134,9 @@ void registerTerminalCommands(Commands all) {
         run: (c) => c.window.unsplitDock(),
       ),
     )
+    ..add(Command('terminal.next', 'Next terminal', group: 'Terminal', enabled: hasTerm, run: (c) => step(c, 1)))
     ..add(
-      Command(
-        'terminal.next',
-        'Next terminal',
-        group: 'Terminal',
-        shortcut: const SingleActivator(LogicalKeyboardKey.arrowDown, meta: true, alt: true),
-        enabled: hasTerm,
-        run: (c) => step(c, 1),
-      ),
-    )
-    ..add(
-      Command(
-        'terminal.previous',
-        'Previous terminal',
-        group: 'Terminal',
-        shortcut: const SingleActivator(LogicalKeyboardKey.arrowUp, meta: true, alt: true),
-        enabled: hasTerm,
-        run: (c) => step(c, -1),
-      ),
+      Command('terminal.previous', 'Previous terminal', group: 'Terminal', enabled: hasTerm, run: (c) => step(c, -1)),
     )
     ..add(
       Command(

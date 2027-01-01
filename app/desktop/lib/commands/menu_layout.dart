@@ -36,6 +36,7 @@ const menuLayout = <String, List<List<String>>>{
   ],
   'Go': [
     ['go.search', 'go.file', 'go.command', 'go.line'],
+    ['session.next', 'session.previous'],
     ['tab.next', 'tab.previous', '>tabs'],
     ['pane.next', 'pane.previous'],
   ],

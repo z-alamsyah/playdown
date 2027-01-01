@@ -164,7 +164,7 @@ There now:
 - shell: `window.new .close`, `tab.close .closeOthers .closeAll .next .previous .1 … .9`, `pane.splitRight .splitDown .next .previous`, `view.work .sessions .devices .left .right .dock`, `zoom.in .out .reset`, `theme.auto .dark .dimmed .light`, `app.awake`
 - files: `file.save .outline .preview .annotate`, `edit.find .findInFiles`
 - chat: `chat.asTerminal .history .details`; terminal: `terminal.new .split .unsplit .next .previous .kill`
-- sessions: `agent.new .newInTerminal`, `session.resume .rename .end`
+- sessions: `agent.new .newInTerminal`, `session.next .previous .resume .rename .end`
 - devices: `devices.pair`; settings: `app.settings`, `help.shortcuts`, `agent.setup`
 - commands and dialogs: `go.search .file .command .line`, `place.open`, `app.quit`
 

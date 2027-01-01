@@ -9,6 +9,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart' show PdFonts;
 import 'package:xterm/xterm.dart';
 
+import '../commands/shortcuts.dart';
 import '../data/caps.dart';
 import '../files/find_bar.dart' show FindField, hitWords;
 import '../files/tree_actions.dart' show copyText;
@@ -230,16 +231,15 @@ class _TermScreenState extends State<TermScreen> {
 
   KeyEventResult _key(FocusNode _, KeyEvent e) {
     final keys = HardwareKeyboard.instance;
-    if (e is! KeyDownEvent || !keys.isMetaPressed || keys.isShiftPressed || keys.isAltPressed) {
-      return KeyEventResult.ignored;
-    }
     // Before the app's own ⌘F, which means the file or the chat in front.
-    if (e.logicalKey == LogicalKeyboardKey.keyF) {
+    final plain = keys.isMetaPressed && !keys.isShiftPressed && !keys.isAltPressed;
+    if (e is KeyDownEvent && plain && e.logicalKey == LogicalKeyboardKey.keyF) {
       widget.finding.value = true;
       if (_findFocus.canRequestFocus) _findFocus.requestFocus();
       return KeyEventResult.handled;
     }
-    return KeyEventResult.ignored;
+    // The emulator sends nearly every key on, ⌥⌘↓ as an arrow.
+    return runCommandOf(context, e) ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   @override

@@ -122,6 +122,11 @@ class _FileTreeState extends State<FileTree> {
     }
 
     switch (e.logicalKey) {
+      case LogicalKeyboardKey.keyC when keys.isMetaPressed && keys.isAltPressed && _picked.isNotEmpty:
+        _copy();
+      // The app's, such as ⌥⌘↓ to the next session.
+      case _ when keys.isMetaPressed && keys.isAltPressed:
+        return KeyEventResult.ignored;
       case LogicalKeyboardKey.arrowDown when !keys.isMetaPressed:
         go(i + 1);
       case LogicalKeyboardKey.arrowUp when !keys.isMetaPressed:
@@ -145,13 +150,13 @@ class _FileTreeState extends State<FileTree> {
         _open(row);
       case LogicalKeyboardKey.backspace when keys.isMetaPressed && _picked.isNotEmpty:
         _do.delete(outermost(_picked));
-      case LogicalKeyboardKey.keyC when keys.isMetaPressed && keys.isAltPressed && _picked.isNotEmpty:
-        _do.copyPaths(_picked);
       default:
         return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
   }
+
+  void _copy() => _picked.isEmpty ? null : _do.copyPaths(_picked);
 
   void _menu(TreeRow r, Offset at) {
     if (!_picked.contains(r.path)) setState(() => _picked = {_at = r.path});
@@ -270,38 +275,41 @@ class _FileTreeState extends State<FileTree> {
                 _picked = {_at = pointed};
                 _scrollTo(rows.indexWhere((r) => r.path == pointed));
               }
-              return Focus(
-                focusNode: _focus,
-                onKeyEvent: _key,
-                child: Semantics(
-                  label: 'Files of ${widget.place.name}',
-                  explicitChildNodes: true,
-                  child: _target(
-                    '',
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        _focus.requestFocus();
-                        setState(() => _picked = {});
-                      },
-                      onSecondaryTapDown: (d) => showMenuAt(context, d.globalPosition, [
-                        MenuItem.command(context, 'file.new', text: 'New file…'),
-                        MenuItem.command(context, 'file.newFolder', text: 'New folder…'),
-                      ]),
-                      child: rows.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(
-                                _filter.text.isEmpty ? 'This folder is empty.' : 'No files match.',
-                                style: Tx.row,
+              return Actions(
+                actions: {CopySelectionTextIntent: _CopyPaths(_copy)},
+                child: Focus(
+                  focusNode: _focus,
+                  onKeyEvent: _key,
+                  child: Semantics(
+                    label: 'Files of ${widget.place.name}',
+                    explicitChildNodes: true,
+                    child: _target(
+                      '',
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          _focus.requestFocus();
+                          setState(() => _picked = {});
+                        },
+                        onSecondaryTapDown: (d) => showMenuAt(context, d.globalPosition, [
+                          MenuItem.command(context, 'file.new', text: 'New file…'),
+                          MenuItem.command(context, 'file.newFolder', text: 'New folder…'),
+                        ]),
+                        child: rows.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text(
+                                  _filter.text.isEmpty ? 'This folder is empty.' : 'No files match.',
+                                  style: Tx.row,
+                                ),
+                              )
+                            : ListView.builder(
+                                controller: _scroll,
+                                padding: const EdgeInsets.only(top: 4, bottom: 12),
+                                itemCount: rows.length,
+                                itemBuilder: (_, i) => _row(rows[i]),
                               ),
-                            )
-                          : ListView.builder(
-                              controller: _scroll,
-                              padding: const EdgeInsets.only(top: 4, bottom: 12),
-                              itemCount: rows.length,
-                              itemBuilder: (_, i) => _row(rows[i]),
-                            ),
+                      ),
                     ),
                   ),
                 ),
@@ -311,5 +319,23 @@ class _FileTreeState extends State<FileTree> {
         ),
       ],
     );
+  }
+}
+
+/// ⌘C, and Copy in the menu Edit. In a name that is being typed it stays the
+/// field's own.
+class _CopyPaths extends Action<CopySelectionTextIntent> {
+  _CopyPaths(this._copy);
+
+  final VoidCallback _copy;
+
+  @override
+  void invoke(CopySelectionTextIntent intent) {
+    if (callingAction case final text?) {
+      text.invoke(intent);
+      // Cut is the same intent; files are not cut.
+    } else if (!intent.collapseSelection) {
+      _copy();
+    }
   }
 }

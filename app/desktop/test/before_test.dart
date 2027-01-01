@@ -62,6 +62,7 @@ void main() {
         'recentFolders': ['${person.path}/code/web', '/opt/work', 7],
         'keymap': {
           'newTerminal': 'Mod+Alt+T',
+          'nextTerminal': 'Mod+Alt+N',
           'newClaudeUi': 'Ctrl+Shift+ArrowUp',
           // ⌘T opens a terminal here from the start.
           'openFolder': 'Mod+T',
@@ -103,6 +104,7 @@ void main() {
     final keys = deps.read<ShortcutsCubit>(), all = deps.read<Commands>();
     String of(String id) => keysLabel(keys.of(all.find(id)!));
     expect(of('terminal.new'), '⌥⌘T');
+    expect(of('session.next'), '⌥⌘N');
     expect(of('agent.new'), '⌃⇧↑');
     expect(of('place.open'), '⌘T');
     expect(of('tab.close'), '');

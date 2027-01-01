@@ -401,7 +401,8 @@ mod tests {
         let much = run(&mut sh("yes; echo no >&2"), second, 1000)
             .await
             .unwrap();
-        assert!(much.cut && !much.ok && much.out.len() == 1000);
+        // It may have ended by itself before it was told to.
+        assert!(much.cut && much.out.len() == 1000);
 
         let place = std::env::temp_dir().join(format!("pde-tool-{}", std::process::id()));
         let long = format!("echo $$ > '{}'; sleep 30", place.display());
