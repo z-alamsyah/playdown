@@ -115,7 +115,8 @@ class NameRow extends StatefulWidget {
 
 class _NameRowState extends State<NameRow> {
   late final _text = TextEditingController(text: widget.name);
-  final _focus = FocusNode();
+  // Not `autofocus`: the tree has the keyboard already.
+  final _focus = FocusNode()..requestFocus();
   bool _done = false;
 
   @override
@@ -179,7 +180,8 @@ class _NameRowState extends State<NameRow> {
                       child: TextField(
                         controller: _text,
                         focusNode: _focus,
-                        autofocus: true,
+                        // The extension stays as it is.
+                        selectAllOnFocus: false,
                         style: ui(12.5, line: 16),
                         cursorColor: context.accent.main,
                         cursorWidth: 1.5,

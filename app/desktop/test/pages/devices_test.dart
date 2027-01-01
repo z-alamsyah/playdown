@@ -389,6 +389,39 @@ void main() {
     expect(own.state, isEmpty);
   });
 
+  testWindow('records a shortcut right after Settings opens; Esc and a click elsewhere cancel', (tester) async {
+    final app = await settings(tester, 'Shortcuts'), own = app.read<ShortcutsCubit>();
+    final keys = find.bySemanticsLabel(RegExp('^Shortcut of New window'));
+    Future<void> record() async {
+      await tester.tap(keys.first);
+      await app.settle();
+      expect(find.text('Press keys…'), findsOneWidget);
+    }
+
+    await record();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    expect(find.text('Press keys…'), findsNothing);
+    await record();
+    await tester.tap(find.text('General').last);
+    await app.settle();
+    expect(find.text('Press keys…'), findsNothing);
+    await tester.tap(find.text('Shortcuts').first);
+    await app.settle();
+    // From one to the other.
+    await tester.tap(find.bySemanticsLabel(RegExp('^Shortcut of Close window')).first);
+    await app.settle();
+    await record();
+    expect(own.state, isEmpty);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await app.settle();
+    expect(find.text('Press keys…'), findsNothing);
+    expect(keysLabel(own.state['window.new']), '⌘U');
+    expect(own.state, hasLength(1));
+  });
+
   testWindow('updates to the new version', (tester) async {
     final app = await settings(tester, 'Updates');
     await tester.tap(find.text('Check for update'));

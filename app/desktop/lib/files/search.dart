@@ -25,6 +25,12 @@ class SearchTab extends StatefulWidget {
   State<SearchTab> createState() => _SearchTabState();
 }
 
+final _shown = <_SearchTabState>{};
+
+/// The keyboard goes to the search field of window [windowId], if it is shown.
+void typeInSearch(String windowId) =>
+    _shown.where((s) => s.context.windowId == windowId).firstOrNull?._focus.requestFocus();
+
 class _SearchTabState extends State<SearchTab> {
   final _query = TextEditingController(), _by = TextEditingController();
   final _focus = FocusNode();
@@ -32,6 +38,12 @@ class _SearchTabState extends State<SearchTab> {
 
   FilesDesk get _desk => FilesDesk.of(context);
   SearchState get _s => _desk.search(widget.place);
+
+  @override
+  void initState() {
+    super.initState();
+    _shown.add(this);
+  }
 
   @override
   void didChangeDependencies() {
@@ -50,6 +62,7 @@ class _SearchTabState extends State<SearchTab> {
 
   @override
   void dispose() {
+    _shown.remove(this);
     _soon?.cancel();
     _query.dispose();
     _by.dispose();

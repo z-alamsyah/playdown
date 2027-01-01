@@ -62,7 +62,9 @@ class Field extends StatefulWidget {
   final VoidCallback? onEscape;
   final String? icon;
 
-  /// [selectAll] picks the whole text at first, for renaming.
+  /// [autofocus]: it takes the keyboard when it appears, whatever has it then.
+  /// (That of Flutter only takes it when nothing has it, and the window always
+  /// does.) [selectAll] picks the whole text at first, for renaming.
   final bool autofocus, selectAll;
 
   /// In Menlo.
@@ -90,6 +92,7 @@ class _FieldState extends State<Field> {
   @override
   void initState() {
     super.initState();
+    if (widget.autofocus) _focus.requestFocus();
     if (widget.selectAll) _text.selection = TextSelection(baseOffset: 0, extentOffset: _text.text.length);
   }
 
@@ -133,7 +136,6 @@ class _FieldState extends State<Field> {
                   child: TextField(
                     controller: _text,
                     focusNode: _focus,
-                    autofocus: widget.autofocus,
                     onChanged: widget.onChanged,
                     onSubmitted: widget.onSubmitted,
                     maxLines: widget.lines,

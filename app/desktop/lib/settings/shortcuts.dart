@@ -150,11 +150,11 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
           ] else ...[
             if (changed && !recording) Btn('Reset', small: true, onTap: () => own.reset(c.id)),
             if (recording)
-              Focus(
-                autofocus: true,
-                onKeyEvent: (_, e) => _pressed(c, e),
-                onFocusChange: (on) {
-                  if (!on && _recording == c.id) setState(() => _recording = null);
+              _Recorder(
+                key: ValueKey(c.id),
+                onKey: (e) => _pressed(c, e),
+                onLeft: () {
+                  if (_recording == c.id) setState(() => _recording = null);
                 },
                 child: _cap('Press keys…', on: true),
               )
@@ -186,5 +186,40 @@ class _ShortcutsSectionState extends State<ShortcutsSection> {
       borderRadius: BorderRadius.circular(5),
     ),
     child: Text(text, style: ui(12, color: muted ? Ink.muted : PdColors.text)),
+  );
+}
+
+/// Has the keyboard from when it is shown until [onLeft]: a click elsewhere, or
+/// another window. It asks for it itself: `autofocus` gives it only to the first
+/// one in a window, and something in Settings always has it already.
+class _Recorder extends StatefulWidget {
+  const _Recorder({super.key, required this.onKey, required this.onLeft, required this.child});
+
+  final KeyEventResult Function(KeyEvent e) onKey;
+  final VoidCallback onLeft;
+  final Widget child;
+
+  @override
+  State<_Recorder> createState() => _RecorderState();
+}
+
+class _RecorderState extends State<_Recorder> {
+  final _focus = FocusNode(debugLabel: 'Shortcut')..requestFocus();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TapRegion(
+    onTapOutside: (_) => widget.onLeft(),
+    child: Focus(
+      focusNode: _focus,
+      onKeyEvent: (_, e) => widget.onKey(e),
+      onFocusChange: (on) => on ? null : widget.onLeft(),
+      child: widget.child,
+    ),
   );
 }
