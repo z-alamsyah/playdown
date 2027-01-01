@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show Axis;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/data/sample/engine.dart';
+import 'package:playdown_desktop/sessions/next.dart';
 import 'package:playdown_desktop/shell/app.dart';
 import 'package:playdown_desktop/state/commands.dart';
 import 'package:playdown_desktop/state/files.dart';
@@ -240,6 +241,48 @@ void main() {
       expect(w.state.panes.leaves.first.tabs, const [ChatTab(fixPaging)]);
       w.openSession(pnpmDev);
       expect(w.state.bench.dockActive, 'dev');
+    });
+
+    test('the next session is in any folder, and each has its turn', () async {
+      const all = <(Place, PaneTab)>[
+        (webApp, ChatTab(wave)),
+        (webApp, ChatTab(fixPaging)),
+        (webApp, TerminalTab('dev')),
+        (webApp, TerminalTab('zsh')),
+        (apiMac, ChatTab(rateTests)),
+        (apiMac, ChatTab(seed)),
+        (apiMac, TerminalTab('api')),
+        (docsSite, ChatTab(intro)),
+        (apiMini, ChatTab(migrate)),
+        (apiMini, ChatTab(evals)),
+      ];
+      final c = CommandContext(deps, w.id);
+      expect(sessionsInOrder(c), all);
+      final run = deps.read<Commands>().run;
+      w.openTab(const ChatTab(fixPaging));
+      run('session.previous', c);
+      expect((w.state.place, w.state.tab), all.first);
+      run('session.previous', c);
+      expect((w.state.place, w.state.tab), all.last);
+      run('session.next', c);
+      expect((w.state.place, w.state.tab), all.first);
+      // From the page of all sessions too.
+      w
+        ..openSession(seed)
+        ..show(MainView.sessions);
+      run('session.previous', c);
+      expect((w.state.place, w.state.tab, w.state.view), (apiMac, const ChatTab(rateTests), MainView.work));
+      // Only a file is seen: the first one of this folder.
+      w
+        ..openPlace(webApp)
+        ..panes((_) => Panes.of(const [FileTab('README.md'), ChatTab(wave)]))
+        ..toggleDock();
+      expect(w.state.dock, isFalse);
+      run('session.next', c);
+      expect(w.state.tab, const ChatTab(wave));
+      // The folder of another window stays there.
+      deps.read<WindowsCubit>().openWork(apiMac);
+      expect(sessionsInOrder(c).map((s) => s.$1).toSet(), {webApp, docsSite, apiMini});
     });
 
     test('an agent asks, is answered, works and is done', () async {

@@ -11,8 +11,10 @@ import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/sessions/sessions.dart';
 import 'package:playdown_desktop/shell/title_bar.dart';
 import 'package:playdown_desktop/data/models.dart';
+import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
+import 'package:playdown_mobile/ui/chat/composer.dart' show Composer;
 
 import 'support/harness.dart';
 
@@ -128,6 +130,45 @@ void main() {
     app.run('agent.new');
     await app.settle();
     await app.shot('shell-new-agent');
+  });
+
+  testWindow('⌥⌘↓ goes through all sessions, and one can type there', (tester) async {
+    final app = await pumpWindow(tester);
+    String typed() {
+      final at = FocusManager.instance.primaryFocus;
+      if (at?.debugLabel == 'Terminal') return 'terminal';
+      return at?.context?.findAncestorWidgetOfExactType<Composer>() != null ? 'message' : '$at';
+    }
+
+    Future<void> step(LogicalKeyboardKey key) async {
+      await press(tester, key, meta: true, alt: true);
+      await app.settle();
+    }
+
+    final seen = <(String, String)>[];
+    final count = app.read<SessionsCubit>().state.where((s) => s.kind == SessionKind.chat).length + 3;
+    for (var i = 0; i < count; i++) {
+      await step(LogicalKeyboardKey.arrowDown);
+      seen.add((app.window.state.place!.name, typed()));
+    }
+    expect(seen, [
+      ('web-app', 'message'),
+      ('web-app', 'terminal'),
+      ('web-app', 'terminal'),
+      ('api', 'message'),
+      ('api', 'message'),
+      ('api', 'terminal'),
+      ('docs-site', 'message'),
+      ('api', 'message'),
+      ('api', 'message'),
+      ('web-app', 'message'),
+    ]);
+    expect(app.window.state.tab, const ChatTab(wave));
+    for (var i = 0; i < 3; i++) {
+      await step(LogicalKeyboardKey.arrowUp);
+    }
+    expect((app.window.state.place, app.window.state.tab), (docsSite, const ChatTab(intro)));
+    await app.shot('shell-next-session');
   });
 
   testWindow('zoom in the status bar: its buttons stay under the mouse', (tester) async {

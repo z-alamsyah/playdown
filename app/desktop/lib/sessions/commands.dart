@@ -6,11 +6,33 @@ import 'package:flutter/widgets.dart';
 import '../state/commands.dart';
 import '../state/window.dart';
 import 'actions.dart';
+import 'next.dart';
 import 'sessions.dart';
 
 void registerSessionsCommands(Commands all) {
   bool hasChat(CommandContext c) => c.state.session != null;
+  bool hasAny(CommandContext c) => c.sessions.state.isNotEmpty || c.terminals.state.isNotEmpty;
   all
+    ..add(
+      Command(
+        'session.next',
+        'Next session',
+        group: 'Go',
+        shortcut: const SingleActivator(LogicalKeyboardKey.arrowDown, meta: true, alt: true),
+        enabled: hasAny,
+        run: (c) => stepSession(c, 1),
+      ),
+    )
+    ..add(
+      Command(
+        'session.previous',
+        'Previous session',
+        group: 'Go',
+        shortcut: const SingleActivator(LogicalKeyboardKey.arrowUp, meta: true, alt: true),
+        enabled: hasAny,
+        run: (c) => stepSession(c, -1),
+      ),
+    )
     ..add(
       Command(
         'agent.new',

@@ -29,6 +29,23 @@ import 'find.dart';
 import 'list_lines.dart';
 import 'message_menu.dart';
 
+final _shown = <PhoneChatState>{};
+
+/// Once the chat is drawn the keyboard goes to the message field of [session] in
+/// window [windowId], and in any case away from where it was.
+void typeInChat(String windowId, SessionRef session, {int frames = 3}) => WidgetsBinding.instance
+  ..addPostFrameCallback((_) => _typeInChat(windowId, session, frames - 1))
+  ..scheduleFrame();
+
+void _typeInChat(String windowId, SessionRef session, int frames) {
+  final chat = _shown.where((s) => s.widget.session == session && s.context.window.id == windowId).firstOrNull;
+  final body = chat?._body.currentContext, field = body == null ? null : composerIn(body)?.focusNode;
+  // Coming from another view it is only there a frame later.
+  if (field == null && frames > 0) return typeInChat(windowId, session, frames: frames);
+  FocusManager.instance.primaryFocus?.unfocus();
+  field?.requestFocus();
+}
+
 class PhoneChat extends StatefulWidget {
   const PhoneChat(this.session, {super.key, this.pattern, this.hit});
 
@@ -56,6 +73,7 @@ class PhoneChatState extends State<PhoneChat> {
     useDeskChatLook();
     FocusManager.instance.addEarlyKeyEventHandler(_key);
     FinderDrops.add(_fromFinder);
+    _shown.add(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
   }
 
@@ -84,6 +102,7 @@ class PhoneChatState extends State<PhoneChat> {
   void dispose() {
     FocusManager.instance.removeEarlyKeyEventHandler(_key);
     FinderDrops.remove(_fromFinder);
+    _shown.remove(this);
     _lines.dispose();
     super.dispose();
   }

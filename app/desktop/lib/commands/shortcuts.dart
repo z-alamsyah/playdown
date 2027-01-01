@@ -1,6 +1,7 @@
 // The shortcuts of a window, straight from the registry and the user's own
 // keys (ShortcutsCubit).
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
@@ -28,4 +29,16 @@ class CommandKeys extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// For what would use nearly every key itself, such as a terminal: runs the
+/// command of these keys first. False: they have none that may run now.
+bool runCommandOf(BuildContext context, KeyEvent e) {
+  final own = context.read<ShortcutsCubit>(), all = context.read<Commands>();
+  final at = CommandContext(context.deps, context.windowId);
+  for (final c in all.all) {
+    if (!(own.of(c)?.accepts(e, HardwareKeyboard.instance) ?? false)) continue;
+    if (mayRun(at, c.id) && all.run(c.id, at)) return true;
+  }
+  return false;
 }

@@ -96,7 +96,10 @@ class _ViewsState extends State<_Views> with Listens {
         _before = null;
         // Not from a popup, and once it may have it again.
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && back?.context != null && context.window.state.popup == null) back!.requestFocus();
+          if (!mounted || back?.context == null || context.window.state.popup != null) return;
+          // What came back with a session of its own in front has it already.
+          final now = _work.enclosingScope?.focusedChild;
+          if (!(now?.ancestors.contains(_work) ?? false)) back!.requestFocus();
         });
       }
     });
