@@ -220,10 +220,18 @@ void main() {
       ),
     );
     await app.settle();
-    // One band, not two.
+    // It asks by itself.
+    expect(find.text('Open your last sessions?'), findsOneWidget);
     expect(find.textContaining('stopped unexpectedly'), findsOneWidget);
+    await app.shot('lost-ask');
+    // Closed without an answer: a band is left.
+    app.window.closePopup();
+    await app.settle();
     await app.shot('lost-band');
+    expect(find.textContaining('2 sessions were open'), findsOneWidget);
     await tester.tap(find.text('Open again…'));
+    await app.settle();
+    await tester.tap(find.text('Choose…'));
     await app.settle();
     expect(find.text('Open 2'), findsOneWidget);
     await tester.tap(find.text('build'));
@@ -233,6 +241,13 @@ void main() {
     await app.settle(const Duration(seconds: 4));
     expect(lost.state.sessions, isEmpty);
     expect(find.text('Open again…'), findsNothing);
+    // And no.
+    lost.pretend(const Lost(sessions: [LostSession('c1', 'Paging', webApp, SessionKind.chat)]));
+    await app.settle();
+    await tester.tap(find.text('No').last);
+    await app.settle();
+    expect(lost.state.sessions, isEmpty);
+    expect(app.window.state.popup, isNull);
   });
 
   testWindow('no access to a folder covers only its windows', (tester) async {

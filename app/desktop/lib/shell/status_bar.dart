@@ -31,8 +31,8 @@ class StatusBar extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) => Row(
         children: [
-          Expanded(child: _OpenFile(room: box.maxWidth - 640)),
-          _Right(narrow: box.maxWidth < 940),
+          Expanded(child: _OpenFile(room: box.maxWidth - 680)),
+          _Right(narrow: box.maxWidth < 980),
         ],
       ),
     ),
@@ -98,17 +98,20 @@ class _Right extends StatelessWidget {
     final theme = settings.get(Settings.theme), swap = settings.get(GeneralSettings.filesRight);
     final node = context.win((w) => w.place?.node) ?? devices.first.id;
     final load = context.select((LoadsCubit c) => c.state[node]);
-    final plan = context.select((LimitsCubit c) => c.state.firstOrNull?.left);
+    final limits = context.watch<LimitsCubit>().state;
+    Widget meter(String name, int used) => Text('$name $used%', style: ui(12, color: fullColor(used / 100)));
     return Row(
       children: [
+        _Fresh(node, key: ValueKey(node)),
         if ((!work || !right || settings.get(ToolSettings.meters)) && load != null && !narrow) ...[
           _Item(
             opens: ('load', const LoadPopover()),
             children: [
-              Text('CPU ${load.cpu}%'),
+              meter('CPU', load.cpu),
               const SizedBox(width: 2),
-              Text('RAM ${load.memPercent}%'),
-              if (plan != null) ...[const SizedBox(width: 2), Text('Plan $plan% left')],
+              meter('RAM', load.memPercent),
+              if (limits.isNotEmpty) ...[const SizedBox(width: 2), const Text('Limit')],
+              for (final l in limits) meter(l.short, l.used),
             ],
           ),
           const _Line(),
@@ -184,6 +187,36 @@ class _Right extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The load of a computer is read from the moment its window is there: whatever
+/// shows it, here or in a column, has it at once.
+class _Fresh extends StatefulWidget {
+  const _Fresh(this.node, {super.key});
+
+  final String node;
+
+  @override
+  State<_Fresh> createState() => _FreshState();
+}
+
+class _FreshState extends State<_Fresh> {
+  late final void Function() _stop;
+
+  @override
+  void initState() {
+    super.initState();
+    _stop = context.read<LoadsCubit>().watch(widget.node);
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _ColumnButton extends StatelessWidget {

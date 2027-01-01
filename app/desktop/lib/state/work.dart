@@ -15,7 +15,13 @@ import 'touch.dart';
 export 'sources.dart' show Refused, SessionSource, SessionUse, withSample;
 
 /// Of this app, as a person reads it.
-const appVersion = '1.0.0';
+const appVersion = '2.0.0';
+
+/// One more with every build (tool/build_app.sh); '' when it was started otherwise.
+const appBuild = String.fromEnvironment('PLAYDOWN_BUILD');
+
+/// '2.0.0 (12)'
+const appVersionAndBuild = appBuild == '' ? appVersion : '$appVersion ($appBuild)';
 
 /// Every session on every computer, the newest first. What a person does goes
 /// through here, and comes back as a new state.
@@ -191,6 +197,9 @@ class LoadsCubit extends AppCubit<Map<String, ComputerLoad>> {
       if (_watched.isEmpty) _quiet();
     };
   }
+
+  @protected
+  bool watched(String node) => _watched.contains(node);
 
   // ---- the page of a computer ----
 

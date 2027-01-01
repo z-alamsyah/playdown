@@ -140,6 +140,7 @@ class _Sessions {
           : (100 - used / size * 100).round().clamp(0, 100),
       tokens: used?.toInt() ?? (chat ? 0 : null),
       cost: cost?.toDouble() ?? (chat ? 0 : null),
+      conversation: '${c['session_id'] ?? ''}',
     );
   }
 
@@ -246,7 +247,7 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
   final _of = <String, _Sessions>{};
   late final void Function() _off;
   late final Timer _minute;
-  String _was = '';
+  String? _was;
   bool _closed = false;
 
   @override
@@ -283,10 +284,13 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
     final all = [for (final of in _of.values) ...of.all]..sort((a, b) => b.$1.compareTo(a.$1));
     // The engine says it more often than there is something new to see.
     final now = [
+      // The first list is news too when it is empty.
+      for (final MapEntry(:key, :value) in _of.entries)
+        if (value.listed) key,
       for (final (_, s) in all)
         [
           s.ref, s.name, s.place, s.state.name, s.age, s.now, //
-          s.ask?.req, s.model, s.mode, s.contextLeft, s.tokens, s.cost,
+          s.conversation, s.ask?.req, s.model, s.mode, s.contextLeft, s.tokens, s.cost,
         ].join('\u0001'),
       for (final ref in _watched)
         if (useOf(ref) case final use) [use.parts, use.top, use.trend].join('\u0001'),

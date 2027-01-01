@@ -160,15 +160,36 @@ List<MenuEntry> sessionMenu(BuildContext context, Session s) {
           window.changeChat(s.ref, (v) => v.copyWith(asTerminal: true));
         },
       ),
-    MenuItem(
-      'Copy session id',
-      onTap: () {
-        Clipboard.setData(ClipboardData(text: s.ref.id));
-        window.toast('Session id copied');
-      },
-    ),
+    ..._ofAny(deps, window, s),
+  ];
+}
+
+/// The last ones of its menu, here and at its tab.
+List<MenuEntry> _ofAny(Deps deps, WindowCubit window, Session s) => [
+  MenuItem(
+    'Copy session ID',
+    onTap: () {
+      Clipboard.setData(ClipboardData(text: s.conversation.isEmpty ? s.ref.id : s.conversation));
+      window.toast('Session ID copied');
+    },
+  ),
+  const MenuLine(),
+  MenuItem('End session', danger: true, onTap: () => endSession(deps, window, s.ref)),
+];
+
+/// What the menu of [tab] has for the session in it.
+List<MenuEntry> sessionTabMenu(BuildContext context, PaneTab? tab) {
+  final sessions = context.read<SessionsCubit>(), window = context.window;
+  final s = switch (tab) {
+    ChatTab(:final session) => sessions.find(session),
+    TerminalTab(:final id) => sessions.state.where((s) => s.terminal == id).firstOrNull,
+    _ => null,
+  };
+  if (s == null) return const [];
+  return [
     const MenuLine(),
-    MenuItem('End session', danger: true, onTap: () => endSession(deps, window, s.ref)),
+    MenuItem('Rename…', onTap: () => renameSession(window, sessions, s.ref)),
+    ..._ofAny(context.deps, window, s),
   ];
 }
 

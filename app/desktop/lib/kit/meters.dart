@@ -7,12 +7,15 @@ import 'package:flutter/widgets.dart';
 import '../state/touch.dart';
 import '../theme/theme.dart';
 
-/// [value] 0 to 1; [low]: little is left, in the warning colour.
+/// The colour of something that is full up to [value], 0 to 1: green while there
+/// is room, yellow when it is nearly full, red when it is critical.
+Color fullColor(double value) => value >= .9 ? Ink.bad : (value >= .7 ? Ink.warn : PdColors.ok);
+
+/// [value] 0 to 1; without a [color] in the one of how full it is.
 class Bar extends StatelessWidget {
-  const Bar(this.value, {super.key, this.low = false, this.color});
+  const Bar(this.value, {super.key, this.color});
 
   final double value;
-  final bool low;
   final Color? color;
 
   @override
@@ -27,7 +30,7 @@ class Bar extends StatelessWidget {
         (shown) => FractionallySizedBox(
           widthFactor: shown,
           heightFactor: 1,
-          child: ColoredBox(color: color ?? (low ? Ink.warn : PdColors.primary)),
+          child: ColoredBox(color: color ?? fullColor(value)),
         ),
       ),
     ),
@@ -54,13 +57,14 @@ class _Slide extends StatelessWidget {
   );
 }
 
-/// How full something is now, 0 to 1, with [words] in the middle.
+/// How full something is now, 0 to 1, with [words] in the middle; in the colour of
+/// [full] when the ring is not a share of all there is.
 class Ring extends StatelessWidget {
-  const Ring(this.value, {super.key, required this.words, required this.color, required this.name, this.size = 54});
+  const Ring(this.value, {super.key, required this.words, required this.name, this.full, this.size = 54});
 
   final double value, size;
+  final double? full;
   final String words;
-  final Color color;
 
   /// 'CPU now', for screen readers.
   final String name;
@@ -73,7 +77,7 @@ class Ring extends StatelessWidget {
     child: _Slide(
       value,
       (shown) => CustomPaint(
-        painter: _RingPainter(shown, value >= .9 ? Ink.bad : color, PdColors.highest),
+        painter: _RingPainter(shown, fullColor(full ?? value), PdColors.highest),
         child: SizedBox.square(
           dimension: size,
           child: Center(

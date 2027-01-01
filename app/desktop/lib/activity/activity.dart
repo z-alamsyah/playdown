@@ -94,7 +94,7 @@ class _Load extends StatelessWidget {
   }
 }
 
-/// Over the meters of the status bar: the same, and what is left of the plan.
+/// Over the meters of the status bar: the same, and the limits of the plan.
 class LoadPopover extends StatelessWidget {
   const LoadPopover({super.key});
 
@@ -112,7 +112,7 @@ class LoadPopover extends StatelessWidget {
           _Meters(node, none: Text('Reading the load…', style: Tx.rowMuted)),
           for (final l in context.watch<LimitsCubit>().state) ...[
             const SizedBox(height: 11),
-            _LimitRow(l.name, l.note, l.left),
+            _LimitRow(l.name, l.note, l.used),
           ],
           const SizedBox(height: 14),
           Btn(
@@ -180,7 +180,7 @@ class _MetersState extends State<_Meters> {
           Row(
             spacing: 9,
             children: [
-              Ring(percent / 100, words: '$percent%', color: color, name: '$name now'),
+              Ring(percent / 100, words: '$percent%', name: '$name now'),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,18 +283,18 @@ class _Limits extends StatelessWidget {
       title: 'Limits',
       link: none ? (why == 'Not connected.' ? 'Connect' : 'Details') : null,
       onLink: () => context.read<WindowsCubit>().openSettings('Accounts and limits'),
-      note: limits.state.isEmpty ? '' : '${limits.state.first.left}% left',
+      note: limits.state.isEmpty ? '' : '${limits.state.first.used}% used',
       aside: none ? null : limits.plan,
       child: Column(
         spacing: 11,
         children: [
-          if (left != null) _LimitRow('Context', chat!.name, left),
+          if (left != null) _LimitRow('Context', chat!.name, 100 - left),
           if (none && left == null)
             SizedBox(
               width: double.infinity,
               child: Text(why, style: Tx.rowMuted),
             ),
-          for (final l in limits.state) _LimitRow(l.name, l.note, l.left),
+          for (final l in limits.state) _LimitRow(l.name, l.note, l.used),
         ],
       ),
     );
@@ -302,10 +302,10 @@ class _Limits extends StatelessWidget {
 }
 
 class _LimitRow extends StatelessWidget {
-  const _LimitRow(this.name, this.note, this.left);
+  const _LimitRow(this.name, this.note, this.used);
 
   final String name, note;
-  final int left;
+  final int used;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -326,11 +326,11 @@ class _LimitRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Text('$left% left', style: ui(12)),
+            Text('$used% used', style: ui(12)),
           ],
         ),
         const SizedBox(height: 5),
-        Bar(left / 100, low: left < 20),
+        Bar(used / 100),
       ],
     ),
   );

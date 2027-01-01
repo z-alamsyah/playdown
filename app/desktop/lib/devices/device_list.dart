@@ -329,7 +329,7 @@ class _Meter extends StatelessWidget {
       spacing: 7,
       children: [
         Text(name, style: ui(11, color: Ink.muted)),
-        Expanded(child: Bar(percent / 100, low: percent >= 90)),
+        Expanded(child: Bar(percent / 100)),
         Text('$percent%', style: ui(11.5)),
       ],
     ),

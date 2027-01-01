@@ -48,7 +48,7 @@ class Block extends StatelessWidget {
 
   final String id, title;
 
-  /// At the end while folded: '62% left'.
+  /// At the end while folded: '38% used'.
   final String note;
 
   /// 'All 8'

@@ -22,6 +22,7 @@ class LoadChart extends StatelessWidget {
     this.height = 150,
     this.top,
     this.nowWords,
+    this.full,
     this.bands = const [],
     required this.range,
   });
@@ -44,6 +45,9 @@ class LoadChart extends StatelessWidget {
 
   /// 0 to 1 in words: '41%', '7.1 GB'.
   final String Function(double v) words;
+
+  /// How full it is, when [now] is not a share of all there is.
+  final double? full;
 
   /// In the ring, when it is not a percentage.
   final String? nowWords;
@@ -69,7 +73,7 @@ class LoadChart extends StatelessWidget {
         Row(
           spacing: 11,
           children: [
-            if (now != null) Ring(now!, words: nowWords ?? '${(now! * 100).round()}%', color: color, name: '$name now'),
+            if (now != null) Ring(now!, words: nowWords ?? '${(now! * 100).round()}%', full: full, name: '$name now'),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

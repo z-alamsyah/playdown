@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/chat/chat_probe.dart';
+import 'package:playdown_desktop/chat/copy_text.dart' show selectedText;
 import 'package:playdown_desktop/chat/find.dart';
 import 'package:playdown_desktop/chat/list_lines.dart';
 import 'package:playdown_desktop/chat/phone_chat.dart';
@@ -19,6 +20,7 @@ import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, LiveChatBody;
+import 'package:playdown_mobile/ui/chat/live_list.dart' show LiveChatList;
 import 'package:playdown_mobile/ui/chat/pictures.dart' show BubbleAttachments, showPictureViewer;
 
 import '../support/harness.dart';
@@ -245,6 +247,199 @@ void main() {
     final painted = t.renderObjectList<RenderParagraph>(find.byType(RichText)).map((p) => p.selectionColor);
     expect(painted.whereType<Color>().map((c) => c.a), everyElement(greaterThan(.4)));
     await app.shot('look-selected', scale: 2);
+  });
+
+  testWindow('held and then moved, the mouse selects', (t) async {
+    final app = await pumpWindow(t);
+    final ref = app.read<SampleEngine>().begin(
+      place: webApp,
+      name: 'Hold',
+      turns: [
+        {
+          'd': true,
+          'u': 'My own words here',
+          'rows': [
+            {'t': 'text', 'x': 'Words of the answer.'},
+          ],
+        },
+      ],
+    );
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    String selected() => selectedText(t.renderObject(find.byType(LiveChatBody)));
+    for (final words in ['My own words here', 'Words of the answer.']) {
+      for (final held in [0, 900]) {
+        final at = t.getTopLeft(find.text(words, findRichText: true).last) + const Offset(1, 8);
+        final mouse = await t.startGesture(at, kind: PointerDeviceKind.mouse);
+        await t.pump(Duration(milliseconds: held));
+        for (var i = 0; i < 5; i++) {
+          await mouse.moveBy(const Offset(14, 0));
+          await t.pump();
+        }
+        await mouse.up();
+        await app.settle();
+        expect(selected(), isNotEmpty, reason: '$words, held $held');
+        expect(words, startsWith(selected()), reason: '$words, held $held');
+        expect(find.text('Copy message'), findsNothing);
+      }
+    }
+  });
+
+  testWindow('a click stops a chat that was flung, and holding selects there', (t) async {
+    final app = await pumpWindow(t);
+    final ref = app.read<SampleEngine>().begin(
+      place: webApp,
+      name: 'Far',
+      turns: [
+        for (var i = 0; i < 40; i++)
+          {
+            'd': true,
+            'u': 'Question $i',
+            'rows': [
+              for (var n = 0; n < 6; n++)
+                {'t': 'text', 'x': 'Answer $i part $n, with enough words to fill more than one line of a narrow pane.'},
+            ],
+          },
+      ],
+    );
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    final list = t.state<ScrollableState>(
+      find.descendant(of: find.byType(LiveChatList), matching: find.byType(Scrollable)).first,
+    );
+    final area = t.getRect(find.byType(LiveChatList));
+    final pad = await t.createGesture(kind: PointerDeviceKind.trackpad);
+    var clock = Duration.zero;
+    await pad.panZoomStart(area.center, timeStamp: clock);
+    for (var k = 1; k <= 6; k++) {
+      clock += const Duration(milliseconds: 16);
+      await pad.panZoomUpdate(area.center, pan: Offset(0, 80.0 * k), timeStamp: clock);
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await pad.panZoomEnd(timeStamp: clock);
+    final thrown = list.position.pixels;
+    for (var k = 0; k < 6; k++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    final from = list.position.pixels;
+    expect(from, lessThan(thrown - 50), reason: 'it runs on by itself');
+
+    final mouse = await t.startGesture(area.center, kind: PointerDeviceKind.mouse);
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pump(const Duration(milliseconds: 700));
+    expect(list.position.pixels, closeTo(from, 1));
+    for (var k = 0; k < 5; k++) {
+      await mouse.moveBy(const Offset(12, 9));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await mouse.up();
+    await app.settle();
+    expect(list.position.pixels, closeTo(from, 1));
+    expect(selectedText(t.renderObject(find.byType(LiveChatBody))), contains('with enough words'));
+  });
+
+  testWindow('a long message is folded, a click opens and closes it', (t) async {
+    final (app, _) = await _fresh(t);
+    await _type(app, [for (var i = 1; i <= 50; i++) 'short $i'].join('\n'));
+    await _keys(t, LogicalKeyboardKey.enter);
+    await app.settle(SampleEngine.thinking);
+    await app.settle();
+    expect(find.text('…'), findsNothing);
+
+    await _type(app, [for (var i = 1; i <= 120; i++) 'line $i.'].join('\n'));
+    await _keys(t, LogicalKeyboardKey.enter);
+    await app.settle(SampleEngine.thinking);
+    await app.settle();
+    var clock = Duration.zero;
+    Future<void> click(Offset at, {int after = 1000}) async {
+      final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.down(at, timeStamp: clock += Duration(milliseconds: after));
+      await mouse.up(timeStamp: clock += const Duration(milliseconds: 50));
+      await t.pump();
+    }
+
+    Finder has(String words) => find.textContaining(words, findRichText: true);
+    expect(has('line 30.'), findsOneWidget);
+    expect(has('line 31.'), findsNothing);
+    final bubble = has('line 30.'), top = t.getTopLeft(bubble).dy;
+    await app.shot('chat-folded');
+
+    await click(t.getCenter(find.text('…')));
+    await app.settle();
+    expect(has('line 120.'), findsOneWidget);
+    expect(find.text('…'), findsNothing);
+    expect(t.getTopLeft(bubble).dy, closeTo(top, 1));
+
+    // A drag selects, and a click then only lets go.
+    final at = Offset(t.getTopLeft(bubble).dx + 20, 300);
+    final mouse = await t.startGesture(at, kind: PointerDeviceKind.mouse);
+    await mouse.moveBy(const Offset(10, 40));
+    await t.pump();
+    await mouse.moveBy(const Offset(10, 40));
+    await t.pump();
+    await mouse.up();
+    await app.settle();
+    expect(selectedText(t.renderObject(find.byType(LiveChatBody))), isNotEmpty);
+    expect(has('line 120.'), findsOneWidget);
+    await click(at);
+    await app.settle();
+    expect(selectedText(t.renderObject(find.byType(LiveChatBody))), isEmpty);
+    expect(has('line 120.'), findsOneWidget);
+
+    await click(at);
+    await app.settle();
+    expect(has('line 31.'), findsNothing);
+    expect(find.text('…'), findsOneWidget);
+    expect(t.getTopLeft(bubble).dy, inInclusiveRange(0, 400));
+
+    // The second of two clicks does not take back the first.
+    await click(at);
+    await click(at, after: 100);
+    await app.settle();
+    expect(has('line 120.'), findsOneWidget);
+    await click(at);
+    await click(at);
+    await app.settle();
+    expect(has('line 31.'), findsNothing);
+
+    // Words in the folded part are found.
+    await _keys(t, LogicalKeyboardKey.keyF, held: LogicalKeyboardKey.metaLeft);
+    await app.settle();
+    await t.enterText(_field('Find in chat'), 'line 99');
+    await app.settle();
+    await app.settle();
+    final all = t.renderObject<RenderParagraph>(has('line 99.'));
+    final y = all
+        .localToGlobal(
+          all.getOffsetForCaret(TextPosition(offset: all.text.toPlainText().indexOf('line 99.')), Rect.zero),
+        )
+        .dy;
+    expect(y, inInclusiveRange(0, 700));
+  });
+
+  testWindow('scrolled up a little, the chat stays there while an answer comes', (t) async {
+    final (app, ref) = await _fresh(t);
+    await _type(app, [for (var i = 1; i <= 80; i++) 'line $i'].join('\n'));
+    await _keys(t, LogicalKeyboardKey.enter);
+    await app.settle();
+    final list = t.state<ScrollableState>(
+      find.descendant(of: find.byType(LiveChatList), matching: find.byType(Scrollable)).first,
+    );
+    final mid = t.getCenter(find.byType(LiveChatList)), from = list.position.pixels;
+    final pad = await t.createGesture(kind: PointerDeviceKind.trackpad);
+    await pad.panZoomStart(mid);
+    for (var i = 1; i <= 6; i++) {
+      await pad.panZoomUpdate(mid, pan: Offset(0, 10.0 * i));
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    await pad.panZoomEnd();
+    await app.settle();
+    final up = list.position.pixels;
+    expect(up, lessThan(from - 30));
+    await app.settle(SampleEngine.thinking);
+    await app.settle(const Duration(seconds: 2));
+    expect(app.read<SessionsCubit>().find(ref)!.state, SessionState.done);
+    expect(list.position.pixels, closeTo(up, 1));
   });
 
   testWindow('files and pictures in a bubble are the chips of the message field', (t) async {

@@ -5,10 +5,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/sample/engine.dart';
 import 'package:playdown_desktop/kit/kit.dart';
+import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/terminal/extras.dart';
 import 'package:playdown_desktop/terminal/links.dart';
 import 'package:playdown_desktop/terminal/screen.dart';
+import 'package:playdown_desktop/terminal/terminal.dart' show TerminalPane;
 import 'package:xterm/xterm.dart';
 import 'package:playdown_desktop/state/windows.dart';
 
@@ -121,6 +123,25 @@ void main() {
     await app.settle();
     expect(app.window.state.session?.id, startsWith('new'));
     expect(app.read<TerminalsCubit>().find('zsh'), isNull);
+  });
+
+  testWindow('an agent in a tab: the switch goes back to the chat, at the same place', (t) async {
+    final app = await pumpWindow(t);
+    app.window.openTab(const TerminalTab('zsh'));
+    await app.settle();
+    final chat = find.descendant(of: find.byType(TerminalPane), matching: find.text('Chat'));
+    expect(chat, findsNothing);
+    app.read<TerminalsCubit>().screen('zsh')!.textInput('claude\r');
+    await app.settle();
+    await app.shot('term-switch');
+    final tabs = app.window.state.panes.focusedLeaf.tabs, at = tabs.indexOf(const TerminalTab('zsh'));
+    expect(chat, findsOneWidget);
+    await t.tap(chat);
+    await app.settle();
+    final now = app.window.state.panes.focusedLeaf;
+    expect(now.tabs, hasLength(tabs.length));
+    expect(now.tabs[at], isA<ChatTab>());
+    expect(now.active, now.tabs[at]);
   });
 
   testWindow('links: hover, command-click; the menu; rename', (t) async {

@@ -8,6 +8,8 @@
 
 Tidak ada lagi yang kami tunggu. Kedua usulan kecil juga sudah selesai: pencarian regex (`522443f`, sudah dipakai desktop) dan `start --demo` yang berhenti menjawab (`7b49278`).
 
+Usulan kecil baru (1 Jan 2027), tidak menghalangi apa-apa: catat `usage` seluruh komputer sejak engine menyala. Menurut `usage_history` sekarang tidak ada titik selama tidak ada sesi dan tidak ada yang melihat, jadi grafik satu jam terakhir berlubang saat aplikasi dibuka lagi. Desktop sendiri sudah memanggil `usage_watch` sejak window pertama ada.
+
 ## Yang sudah cocok
 
 | Kebutuhan desktop | Jawaban kontrak |

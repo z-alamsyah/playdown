@@ -4,12 +4,24 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/chat/phone_chat.dart';
+import 'package:playdown_desktop/devices/devices.dart';
 import 'package:playdown_desktop/devices/load_chart.dart';
+import 'package:playdown_desktop/kit/kit.dart';
+import 'package:playdown_desktop/sessions/sessions.dart';
+import 'package:playdown_desktop/shell/title_bar.dart';
 import 'package:playdown_desktop/data/models.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 
 import 'support/harness.dart';
+
+class _Mac extends NativeWindows {
+  int zoomed = 0;
+
+  @override
+  void zoom(String id) => zoomed++;
+}
 
 void main() {
   testWindow('the main window', (tester) async {
@@ -60,7 +72,11 @@ void main() {
     app.run('view.right');
     await app.settle();
     expect(app.window.state.left, isFalse);
-    expect(find.text('CPU 34%'), findsOneWidget);
+    // Used, in the colour of how full it is.
+    Color? colorOf(String words) => tester.widget<Text>(find.text(words)).style!.color;
+    expect(colorOf('CPU 34%'), PdColors.ok);
+    expect((colorOf('5H 38%'), colorOf('W 19%')), (PdColors.ok, PdColors.ok));
+    expect((fullColor(.7), fullColor(.89), fullColor(.9)), (Ink.warn, Ink.warn, Ink.bad));
     await app.shot('shell-bare');
     await tester.tap(find.text('CPU 34%'));
     await app.settle();
@@ -127,6 +143,43 @@ void main() {
     await tester.tap(find.text('Reset to 100%'));
     await app.settle();
     expect(app.read<SettingsCubit>().get(Settings.zoom), 1);
+  });
+
+  testWindow('a view is there with the first picture after the click, and Work as it was', (tester) async {
+    final mac = _Mac();
+    final app = await pumpWindow(tester, setups: [(d) => d.lazy<NativeWindows>((_) => mac)]);
+    await tester.tap(find.byType(EditableText).last);
+    await app.settle();
+    final focus = FocusManager.instance.primaryFocus, chat = tester.state(find.byType(PhoneChat).first);
+    expect(focus!.context!.findAncestorWidgetOfExactType<EditableText>(), isNotNull);
+    for (final (name, page) in [('Sessions', SessionsPage), ('Devices', DevicesPage)]) {
+      await tester.tap(find.descendant(of: find.byType(TitleBar), matching: find.text(name)));
+      await tester.pump();
+      expect(find.byType(page), findsOneWidget, reason: name);
+      expect(find.byType(PhoneChat), findsNothing);
+      await app.settle();
+      expect(focus.hasFocus, isFalse);
+    }
+    // The shortcuts work here too.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await app.settle();
+    expect(app.window.state.popup, isNotNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    await tester.tap(find.descendant(of: find.byType(TitleBar), matching: find.text('Work')));
+    await tester.pump();
+    expect(tester.state(find.byType(PhoneChat).first), same(chat));
+    await app.settle();
+    expect(focus.hasFocus, isTrue);
+    // Two clicks on a button of the title bar are not a double click on the bar.
+    expect(mac.zoomed, 0);
+    final bar = tester.getRect(find.byType(TitleBar));
+    await tester.tapAt(bar.centerLeft + const Offset(4, 0));
+    await tester.tapAt(bar.centerLeft + const Offset(4, 0));
+    await tester.pump();
+    expect(mac.zoomed, 1);
   });
 
   testWindow('the buttons of the columns are there in Work only', (tester) async {

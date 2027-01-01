@@ -50,11 +50,29 @@ class RenderMarkedWords extends RenderProxyBox {
   List<(Rect, bool)> _shown = const [];
   bool _looking = false;
 
-  List<(Rect, bool)> _find() {
+  /// Scrolls until the hit one is at is seen, with some room around it. A list
+  /// guesses how long it is until its rows are laid out: so more than once.
+  /// (Not showOnScreen: in a list that starts at its lower edge, as a chat
+  /// does, it ends one screen away.)
+  void showCurrent([int tries = 6]) => _find((p, box) {
+    final port = RenderAbstractViewport.maybeOf(p);
+    if (port is! RenderViewport) return;
+    final list = port.offset;
+    if (list is! ScrollPosition) return;
+    final y = MatrixUtils.transformRect(p.getTransformTo(port), box), low = port.size.height - 80;
+    final by = y.top < 80 ? y.top - 80 : (y.bottom > low ? y.bottom - low : 0.0);
+    final to = (list.pixels + by).clamp(list.minScrollExtent, list.maxScrollExtent);
+    if (tries < 1 || (to - list.pixels).abs() < 1) return;
+    list.jumpTo(to);
+    WidgetsBinding.instance.addPostFrameCallback((_) => attached ? showCurrent(tries - 1) : null);
+  });
+
+  List<(Rect, bool)> _find([void Function(RenderParagraph p, Rect box)? onCurrent]) {
     final p = pattern, out = <(Rect, bool)>[];
     if (p == null) return out;
     final roots = currentIn?.call().toList();
     var n = 0;
+    (RenderParagraph, Rect)? at;
     void look(RenderObject o, bool inside) {
       if (o is RenderParagraph && o.attached && o.hasSize) {
         final to = o.getTransformTo(this);
@@ -63,6 +81,7 @@ class RenderMarkedWords extends RenderProxyBox {
           final now = inside && n++ == current;
           for (final b in o.getBoxesForSelection(TextSelection(baseOffset: m.start, extentOffset: m.end))) {
             final box = MatrixUtils.transformRect(to, b.toRect());
+            if (now) at ??= (o, b.toRect());
             if (covered && !_onTop(o, box.center)) continue;
             out.add((box, now));
           }
@@ -72,6 +91,7 @@ class RenderMarkedWords extends RenderProxyBox {
     }
 
     if (child != null) look(child!, roots == null || roots.contains(child));
+    if (at case (final p, final box)?) onCurrent?.call(p, box);
     return out;
   }
 

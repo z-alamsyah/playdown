@@ -45,15 +45,9 @@ class WorkWindow extends StatelessWidget {
                   children: [
                     const TitleBar(),
                     const EngineBand(),
-                    const LostBand(),
+                    const LostSessions(),
                     Expanded(
-                      child: health.coversAt(context.win((w) => w.place))
-                          ? EngineCover(state: engine)
-                          : switch (context.win((w) => w.view)) {
-                              MainView.work => const _Work(),
-                              MainView.sessions => const SessionsPage(),
-                              MainView.devices => const DevicesPage(),
-                            },
+                      child: health.coversAt(context.win((w) => w.place)) ? EngineCover(state: engine) : const _Views(),
                     ),
                     const StatusBar(),
                   ],
@@ -65,6 +59,82 @@ class WorkWindow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The view of the title bar. Work stays as it is behind the others: its chats
+/// and terminals would take many frames to be made again.
+class _Views extends StatefulWidget {
+  const _Views();
+
+  @override
+  State<_Views> createState() => _ViewsState();
+}
+
+class _ViewsState extends State<_Views> with Listens {
+  /// Work was shown.
+  bool _made = false;
+
+  /// What has the keyboard when it is behind.
+  final _work = FocusNode(debugLabel: 'Work', canRequestFocus: false, skipTraversal: true),
+      _page = FocusNode(debugLabel: 'View', skipTraversal: true);
+  FocusNode? _before;
+
+  @override
+  void initState() {
+    super.initState();
+    listen((WindowCubit c) => c.state.view, key: context.windowId, (was, now) {
+      if (was == MainView.work) {
+        final focus = FocusManager.instance.primaryFocus;
+        _before = focus?.ancestors.contains(_work) ?? false ? focus : null;
+        // The shortcuts of the window need it to be somewhere in here.
+        if (_before != null) _page.requestFocus();
+      } else if (now == MainView.work) {
+        final back = _before;
+        _before = null;
+        // Not from a popup, and once it may have it again.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && back?.context != null && context.window.state.popup == null) back!.requestFocus();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _work.dispose();
+    _page.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final view = context.win((w) => w.view), work = view == MainView.work;
+    _made |= work;
+    return Focus(
+      focusNode: _page,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_made)
+            Offstage(
+              offstage: !work,
+              child: TickerMode(
+                enabled: work,
+                child: ExcludeFocus(
+                  excluding: !work,
+                  child: Focus(focusNode: _work, child: const _Work()),
+                ),
+              ),
+            ),
+          switch (view) {
+            MainView.work => const SizedBox.shrink(),
+            MainView.sessions => const SessionsPage(),
+            MainView.devices => const DevicesPage(),
+          },
+        ],
       ),
     );
   }

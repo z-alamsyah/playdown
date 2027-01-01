@@ -58,7 +58,7 @@ class PastRow extends StatelessWidget {
                         if (middle) SizedBox(width: 156, child: PlaceLine(place)),
                         if (wide)
                           SizedBox(
-                            width: 90,
+                            width: 100,
                             child: Text('${entry.messages} messages', style: grey, maxLines: 1, overflow: dots),
                           ),
                       ],

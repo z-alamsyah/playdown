@@ -244,6 +244,8 @@ class LiveLoads extends LoadsCubit {
   LiveLoads(this._engines) : super.of(const {}) {
     final stop = _engines.each((e) {
       final of = _of[e.node] = _Load(e);
+      // The window was there before the engine.
+      if (watched(e.node)) begin(e.node);
       return [
         e.link.on('usage', (x) => _point(of, x)),
         e.link.on('hello', (_) => of.on ? begin(e.node) : null),
@@ -295,8 +297,10 @@ class LiveLoads extends LoadsCubit {
         of.cpu.add(part.fold<num>(0, (n, p) => n + (p['cpu'] as num)) / part.length / of.cores);
         of.mem.add(part.fold<num>(0, (n, p) => n + (p['mem'] as num)) / part.length / of.ram);
       }
-      await _processes(of);
+      // At once; their names take longer.
       if (points.isNotEmpty) _show(of, points.last);
+      await _processes(of);
+      if (points.isNotEmpty) _show(of, of.last ?? points.last);
     } on Refused {
       // No meters in this engine: none are shown.
     }
@@ -381,6 +385,7 @@ class LiveLoads extends LoadsCubit {
   }
 
   void _show(_Load of, Json p) {
+    of.last = p;
     if (isClosed || _of[of.engine.node] != of) return;
     emit({...state, of.engine.node: of.now(p)});
   }
@@ -398,6 +403,9 @@ class _Load {
   List<Process> top = const [];
   List<ProcessRow> rows = const [];
   int points = 0;
+
+  /// Shown now.
+  Json? last;
 
   ComputerLoad now(Json p) => ComputerLoad(
     cpu: ((p['cpu'] as num) / cores * 100).round().clamp(0, 100),
@@ -443,23 +451,25 @@ class LiveLimits extends LimitsCubit {
       final claude = (await _engine.call<Json>('limits'))['claude'];
       if (isClosed || claude is! Map) return;
       emit([
-        for (final (key, name) in const [('five_hour', '5-hour'), ('seven_day', 'Weekly')])
+        for (final (key, short, name) in const [('five_hour', '5H', '5-hour'), ('seven_day', 'W', 'Weekly')])
           if (claude[key] case {'used_percentage': final num used})
             Limit(
+              short,
               name,
-              claude[key]['resets_at'] is num ? 'resets in ${_in(claude[key]['resets_at'] as num)}' : '',
-              (100 - used).round().clamp(0, 100),
+              claude[key]['resets_at'] is num ? 'resets in ${untilThen(claude[key]['resets_at'] as num)}' : '',
+              used.round().clamp(0, 100),
             ),
       ]);
     } on Refused {
       // Shown as they were.
     }
   }
+}
 
-  static String _in(num at) {
-    final d = DateTime.fromMillisecondsSinceEpoch(at.toInt() * 1000).difference(DateTime.now());
-    if (d.isNegative) return 'a moment';
-    if (d.inDays > 0) return '${d.inDays} d ${d.inHours % 24} h';
-    return d.inHours > 0 ? '${d.inHours} h ${d.inMinutes % 60} m' : '${d.inMinutes} m';
-  }
+/// From now to [at], in seconds: '1 h 40 m'.
+String untilThen(num at) {
+  final d = DateTime.fromMillisecondsSinceEpoch(at.toInt() * 1000).difference(DateTime.now());
+  if (d.isNegative) return 'a moment';
+  if (d.inDays > 0) return '${d.inDays} d ${d.inHours % 24} h';
+  return d.inHours > 0 ? '${d.inHours} h ${d.inMinutes % 60} m' : '${d.inMinutes} m';
 }

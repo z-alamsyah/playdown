@@ -89,12 +89,16 @@ class Session {
     this.tokens = 0,
     this.cost = 0,
     this.terminal,
+    this.conversation = '',
   });
 
   final SessionRef ref;
   final String name;
   final Place place;
   final SessionState state;
+
+  /// Claude Code's own id, as in `claude --resume`; '' before it is known.
+  final String conversation;
 
   /// Since the last change, short: '2 m', '1 h', 'now'.
   final String age;
@@ -373,17 +377,17 @@ class LoadHistory {
   final List<String> ticks;
 }
 
-/// What is left of a limit of the Claude plan.
+/// How much of a limit of the Claude plan is used.
 @immutable
 class Limit {
-  const Limit(this.name, this.note, this.left);
+  const Limit(this.short, this.name, this.note, this.used);
 
-  /// '5-hour'
-  final String name;
+  /// '5H' and '5-hour'
+  final String short, name;
 
   /// 'resets in 1 h 40 m'
   final String note;
 
-  /// Percent left.
-  final int left;
+  /// Percent used.
+  final int used;
 }

@@ -92,7 +92,7 @@ class EngineBand extends StatelessWidget {
   Widget build(BuildContext context) {
     final engine = context.watch<EngineCubit>(), s = engine.state;
     if (s == EngineState.ready || engine.coversAt(context.win((w) => w.place))) return const SizedBox.shrink();
-    // LostBand says it, with the sessions.
+    // LostSessions says it, with the sessions.
     if (s == EngineState.restarted && context.watch<LostCubit>().state.sessions.isNotEmpty) {
       return const SizedBox.shrink();
     }

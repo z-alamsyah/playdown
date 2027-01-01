@@ -10,6 +10,8 @@ export 'icon.dart';
 export 'menu.dart';
 export 'meters.dart';
 export 'popover.dart';
+export 'scroll.dart';
+export 'scroll_select.dart' show SelectsZoomed;
 export 'session_card.dart';
 export 'tabs.dart';
 export 'tap.dart';

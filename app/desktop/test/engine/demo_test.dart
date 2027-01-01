@@ -182,13 +182,13 @@ void main() {
     expect((a.reader, a.readerVersion, a.busy), (true, '0.1.74', ''));
     expect((a.providers.first.id, a.providers.first.found), ('codex', true));
     await accounts.connect(a.providers.first, on: true);
-    expect(accounts.state.providers.first.note, '5 hours 72% left');
+    expect(accounts.state.providers.first.note, '5 hours 28% used');
 
     // The default account too, which has a place of its own.
     expect((a.quota!.found, a.quota!.on), (true, false));
     await accounts.connect(a.quota!, on: true);
     expect(accounts.state.quota!.on, isTrue);
-    expect(accounts.state.quota!.note, contains('% left'));
+    expect(accounts.state.quota!.note, contains('% used'));
     await accounts.connect(a.quota!, on: false);
     expect(accounts.state.quota!.on, isFalse);
     // Cursor keeps its login in the Keychain, and nobody has allowed it yet.

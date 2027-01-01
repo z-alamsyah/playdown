@@ -263,7 +263,7 @@ final Map<String, ComputerLoad> sampleLoads = {
 };
 
 const samplePlan = 'Max plan';
-const sampleLimits = [Limit('5-hour', 'resets in 1 h 40 m', 62), Limit('Weekly', 'resets Mon 09:00', 81)];
+const sampleLimits = [Limit('5H', '5-hour', 'resets in 1 h 40 m', 38), Limit('W', 'Weekly', 'resets Mon 09:00', 19)];
 
 /// Folders that were never opened, on each computer.
 const sampleFolders = {

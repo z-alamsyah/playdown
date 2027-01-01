@@ -231,11 +231,7 @@ List<MenuEntry> _tabMenu(BuildContext context) => [
   const MenuLine(),
   MenuItem.command(context, 'pane.splitRight'),
   MenuItem.command(context, 'pane.splitDown'),
-  if (context.window.state.tab is ChatTab) ...[
-    const MenuLine(),
-    MenuItem.command(context, 'session.rename'),
-    MenuItem.command(context, 'chat.asTerminal'),
-  ],
+  ...sessionTabMenu(context, context.window.state.tab),
 ];
 
 class _PaneTabChip extends StatelessWidget {

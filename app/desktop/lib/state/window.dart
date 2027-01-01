@@ -22,6 +22,7 @@ import 'settings.dart';
 import 'terminals.dart';
 import 'window_keep.dart';
 import 'window_scope.dart';
+import 'lost.dart';
 import 'window_state.dart';
 import 'work.dart';
 
@@ -35,11 +36,15 @@ class WindowCubit extends AppCubit<WindowState> {
     onClose(() => files.moves.removeListener(_filesMoved));
     onClose(() => _toast?.cancel());
     // Tabs of what is no longer there close by themselves.
-    final sessions = _deps.listen((SessionsCubit c) => c.state, (_, all) {
-      _everyBench((p) => p.map((t) => t is ChatTab && all.every((s) => s.ref != t.session) ? null : t));
-      if (state.details case final d? when all.every((s) => s.ref != d)) emit(state.copyWith(details: null));
-    });
+    final sessions = _deps.listen((SessionsCubit c) => c.state, (_, _) => _sessionsChanged());
     onClose(sessions.close);
+    // Tabs of last time that wait for an engine that ended meanwhile.
+    final lost = _deps.listen((LostCubit c) => c.state, (_, now) {
+      if (now.sessions.isEmpty) return;
+      final all = _deps.read<TerminalsCubit>().state;
+      _terminalsChanged(all, all);
+    });
+    onClose(lost.close);
     final terms = _deps.listen((TerminalsCubit c) => c.state, _terminalsChanged);
     onClose(terms.close);
     // And a folder of a computer that left the group.
@@ -65,7 +70,10 @@ class WindowCubit extends AppCubit<WindowState> {
   /// by a shortcut points at the button that also opens it.
   Rect? anchorOf(String name) {
     final c = anchors[name];
-    return c != null && c.mounted ? c.anchor : null;
+    if (c == null || !c.mounted) return null;
+    // Of the Work view while another one is shown.
+    final hidden = c.findAncestorWidgetOfExactType<Offstage>()?.offstage ?? false;
+    return hidden ? null : c.anchor;
   }
 
   @override
@@ -285,7 +293,7 @@ class WindowCubit extends AppCubit<WindowState> {
   }
 
   void _terminalsChanged(List<Term>? before, List<Term> all) {
-    bool gone(String id) => all.every((t) => t.id != id);
+    bool gone(String id) => all.every((t) => t.id != id) && !_becomes.contains(TerminalTab(id));
     // Opened elsewhere, by a phone or another window: a tab in the dock.
     for (final t in all) {
       final b = state.benches[t.place];
@@ -300,6 +308,7 @@ class WindowCubit extends AppCubit<WindowState> {
     )) {
       return;
     }
+    _remember();
     final benches = {
       for (final MapEntry(key: place, value: b) in now.benches.entries)
         place: b.without(gone).copyWith(panes: b.panes.map((t) => t is TerminalTab && gone(t.id) ? null : t)),
@@ -364,6 +373,91 @@ class WindowCubit extends AppCubit<WindowState> {
   void _bench(Bench Function(Bench b) how) {
     final place = state.place;
     if (place != null) emit(state.copyWith(benches: {...state.benches, place: how(state.bench)}));
+  }
+
+  void _sessionsChanged() {
+    final sessions = _deps.read<SessionsCubit>();
+    bool gone(SessionRef r) => sessions.knows(r.node) && sessions.find(r) == null;
+    bool closes(PaneTab t) => t is ChatTab && gone(t.session) && !_becomes.contains(t);
+    if (state.benches.values.any((b) => b.panes.allTabs.any(closes))) {
+      _remember();
+      _everyBench((p) => p.map((t) => closes(t) ? null : t));
+    }
+    if (state.details case final d? when gone(d)) emit(state.copyWith(details: null));
+  }
+
+  /// Folders as they were before what was open in them ended with its engine.
+  WindowState? _before;
+  DateTime? _beforeAt;
+
+  void _remember() {
+    final now = DateTime.now(), at = _beforeAt;
+    // Chats and terminals do not go at the same moment.
+    if (at != null && now.difference(at) < const Duration(seconds: 5)) return;
+    if (_before != null && _deps.read<LostCubit>().state.sessions.isNotEmpty) return;
+    _before = state;
+    _beforeAt = now;
+  }
+
+  /// Puts what is open again where it was before the engine ended.
+  void backAgain() {
+    final was = _before;
+    _before = _beforeAt = null;
+    if (was == null) return;
+    final sessions = _deps.read<SessionsCubit>(), terms = _deps.read<TerminalsCubit>();
+    final benches = {...state.benches};
+    for (final MapEntry(key: place, value: b) in was.benches.entries) {
+      final now = benches[place];
+      if (now == null) continue;
+      var panes = b.panes.map(
+        (t) => switch (t) {
+          ChatTab(:final session) => sessions.find(session) == null ? null : t,
+          TerminalTab(:final id) => terms.find(id) == null ? null : t,
+          FileTab() => t,
+        },
+      );
+      // Opened since.
+      for (final t in now.panes.allTabs) {
+        if (panes.leafWith(t) == null) panes = panes.open(t);
+      }
+      bool inPane(String id) => panes.leafWith(TerminalTab(id)) != null;
+      final old = b.without((id) => terms.find(id) == null || inPane(id));
+      final dock = [
+        ...old.dock,
+        for (final id in now.dock)
+          if (!old.dock.contains(id) && !inPane(id)) id,
+      ];
+      benches[place] = old.copyWith(panes: panes, dock: dock, dockActive: old.dockActive ?? dock.firstOrNull);
+    }
+    final next = state.copyWith(benches: benches);
+    emit(next.copyWith(dock: next.bench.dock.isNotEmpty && (state.dock || was.dock)));
+  }
+
+  /// Tabs that become another one: they stay until then.
+  final _becomes = <PaneTab>{};
+
+  /// [old] becomes what [next] gives, at its place; else it stays.
+  Future<void> swapTab(PaneTab old, Future<PaneTab> next) async {
+    _becomes.add(old);
+    final now = await orSay(next);
+    _becomes.remove(old);
+    if (isClosed) return;
+    if (now != null) {
+      _everyBench((p) => p.map((t) => t == old ? now : t));
+      // A new terminal goes to the dock by itself.
+      if (now is TerminalTab) {
+        emit(
+          state.copyWith(
+            benches: {for (final e in state.benches.entries) e.key: e.value.without((id) => id == now.id)},
+          ),
+        );
+        if (state.dock && state.bench.dock.isEmpty) emit(state.copyWith(dock: false));
+      }
+      openTab(now);
+    }
+    _sessionsChanged();
+    final all = _deps.read<TerminalsCubit>().state;
+    _terminalsChanged(all, all);
   }
 
   void _everyBench(Panes Function(Panes p) how) => emit(

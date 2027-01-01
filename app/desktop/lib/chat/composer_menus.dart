@@ -15,7 +15,10 @@ import 'package:playdown_mobile/features/composer/mode_sheet.dart' show LiveMode
 import 'package:playdown_mobile/features/composer/model_sheet.dart' show LiveModelSheet;
 import 'package:playdown_mobile/screens/phone_b/composer_sheets.dart' show AddChoice, AddSheet;
 import 'package:playdown_mobile/ui/chat/composer.dart' show ComposerIconButton, ComposerPill;
+import 'package:playdown_mobile/ui/chat/chat_status.dart' show BackgroundPill, BackgroundSheet;
+import 'package:playdown_mobile/ui/chat/live_format.dart' show ChatBackground;
 import 'package:playdown_mobile/ui/chat/pictures.dart' show PictureViewer;
+import 'package:playdown_mobile/ui/chat/turns.dart' show shortDuration;
 
 import '../data/models.dart';
 import '../kit/kit.dart';
@@ -40,9 +43,17 @@ class _DeskNavigatorState extends NavigatorState {
   /// files after "Add") stays where that was.
   Element? _button;
 
+  /// The last box, and whether the last press was while it was open.
+  _BoxRoute<Object?>? _box;
+  bool _inBox = false;
+
+  void _press(PointerDownEvent e) {
+    _pressed = e.position;
+    _inBox = _box?.isActive ?? false;
+  }
+
   @override
-  Widget build(BuildContext context) =>
-      Listener(onPointerDown: (e) => _pressed = e.position, child: super.build(context));
+  Widget build(BuildContext context) => Listener(onPointerDown: _press, child: super.build(context));
 
   @override
   Future<T?> push<T extends Object?>(Route<T> route) {
@@ -51,16 +62,23 @@ class _DeskNavigatorState extends NavigatorState {
       if (page is PictureViewer) return super.push(PictureRoute<T>(page));
     }
     if (route is! ModalBottomSheetRoute<T>) return super.push(route);
-    final pressed = elementsBelow(context, (w) => w is ComposerIconButton || w is ComposerPill).where((e) {
+    final buttons = elementsBelow(
+      context,
+      (w) => w is ComposerIconButton || w is ComposerPill || w is BackgroundPill,
+      // What can be clicked of it: it is as wide as the chat itself.
+    ).map((e) => e.widget is BackgroundPill ? elementsBelow(e, (w) => w is GestureDetector).first : e);
+    final pressed = buttons.where((e) {
       final box = e.renderObject! as RenderBox;
       return box.attached && (Offset.zero & box.size).contains(box.globalToLocal(_pressed));
     }).firstOrNull;
-    final button = _button = pressed ?? (_button?.mounted ?? false ? _button : null);
+    final button = _button = pressed ?? (_inBox && (_button?.mounted ?? false) ? _button : null);
     final box = button?.renderObject as RenderBox?, all = context.findRenderObject()! as RenderBox;
     final at = box == null
         ? all.globalToLocal(_pressed) & Size.zero
         : MatrixUtils.transformRect(box.getTransformTo(all), Offset.zero & box.size);
-    return super.push(_BoxRoute<T>(route.builder, at, button?.findAncestorStateOfType<PhoneChatState>()));
+    final it = _BoxRoute<T>(route.builder, at, button?.findAncestorStateOfType<PhoneChatState>());
+    _box = it;
+    return super.push(it);
   }
 }
 
@@ -84,10 +102,12 @@ class _BoxRoute<T> extends PopupRoute<T> {
   Widget buildPage(BuildContext context, Animation<double> _, Animation<double> _) {
     final made = sheet(context), phone = made is ConstrainedBox ? made.child! : made;
     final (width, child) = switch (phone) {
-      LiveModeSheet(:final chat) => (300.0, _ModeBox(chat)),
+      LiveModeSheet(:final chat) => (300.0, _ModeBox(chat, at)),
       LiveModelSheet(:final chat) => (300.0, _ModelBox(chat)),
       AddSheet(:final onPick) => (230.0, _AddBox(onPick, chat)),
       ProjectFileSheet(:final computer, :final root) => (360.0, _FilesBox(Place(computer, root ?? ''))),
+      // It follows what runs, so it is made again with every change.
+      Builder(:final builder) => (320.0, Builder(builder: (context) => _ofBuilder(builder(context)))),
       _ => (400.0, phone),
     };
     return Appear(
@@ -115,6 +135,11 @@ class _BoxRoute<T> extends PopupRoute<T> {
     );
   }
 }
+
+Widget _ofBuilder(Widget phone) => switch (phone) {
+  BackgroundSheet(:final background, :final onPick) => _BackgroundBox(background, onPick),
+  _ => phone,
+};
 
 /// Above the button; below it when there is more room.
 class _Over extends SingleChildLayoutDelegate {
@@ -216,9 +241,12 @@ class _Choice extends StatelessWidget {
 Widget _line() => Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 5), color: Ink.line);
 
 class _ModeBox extends StatelessWidget {
-  const _ModeBox(this.chat);
+  const _ModeBox(this.chat, this.at);
 
   final ChatRef chat;
+
+  /// Its button.
+  final Rect at;
 
   Future<void> _pick(BuildContext context, ModeChoice m, bool now) async {
     final picks = context.read<ComposerPicksCubit>(chat), window = context.window;
@@ -231,6 +259,7 @@ class _ModeBox extends StatelessWidget {
           text: ComposerTexts.bypassMessage,
           yes: ComposerTexts.bypassConfirm,
           danger: true,
+          at: at,
         )) {
       return;
     }
@@ -260,6 +289,69 @@ class _ModeBox extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What runs in the background of the chat; a click goes to where it began.
+class _BackgroundBox extends StatelessWidget {
+  const _BackgroundBox(this.of, this.onPick);
+
+  final ChatBackground of;
+  final ValueChanged<String>? onPick;
+
+  Widget _row(String id, String name, String what, {String time = '', bool command = false, double inset = 8}) => Tap(
+    onTap: onPick == null ? null : () => onPick!(id),
+    radius: 5,
+    builder: (_, s) => Container(
+      padding: EdgeInsets.fromLTRB(inset, 5, 8, 5),
+      decoration: BoxDecoration(color: s.hovered ? Ink.hover : null, borderRadius: BorderRadius.circular(5)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          SizedBox(
+            height: 18,
+            child: Center(
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(color: command ? PdColors.ok : PdColors.primary, shape: BoxShape.circle),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: Tx.row, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (what.isNotEmpty) Text(what, style: Tx.tiny, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+          if (time.isNotEmpty) Text(time, style: Tx.small),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 5),
+          child: Text(BackgroundSheet.title, style: Tx.small),
+        ),
+        for (final w in of.workflows) ...[
+          _row(w.id, w.name, '${w.agents.length} active'),
+          for (final (label, step) in w.agents) _row(w.id, label, step, inset: 22),
+        ],
+        for (final a in of.agents) _row(a.id, a.name, a.detail, time: shortDuration(a.elapsed ?? 0)),
+        for (final c in of.commands) _row(c.id, c.name, '', time: shortDuration(c.elapsed ?? 0), command: true),
+      ],
+    ),
+  );
 }
 
 class _ModelBox extends StatefulWidget {

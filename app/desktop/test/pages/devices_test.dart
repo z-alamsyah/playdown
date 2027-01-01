@@ -386,13 +386,13 @@ void main() {
     final app = await settings(tester, 'Updates');
     await tester.tap(find.text('Check for update'));
     await app.settle(const Duration(seconds: 1));
-    await tester.tap(find.text('Update to 1.1.0'));
+    await tester.tap(find.text('Update to 2.1.0'));
     await app.settle(const Duration(seconds: 2));
     await tester.tap(find.text('Restart to finish'));
     await app.settle();
     await tester.tap(find.text('Restart'));
     await app.settle();
-    expect(find.text('Playdown 1.1.0'), findsOneWidget);
+    expect(find.text('Playdown 2.1.0'), findsOneWidget);
     expect(find.text('Restart engine'), findsOneWidget);
   });
 
@@ -408,7 +408,7 @@ void main() {
     await app.settle();
     await tester.tap(find.text('Check for update'));
     await app.settle(const Duration(seconds: 1));
-    await tester.tap(find.text('Update to 1.1.0'));
+    await tester.tap(find.text('Update to 2.1.0'));
     await app.settle(const Duration(seconds: 2));
     Future<void> restart() async {
       await tester.tap(find.text('Restart to finish'));
@@ -483,11 +483,19 @@ void main() {
     await tester.tap(find.text('Add').first);
     await app.settle();
     expect(find.text('~/.claude-home'), findsOneWidget);
-    await tester.ensureVisible(find.text('Connect').last);
+    final codex = find.byWidgetPredicate((w) => w is Switcher && !w.on).first;
+    await tester.ensureVisible(codex);
     await app.settle();
-    await tester.tap(find.text('Connect').last);
+    await tester.tap(codex);
     await app.settle();
     expect(find.text('Connected'), findsOneWidget);
+    // Those without a login only when asked for.
+    expect(find.text('No login on this computer'), findsNothing);
+    await tester.ensureVisible(find.textContaining('Show all'));
+    await app.settle();
+    await tester.tap(find.textContaining('Show all'));
+    await app.settle();
+    expect(find.text('No login on this computer'), findsWidgets);
   });
 
   testWindow('accounts: Node.js is missing, a login is in the Keychain', (tester) async {
@@ -503,12 +511,29 @@ void main() {
     await app.shot('accounts-node');
     expect(find.text('Login is in the Keychain'), findsOneWidget);
     expect(find.text('Allow…'), findsOneWidget);
-    await tester.ensureVisible(find.text('Install Node.js'));
+    // Choosing the reader asks for both, one after the other.
+    final accounts = app.read<AccountsCubit>();
+    await tester.tap(find.text('quota-axi'));
     await app.settle();
-    await tester.tap(find.text('Install Node.js'));
+    expect(find.text('Install Node.js?'), findsOneWidget);
+    await tester.tap(find.text('Install'));
     await app.settle();
-    expect(find.text('Install Node.js'), findsNothing);
-    expect(find.text('Install'), findsOneWidget);
+    expect(find.text('Install quota-axi?'), findsOneWidget);
+    expect((accounts.state.needsNode, accounts.state.reader), (false, false));
+    await tester.tap(find.text('Cancel'));
+    await app.settle();
+    expect(accounts.state.reader, isFalse);
+    await tester.tap(find.text('quota-axi'));
+    await app.settle();
+    await tester.tap(find.text('Install'));
+    await app.settle();
+    expect((accounts.state.reader, accounts.state.quota?.on, accounts.state.statusLine), (true, true, false));
+    await tester.tap(find.text('Status line'));
+    await app.settle();
+    expect((accounts.state.quota?.on, accounts.state.statusLine), (false, true));
+    await tester.tap(find.text('Off'));
+    await app.settle();
+    expect((accounts.state.quota?.on, accounts.state.statusLine), (false, false));
   });
 
   testWindow('the engine stops and starts from settings', (tester) async {

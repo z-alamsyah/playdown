@@ -103,7 +103,7 @@ class _SessionDetailsState extends State<SessionDetails> {
                     ].where((m) => m.$1 == s.mode).firstOrNull?.$2 ??
                     s.mode,
               ),
-            if (s.contextLeft case final left?) _Pair('Context', '$left% left'),
+            if (s.contextLeft case final left?) _Pair('Context', '${100 - left}% used'),
             if (s.tokens case final tokens?) _Pair('Tokens', _thousands(tokens)),
             if (s.cost case final cost?) _Pair('Cost', '\$${cost.toStringAsFixed(2)}'),
           ],

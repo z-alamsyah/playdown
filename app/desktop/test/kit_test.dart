@@ -223,7 +223,7 @@ class Gallery extends StatelessWidget {
               const SizedBox(height: 8),
               const Bar(.39),
               const SizedBox(height: 8),
-              const Bar(.08, low: true),
+              const Bar(.92),
               const SizedBox(height: 16),
               Sparkline(sampleLoads['mac']!.cpuTrend),
               const SizedBox(height: 16),

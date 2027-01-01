@@ -152,7 +152,7 @@ class UpdatesCubit extends AppCubit<Update> {
     if (isClosed) return;
     emit(
       state.version == appVersion
-          ? state.copyWith(step: UpdateStep.found, latest: '1.1.0')
+          ? state.copyWith(step: UpdateStep.found, latest: '2.1.0')
           : state.copyWith(step: UpdateStep.none, checked: true),
     );
   }

@@ -150,6 +150,7 @@ class _OwnUsageState extends State<OwnUsage> {
       return LoadChart(
         name: name,
         now: ((now ?? 0) / (full ?? top)).clamp(0.0, 1.0),
+        full: full == null ? 0 : null,
         nowWords: now == null ? '–' : words(now),
         unit: unit,
         points: [for (final x in line) x < 0 ? x : x / top],

@@ -106,23 +106,25 @@ class _MarkdownPreviewState extends State<MarkdownPreview> {
         current: widget.current,
         child: SelectionArea(
           onSelectionChanged: (c) => _selected = c?.plainText.trim() ?? '',
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(28, 14, 28, 28),
-            child: ListenableBuilder(
-              listenable: desk,
-              builder: (context, _) {
-                final notes = desk.notes(widget.place, widget.path);
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, p) in parts.indexed)
-                      Padding(
-                        padding: EdgeInsets.only(top: i == 0 ? 0 : _gap(parts[i - 1], p)),
-                        child: _part(p, notes),
-                      ),
-                  ],
-                );
-              },
+          child: SelectsZoomed(
+            SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(28, 14, 28, 28),
+              child: ListenableBuilder(
+                listenable: desk,
+                builder: (context, _) {
+                  final notes = desk.notes(widget.place, widget.path);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, p) in parts.indexed)
+                        Padding(
+                          padding: EdgeInsets.only(top: i == 0 ? 0 : _gap(parts[i - 1], p)),
+                          child: _part(p, notes),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

@@ -33,7 +33,6 @@ class SessionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = session, asks = s.state == SessionState.ask;
     final win = _windowOf(context), place = placeText(context, s.place);
-    final grey = ui(12.5, color: Ink.muted);
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
@@ -62,15 +61,16 @@ class SessionRow extends StatelessWidget {
                 spacing: 12,
                 children: [
                   StateGlyph(s.state),
-                  _cell(middle ? 150 : null, Text(s.name, style: Tx.strong, maxLines: 1, overflow: _dots)),
-                  if (middle) _cell(156, PlaceLine(place)),
-                  if (wide) SizedBox(width: 100, child: win.isEmpty ? null : _WindowMark(win)),
-                  if (middle)
-                    Expanded(
-                      child: acts ? const SizedBox() : Text(s.now, style: grey, maxLines: 1, overflow: _dots),
-                    ),
+                  Expanded(child: _what(s)),
+                  // The same columns as in a PastRow.
+                  if (acts)
+                    const SizedBox(width: _buttons)
+                  else ...[
+                    if (middle) SizedBox(width: 156, child: PlaceLine(place)),
+                    if (wide) SizedBox(width: 100, child: win.isEmpty ? null : _WindowMark(win)),
+                  ],
                   SizedBox(
-                    width: 34,
+                    width: 62,
                     child: Text(
                       s.age,
                       style: ui(12, color: Ink.muted),
@@ -91,7 +91,7 @@ class SessionRow extends StatelessWidget {
                   row,
                   if (acts)
                     Positioned(
-                      right: 57,
+                      right: 88,
                       top: 10,
                       child: Row(
                         spacing: 6,
@@ -113,8 +113,30 @@ class SessionRow extends StatelessWidget {
 
   static const _dots = TextOverflow.ellipsis;
 
-  Widget _cell(double? width, Widget child) =>
-      width == null ? Expanded(child: child) : SizedBox(width: width, child: child);
+  /// The room of the buttons.
+  static const double _buttons = 160;
+
+  /// Its name, and in what that leaves what it does now.
+  Widget _what(Session s) => LayoutBuilder(
+    builder: (context, box) => Row(
+      spacing: 12,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: s.now.isEmpty || box.maxWidth < 240 ? box.maxWidth : box.maxWidth - 90),
+          child: Text(s.name, style: Tx.strong, maxLines: 1, overflow: _dots),
+        ),
+        if (s.now.isNotEmpty && box.maxWidth >= 240)
+          Expanded(
+            child: Text(
+              s.now,
+              style: ui(12.5, color: Ink.muted),
+              maxLines: 1,
+              overflow: _dots,
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _WindowMark extends StatelessWidget {

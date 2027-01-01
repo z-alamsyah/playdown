@@ -47,7 +47,7 @@ class PhoneChatState extends State<PhoneChat> {
   /// at the right.
   static const _least = 260.0;
 
-  final _body = GlobalKey();
+  final _body = GlobalKey(), _marks = GlobalKey();
   late final _lines = LinesDelegate(() => _body.currentContext?.findRenderObject());
 
   @override
@@ -56,19 +56,27 @@ class PhoneChatState extends State<PhoneChat> {
     useDeskChatLook();
     FocusManager.instance.addEarlyKeyEventHandler(_key);
     FinderDrops.add(_fromFinder);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _hold());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
   }
 
   @override
   void didUpdateWidget(PhoneChat oldWidget) {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget;
+    if ((widget.pattern == null) != (old.pattern == null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tell());
+    }
     final hit = widget.hit;
     if (hit == null || hit == old.hit && widget.pattern == old.pattern) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final body = _body.currentContext;
       final list = body == null ? null : chatList(body)?.controller;
-      hit.ix == null ? list?.follow() : list?.revealTurn(hit.ix!);
+      if (hit.ix == null) return list?.follow();
+      // Its turn may be longer than the pane.
+      list?.revealTurn(hit.ix!).then((there) {
+        if (!there || !mounted || widget.hit != hit) return;
+        (_marks.currentContext?.findRenderObject() as RenderMarkedWords?)?.showCurrent();
+      });
     });
   }
 
@@ -80,11 +88,13 @@ class PhoneChatState extends State<PhoneChat> {
     super.dispose();
   }
 
-  /// A message held with the mouse opens this menu too, not the phone's.
-  void _hold() {
-    final body = _body.currentContext;
-    if (body == null) return;
-    chatList(body)?.ui?.onPress = (_, press) => _menu(press.at);
+  /// What the chat has to know of the Mac around it.
+  void _tell() {
+    final body = _body.currentContext, ui = body == null ? null : chatList(body)?.ui;
+    if (ui == null) return;
+    ui.hasSelection = () => _lines.getSelectedContent()?.plainText.isNotEmpty ?? false;
+    // A hit can be in a part that is folded.
+    ui.unfolded = widget.pattern != null;
   }
 
   /// On the phone Enter makes a new line; here it sends, and Shift+Enter makes
@@ -142,6 +152,8 @@ class PhoneChatState extends State<PhoneChat> {
   /// Anywhere on the chat: the paths go in the message.
   bool _fromFinder(String windowId, Offset at, List<String> paths) {
     final box = mounted && context.window.id == windowId ? context.findRenderObject() as RenderBox? : null;
+    // Behind another view.
+    if (box != null && context.window.state.view != MainView.work) return false;
     if (box == null || !box.attached || !(Offset.zero & box.size).contains(box.globalToLocal(at))) return false;
     _drop(paths);
     return true;
@@ -218,6 +230,7 @@ class PhoneChatState extends State<PhoneChat> {
               fit: StackFit.expand,
               children: [
                 MarkedWords(
+                  key: _marks,
                   pattern: widget.pattern,
                   covered: true,
                   current: hit?.nth ?? -1,
@@ -266,7 +279,10 @@ class PhoneChatState extends State<PhoneChat> {
                             // not of a click in the editor or the terminal.
                             child: TapRegionSurface(
                               child: Actions(
-                                actions: {PasteTextIntent: _paste},
+                                actions: {
+                                  PasteTextIntent: _paste,
+                                  ExtendSelectionVerticallyToAdjacentLineIntent: _UpDown(),
+                                },
                                 child: LiveChatBody(
                                   key: ValueKey(widget.session),
                                   chat: widget.session.chat,
@@ -299,6 +315,14 @@ class PhoneChatState extends State<PhoneChat> {
     }
     return false;
   }
+}
+
+/// The arrows up and down in a text field of the chat: the field's own. The
+/// SelectionArea around it means to leave them to the field too, but its action
+/// (_NonOverrideAction in Flutter 3.50) is of a narrower type and throws.
+class _UpDown extends Action<DirectionalCaretMovementIntent> {
+  @override
+  void invoke(DirectionalCaretMovementIntent intent) => callingAction?.invoke(intent);
 }
 
 /// Paste in a text field of the chat: first what is not text.

@@ -32,6 +32,7 @@ import '../state/window.dart';
 import '../state/windows.dart';
 import '../state/work.dart';
 import 'app.dart';
+import 'caret.dart';
 import 'microphone.dart';
 import 'notices.dart';
 import 'pace.dart';
@@ -40,9 +41,6 @@ import 'pace.dart';
 void runPlaydown() {
   features.isWindowingEnabled = true;
   PacedBinding();
-  // Carets stand still, here and in the editor (third_party/re_editor). Each
-  // blink draws the whole window, for as long as a field has the focus.
-  EditableText.debugDeterministicCursor = true;
   final engine = EngineProgram.find();
   final deps = desktopDeps([
     make<NativeWindows>(_MacWindows.new),
@@ -69,7 +67,9 @@ void runPlaydown() {
   runWidget(
     DepsScope(
       deps: deps,
-      child: const PaletteHost(child: AppMenus(child: _Windows())),
+      child: const PaletteHost(
+        child: AppMenus(child: CaretBlink(child: _Windows())),
+      ),
     ),
   );
 }

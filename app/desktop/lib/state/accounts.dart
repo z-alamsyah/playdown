@@ -4,6 +4,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/models.dart' show Limit;
 import '../data/sample/data.dart' show samplePlan;
 import 'sources.dart';
 
@@ -11,7 +12,7 @@ enum ClaudeState { ready, missing, signedOut }
 
 @immutable
 class ExtraAccount {
-  const ExtraAccount(this.name, this.folder, {this.signedIn = false, this.locked = false});
+  const ExtraAccount(this.name, this.folder, {this.signedIn = false, this.locked = false, this.limits = const []});
 
   /// 'work', '~/.claude-work'
   final String name, folder;
@@ -19,6 +20,9 @@ class ExtraAccount {
 
   /// As [Provider.locked].
   final bool locked;
+
+  /// As quota-axi has read them.
+  final List<Limit> limits;
 }
 
 @immutable
@@ -33,7 +37,7 @@ class Provider {
   /// Its limits are read.
   final bool on;
 
-  /// What was read, or why it could not be: '5-hour 72% left'.
+  /// What was read, or why it could not be: '5-hour 28% used'.
   final String note;
 
   /// Its login is in the Keychain, and macOS asks the person first.
@@ -184,6 +188,7 @@ class AccountsCubit extends AppCubit<Accounts> {
 
   Future<void> connect(Provider p, {required bool on}) async => emit(
     state.copyWith(
+      quota: p.id == 'claude' ? Provider(p.id, p.name, found: p.found, on: on) : null,
       providers: [for (final x in state.providers) x == p ? Provider(p.id, p.name, found: p.found, on: on) : x],
     ),
   );

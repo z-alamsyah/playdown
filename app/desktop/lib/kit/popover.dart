@@ -190,6 +190,8 @@ class DialogFrame extends StatelessWidget {
 
 /// Asks before something is done; true for [yes].
 ///
+/// In the middle of the window, or beside what is [at].
+///
 ///   if (await askFirst(context.window, title: 'End “Fix paging”?', …)) …
 Future<bool> askFirst(
   WindowCubit window, {
@@ -199,6 +201,7 @@ Future<bool> askFirst(
   required String yes,
   bool danger = false,
   String no = 'Cancel',
+  Rect? at,
 }) async {
   final picked = await askChoice(
     window,
@@ -207,6 +210,7 @@ Future<bool> askFirst(
     child: child,
     choices: [no, yes],
     danger: danger ? yes : null,
+    at: at,
   );
   return picked == yes;
 }
@@ -220,33 +224,48 @@ Future<String?> askChoice(
   Widget? child,
   required List<String> choices,
   String? danger,
+  Rect? at,
 }) {
   final done = Completer<String?>();
   late final Popup popup;
-  popup = Popup(
-    'ask ${title.hashCode}',
-    dim: true,
-    (_) => _Closed(
+  popup = Popup('ask ${title.hashCode}', dim: at == null, anchor: at, (_) {
+    final what = child ?? (text == null ? null : Text(text));
+    final actions = [
+      for (final c in choices)
+        Btn(
+          c,
+          small: true,
+          autofocus: c == choices.last,
+          kind: c == danger ? BtnKind.danger : (c == choices.last ? BtnKind.primary : BtnKind.plain),
+          onTap: () {
+            if (!done.isCompleted) done.complete(c);
+            window.closePopup(popup.id);
+          },
+        ),
+    ];
+    return _Closed(
       onClosed: () => done.isCompleted ? null : done.complete(null),
-      child: DialogFrame(
-        title: title,
-        actions: [
-          for (final c in choices)
-            Btn(
-              c,
-              small: true,
-              autofocus: c == choices.last,
-              kind: c == danger ? BtnKind.danger : (c == choices.last ? BtnKind.primary : BtnKind.plain),
-              onTap: () {
-                if (!done.isCompleted) done.complete(c);
-                window.closePopup(popup.id);
-              },
+      child: at == null
+          ? DialogFrame(title: title, actions: actions, child: what)
+          : Popover(
+              title: title,
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  if (what != null)
+                    DefaultTextStyle(
+                      style: ui(12.5, color: PdColors.softText),
+                      child: what,
+                    ),
+                  Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: actions),
+                ],
+              ),
             ),
-        ],
-        child: child ?? (text == null ? null : Text(text)),
-      ),
-    ),
-  );
+    );
+  });
   window.open(popup);
   return done.future;
 }

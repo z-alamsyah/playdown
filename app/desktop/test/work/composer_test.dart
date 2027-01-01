@@ -17,6 +17,7 @@ import 'package:playdown_desktop/state/touch.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/features/composer/drafts.dart' show draftKey;
 import 'package:playdown_mobile/features/composer/unsent_files.dart' show UnsentFiles;
+import 'package:playdown_mobile/ui/chat/chat_status.dart' show BackgroundPill;
 import 'package:playdown_mobile/ui/chat/composer.dart' show Composer, ComposerIconButton, ComposerPill;
 
 import '../support/harness.dart';
@@ -90,13 +91,41 @@ void main() {
     await t.tap(find.text('Plan').last);
     await app.settle();
     expect(t.widget<ComposerIconButton>(_mode).tooltip, contains('Plan'));
+    final at = t.getRect(_mode);
     await _open(app, _mode);
     await t.tap(find.textContaining('Bypass').last);
     await app.settle();
     await app.shot('composer-bypass');
+    final box = t.getRect(find.byType(Popover)), said = t.getRect(find.text('Cancel'));
+    expect(box.contains(said.center), isTrue);
+    expect(at.top - said.bottom, inInclusiveRange(0, 40), reason: 'at its button');
+    expect((said.center.dx - at.center.dx).abs(), lessThan(320));
     await t.tap(find.text('Cancel'));
     await app.settle();
     expect(t.widget<ComposerIconButton>(_mode).tooltip, contains('Plan'));
+  });
+
+  testWindow('what runs in the background is said right above its button', (t) async {
+    final (app, ref) = await fresh(t);
+    app.window.split(DropSide.right);
+    app.read<SessionsCubit>().send(ref, 'agents');
+    await app.settle(const Duration(seconds: 3));
+    // Another button before it: the box is not at that one.
+    await _open(app, _mode.last);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await app.settle();
+    final pills = find.byType(BackgroundPill);
+    expect(pills, findsWidgets);
+    for (final e in pills.evaluate().toList()) {
+      final button = t.getRect(find.descendant(of: find.byWidget(e.widget), matching: find.byType(Container)).first);
+      await t.tapAt(button.center);
+      await app.settle();
+      await app.shot('composer-background');
+      _isAt(t, find.text('Running in the background'), button);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await app.settle();
+      expect(find.text('Running in the background'), findsNothing);
+    }
   });
 
   testWindow('a model is picked, and earlier ones are folded', (t) async {
@@ -195,7 +224,7 @@ void main() {
       t,
       ValueListenableBuilder(
         valueListenable: value,
-        builder: (_, v, _) => Ring(v, words: '', color: PdColors.primary, name: 'CPU now'),
+        builder: (_, v, _) => Ring(v, words: '', name: 'CPU now'),
       ),
     );
     value.value = .8;
@@ -235,7 +264,7 @@ void main() {
     }
   });
 
-  testWindow('the rings follow the load, and only while on the screen', (t) async {
+  testWindow('the rings and the status bar follow the load', (t) async {
     final app = await pumpWindow(t);
     final loads = app.read<LoadsCubit>(), seen = <int>[];
     final sub = loads.stream.listen((s) => seen.add(s[webApp.node]!.cpu));
@@ -255,7 +284,8 @@ void main() {
     app.run('view.right');
     await app.settle();
     seen.clear();
-    await t.pump(LoadsCubit.every * 3);
-    expect(seen, isEmpty);
+    await t.pump(LoadsCubit.every);
+    await app.settle();
+    expect(find.text('CPU ${seen.last}%'), findsOneWidget, reason: 'without the column too');
   });
 }

@@ -68,6 +68,19 @@ class _ScrollBehavior extends MaterialScrollBehavior {
     );
   }
 
+  // Playdown: a click stops what was flung (as lib/kit/scroll.dart does).
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) {
+    return super.buildOverscrollIndicator(context, Listener(
+      onPointerDown: (_) {
+        for (final p in details.controller?.positions ?? const <ScrollPosition>[]) {
+          if (p.isScrollingNotifier.value) p.pointerScroll(0);
+        }
+      },
+      child: child,
+    ), details);
+  }
+
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
     return physics;

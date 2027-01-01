@@ -7,10 +7,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
+import '../data/models.dart' show Limit;
 import '../state/accounts.dart';
 import '../state/sources.dart' show Refused;
 import '../state/tools.dart';
 import '../state/work.dart' show EngineCubit, EngineState;
+import 'lists.dart' show untilThen;
 import 'local.dart';
 
 /// Things that are downloaded or built take as long as they take.
@@ -109,6 +111,7 @@ class LiveAccounts extends AccountsCubit {
               _short(f),
               signedIn: auth.any((a) => a['folder'] == f && there(a)),
               locked: read.any((r) => r['folder'] == f && _locked(r)),
+              limits: _limits(read.where((r) => r['folder'] == f).firstOrNull),
             ),
         ],
         found: [
@@ -130,11 +133,21 @@ class LiveAccounts extends AccountsCubit {
     );
   }
 
-  /// '5-hour 72% left', or why not.
+  static List<Limit> _limits(Json? row) => [
+    for (final w in _rowsOf(row?['windows']).where((w) => w['left'] is num).take(2))
+      Limit(
+        '',
+        '${w['label']}',
+        w['resets_at'] is num ? 'resets in ${untilThen(w['resets_at'] as num)}' : '',
+        (100 - (w['left'] as num) * 100).round().clamp(0, 100),
+      ),
+  ];
+
+  /// '5-hour 28% used', or why not.
   static String _note(Json? row) {
     if (row == null) return '';
     final w = _rowsOf(row['windows']).where((w) => w['left'] is num).firstOrNull;
-    if (w != null) return '${w['label']} ${((w['left'] as num) * 100).round()}% left';
+    if (w != null) return '${w['label']} ${100 - ((w['left'] as num) * 100).round()}% used';
     return row['not_set_up'] == true || row['status'] == 'auth_required' ? 'Sign in again' : '${row['error'] ?? ''}';
   }
 

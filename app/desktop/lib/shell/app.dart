@@ -102,6 +102,7 @@ class WindowContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
+    scrollBehavior: const DeskScroll(),
     theme: PaletteHost.themeOf(context),
     // WindowScope above the Navigator, so that menus and dialogs have it too.
     builder: (context, _) => WindowScope(

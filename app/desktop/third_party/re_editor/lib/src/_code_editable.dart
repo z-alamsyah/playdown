@@ -447,28 +447,50 @@ class _CodeEditableState extends State<_CodeEditable> with AutomaticKeepAliveCli
 
 class _CodeCursorBlinkController extends ValueNotifier<bool> {
 
-  _CodeCursorBlinkController() : super(false);
+  _CodeCursorBlinkController() : super(false) {
+    CodeCaret.blinks.addListener(_restart);
+  }
 
   void startBlink() {
-    // Playdown: no blinking, a still window draws nothing.
+    // Playdown: it blinks only while CodeCaret.blinks says so.
     if (kIsAndroid || kIsIOS) {
       // Wait selection position to update
       Future.delayed(const Duration(milliseconds: 100), () {
         value = true;
       });
     } else {
-      value = true;
+      _on = true;
+      _restart();
+    }
+  }
+
+  bool _on = false;
+  Timer? _timer;
+
+  void _restart() {
+    _timer?.cancel();
+    _timer = null;
+    value = _on;
+    if (_on && CodeCaret.blinks.value) {
+      _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => value = !value);
     }
   }
 
   void stopBlink() {
-    value = false;
+    _on = false;
+    _restart();
   }
 
   @override
   void dispose() {
+    CodeCaret.blinks.removeListener(_restart);
     stopBlink();
     super.dispose();
   }
 
+}
+
+/// Playdown: the carets of all editors.
+abstract class CodeCaret {
+  static final blinks = ValueNotifier(false);
 }

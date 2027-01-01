@@ -40,6 +40,17 @@ class TerminalPane extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (boxed) _head(context, extras, term),
+            if (_switches(context, info, term))
+              Container(
+                height: Sz.toolRow,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  color: PdColors.bg,
+                  border: Border(bottom: BorderSide(color: Ink.line)),
+                ),
+                child: ShowAs(terminal: true, onPick: (terminal) => terminal ? null : showAsChat(context, id)),
+              ),
             Expanded(
               child: _Shown(
                 id,
@@ -84,6 +95,10 @@ class TerminalPane extends StatelessWidget {
       },
     );
   }
+
+  /// An agent in a pane has the row of a chat; in the dock a line says it.
+  bool _switches(BuildContext context, TermInfo i, Term t) =>
+      pane != null && !boxed && i.agent && i.end == TermEnd.none && context.can(Cap.chat, t.place.node);
 
   Widget _head(BuildContext context, TermExtras extras, Term t) {
     final on = extras.info(id).focus.hasFocus;
@@ -146,6 +161,7 @@ class TerminalPane extends StatelessWidget {
         ],
       ),
       TermEnd.noStart => ('Could not start', [Btn('Try again', small: true, onTap: () => extras.runAgain(id))]),
+      TermEnd.none when _switches(context, i, t) => ('', null),
       TermEnd.none when i.agent && context.can(Cap.chat, t.place.node) => (
         'Agent in a terminal',
         [Btn('Show as chat', small: true, onTap: () => showAsChat(context, id))],
@@ -223,8 +239,26 @@ Future<void> showAsChat(BuildContext context, String id) async {
   final terms = context.read<TerminalsCubit>(), sessions = context.read<SessionsCubit>(), window = context.window;
   final place = terms.find(id)?.place;
   if (place == null) return;
-  final ref = await window.orSay(sessions.asChat(id, place));
-  if (ref == null) return;
-  terms.end(id);
-  window.openTab(ChatTab(ref));
+  await window.swapTab(TerminalTab(id), () async {
+    final ref = await sessions.asChat(id, place);
+    terms.end(id);
+    return ChatTab(ref);
+  }());
+}
+
+/// The switch over an agent.
+class ShowAs extends StatelessWidget {
+  const ShowAs({super.key, required this.terminal, required this.onPick});
+
+  final bool terminal;
+  final void Function(bool terminal) onPick;
+
+  @override
+  Widget build(BuildContext context) => Seg(
+    name: 'Show as',
+    small: true,
+    items: const [SegItem('Chat'), SegItem('Terminal')],
+    index: terminal ? 1 : 0,
+    onPick: (i) => onPick(i == 1),
+  );
 }

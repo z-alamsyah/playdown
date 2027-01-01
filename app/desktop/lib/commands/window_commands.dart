@@ -81,10 +81,14 @@ class _About extends StatelessWidget {
       title: 'Playdown',
       width: 320,
       actions: [
-        Btn('Copy', small: true, onTap: () => copyWords(context.window, 'Playdown $appVersion, engine $engine')),
+        Btn(
+          'Copy',
+          small: true,
+          onTap: () => copyWords(context.window, 'Playdown $appVersionAndBuild, engine $engine'),
+        ),
         Btn('OK', small: true, kind: BtnKind.primary, autofocus: true, onTap: context.window.closePopup),
       ],
-      child: Text('Version $appVersion\nEngine ${engine.isEmpty ? 'not running' : engine}'),
+      child: Text('Version $appVersionAndBuild\nEngine ${engine.isEmpty ? 'not running' : engine}'),
     );
   }
 }

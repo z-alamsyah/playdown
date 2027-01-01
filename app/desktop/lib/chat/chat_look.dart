@@ -9,6 +9,9 @@ import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/features/settings/theme/palettes.dart' show PdThemeName;
 import 'package:playdown_mobile/ui/chat/look.dart';
+
+import '../kit/kit.dart' show SelectsZoomed;
+
 import 'package:playdown_mobile/ui/chat/markdown.dart' show MdHeadingStyle, MdStyle;
 
 import '../theme/colors.dart' show Ink;
@@ -20,6 +23,10 @@ void useDeskChatLook() {
   ChatLook.text = _text;
   ChatLook.words = _words;
   ChatLook.attachments = bubbleChips;
+  ChatLook.holdForMenu = false;
+  ChatLook.glides = true;
+  ChatLook.scrolls = SelectsZoomed.new;
+  ChatLook.fold = (over: 50, show: 30);
   ChatLook.bubblePadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 7);
   ChatLook.bubble = const BoxDecoration(
     color: _Themed(0x2658A6FF, 0x26539BF5, 0x1A0969DA),

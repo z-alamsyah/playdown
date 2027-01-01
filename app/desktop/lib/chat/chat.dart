@@ -11,6 +11,7 @@ import '../kit/kit.dart';
 import '../state/panes.dart';
 import '../state/window.dart';
 import '../state/work.dart';
+import '../terminal/terminal.dart' show ShowAs;
 import 'agent_terminal.dart';
 import 'find.dart';
 import 'phone_chat.dart';
@@ -138,16 +139,13 @@ class _ToolRow extends StatelessWidget {
             children: [
               // In a sliver of a pane the command 'Show as terminal' is left.
               if (box.maxWidth >= 232)
-                Seg(
-                  name: 'Show as',
-                  small: true,
-                  items: const [SegItem('Chat'), SegItem('Terminal')],
-                  index: view.asTerminal ? 1 : 0,
-                  onPick: (i) => showAsTerminal(
+                ShowAs(
+                  terminal: view.asTerminal,
+                  onPick: (terminal) => showAsTerminal(
                     context.read<SessionsCubit>(),
                     window,
                     context.read<SessionsCubit>().find(session),
-                    i == 1,
+                    terminal,
                   ),
                 ),
               const Spacer(),
@@ -176,7 +174,14 @@ Future<void> showAsTerminal(SessionsCubit sessions, WindowCubit window, Session?
   if (s.state == SessionState.work) {
     return window.toast('Claude is working. Stop it first to switch to ${terminal ? 'Terminal' : 'Chat'}.', bad: true);
   }
-  final id = terminal ? await window.orSay(sessions.asTerminal(s.ref)) : null;
-  if (id != null) return window.openTab(TerminalTab(id));
+  if (terminal) {
+    // Null: only its view changes.
+    String? id;
+    await window.swapTab(ChatTab(s.ref), () async {
+      id = await sessions.asTerminal(s.ref);
+      return id == null ? ChatTab(s.ref) : TerminalTab(id!);
+    }());
+    if (id != null || sessions.find(s.ref) == null) return;
+  }
   window.changeChat(s.ref, (v) => v.copyWith(asTerminal: terminal, find: false));
 }

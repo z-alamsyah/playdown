@@ -358,7 +358,7 @@ void main() {
 
     final limits = deps.read<LimitsCubit>();
     await limits.look();
-    expect((limits.state.single.name, limits.state.single.left), ('5-hour', 60));
+    expect((limits.state.single.name, limits.state.single.used), ('5-hour', 40));
     await accounts.connectClaude(on: false);
     expect(accounts.state.statusLine, isFalse);
     hide();

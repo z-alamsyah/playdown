@@ -193,16 +193,33 @@ class _SearchButton extends StatelessWidget {
 
 /// Drags the window by its empty places; a double click zooms it, as on any
 /// Mac window.
-class WindowDragArea extends StatelessWidget {
+class WindowDragArea extends StatefulWidget {
   const WindowDragArea({super.key, required this.child});
 
   final Widget child;
 
   @override
+  State<WindowDragArea> createState() => _WindowDragAreaState();
+}
+
+class _WindowDragAreaState extends State<WindowDragArea> {
+  DateTime? _last;
+
+  // Not onDoubleTap: it holds back each click on the buttons in here for 0.3 s,
+  // to see whether a second one comes.
+  void _tap() {
+    final now = DateTime.now(), last = _last;
+    _last = now;
+    if (last == null || now.difference(last).inMilliseconds >= 300) return;
+    _last = null;
+    context.read<NativeWindows>().zoom(context.windowId);
+  }
+
+  @override
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.translucent,
     onPanStart: (_) => context.read<NativeWindows>().drag(context.windowId),
-    onDoubleTap: () => context.read<NativeWindows>().zoom(context.windowId),
-    child: child,
+    onTap: _tap,
+    child: widget.child,
   );
 }

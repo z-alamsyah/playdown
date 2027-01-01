@@ -13,7 +13,7 @@ import 'new_agent.dart';
 import 'past_row.dart';
 import 'session_row.dart';
 
-export 'actions.dart' show endSession, openInNewWindow, sessionMenu;
+export 'actions.dart' show endSession, openInNewWindow, sessionMenu, sessionTabMenu;
 export 'commands.dart';
 export 'new_agent.dart';
 

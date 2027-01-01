@@ -221,7 +221,7 @@ void main() {
     final app = await pumpWindow(tester);
     await tester.tap(find.bySemanticsLabel('Hide Limits'));
     await app.settle();
-    expect(find.text('62% left'), findsOneWidget);
+    expect(find.text('38% used'), findsOneWidget);
     expect(find.text('Weekly'), findsNothing);
     app.window.showDetails(wave);
     await app.settle();
