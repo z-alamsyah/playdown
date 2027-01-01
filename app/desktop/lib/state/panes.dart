@@ -205,14 +205,32 @@ class Panes {
     return top + 1;
   }
 
-  /// A new pane beside pane [id], with [tab] in it.
+  /// The pane [id] and those beside it in the same direction, all of one size.
+  Panes _even(int id) {
+    PaneNode walk(PaneNode n) {
+      if (n is! PaneSplit) return n;
+      final count = n.children.length, here = n.children.any((c) => c.id == id);
+      return PaneSplit(n.id, n.axis, [
+        for (final c in n.children) walk(c),
+      ], here ? List.filled(count, 1 / count) : n.weights);
+    }
+
+    return Panes(walk(root), focused);
+  }
+
+  /// A new pane beside pane [id], with [tab] in it. All in that row or column
+  /// are of one size then; the dividers can be moved after.
   Panes split(int id, PaneTab tab, DropSide side) {
     if (side == DropSide.centre) return insert(id, tab, 1 << 20);
     final fresh = _newId;
     final axis = side == DropSide.left || side == DropSide.right ? Axis.horizontal : Axis.vertical;
     final before = side == DropSide.left || side == DropSide.up;
     final added = PaneLeaf(fresh, [tab], tab);
-    return _put(id, (n) => PaneSplit(fresh + 1, axis, before ? [added, n] : [n, added], const [.5, .5]), focus: fresh);
+    return _put(
+      id,
+      (n) => PaneSplit(fresh + 1, axis, before ? [added, n] : [n, added], const [.5, .5]),
+      focus: fresh,
+    )._even(fresh);
   }
 
   /// A tab dragged from pane [from] to pane [to]: into its middle (at [index])

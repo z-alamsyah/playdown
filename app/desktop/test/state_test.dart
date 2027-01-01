@@ -42,7 +42,7 @@ void main() {
       expect(right.focusedLeaf.active, c);
       final three = right.split(right.focused, a, DropSide.right);
       expect(draw(three.root), 'H([a* b] [c*] [a*])');
-      expect((three.root as PaneSplit).weights, [.5, .25, .25]);
+      expect((three.root as PaneSplit).weights, [1 / 3, 1 / 3, 1 / 3]);
       final down = right.split(1, c, DropSide.up);
       expect(draw(down.root), 'H(V([c*] [a* b]) [c*])');
       expect(draw(down.close(down.focused, c).root), 'H([a* b] [c*])');
@@ -56,6 +56,31 @@ void main() {
       expect(draw(p.moveTab(b, 1, 1, DropSide.right).root), 'H([a*] [b*])');
       expect(draw(Panes.of(const [a]).moveTab(a, 1, 1, DropSide.right).root), '[a*]');
       expect(two.moveTab(a, 1, right, DropSide.down).focusedLeaf.active, a);
+    });
+
+    test('a split makes all in that row or column of one size', () {
+      List<double> sizes(PaneNode n) => (n as PaneSplit).weights;
+      for (final (side, across) in const [
+        (DropSide.right, DropSide.down),
+        (DropSide.left, DropSide.up),
+        (DropSide.down, DropSide.right),
+        (DropSide.up, DropSide.left),
+      ]) {
+        final two = p.split(1, c, side);
+        expect(sizes(two.root), [1 / 2, 1 / 2]);
+        // Also after a divider was moved, and whichever pane is split.
+        final moved = two.resize(two.root.id, 0, .2);
+        for (final l in moved.leaves) {
+          final three = moved.split(l.id, c, side);
+          expect(three.leaves, hasLength(3));
+          expect(sizes(three.root), everyElement(closeTo(1 / 3, 1e-9)));
+          expect(sizes(three.split(three.focused, c, side).root), everyElement(closeTo(1 / 4, 1e-9)));
+        }
+        // The other way only that pane is divided.
+        final crossed = moved.split(moved.focused, c, across), root = crossed.root as PaneSplit;
+        expect(root.weights, (moved.root as PaneSplit).weights);
+        expect(sizes(root.children.whereType<PaneSplit>().single), [1 / 2, 1 / 2]);
+      }
     });
 
     test('sizes stay within the limits', () {

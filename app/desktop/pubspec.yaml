@@ -1,7 +1,7 @@
 name: playdown_desktop
 description: "Playdown for macOS: Claude Code chats, terminals and files, on this Mac and your other computers."
 publish_to: 'none'
-version: 2.0.0+5
+version: 2.0.0+6
 
 environment:
   sdk: ^3.14.4
