@@ -107,7 +107,7 @@ void main() {
 
   testWindow('what runs in the background is said right above its button', (t) async {
     final (app, ref) = await fresh(t);
-    app.window.split(DropSide.right);
+    app.window.panes((p) => p.split(p.focused, ChatTab(ref), DropSide.right));
     app.read<SessionsCubit>().send(ref, 'agents');
     await app.settle(const Duration(seconds: 3));
     // Another button before it: the box is not at that one.

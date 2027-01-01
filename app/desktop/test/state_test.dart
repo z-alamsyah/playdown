@@ -151,6 +151,67 @@ void main() {
       expect(w.state.bench.dock.length, 1);
     });
 
+    test('a split shows another chat: one that cannot be seen, else a new one', () async {
+      final sessions = deps.read<SessionsCubit>(), before = sessions.state.length;
+      List<List<PaneTab>> tabs() => [for (final l in w.state.panes.leaves) l.tabs];
+      final files = tabs().last;
+      await w.split(DropSide.right);
+      expect(tabs(), [
+        const [ChatTab(wave)],
+        const [ChatTab(fixPaging)],
+        files,
+      ]);
+      expect(w.state.tab, const ChatTab(fixPaging));
+      expect(sessions.state.length, before);
+      // Nothing is left that cannot be seen. A double click is one.
+      await Future.wait([w.split(DropSide.down), w.split(DropSide.down)]);
+      expect(sessions.state.length, before + 1);
+      final fresh = (w.state.tab! as ChatTab).session;
+      expect([wave, fixPaging], isNot(contains(fresh)));
+      expect(sessions.find(fresh)!.place, webApp);
+      expect(tabs(), [
+        const [ChatTab(wave)],
+        const [ChatTab(fixPaging)],
+        [ChatTab(fresh)],
+        files,
+      ]);
+      // The button of a pane that has not the focus.
+      await w.split(DropSide.right, pane: w.state.panes.leaves.first.id);
+      expect(sessions.state.length, before + 2);
+      expect(w.state.panes.allTabs.whereType<ChatTab>().toSet(), hasLength(4));
+      expect(tabs()[1], [w.state.tab]);
+    });
+
+    test('a split of a terminal is a new one, which is not in the dock; a file is in both', () async {
+      final terms = deps.read<TerminalsCubit>(), before = terms.state.length;
+      w.dropOnPane(const TerminalTab('zsh'), null, 1, DropSide.down);
+      await w.split(DropSide.right);
+      await pumpEventQueue();
+      expect(terms.state.length, before + 1);
+      final fresh = (w.state.tab! as TerminalTab).id;
+      expect(terms.find(fresh)!.place, webApp);
+      expect(w.state.panes.leafWith(const TerminalTab('zsh')), isNotNull);
+      expect(w.state.bench.dock, ['dev']);
+      expect(w.state.bench.dockActive, 'dev');
+      expect(w.state.dock, isTrue);
+      const plan = FileTab('docs/plan.md');
+      w.openTab(plan);
+      await w.split(DropSide.down);
+      expect(w.state.panes.allTabs.where((t) => t == plan), hasLength(2));
+    });
+
+    test('a new session of a split stays in its folder when another one is opened meanwhile', () async {
+      w.panes((_) => Panes.of(const [ChatTab(wave)]));
+      final split = w.split(DropSide.right);
+      w.openPlace(docsSite);
+      final there = w.state.panes;
+      await split;
+      expect(w.state.panes, same(there));
+      w.openPlace(webApp);
+      expect(w.state.panes.allTabs.toSet(), hasLength(2));
+      expect(w.state.panes.leaves, hasLength(2));
+    });
+
     test('the shell answers', () {
       final terms = deps.read<TerminalsCubit>();
       String text(String id) => terms.screen(id)!.buffer.lines.toList().map((l) => l.getText().trimRight()).join('\n');

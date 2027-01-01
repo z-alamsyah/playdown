@@ -9,6 +9,7 @@ import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/engine/nodes.dart';
 import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/files.dart';
+import 'package:playdown_desktop/state/panes.dart';
 import 'package:playdown_desktop/state/settings.dart';
 import 'package:playdown_desktop/state/terminals.dart';
 import 'package:playdown_desktop/state/window.dart';
@@ -126,6 +127,10 @@ void main() {
       expect(sessions.find(ref)!.place, Place(node, '~/billing-api'));
       expect(deps.read<SessionSource>().linkOf(node).online, isFalse);
       await expectLater(deps.read<TerminalsCubit>().open(Place(node, '~/billing-api')), throwsA(isA<Refused>()));
+      window.panes((_) => Panes.of([ChatTab(ref)]));
+      await window.split(DropSide.right);
+      expect(window.state.panes.leaves, hasLength(1));
+      expect(window.state.toast!.bad, isTrue);
       demo.group('online');
       await until(() => server()!.isUp && deps.read<SessionSource>().linkOf(node).online, 'back');
       demo.group('view on');

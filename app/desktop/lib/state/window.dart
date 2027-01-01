@@ -208,11 +208,44 @@ class WindowCubit extends AppCubit<WindowState> {
   /// first by the caller (command 'tab.close').
   void closeTab(int pane, PaneTab tab) => panes((p) => p.close(pane, tab));
 
-  /// The tab in front again in a new pane beside or below.
-  void split(DropSide side, {int? pane}) => panes((p) {
-    final l = p.leaf(pane ?? p.focused) ?? p.focusedLeaf;
-    return l.active == null ? p : p.split(l.id, l.active!, side);
-  });
+  bool _splitting = false;
+
+  /// A new pane beside or below. A file is then shown in both. A session never
+  /// is: there comes the next one of this pane that cannot be seen, or a new one
+  /// like the one in front, a chat or a terminal.
+  Future<void> split(DropSide side, {int? pane}) async {
+    final place = state.place, p = state.panes, l = p.leaf(pane ?? p.focused) ?? p.focusedLeaf, tab = l.active;
+    if (place == null || tab == null) return;
+    if (tab is FileTab) return panes((p) => p.split(l.id, tab, side));
+    final i = l.tabs.indexOf(tab);
+    final next = [
+      ...l.tabs.skip(i + 1),
+      ...l.tabs.take(i),
+    ].where((t) => t is! FileTab && p.leaves.every((l) => l.active != t)).firstOrNull;
+    if (next != null) return panes((p) => p.moveTab(next, l.id, l.id, side));
+    // Once for a double click.
+    if (_splitting) return;
+    _splitting = true;
+    try {
+      final PaneTab? fresh;
+      if (tab is ChatTab) {
+        final ref = await orSay(_deps.read<SessionsCubit>().start(place: place));
+        fresh = ref == null ? null : ChatTab(ref);
+      } else {
+        // It is in the dock until we have its id; an empty dock does not open for that.
+        if (state.bench.dock.isEmpty) emit(state.copyWith(dock: false));
+        final id = await orSay(_deps.read<TerminalsCubit>().open(place));
+        fresh = id == null ? null : TerminalTab(id);
+      }
+      if (fresh == null || isClosed) return;
+      _bench(at: place, (b) {
+        final to = b.panes.leaf(l.id) ?? b.panes.focusedLeaf;
+        return b.without((t) => TerminalTab(t) == fresh).copyWith(panes: b.panes.split(to.id, fresh!, side));
+      });
+    } finally {
+      _splitting = false;
+    }
+  }
 
   void nextTab(int step) => panes((p) {
     final l = p.focusedLeaf;
@@ -370,9 +403,12 @@ class WindowCubit extends AppCubit<WindowState> {
 
   // ---- inside ----
 
-  void _bench(Bench Function(Bench b) how) {
-    final place = state.place;
-    if (place != null) emit(state.copyWith(benches: {...state.benches, place: how(state.bench)}));
+  /// [at]: of that folder, also when another one is open by now.
+  void _bench(Bench Function(Bench b) how, {Place? at}) {
+    final place = at ?? state.place;
+    if (place == null) return;
+    final b = place == state.place ? state.bench : state.benches[place];
+    if (b != null) emit(state.copyWith(benches: {...state.benches, place: how(b)}));
   }
 
   void _sessionsChanged() {
