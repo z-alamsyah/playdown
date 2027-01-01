@@ -62,6 +62,16 @@ PLAYDOWN_ENGINE_FILE=$file "$here/../install.sh" | grep -q 'goes on as it is' ||
 [ "$(is pid)" = "$new" ] || fail "an update stopped it"
 ok "an update leaves the one that runs alone"
 
+# A newer one: a few bytes more make it another build.
+program=$HOME/.local/bin/playdown-engine
+{ cat "$program"; echo newer; } > "$program.new"
+chmod 755 "$program.new"
+mv -f "$program.new" "$program"
+playdown-engine start | grep -q 'made way' || fail "the one before does not make way"
+[ "$(is running)" = true ] && [ "$(is pid)" != "$new" ] || fail "the new one does not run"
+case "$(unit)" in playdown-engine-*-now.service) ;; *) fail "the new one runs in $(unit)" ;; esac
+ok "one that nobody uses makes way for a newer one"
+
 playdown-engine stop
 sleep 2.5
 [ "$(is running)" = false ] || fail "it is there again after stop"

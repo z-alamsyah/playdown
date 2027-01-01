@@ -180,7 +180,7 @@ fn person() -> Result<PathBuf, String> {
 }
 
 /// This program's file, as whatever starts it later has to call it.
-fn program() -> std::io::Result<PathBuf> {
+pub fn program() -> std::io::Result<PathBuf> {
     let program = std::env::current_exe()?;
     // Linux says it like this once an update has put another file there.
     let now = program

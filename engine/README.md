@@ -56,8 +56,11 @@ is, `loginctl disable-linger` takes it back). After a crash systemd starts it ag
   login. Most systems let a plain process go on, but not after a restart.
 - `stop` ends the terminals and what runs in them, also with `nohup`. What went
   its own way, as tmux and `setsid` do, goes on.
-- A newer one: the same command again. The one that runs goes on until you
-  `stop` and `start` it.
+- A newer one: `playdown-engine update`, or with `--check` only whether there is
+  one. Nothing looks for it by itself. The download has to have the checksum that
+  GitHub has of it, and the program changes in one step. An engine that nobody uses
+  makes way for the new one at once; one with sessions goes on until you `stop` and
+  `start` it. The command of above does the same.
 - Fedora and others with SELinux were not tried out yet.
 
 ## Several computers
@@ -285,6 +288,9 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
 - **Updates**, on a Mac: a newer Playdown is fetched from the releases on GitHub only
   when it is asked for, checked, and put in the place of the whole app in one step.
   The one of before stays in `.Playdown.app.update` beside it until the next start.
+  From the Playdown before version 2 it is that one's own update button, which runs
+  the `install.sh` of the repo: `engine/mac/update_check.sh` tries that out on GitHub
+  for every build of the app, and before every release.
 - Closing a terminal ends everything in it, also what was started with `nohup` or
   `&`: the programs are asked first (`SIGHUP`), and killed after three seconds.
   `stop` does this for all of them, and is done when they are gone. What began a

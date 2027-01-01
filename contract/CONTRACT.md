@@ -675,6 +675,7 @@ Desktop records, as macOS gives the microphone to an app with a window. The reco
 | `app_update_install` | | The version that is in place now. It counts after a restart |
 | `app_update_restart` | `{force?}` | As `engine_stop`. The new Playdown opens once the engine and Desktop have ended |
 
+- **On Linux** the engine is a program of its own, with releases `engine-v<version>`. `latest` is the newest of those, `way` is `command`, and `app_update_install` is refused: the person types `playdown-engine update` there.
 - **Where it comes from:** the releases of `z-alamsyah/playdown` on GitHub, the newest one with a file whose name ends in `_aarch64.app.tar.gz`. In it is `Playdown.app`, with the engine in `Contents/MacOS/playdown-engine`. Nothing is looked for without `app_update_check`.
 - **What is checked:** the checksum that GitHub has of the file, the signature of the app, that a developer whom Apple knows is still the same one, the version in `Info.plist`, and that the new engine runs here.
 - **The whole app is replaced**, in one step. The engine and Desktop go on with their files of before until the restart. After `app_update_install` the installed version is the new one, so `newer` is false.
@@ -702,6 +703,7 @@ Desktop knows one program and one socket. The demo mode and the real engine are 
 | `playdown-engine remote [on \| off \| https on \| https off]` | The settings `remoteAccess` and `remoteHttps`, and how that went |
 | `playdown-engine pair` | Opens pairing, shows the codes, and asks at the terminal who may come in. Ends with the first device |
 | `playdown-engine devices [revoke <id> \| rename <id> <name> \| access <id> full\|view]` | The paired devices |
+| `playdown-engine update [--check]` | On Linux: puts the newest engine in the place of this program. One that runs makes way when nobody uses it, and goes on otherwise. With `--check`, on a Mac too: only says whether there is a newer one |
 | `playdown-engine --version` | The version, and the `build` in brackets: `playdown-engine 0.3.0 (4f1c09ab52de)` |
 
 **An engine of before an update** goes on with its sessions. `start` replaces it with the program that `start` is of once no session is open in it and no Desktop holds it. It runs as before: in Engine mode if it was. Until then Desktop talks to the old one, and can tell by `hello.engine.build`.

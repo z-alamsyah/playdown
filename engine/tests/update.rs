@@ -4,15 +4,12 @@
 
 mod common;
 
-use common::{alive, until, Desktop, Place};
+use common::{alive, github, released, until, Desktop, Place};
 use serde_json::{json, Value};
 use std::fs;
-use std::io::{BufRead, BufReader, Write};
-use std::net::TcpListener;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// Names the folder of the engine that [`desktop_asks_for_a_restart`] is for.
@@ -62,47 +59,14 @@ fn release(app: &Path, version: &str, at: &str) -> (Value, Vec<u8>) {
             .arg("Playdown.app"),
     );
     let bytes = fs::read(&packed).unwrap();
-    let sum = ring::digest::digest(&ring::digest::SHA256, &bytes);
-    let sum: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
     let arch = if cfg!(target_arch = "aarch64") {
         "aarch64"
     } else {
         "x64"
     };
-    let file = json!({
-        "name": format!("Playdown_{arch}.app.tar.gz"), "size": bytes.len(),
-        "digest": format!("sha256:{sum}"), "browser_download_url": format!("{at}/file"),
-    });
-    (
-        json!({ "tag_name": format!("v{version}"), "assets": [file] }),
-        bytes,
-    )
-}
-
-type Published = Arc<Mutex<(Value, Vec<u8>)>>;
-
-/// Answers with what is published now.
-fn github() -> (String, Published) {
-    let published = Published::default();
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let at = format!("http://{}", listener.local_addr().unwrap());
-    let all = published.clone();
-    std::thread::spawn(move || {
-        for mut stream in listener.incoming().flatten() {
-            let mut lines = BufReader::new(&stream).lines().map_while(Result::ok);
-            let asked = lines.next().unwrap_or_default();
-            while lines.next().is_some_and(|line| !line.is_empty()) {}
-            let all = all.lock().unwrap();
-            let body = match asked.contains("/file ") {
-                true => all.1.clone(),
-                false => all.0.to_string().into_bytes(),
-            };
-            let head = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length:";
-            let _ = write!(stream, "{head} {}\r\n\r\n", body.len());
-            let _ = stream.write_all(&body);
-        }
-    });
-    (at, published)
+    let name = format!("Playdown_{arch}.app.tar.gz");
+    let release = released(&format!("v{version}"), &name, &bytes, at);
+    (release, bytes)
 }
 
 fn has(app: &Path, version: &str) -> bool {

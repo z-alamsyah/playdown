@@ -5,9 +5,13 @@
 //! this engine with it. The new one is fetched, checked and put beside the old
 //! one, and then they change places in one step. Whoever runs goes on with the
 //! files of the old one until the restart; the next engine clears them away.
+//!
+//! On Linux the engine is one program, with releases of its own. `playdown-engine
+//! update` puts a newer one in its place.
 
 use crate::desk::off_the_loop;
 use crate::download::{self, Published};
+use crate::home::Home;
 use crate::tool::{self, Job, Output, Turn};
 use crate::version::{is_newer, VERSION};
 use serde_json::{json, Value};
@@ -26,13 +30,42 @@ pub const OPEN_ENV: &str = "PLAYDOWN_ENGINE_OPEN";
 
 const RELEASES: &str = "https://api.github.com/repos/z-alamsyah/playdown/releases";
 const APP: &str = "Playdown.app";
-/// How the name of the app for this computer ends in a release.
-const FILE: &str = if cfg!(target_arch = "aarch64") {
-    "_aarch64.app.tar.gz"
-} else {
-    "_x64.app.tar.gz"
+const ENGINE: &str = "playdown-engine";
+/// The engine is a program of its own here, and not in an app.
+const ALONE: bool = cfg!(target_os = "linux");
+
+/// What a release has for one kind of computer.
+struct Kind {
+    /// How the name of the file begins, and how it ends.
+    name: (&'static str, &'static str),
+    /// What is before the version in the tag.
+    tag: &'static str,
+    /// Where to look, one after the other.
+    pages: &'static [&'static str],
+}
+
+const IN_APP: Kind = Kind {
+    name: if cfg!(target_arch = "aarch64") {
+        ("Playdown", "_aarch64.app.tar.gz")
+    } else {
+        ("Playdown", "_x64.app.tar.gz")
+    },
+    tag: "v",
+    pages: &["/latest", "?per_page=30"],
 };
-/// An answer of GitHub, with 30 releases in it.
+/// Its releases stand between those of Playdown itself, and are never the latest.
+const BY_ITSELF: Kind = Kind {
+    name: if cfg!(target_arch = "aarch64") {
+        ("playdown-engine-v", "-linux-arm64.tar.gz")
+    } else {
+        ("playdown-engine-v", "-linux-x64.tar.gz")
+    },
+    tag: "engine-v",
+    pages: &["?per_page=100"],
+};
+const KIND: &Kind = if ALONE { &BY_ITSELF } else { &IN_APP };
+
+/// An answer of GitHub, with 100 releases in it.
 const MOST_ANSWER: usize = 8 << 20;
 /// An app that is larger is none of ours.
 const MOST_APP: u64 = 300 << 20;
@@ -41,6 +74,7 @@ const UNPACKS: Duration = Duration::from_secs(300);
 
 const BY_HAND: &str = "this copy of Playdown cannot replace itself: get the new one from \
                        github.com/z-alamsyah/playdown/releases";
+const WITH_COMMAND: &str = "on that computer: playdown-engine update";
 
 pub struct Updates {
     from: String,
@@ -57,12 +91,18 @@ struct Release {
 }
 
 impl Updates {
+    /// For the engine: it also clears away what an update left.
     pub fn new() -> Updates {
-        let here = app_here();
-        let app = here.clone().filter(|app| is_replaceable(app));
-        if let Some(app) = app.clone() {
+        let updates = Updates::found();
+        if let Some(app) = updates.app.clone() {
             tokio::spawn(off_the_loop(move || clear(&beside(&app))));
         }
+        updates
+    }
+
+    fn found() -> Updates {
+        let here = app_here();
+        let app = here.clone().filter(|app| is_replaceable(app));
         let of_a_test = std::env::var(FROM_ENV);
         let of_a_test = of_a_test.ok().filter(|_| cfg!(feature = "demo"));
         Updates {
@@ -82,10 +122,10 @@ impl Updates {
             "app_update_check" => {
                 let latest = self.newest().await?.version;
                 let newer = is_newer(&latest, &self.in_place().await);
-                let way = if self.app.is_some() {
-                    "install"
-                } else {
-                    "page"
+                let way = match self.app {
+                    _ if ALONE => "command",
+                    Some(_) => "install",
+                    None => "page",
                 };
                 Ok(json!({ "latest": latest, "newer": newer, "way": way }))
             }
@@ -109,19 +149,41 @@ impl Updates {
     /// system: then an earlier one is meant.
     async fn newest(&self) -> Result<Release, String> {
         let client = download::client(&self.from)?;
-        for which in ["/latest", "?per_page=30"] {
+        for which in KIND.pages {
             let ask = client.get(format!("{}{which}", self.from));
             let answer = read(ask.header("Accept", "application/vnd.github+json")).await?;
-            if let Some(found) = newest_in(&answer, &self.from)? {
+            if let Some(found) = newest_in(&answer, &self.from, KIND)? {
                 return Ok(found);
             }
         }
         Err("no recent release has a Playdown for this computer".into())
     }
 
+    /// Put the newest engine in the place of `program`, which is this one.
+    async fn replace_engine(&self, program: &Path, newest: &Release) -> Result<(), String> {
+        let (turn, folder) = (self.installs.begin()?, beside_engine(program));
+        let no = |e: io::Error| match e.kind() {
+            io::ErrorKind::PermissionDenied => format!(
+                "you may not replace {}: update it as whoever installed it",
+                program.display()
+            ),
+            _ => format!("cannot write beside {}: {e}", program.display()),
+        };
+        crate::home::private_dir(&folder).map_err(no)?;
+        let done = tokio::select! {
+            done = unpack_engine(&folder, newest, &turn) => done,
+            _ = tokio::signal::ctrl_c() => Err(tool::STOPPED.into()),
+        };
+        // In one step: an engine that runs keeps its own file.
+        let done = done.and_then(|new| fs::rename(new, program).map_err(no));
+        let _ = fs::remove_dir_all(folder);
+        done
+    }
+
     async fn install(&self) -> Result<String, String> {
         let turn = self.installs.begin()?;
-        let app = self.app.as_deref().ok_or(BY_HAND)?;
+        let by_hand = if ALONE { WITH_COMMAND } else { BY_HAND };
+        let app = self.app.as_deref().ok_or(by_hand)?;
         let newest = turn.or_stopped(self.newest()).await?;
         let there = self.in_place().await;
         // It is there already, and waits for a restart.
@@ -144,6 +206,79 @@ impl Updates {
             }
         }
         done.map(|()| newest.version)
+    }
+}
+
+/// The newest engine, as a program in `folder` that runs on this computer.
+async fn unpack_engine(
+    folder: &Path,
+    newest: &Release,
+    turn: &Turn<'_>,
+) -> Result<PathBuf, String> {
+    let (packed, new) = (folder.join("engine.tar.gz"), folder.join(ENGINE));
+    newest.file.save(&packed, turn, &Arc::default()).await?;
+    let mut unpack = Command::new("tar");
+    unpack.arg("-xzf").arg(&packed).arg("-C").arg(folder);
+    let done = turn.run(unpack.arg(ENGINE), UNPACKS, 4096).await?;
+    good(done, "cannot unpack it")?;
+    let mut asks = Command::new(&new);
+    let asked = turn.run(asks.arg("--version"), TOOL, 4096).await?;
+    let said = String::from_utf8_lossy(&asked.out).trim().to_string();
+    good(asked, "it does not run on this computer")?;
+    match said.split(' ').nth(1) == Some(&newest.version) {
+        true => Ok(new),
+        false => Err(format!("it is {said}, not {}", newest.version)),
+    }
+}
+
+/// `playdown-engine update`. `check`: only say whether there is a newer one.
+pub fn from_a_terminal(home: &Home, check: bool) -> Result<(), String> {
+    use crate::{is_on, lock, say};
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("cannot start: {e}"))?;
+    let updates = Updates::found();
+    let (newest, here) = runtime.block_on(async {
+        let newest = updates.newest().await?;
+        Ok::<_, String>((newest, updates.in_place().await))
+    })?;
+    let (name, new) = (if ALONE { ENGINE } else { "Playdown" }, &newest.version);
+    if !is_newer(new, &here) {
+        say(&format!("{name} {here} is the newest one"));
+        return Ok(());
+    }
+    let there = format!("{name} {new} is there, and this is {here}.");
+    if !ALONE {
+        let how = "On a Mac the engine comes with Playdown, which updates both: Settings, Updates";
+        let all = format!("{there}\n{how}");
+        if check {
+            say(&all);
+            return Ok(());
+        }
+        return Err(all);
+    }
+    if check {
+        say(&format!("{there}\nTo get it: playdown-engine update"));
+        return Ok(());
+    }
+    let program = crate::launch::program().map_err(|e| format!("cannot find my own file: {e}"))?;
+    say(&format!("Downloading {name} {new}"));
+    runtime.block_on(updates.replace_engine(&program, &newest))?;
+    say(&format!("{name} {new} is in the place of {here}"));
+    if !is_on(home) {
+        return Ok(());
+    }
+    // It makes the one that runs go, unless someone uses that.
+    let started = std::process::Command::new(&program).arg("start").status();
+    let old = |on: &lock::Running| !is_newer(new, &on.version);
+    match (started, lock::look(&home.lock())) {
+        (Ok(done), lock::Seen::On(on)) if done.success() && old(&on) => Ok(()),
+        (Ok(done), lock::Seen::On(_)) if done.success() => {
+            say("The one that runs goes on, with its sessions. To change over, which ends them:\n  playdown-engine stop && playdown-engine start");
+            Ok(())
+        }
+        _ => Err("the new one does not start: playdown-engine logs shows more".into()),
     }
 }
 
@@ -209,19 +344,21 @@ async fn read(ask: reqwest::RequestBuilder) -> Result<Value, String> {
     serde_json::from_slice(&text).map_err(|e| format!("GitHub answered something else: {e}"))
 }
 
-/// The first release with an app for this computer: the answer is one release, or
+/// The first release with a file for this computer: the answer is one release, or
 /// a list with the newest first.
-fn newest_in(answer: &Value, from: &str) -> Result<Option<Release>, String> {
+fn newest_in(answer: &Value, from: &str, kind: &Kind) -> Result<Option<Release>, String> {
     let one = std::slice::from_ref(answer);
     let all = answer.as_array().map_or(one, |all| all.as_slice());
-    let app_of = |release: &'_ Value| {
-        let is_app = |file: &&Value| file["name"].as_str().is_some_and(|n| n.ends_with(FILE));
-        release["assets"].as_array()?.iter().find(is_app).cloned()
+    let (begins, ends) = kind.name;
+    let is_it = |name: &str| name.starts_with(begins) && name.ends_with(ends);
+    let file_of = |release: &'_ Value| {
+        let is_it = |file: &&Value| file["name"].as_str().is_some_and(is_it);
+        release["assets"].as_array()?.iter().find(is_it).cloned()
     };
     let found = all
         .iter()
         .filter(|release| release["prerelease"] != true)
-        .find_map(|release| Some((release["tag_name"].as_str()?, app_of(release)?)));
+        .find_map(|release| Some((release["tag_name"].as_str()?, file_of(release)?)));
     let Some((tag, file)) = found else {
         return Ok(None);
     };
@@ -237,7 +374,7 @@ fn newest_in(answer: &Value, from: &str) -> Result<Option<Release>, String> {
         return Err(format!("the release {tag} is not complete"));
     };
     Ok(Some(Release {
-        version: tag.trim_start_matches('v').into(),
+        version: tag.strip_prefix(kind.tag).unwrap_or(tag).into(),
         file: Published {
             what: "the update",
             from: address.into(),
@@ -277,6 +414,12 @@ fn is_replaceable(app: &Path) -> bool {
 fn beside(app: &Path) -> PathBuf {
     let name = app.file_name().unwrap_or_default().to_string_lossy();
     app.with_file_name(format!(".{name}.update"))
+}
+
+/// Where a new engine is made ready: each time another folder, so that two of them
+/// are not in each other's way.
+fn beside_engine(program: &Path) -> PathBuf {
+    program.with_file_name(format!(".{ENGINE}.{}", std::process::id()))
 }
 
 /// Remove it, unless someone still runs from it: an app that lost its files
@@ -392,22 +535,42 @@ mod tests {
         json!({ "tag_name": tag, "assets": files.collect::<Vec<_>>() })
     }
 
+    fn app() -> String {
+        format!("{}{}", IN_APP.name.0, IN_APP.name.1)
+    }
+
+    #[test]
+    fn an_engine_by_itself_has_releases_of_its_own() {
+        let (begins, ends) = BY_ITSELF.name;
+        let file = |version: &str| format!("{begins}{version}{ends}");
+        let sum = format!("{}.sha256", file("2.1.0"));
+        let server = format!("playdown-server-v0.41.1{ends}");
+        let all = json!([
+            release("v2.2.0", &[&app()]),
+            release("v0.41.1", &[&server]),
+            release("engine-v2.1.0", &[&sum, &file("2.1.0")]),
+            release("engine-v2.0.0", &[&file("2.0.0")]),
+        ]);
+        let found = newest_in(&all, RELEASES, &BY_ITSELF).unwrap().unwrap();
+        assert_eq!(found.version, "2.1.0");
+        assert!(found.file.from.ends_with(&file("2.1.0")));
+        let found = newest_in(&all, RELEASES, &IN_APP).unwrap().unwrap();
+        assert_eq!(found.version, "2.2.0");
+    }
+
     #[test]
     fn a_release_without_an_app_for_this_computer_is_passed_over() {
         let find = |answer: &Value| {
-            let found = newest_in(answer, RELEASES).unwrap()?;
+            let found = newest_in(answer, RELEASES, &IN_APP).unwrap()?;
             Some((found.version, found.file.from))
         };
-        let app = format!("Playdown{FILE}");
+        let app = app();
         let (new, old) = (
             release("v2.1.0", &["x.deb"]),
             release("v2.0.0", &["y", &app]),
         );
         assert_eq!(find(&new), None);
-        let there = (
-            "2.0.0".into(),
-            format!("https://github.com/v2.0.0/Playdown{FILE}"),
-        );
+        let there = ("2.0.0".into(), format!("https://github.com/v2.0.0/{app}"));
         assert_eq!(find(&json!([new, old])), Some(there));
         let mut early = release("v3.0.0", &[&app]);
         early["prerelease"] = true.into();
@@ -417,7 +580,7 @@ mod tests {
 
     #[test]
     fn what_cannot_be_checked_is_not_fetched() {
-        let app = format!("Playdown{FILE}");
+        let app = app();
         for (what, value) in [
             ("digest", Value::Null),
             ("digest", json!("md5:ab")),
@@ -426,7 +589,7 @@ mod tests {
         ] {
             let mut answer = release("v2.0.0", &[&app]);
             answer["assets"][0][what] = value;
-            let no = newest_in(&answer, RELEASES).err().unwrap();
+            let no = newest_in(&answer, RELEASES, &IN_APP).err().unwrap();
             assert_eq!(no, "the release v2.0.0 is not complete", "{what}");
         }
     }

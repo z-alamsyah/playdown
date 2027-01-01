@@ -15,6 +15,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Output, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// An engine folder of the test's own. The engine in it is stopped, and the
@@ -114,6 +115,43 @@ impl Drop for Place {
         let _ = std::fs::remove_dir_all(self.person());
         let _ = std::fs::remove_dir_all(self.tailnet());
     }
+}
+
+/// What GitHub has: its answer about releases, and the one file in them.
+pub type Published = Arc<Mutex<(Value, Vec<u8>)>>;
+
+/// A GitHub that answers with what is published now.
+pub fn github() -> (String, Published) {
+    let published = Published::default();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = format!("http://{}", listener.local_addr().unwrap());
+    let all = published.clone();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut lines = BufReader::new(&stream).lines().map_while(Result::ok);
+            let asked = lines.next().unwrap_or_default();
+            while lines.next().is_some_and(|line| !line.is_empty()) {}
+            let all = all.lock().unwrap();
+            let body = match asked.contains("/file ") {
+                true => all.1.clone(),
+                false => all.0.to_string().into_bytes(),
+            };
+            let head = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length:";
+            let _ = write!(stream, "{head} {}\r\n\r\n", body.len());
+            let _ = stream.write_all(&body);
+        }
+    });
+    (at, published)
+}
+
+/// A release with this file, as GitHub describes it.
+pub fn released(tag: &str, name: &str, file: &[u8], at: &str) -> Value {
+    let sum = ring::digest::digest(&ring::digest::SHA256, file);
+    let sum: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    json!({ "tag_name": tag, "assets": [{
+        "name": name, "size": file.len(),
+        "digest": format!("sha256:{sum}"), "browser_download_url": format!("{at}/file"),
+    }] })
 }
 
 /// Knows what it is asked here: where the computer is, and one HTTPS address.

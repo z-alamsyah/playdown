@@ -108,6 +108,8 @@ COMMANDS:
                     On the Master; or this instead of the ID, on any computer.
                     A new name counts on both
   group remove ID   On the Master
+  update            Get a newer engine, on Linux. On a Mac it comes with Playdown
+  update --check    Only say whether there is one
 
 OPTIONS:
   --hold            With start: for Playdown Desktop. The engine ends with the
@@ -158,6 +160,9 @@ enum Task {
         change: Option<(String, Change)>,
     },
     Group(What),
+    Update {
+        check: bool,
+    },
     /// The engine itself, in this process. `start` runs it; not for people.
     Run {
         hold: bool,
@@ -199,6 +204,7 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
             _ => Task::Group(What::List),
         },
         Some("devices") => Task::Devices { change: None },
+        Some("update") => Task::Update { check: false },
         Some("run") => Task::Run {
             hold: false,
             scenario: None,
@@ -214,6 +220,7 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
                 *scenario = Some(Scenario::named(args.next().unwrap_or_default())?);
             }
             ("--json", Task::Status { json }) => *json = true,
+            ("--check", Task::Update { check }) => *check = true,
             ("--yes", Task::Group(What::Join { yes, .. })) => *yes = true,
             ("--lines", Task::Logs { lines }) => {
                 let n = args.next().unwrap_or_default();
@@ -255,6 +262,9 @@ fn parse(args: &[String]) -> Result<(Task, bool), String> {
     }
     if demo && !cfg!(feature = "demo") {
         return Err("this build has no demo mode: build it with --features demo".into());
+    }
+    if demo && matches!(task, Task::Update { .. }) {
+        return Err("the demo is not updated".into());
     }
     let troubled = matches!(
         &task,
@@ -316,6 +326,9 @@ fn main() {
             Home::find(demo).and_then(|home| devices_cli::devices(&home, change))
         }
         Task::Group(what) => Home::find(demo).and_then(|home| group_cli::group(&home, what)),
+        Task::Update { check } => {
+            Home::find(demo).and_then(|home| update::from_a_terminal(&home, check))
+        }
     };
     if let Err(why) = done {
         complain(&why);
@@ -607,6 +620,9 @@ mod tests {
         let https = remote(Some(("remoteHttps", false)));
         assert_eq!(parsed("remote https off"), https);
         assert_eq!(parsed("pair"), Ok((Task::Pair, false)));
+        let update = |check| Ok((Task::Update { check }, false));
+        assert_eq!(parsed("update"), update(false));
+        assert_eq!(parsed("update --check"), update(true));
         let devices = |change| Ok((Task::Devices { change }, false));
         assert_eq!(parsed("devices"), devices(None));
         let change = |what| devices(Some(("a1b2".into(), what)));
