@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/commands/commands.dart' show openPastSessions;
 import 'package:playdown_desktop/commands/palette.dart';
 import 'package:playdown_desktop/data/models.dart';
+import 'package:playdown_desktop/kit/kit.dart';
 import 'package:playdown_desktop/sessions/actions.dart';
 import 'package:playdown_desktop/sessions/past_row.dart';
 import 'package:playdown_desktop/sessions/session_row.dart';
@@ -85,6 +86,41 @@ void main() {
     expect(app.read<SessionsCubit>().find(fixPaging), isNull);
     expect(app.window.state.view, MainView.sessions);
   });
+
+  for (final zoom in [1.0, 1.1, 1.2, 1.3]) {
+    testWindow('a selected row fits in the smallest window, zoomed to $zoom', (tester) async {
+      // Only what this page draws: the cards of the Work view behind it do not
+      // fit either, which is another matter.
+      final bad = <String>[], others = FlutterError.onError;
+      FlutterError.onError = (e) {
+        final said = e.toString();
+        if (!said.contains('overflowed')) return others?.call(e);
+        if (said.contains('lib/sessions/')) bad.add(said.split('\n').firstWhere((l) => l.contains('overflowed')));
+      };
+      addTearDown(() => FlutterError.onError = others);
+      final app = await pumpWindow(tester, size: const Size(Sz.windowMinWidth, 876));
+      app.read<SettingsCubit>().set(Settings.zoom, zoom);
+      app.window.show(MainView.sessions);
+      await app.settle();
+      await tester.tap(find.text('Fix paging'));
+      await app.settle();
+      await app.shot('session-selected-$zoom');
+      final open = tester.getRect(find.text('Open here')), end = tester.getRect(find.text('New window'));
+      expect(end.right, lessThan(tester.getRect(find.descendant(of: row('Fix paging'), matching: find.text('End'))).left));
+      expect(open.left, greaterThan(tester.getRect(find.text('Fix paging')).left));
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Past')).first);
+      await app.settle();
+      await tester.tap(find.text('Add CSV export to orders'));
+      await app.settle();
+      await app.shot('past-selected-$zoom');
+      await tester.tap(find.text('Resume'));
+      await app.settle();
+      expect(app.window.state.view, MainView.work);
+      FlutterError.onError = others;
+      expect(bad, isEmpty);
+    });
+  }
 
   testWindow('past sessions are in the same list', (tester) async {
     final app = await page(tester);

@@ -43,6 +43,8 @@ class SessionRow extends StatelessWidget {
         builder: (context, box) {
           final wide = box.maxWidth > 610, middle = box.maxWidth > 470;
           final acts = selected && !asks;
+          // The buttons need the room.
+          final age = !acts || box.maxWidth >= 440;
           final row = Tap(
             onTap: onSelect,
             onDouble: () => context.window.openSession(s.ref),
@@ -69,14 +71,15 @@ class SessionRow extends StatelessWidget {
                     if (middle) SizedBox(width: 156, child: PlaceLine(place)),
                     if (wide) SizedBox(width: 100, child: win.isEmpty ? null : _WindowMark(win)),
                   ],
-                  SizedBox(
-                    width: 62,
-                    child: Text(
-                      s.age,
-                      style: ui(12, color: Ink.muted),
-                      textAlign: TextAlign.right,
+                  if (age)
+                    SizedBox(
+                      width: ageRoom,
+                      child: Text(
+                        s.age,
+                        style: ui(12, color: Ink.muted),
+                        textAlign: TextAlign.right,
+                      ),
                     ),
-                  ),
                   const SizedBox(width: endRoom),
                 ],
               ),
@@ -98,7 +101,7 @@ class SessionRow extends StatelessWidget {
                   ),
                   if (acts)
                     Positioned(
-                      right: 88 + endRoom + 12,
+                      right: 14 + endRoom + 12 + (age ? ageRoom + 12 : 0),
                       top: 10,
                       child: Row(
                         spacing: 6,
@@ -123,10 +126,13 @@ class SessionRow extends StatelessWidget {
   /// The room of its button, which a PastRow leaves empty.
   static const double endRoom = 44;
 
+  /// The room of its age, and of the day of a PastRow.
+  static const double ageRoom = 62;
+
   static const _dots = TextOverflow.ellipsis;
 
   /// The room of the buttons.
-  static const double _buttons = 160;
+  static const double _buttons = 172;
 
   /// Its name, and in what that leaves what it does now.
   Widget _what(Session s) => LayoutBuilder(

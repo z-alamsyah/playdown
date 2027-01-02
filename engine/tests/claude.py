@@ -114,7 +114,8 @@ class Print:
             self.mode = request["mode"]
         elif request["subtype"] == "generate_session_title":
             about = request["description"]
-            known = {"title": about[5:].title() if about.startswith("name ") else None}
+            named = [line[5:].title() for line in about.splitlines() if line.startswith("name ")]
+            known = {"title": named[0] if named else None}
             if known["title"] and request["persist"]:
                 self.kept.write({"type": "ai-title", "aiTitle": known["title"], "sessionId": self.kept.id})
         say({"type": "control_response", "response": {"subtype": "success", "request_id": rid, "response": known}})

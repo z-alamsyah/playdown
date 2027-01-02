@@ -311,7 +311,7 @@ pub struct Chats {
     pub uploads: Uploads,
     /// Pictures are copied one at a time.
     pictures: Job,
-    list: List,
+    list: Arc<List>,
     /// Searches read whole files.
     searches: Semaphore,
     /// One at a time has old turns in memory.
@@ -331,7 +331,7 @@ impl Chats {
             names: Names::default(),
             uploads: Uploads::new(uploads),
             pictures: Job::default(),
-            list: List::default(),
+            list: Arc::default(),
             searches: Semaphore::new(2),
             reading: Semaphore::new(1),
         }
@@ -426,11 +426,11 @@ impl Chats {
             talk.fork(fork);
         }
         if let Some(session) = from {
-            let disk = self.disk().await;
+            let (disk, list) = (self.disk().await, self.list.clone());
             talk = off_the_loop(move || {
                 let file = disk.file(&name, &session);
                 if let Some(file) = file.filter(|file| disk::load(&mut talk, file)) {
-                    talk.title = talk.title.take().or_else(|| disk::title(&file));
+                    talk.title = talk.title.take().or_else(|| list.title(&file));
                 } else {
                     talk.error = Some("This conversation was not found on disk.".into());
                 }
@@ -462,14 +462,14 @@ impl Chats {
 
     /// Read a conversation, for a fork of it.
     pub async fn past(&self, session: &str) -> Option<Past> {
-        let disk = self.disk().await;
+        let (disk, list) = (self.disk().await, self.list.clone());
         let session = session.to_string();
         let read = move || {
             let found = disk.find(&session)?;
             let mut talk = Talk::new(&found.cwd, now_ms());
             talk.resume(session);
             disk::load(&mut talk, &found.file).then(|| Past {
-                title: disk::title(&found.file),
+                title: list.title(&found.file),
                 cwd: found.cwd,
                 talk,
             })
@@ -608,8 +608,9 @@ impl Chats {
     async fn read(&self, chat: &Chat, what: Do) {
         match what {
             Do::ReadTitle => {
+                let list = self.list.clone();
                 let title = match self.file_of(chat).await {
-                    Some(file) => off_the_loop(move || disk::title(&file)).await,
+                    Some(file) => off_the_loop(move || list.title(&file)).await,
                     None => Ok(None),
                 };
                 let title = title.unwrap_or_default();
