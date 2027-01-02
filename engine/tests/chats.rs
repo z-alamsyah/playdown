@@ -520,6 +520,46 @@ fn a_fork_has_what_came_before() {
 }
 
 #[test]
+fn a_chat_gets_a_title_from_claude_after_its_first_answer() {
+    let mut work = Work::new("title");
+    let id = work.chat(json!({}));
+    work.talks(&id, "name fix the login");
+    let session = work.session(&id);
+    let of = id.clone();
+    work.until("its title", |work| {
+        work.row(&of)["title"] == "Fix The Login"
+    });
+    // Claude keeps it: it is there when the chat is not open anymore.
+    let mut work = work.again();
+    let again = work.id("chat_open", json!({ "resume": session }));
+    work.until("its title again", |work| {
+        work.row(&again)["title"] == "Fix The Login"
+    });
+}
+
+#[test]
+fn a_title_in_the_middle_of_a_long_conversation_is_found() {
+    let mut work = Work::new("far");
+    let id = work.chat(json!({}));
+    work.talks(&id, "write 200000");
+    work.talks(&id, "name fix the login");
+    let of = id.clone();
+    let has = |work: &Work, id: &str| work.row(id)["title"] == "Fix The Login";
+    work.until("its title", |work| has(work, &of));
+    work.talks(&id, "write 300000");
+    let session = work.session(&id);
+
+    // The next engine knows only what is in the file.
+    let mut work = work.again();
+    let cwd = work.folder();
+    work.desktop.say(json!({ "op": "ui_history", "cwd": cwd }));
+    let past = work.desktop.event("ui_history").unwrap();
+    assert_eq!(past["sessions"][0]["t"], "Fix The Login");
+    let again = work.id("chat_open", json!({ "resume": session }));
+    work.until("its title again", |work| has(work, &again));
+}
+
+#[test]
 fn a_conversation_keeps_its_name_when_it_is_closed() {
     let mut work = Work::new("names");
     let past = |work: &mut Work, find: Option<&str>| {

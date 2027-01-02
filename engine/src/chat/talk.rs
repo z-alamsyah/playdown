@@ -19,11 +19,14 @@ const WAKES: u64 = 3_000;
 const FLOWS: u64 = 3_000;
 /// Agents of a workflow that are looked at together.
 const AGENTS: usize = 16;
-/// Claude Code writes the title of a conversation a moment after a turn. How
+/// Claude Code writes the title of a conversation a moment after a turn, in a
+/// terminal. Ours (`-p`) has to be asked for one. How
 /// long to wait each time before looking for the first one, and for a new one.
 const FIRST_TITLE: &[u64] = &[1_500, 4_000, 9_000, 15_000];
 const NEXT_TITLE: &[u64] = &[3_000];
 const TITLE: usize = 60;
+/// What a title is made of: so much of what the person said.
+const ABOUT: usize = 1_000;
 /// Claude Code is ended when it had nothing to do for so long. It takes some hundred
 /// MB, and goes on with the next message as if it had been there.
 pub const RESTS_AFTER: u64 = 30 * 60 * 1000;
@@ -104,6 +107,7 @@ enum Request {
     Begin,
     /// The mode to go back to if it is refused.
     Mode(String),
+    Title,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -172,6 +176,8 @@ pub struct Talk {
     summary: Option<String>,
     title_at: Option<u64>,
     title_waits: &'static [u64],
+    /// This Claude Code makes none when it is asked.
+    no_titles: bool,
     pub rests_after: u64,
     /// Since when it could be ended.
     idle: Option<u64>,
@@ -212,6 +218,7 @@ impl Talk {
             summary: None,
             title_at: None,
             title_waits: &[],
+            no_titles: false,
             rests_after: RESTS_AFTER,
             idle: None,
             lasting: false,
@@ -654,6 +661,14 @@ impl Talk {
                     self.chat.offered = models(&said["models"]);
                 }
             }
+            // Without one, as at a limit, it is asked again after the next turn.
+            (Some(Request::Title), Ok(said)) => {
+                let title = said["title"].as_str().map(str::trim);
+                if let Some(title) = title.filter(|title| !title.is_empty()) {
+                    self.is_called(super::text::head(title, 80).into());
+                }
+            }
+            (Some(Request::Title), Err(_)) => self.no_titles = true,
             (Some(Request::Mode(before)), Err(why)) => {
                 self.want_mode.clone_from(&before);
                 self.chat.mode = before;
@@ -721,13 +736,55 @@ impl Talk {
         match title {
             Some(title) => {
                 self.title_at = None;
-                if self.summary.as_ref() != Some(&title) {
-                    self.summary = Some(title.clone());
-                    self.title = Some(title);
-                }
+                self.is_called(title);
             }
+            None if self.asks_for_title() => self.title_at = None,
             None => self.wait_for_title(now),
         }
+    }
+
+    fn is_called(&mut self, title: String) {
+        if self.summary.as_ref() != Some(&title) {
+            self.summary = Some(title.clone());
+            self.title = Some(title);
+        }
+    }
+
+    /// The title that Claude gave it, as far as it is known here.
+    pub fn summary(&self) -> Option<&str> {
+        self.summary.as_deref()
+    }
+
+    /// `false`: none is to be had this way. A fork keeps the name it got from us.
+    fn asks_for_title(&mut self) -> bool {
+        if self.summary.is_some() || self.no_titles || self.origin.is_some() || !self.runs() {
+            return false;
+        }
+        if self
+            .requests
+            .values()
+            .any(|one| matches!(one, Request::Title))
+        {
+            return true;
+        }
+        let said = self
+            .chat
+            .turns
+            .iter()
+            .filter_map(|turn| turn.person.as_ref());
+        let said = said.filter(|person| person.command.is_none());
+        let said: Vec<&str> = said.map(|person| person.text.as_str()).collect();
+        let about = said.join("\n\n");
+        let about = super::text::head(about.trim(), ABOUT);
+        if about.is_empty() {
+            return false;
+        }
+        // It also keeps it in the file of the conversation: for the list of past
+        // ones, and for Claude Code in a terminal.
+        let request =
+            json!({ "subtype": "generate_session_title", "description": about, "persist": true });
+        self.request(request, Some(Request::Title));
+        true
     }
 
     // ---- time --------------------------------------------------------------------
@@ -1097,6 +1154,7 @@ mod tests {
     fn a_title_is_asked_for_until_it_is_there() {
         let mut talk = Talk::new("/w", 0);
         talk.resume("s".into());
+        talk.no_titles = true;
         says(&mut talk, "one");
         sent(&mut talk);
         talk.line(DONE, 0);
@@ -1116,6 +1174,80 @@ mod tests {
         talk.tick(13_000);
         talk.has_title(None, 13_000);
         assert_eq!((talk.title.as_deref(), talk.next()), (Some("Sums"), None));
+    }
+
+    #[test]
+    fn claude_is_asked_for_a_title_when_the_file_has_none() {
+        let asked = |talk: &mut Talk| {
+            let todo = std::mem::take(&mut talk.todo);
+            todo.into_iter().find_map(|one| {
+                let Do::Write(pieces) = one else { return None };
+                let [Piece::Text(line)] = &pieces[..] else {
+                    return None;
+                };
+                let line: Value = serde_json::from_str(line).unwrap();
+                let is = line["request"]["subtype"] == "generate_session_title";
+                is.then(|| {
+                    (
+                        line["request_id"].as_str().unwrap().to_string(),
+                        line["request"].clone(),
+                    )
+                })
+            })
+        };
+        let says_title = |talk: &mut Talk, id: &str, title: Value| {
+            let response =
+                json!({ "subtype": "success", "request_id": id, "response": { "title": title } });
+            talk.line(
+                &json!({ "type": "control_response", "response": response }).to_string(),
+                0,
+            );
+        };
+        let turn = |talk: &mut Talk, text: &str| {
+            says(talk, text);
+            sent(talk);
+            talk.line(r#"{"type":"system","subtype":"init","session_id":"s1"}"#, 0);
+            talk.line(DONE, 0);
+            talk.tick(1_500.max(talk.next().unwrap_or(0)));
+            talk.todo.clear();
+            talk.has_title(None, 1_500);
+        };
+        let mut talk = Talk::new("/w", 0);
+        turn(&mut talk, "pls fix the login thing");
+        let (id, request) = asked(&mut talk).unwrap();
+        assert_eq!(request["description"], "pls fix the login thing");
+        assert_eq!(request["persist"], true);
+        // At a limit there is none: again after the next turn, not before.
+        says_title(&mut talk, &id, Value::Null);
+        assert_eq!(talk.title.as_deref(), Some("pls fix the login thing"));
+        assert_eq!(asked(&mut talk), None);
+        turn(&mut talk, "and the logout");
+        let (id, request) = asked(&mut talk).unwrap();
+        assert_eq!(
+            request["description"],
+            "pls fix the login thing\n\nand the logout"
+        );
+        says_title(&mut talk, &id, "Fix login and logout".into());
+        assert_eq!(talk.title.as_deref(), Some("Fix login and logout"));
+        // It has one now.
+        turn(&mut talk, "thanks");
+        assert_eq!(asked(&mut talk), None);
+        assert_eq!(talk.title.as_deref(), Some("Fix login and logout"));
+
+        // An older Claude Code does not know the question.
+        let mut talk = Talk::new("/w", 0);
+        turn(&mut talk, "one");
+        let (id, _) = asked(&mut talk).unwrap();
+        let response = json!({ "subtype": "error", "request_id": id, "error": "Unsupported" });
+        talk.line(
+            &json!({ "type": "control_response", "response": response }).to_string(),
+            0,
+        );
+        turn(&mut talk, "two");
+        assert_eq!(
+            (asked(&mut talk), talk.title.as_deref()),
+            (None, Some("one"))
+        );
     }
 
     /// One that has answered, at 0.

@@ -155,6 +155,10 @@ impl Play {
                 });
                 let line: String = line.collect();
                 let mut line: Value = serde_json::from_str(&line).expect("it is JSON");
+                // Playdown before 2.0 did not ask for it.
+                if line["request"]["subtype"] == "generate_session_title" {
+                    return;
+                }
                 if let ("control_request", Some(id)) =
                     (line["type"].as_str().unwrap(), line["request_id"].as_str())
                 {
