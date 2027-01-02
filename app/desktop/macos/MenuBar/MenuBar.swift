@@ -12,15 +12,24 @@ import Cocoa
 import UserNotifications
 
 final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
-  /// [settings]: the file of the app's. [atLogin]: the engine is only just being
-  /// started.
-  init(_ socket: String, settings: String?, atLogin: Bool) {
+  /// Nil: this engine has an icon. [settings]: the file of the app's.
+  /// [options]: `--login`, the engine is only just being started; and `--was=`,
+  /// from the one that this takes over from.
+  init?(_ socket: String, settings: String?, options: [String]) {
+    // The lock goes with the process, however it ends.
+    let file = NSTemporaryDirectory() + "playdown-menubar" + socket.replacingOccurrences(of: "/", with: "-") + ".lock"
+    lock = Darwin.open(file, O_CREAT | O_RDWR | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600)
+    guard lock >= 0 else { return nil }
     self.socket = socket
     self.settings = settings
-    self.atLogin = atLogin
+    atLogin = options.contains("--login")
     patience = atLogin ? 120 : 10
+    if let said = options.first(where: { $0.hasPrefix("--was=") })?.dropFirst(6) {
+      was = (try? JSONDecoder().decode([String: String].self, from: Data(said.utf8))) ?? [:]
+    }
   }
 
+  private let lock: Int32
   private let socket: String
   private let settings: String?
   private let atLogin: Bool
@@ -36,6 +45,8 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
   private var missed = 0
   /// It was there, or had to come at login, and is not; and it is being started.
   private var crashed = false, starting = false
+  /// Its menu was opened, and is open now.
+  private var opened = false, isOpen = false
   private var next: DispatchWorkItem?
   private var asked: [Int: (_ result: Any?, _ error: String?) -> Void] = [:]
   private var asks = 0
@@ -52,7 +63,35 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
     let version = Bundle(url: Self.app)?.infoDictionary?["CFBundleShortVersionString"] as? String
     usage = Usage(
       beside: settings, engine: { [weak self] in self?.wire.peer }, appIsOpen: { [weak self] in self?.appIsOpen ?? true },
-      version: version ?? "")
+      version: version ?? "", everyMinute: { [weak self] in self?.renew() })
+  }
+
+  // MARK: its memory
+
+  /// macOS takes some 8 MB for the first menu that a program opens, and has them
+  /// back only when that ends. So after it another one takes the place of this.
+  /// While nobody is at the Mac, as the icon may move in the menu bar then.
+  private func renew() {
+    let away = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
+    guard opened, !isOpen, away > 60, wire.peer != nil, asked.isEmpty, NSApp.modalWindow == nil else { return }
+    handOver()
+  }
+
+  func handOver() {
+    let how = NSWorkspace.OpenConfiguration()
+    let was = (try? JSONEncoder().encode(self.was)).map { String(decoding: $0, as: UTF8.self) }
+    how.arguments = [socket] + (settings.map { [$0] } ?? []) + ["--was=" + (was ?? "")]
+    how.environment = ProcessInfo.processInfo.environment.filter { $0.key.hasPrefix("PLAYDOWN_") }
+    how.activates = false
+    how.addsToRecentItems = false
+    how.createsNewApplicationInstance = true
+    flock(lock, LOCK_UN)
+    NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { [lock] _, error in
+      DispatchQueue.main.async {
+        // It stays when the other did not start, unless the app started one.
+        if error == nil || flock(lock, LOCK_EX | LOCK_NB) != 0 { NSApp.terminate(nil) }
+      }
+    }
   }
 
   // MARK: the engine
@@ -272,6 +311,9 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
     image.isTemplate = true
     return image
   }()
+
+  func menuWillOpen(_ menu: NSMenu) { (opened, isOpen) = (true, true) }
+  func menuDidClose(_ menu: NSMenu) { isOpen = false }
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()

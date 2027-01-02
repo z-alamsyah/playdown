@@ -4,14 +4,21 @@ import Cocoa
 /// a line a minute in the same files, with "background" at the end. The part of
 /// the app is this program then. Nothing of it is ever sent anywhere.
 final class Usage {
-  /// [settings]: of the app; the files are in `usage` beside it.
-  init(beside settings: String, engine: @escaping () -> pid_t?, appIsOpen: @escaping () -> Bool, version: String) {
+  /// [settings]: of the app; the files are in `usage` beside it. [everyMinute]:
+  /// after the line of that minute.
+  init(
+    beside settings: String, engine: @escaping () -> pid_t?, appIsOpen: @escaping () -> Bool, version: String,
+    everyMinute: @escaping () -> Void
+  ) {
     folder = URL(fileURLWithPath: settings).deletingLastPathComponent().appendingPathComponent("usage")
     self.engine = engine
     self.appIsOpen = appIsOpen
     self.version = version
     look()
-    let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in self?.look() }
+    let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+      self?.look()
+      everyMinute()
+    }
     timer.tolerance = 3
     RunLoop.main.add(timer, forMode: .common)
   }

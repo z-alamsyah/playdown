@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/state/access.dart';
 import 'package:playdown_desktop/state/settings.dart';
+import 'package:playdown_desktop/state/work.dart';
 
 import 'demo.dart';
 
@@ -19,9 +20,12 @@ typedef _Item = Map<String, dynamic>;
 
 /// The icon with test/engine/menu_bar/main.swift in the place of its own.
 class _Icon {
-  _Icon._(this._it, this._said);
+  _Icon._(this._it, this._said, this._named);
 
   final io.Process _it;
+
+  /// What each icon of this engine was started with.
+  final String _named;
   final StreamIterator<String> _said;
 
   static Future<_Icon> start(Directory app, Demo demo) async {
@@ -33,13 +37,32 @@ class _Icon {
       '${demo.home.path}/engine.sock',
       settings.path,
     ]);
+    final socket = '${demo.home.path}/engine.sock';
     addTearDown(() async {
       it.kill();
       await it.exitCode;
       dir.deleteSync(recursive: true);
+      // The lock of MenuBar.swift.
+      final lock = File('${Directory.systemTemp.path}/playdown-menubar${socket.replaceAll('/', '-')}.lock');
+      if (lock.existsSync()) lock.deleteSync();
     });
     unawaited(it.stderr.drain<void>());
-    return _Icon._(it, StreamIterator(it.stdout.transform(utf8.decoder).transform(const LineSplitter())));
+    return _Icon._(it, StreamIterator(it.stdout.transform(utf8.decoder).transform(const LineSplitter())), socket);
+  }
+
+  /// The processes with that name.
+  Future<List<int>> all() async {
+    final found = await io.Process.run('pgrep', ['-f', 'playdown-menubar $_named']);
+    return [for (final line in const LineSplitter().convert(found.stdout as String)) int.parse(line)];
+  }
+
+  /// Ends this one. The process that is there instead.
+  Future<int> handOver() async {
+    _it.stdin.writeln('hand over');
+    expect(await _it.exitCode.timeout(const Duration(seconds: 20)), 0);
+    final now = await all();
+    expect(now, [isNot(_it.pid)]);
+    return now.single;
   }
 
   Future<List<_Item>> _ask(String line) async {
@@ -105,21 +128,21 @@ void main() {
     await icon.until((n) => n.contains('Remote access is off') && n.contains('Keep this Mac awake'), 'all of it');
     expect((await icon.names()).sublist(1), [
       'Open Playdown',
-      'Paired devices',
+      'Online devices',
       'Remote access is off',
       'Keep this Mac awake',
       'Stop engine',
     ]);
 
     settings.set(DeviceSettings.remote, true);
-    await icon.until((n) => n.contains('None yet') && !n.contains('Remote access is off'), 'remote access');
+    await icon.until((n) => n.contains('None') && !n.contains('Remote access is off'), 'remote access');
     await access.open();
     await until(() => access.state.asking != null, 'the phone');
     final name = access.state.asking!.name;
     await access.answer(access.state.asking!, yes: true);
-    await icon.until((n) => n.contains('$name\tOnline') && !n.contains('None yet'), 'the phone');
+    await icon.until((n) => n.contains(name) && !n.contains('None'), 'the phone');
     settings.set(DeviceSettings.remote, false);
-    await icon.until((n) => n.contains('$name\tOffline · just now'), 'it gone');
+    await icon.until((n) => n.contains('Remote access is off') && !n.contains(name), 'only who is online');
 
     expect(await icon.awake(), ['Off']);
     await icon.click('Until I turn it off');
@@ -138,13 +161,24 @@ void main() {
   test('a Master has its computers', () async {
     final (icon, _) = await start('group');
     await icon.until((n) => n.contains('Linux server\tOnline'), 'the server');
-    expect(await icon.names(), containsAllInOrder(['Master of 1 computer', 'Linux server\tOnline', 'Paired devices']));
+    expect(await icon.names(), containsAllInOrder(['Master of 1 computer', 'Linux server\tOnline', 'Online devices']));
   });
 
   test('a Member has its Master, and no devices', () async {
     final (icon, _) = await start('master-off');
     await icon.until((n) => n.contains('Member of Mac mini\tOffline'), 'the Master');
-    expect(await icon.names(), isNot(contains('Paired devices')));
+    expect(await icon.names(), isNot(contains('Online devices')));
+  });
+
+  test('another one takes its place, and ends with the engine', () async {
+    final (icon, demo) = await start();
+    final other = await icon.handOver();
+    addTearDown(() => io.Process.killPid(other));
+    await demo.deps.read<EngineCubit>().goodbye(keep: false);
+    for (var i = 0; i < 300 && (await icon.all()).isNotEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(await icon.all(), isEmpty);
   });
 
   test('an engine without all that', () async {

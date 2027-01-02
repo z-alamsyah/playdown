@@ -1,7 +1,7 @@
 import Cocoa
 
 /// What the menu says besides the sessions: the group this computer is in, the
-/// devices that are paired with it, and whether it is kept awake. The engine
+/// devices that are connected to it, and whether it is kept awake. The engine
 /// tells each of them again when it changes (contract/CONTRACT.md, K6.4, K6.6).
 final class Status: NSObject {
   typealias Json = [String: Any]
@@ -64,7 +64,7 @@ final class Status: NSObject {
   private struct Row {
     let id: String, name: String, status: String, colour: NSColor?
 
-    /// [d]: a computer or a device.
+    /// [d]: a computer or a device. [status]: empty says nothing.
     init(_ d: Json, _ status: String, _ colour: NSColor? = nil, name: String? = nil) {
       id = (d["node"] ?? d["id"]) as? String ?? ""
       self.name = name ?? d["name"] as? String ?? ""
@@ -78,13 +78,13 @@ final class Status: NSObject {
     let member = group["role"] as? String == "member"
     let (group, computers) = self.computers()
     // A Member takes no devices of its own: they come through its Master.
-    let paired = member ? [] : (devices ?? []).sorted(by: Self.first).map(Self.row)
-    let edge = Self.edge(computers + paired)
+    let online = member ? [] : (devices ?? []).filter { $0["online"] as? Bool == true }.map { Row($0, "", .systemGreen) }
+    let edge = Self.edge(computers)
     var parts = [[NSMenuItem]]()
     if !computers.isEmpty { parts.append((group.map { [Self.head($0)] } ?? []) + computers.map { item($0, edge) }) }
     if !member, devices != nil {
-      let all = trouble() + paired.map { item($0, edge) }
-      parts.append([Self.head("Paired devices")] + (all.isEmpty ? [Self.note("None yet")] : all))
+      let all = trouble() + online.map { item($0, edge) }
+      parts.append([Self.head("Online devices")] + (all.isEmpty ? [Self.note("None")] : all))
     }
     if !awake.isEmpty { parts.append([keepAwake()]) }
     return parts.flatMap { $0 + [.separator()] }
@@ -122,16 +122,6 @@ final class Status: NSObject {
     case "error": return [Self.note(network["error"] as? String ?? "Remote access does not work")]
     default: return []
     }
-  }
-
-  /// Those that are here, then the one that was here last.
-  private static func first(_ a: Json, _ b: Json) -> Bool {
-    let (x, y) = (a["online"] as? Bool == true, b["online"] as? Bool == true)
-    return x == y ? (a["seen"] as? Double ?? 0) > (b["seen"] as? Double ?? 0) : x
-  }
-
-  private static func row(_ d: Json) -> Row {
-    d["online"] as? Bool == true ? Row(d, "Online", .systemGreen) : Row(d, offline(d["seen"]))
   }
 
   /// 'Offline · 2 h ago', with the words of the app (lib/engine/lists.dart).
@@ -237,14 +227,16 @@ final class Status: NSObject {
 
   /// A click shows it in the app. macOS also greys out what one cannot click.
   private func item(_ row: Row, _ edge: CGFloat) -> NSMenuItem {
-    let item = NSMenuItem(title: "", action: #selector(show), keyEquivalent: ""), font = Self.font
+    let item = NSMenuItem(title: Self.short(row.name, 32), action: #selector(show), keyEquivalent: "")
     item.target = self
     item.representedObject = row.id
     item.image = Self.dot(row.colour)
+    guard !row.status.isEmpty else { return item }
+    let font = Self.font
     let line = NSMutableParagraphStyle()
     line.tabStops = [NSTextTab(textAlignment: .right, location: edge)]
     let text = NSMutableAttributedString(
-      string: Self.short(row.name, 32) + "\t", attributes: [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: line])
+      string: item.title + "\t", attributes: [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: line])
     text.append(
       NSAttributedString(
         string: row.status,

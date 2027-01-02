@@ -302,9 +302,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final held = await now();
     expect((held['mode'], held['held'], held['display']), (60, true, false));
-    // Another Playdown may do the same.
+    // Another Playdown may do the same. What other apps say there can be cut in the
+    // middle of a letter.
+    const words = Utf8Codec(allowMalformed: true);
     expect(
-      '${io.Process.runSync('pmset', ['-g', 'assertions']).stdout}',
+      '${io.Process.runSync('pmset', ['-g', 'assertions'], stdoutEncoding: words).stdout}',
       matches(RegExp(r'\(playdown-engine\).*Playdown: keep awake')),
     );
     settings.set(Settings.awake, AwakePick.working);

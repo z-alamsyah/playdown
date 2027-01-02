@@ -17,11 +17,11 @@ touched. Standard library only.
 
 U10, a day of work, is in long_run.py.
 
-U6 and U7 are of the icon in the menu bar, which is built from the source in
+U6, U7 and U12 are of the icon in the menu bar, which is built from the source in
 app/desktop (Xcode's command line tools): on macOS only. It is in the menu bar
 for as long as that takes, and tells nothing.
 """
-import base64, concurrent.futures, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
+import base64, concurrent.futures, ctypes, json, os, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "contract"))
 from check import Ws, free_port, tailscale, upgrade
@@ -189,35 +189,59 @@ class Engine:
 
 class Icon:
     """The icon in the menu bar, as it is while the windows are closed. It ends
-    with its engine."""
+    with its engine. With the main.swift of the Desktop's test: it can be told to
+    open its menu, and to start another one in its place."""
     built = None
 
     def __init__(self, engine):
         app = f"{engine.folder}/Playdown.app/Contents"
         if not Icon.built:
             Icon.built = tempfile.mkdtemp(prefix="pdm.", dir="/tmp")
-            source = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../app/desktop/macos/MenuBar/build.sh")
-            subprocess.run(["sh", source, Icon.built], check=True, capture_output=True)
+            desktop = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../app/desktop")
+            subprocess.run(["sh", f"{desktop}/macos/MenuBar/build.sh", Icon.built,
+                            f"{desktop}/test/engine/menu_bar/main.swift"], check=True, capture_output=True)
         shutil.copytree(Icon.built, app)
         settings = f"{engine.folder}/app/settings.json"
         os.mkdir(os.path.dirname(settings))
         with open(settings, "w", encoding="ascii") as f:
             json.dump({"set.notify.ask": False, "set.notify.done": False}, f)
         self.child = subprocess.Popen([f"{app}/Helpers/PlaydownMenuBar.app/Contents/MacOS/playdown-menubar",
-                                       engine.sock, settings], env=engine.env)
-        self.process, engine.icon = Mac(self.child.pid), self
-        # What it leaves in the person's own folder for such files (main.swift).
+                                       engine.sock, settings], env=engine.env, stdin=subprocess.PIPE,
+                                      stdout=subprocess.PIPE, text=True)
+        self.process, engine.icon, self.name = Mac(self.child.pid), self, f"playdown-menubar {engine.sock}"
+        # What it leaves in the person's own folder for such files (MenuBar.swift).
         temporary = os.confstr(65537)   # _CS_DARWIN_USER_TEMP_DIR
         self.lock = f"{temporary}playdown-menubar{engine.sock.replace('/', '-')}.lock"
 
+    def told(self, what):
+        self.child.stdin.write(what + "\n")
+        self.child.stdin.flush()
+        return list(iter(lambda: self.child.stdout.readline().strip(), ""))
+
+    def all(self):
+        found = subprocess.run(["pgrep", "-f", self.name], capture_output=True, text=True, check=False).stdout
+        return [int(pid) for pid in found.split()]
+
+    def hands_over(self):
+        """The one that is there instead."""
+        self.told("hand over")
+        self.child.wait(20)
+        [other] = self.all()
+        return Mac(other)
+
     def ends(self):
+        end = time.time() + 5
         try:
-            self.child.wait(5)
-        except subprocess.TimeoutExpired:
-            self.child.kill()
-            self.child.wait()
-            raise SystemExit("the icon stayed after its engine")
+            while self.child.poll() is None or self.all():
+                if time.time() > end:
+                    for pid in self.all():
+                        os.kill(pid, signal.SIGKILL)
+                    self.child.wait()
+                    raise SystemExit("the icon stayed after its engine")
+                time.sleep(0.05)
         finally:
+            self.child.stdin.close()
+            self.child.stdout.close()
             if os.path.exists(self.lock):
                 os.remove(self.lock)
 
@@ -577,6 +601,12 @@ def u6(engine):
     """The icon in the menu bar, 6 chats that work."""
     engine.counted = [Icon(engine).process]
     chats = Chats(engine, 2, 1_000)
+    for_the_icon(chats)
+    return chats
+
+
+def for_the_icon(chats):
+    """Much that it hears of: turns, and sessions that come and go."""
     for id in chats.ids:
         chats.say({"op": "ui_attach", "id": id, "v": 2, "have": []})
     for _ in range(20):
@@ -585,13 +615,26 @@ def u6(engine):
         answered(chats, chats.ids, chats.turns)
         for term in [chats.open() for _ in range(3)]:
             chats.close(term)
-    return chats
 
 
 def u7(engine):
     """As U4, with the icon in the menu bar."""
     engine.counted.append(Icon(engine).process)
     return u4(engine)
+
+
+def u12(engine):
+    """The icon after its menu was open, 6 chats."""
+    icon, chats = Icon(engine), Chats(engine, 2, 1_000)
+    time.sleep(1)
+    for _ in range(3):
+        [said] = icon.told("open")
+        assert json.loads(said)["seconds"] > 0.2, "the menu did not open"
+    opened = icon.process.highest()
+    engine.counted = [icon.hands_over()]
+    for_the_icon(chats)
+    print(f"     (with its menu open {opened / MB:.1f} MB)")
+    return chats
 
 
 def u8(engine):
@@ -663,9 +706,9 @@ def u11(engine):
 
 
 CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), "U5": (u5, 100), "U6": (u6, 15),
-              "U7": (u7, 115), "U8": (u8, 15), "U9": (u9, 3), "U11": (u11, 115)}
+              "U7": (u7, 115), "U8": (u8, 15), "U9": (u9, 3), "U11": (u11, 115), "U12": (u12, 15)}
 if sys.platform != "darwin":
-    del CONDITIONS["U6"], CONDITIONS["U7"]
+    del CONDITIONS["U6"], CONDITIONS["U7"], CONDITIONS["U12"]
 
 
 def used(engine, seconds):
