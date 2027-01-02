@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/window.dart';
 import 'actions.dart';
+import 'session_row.dart';
 
 class PastRow extends StatelessWidget {
   const PastRow(this.entry, {super.key, required this.selected, required this.onSelect});
@@ -69,13 +70,14 @@ class PastRow extends StatelessWidget {
                         width: 62,
                         child: Text(entry.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
                       ),
+                      const SizedBox(width: SessionRow.endRoom),
                     ],
                   ),
                 ),
               ),
               if (selected)
                 Positioned(
-                  right: 88,
+                  right: 88 + SessionRow.endRoom + 12,
                   top: 10,
                   child: Row(
                     spacing: 6,

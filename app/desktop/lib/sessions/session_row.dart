@@ -77,6 +77,7 @@ class SessionRow extends StatelessWidget {
                       textAlign: TextAlign.right,
                     ),
                   ),
+                  const SizedBox(width: endRoom),
                 ],
               ),
             ),
@@ -89,9 +90,15 @@ class SessionRow extends StatelessWidget {
               Stack(
                 children: [
                   row,
+                  Positioned(
+                    right: 14,
+                    top: 10,
+                    width: endRoom,
+                    child: Btn('End', small: true, kind: BtnKind.danger, tip: 'End session', onTap: () => _end(context)),
+                  ),
                   if (acts)
                     Positioned(
-                      right: 88,
+                      right: 88 + endRoom + 12,
                       top: 10,
                       child: Row(
                         spacing: 6,
@@ -110,6 +117,11 @@ class SessionRow extends StatelessWidget {
       ),
     );
   }
+
+  void _end(BuildContext context) => endSession(context.deps, context.window, session.ref);
+
+  /// The room of its button, which a PastRow leaves empty.
+  static const double endRoom = 44;
 
   static const _dots = TextOverflow.ellipsis;
 

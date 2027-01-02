@@ -72,6 +72,20 @@ void main() {
     expect(app.read<SettingsCubit>().get(endedSessions), isEmpty);
   });
 
+  testWindow('every row has a button that ends it, after a question', (tester) async {
+    final app = await page(tester);
+    final end = find.descendant(of: row('Fix paging'), matching: find.text('End'));
+    expect(find.text('End'), findsNWidgets(8));
+    await app.shot('sessions-end');
+    await tester.tap(end);
+    await app.settle();
+    expect(app.read<SessionsCubit>().find(fixPaging), isNotNull);
+    await tester.tap(find.text('End session'));
+    await app.settle();
+    expect(app.read<SessionsCubit>().find(fixPaging), isNull);
+    expect(app.window.state.view, MainView.sessions);
+  });
+
   testWindow('past sessions are in the same list', (tester) async {
     final app = await page(tester);
     expect(find.text('History'), findsNothing);
