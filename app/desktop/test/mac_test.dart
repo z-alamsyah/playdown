@@ -227,6 +227,11 @@ void main() {
     notices.open('terminal:zsh');
     await app.settle();
     expect(app.window.state.place, webApp);
+    // The same when it opened the app.
+    notices.openSoon('session:$intro');
+    await app.settle();
+    expect(app.window.state.view, MainView.work);
+    expect(app.window.state.place, docsSite);
     notices.open('session:mac/gone');
     notices.open('nonsense');
   });

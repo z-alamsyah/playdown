@@ -27,6 +27,7 @@ class Notices {
       sessions.close();
       terms.close();
       extras.removeListener(_terminals);
+      unawaited(_waiting?.cancel());
     });
   }
 
@@ -34,6 +35,9 @@ class Notices {
   Map<SessionRef, SessionState> _was = {};
   Map<String, (bool, TermEnd)> _ran = {};
   bool _started = false;
+
+  /// For what was asked to open and is not known yet.
+  StreamSubscription<Object?>? _waiting;
 
   TermExtras get _extras => TermExtras.from(_deps);
   WindowsCubit get _windows => _deps.read<WindowsCubit>();
@@ -102,15 +106,19 @@ class Notices {
 
   /// The same as [open], once the session is known; not after a minute.
   void openSoon(String id) {
+    final sessions = _deps.read<SessionsCubit>();
+    bool has(List<Session> all) => all.any((s) => id == 'session:${s.ref}');
+    unawaited(_waiting?.cancel());
+    _waiting = null;
+    if (has(sessions.state)) return scheduleMicrotask(() => open(id));
     final from = DateTime.now();
     late final StreamSubscription<List<Session>> sub;
-    sub = _deps.read<SessionsCubit>().stream.listen((all) {
-      final there = all.any((s) => id == 'session:${s.ref}');
+    _waiting = sub = sessions.stream.listen((all) {
+      final there = has(all);
       if (!there && DateTime.now().difference(from) < const Duration(minutes: 1)) return;
       unawaited(sub.cancel());
       if (there) scheduleMicrotask(() => open(id));
     });
-    _deps.onClose(sub.cancel);
   }
 
   /// A notification was clicked: what it is about comes to the front.
