@@ -324,6 +324,33 @@ pub fn caps(all: &[&str]) -> Value {
     json!(all.iter().filter(there).collect::<Vec<_>>())
 }
 
+/// Every process that has `mark` in its command line.
+pub fn running(mark: &str) -> Vec<String> {
+    let out = Command::new("ps")
+        .args(["-axo", "pid=,stat=,command="])
+        .output();
+    String::from_utf8_lossy(&out.unwrap().stdout)
+        .lines()
+        .filter(|line| line.contains(mark))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Processes that ended and that the engine did not take note of.
+pub fn zombies_of(engine: i32) -> Vec<String> {
+    let out = Command::new("ps")
+        .args(["-axo", "ppid=,stat=,pid="])
+        .output();
+    String::from_utf8_lossy(&out.unwrap().stdout)
+        .lines()
+        .filter(|line| {
+            let mut of = line.split_whitespace();
+            of.next() == Some(&engine.to_string()) && of.next().is_some_and(|s| s.contains('Z'))
+        })
+        .map(str::to_string)
+        .collect()
+}
+
 pub fn until(what: &str, mut done: impl FnMut() -> bool) {
     let end = Instant::now() + Duration::from_secs(15);
     while !done() {

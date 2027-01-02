@@ -136,33 +136,6 @@ impl Term {
     }
 }
 
-/// Every process that has `mark` in its command line.
-fn running(mark: &str) -> Vec<String> {
-    let out = Command::new("ps")
-        .args(["-axo", "pid=,stat=,command="])
-        .output();
-    String::from_utf8_lossy(&out.unwrap().stdout)
-        .lines()
-        .filter(|line| line.contains(mark))
-        .map(str::to_string)
-        .collect()
-}
-
-/// Processes that ended and that the engine did not take note of.
-fn zombies_of(engine: i32) -> Vec<String> {
-    let out = Command::new("ps")
-        .args(["-axo", "ppid=,stat=,pid="])
-        .output();
-    String::from_utf8_lossy(&out.unwrap().stdout)
-        .lines()
-        .filter(|line| {
-            let mut of = line.split_whitespace();
-            of.next() == Some(&engine.to_string()) && of.next().is_some_and(|s| s.contains('Z'))
-        })
-        .map(str::to_string)
-        .collect()
-}
-
 #[test]
 fn what_is_typed_runs_in_the_folder_and_letters_stay_whole() {
     let mut work = Work::new("term-type");
