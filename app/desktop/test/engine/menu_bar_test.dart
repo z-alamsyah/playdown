@@ -105,21 +105,21 @@ void main() {
     await icon.until((n) => n.contains('Remote access is off') && n.contains('Keep this Mac awake'), 'all of it');
     expect((await icon.names()).sublist(1), [
       'Open Playdown',
-      'Paired devices',
+      'Online devices',
       'Remote access is off',
       'Keep this Mac awake',
       'Stop engine',
     ]);
 
     settings.set(DeviceSettings.remote, true);
-    await icon.until((n) => n.contains('None yet') && !n.contains('Remote access is off'), 'remote access');
+    await icon.until((n) => n.contains('None') && !n.contains('Remote access is off'), 'remote access');
     await access.open();
     await until(() => access.state.asking != null, 'the phone');
     final name = access.state.asking!.name;
     await access.answer(access.state.asking!, yes: true);
-    await icon.until((n) => n.contains('$name\tOnline') && !n.contains('None yet'), 'the phone');
+    await icon.until((n) => n.contains(name) && !n.contains('None'), 'the phone');
     settings.set(DeviceSettings.remote, false);
-    await icon.until((n) => n.contains('$name\tOffline · just now'), 'it gone');
+    await icon.until((n) => n.contains('Remote access is off') && !n.contains(name), 'only who is online');
 
     expect(await icon.awake(), ['Off']);
     await icon.click('Until I turn it off');
@@ -138,13 +138,13 @@ void main() {
   test('a Master has its computers', () async {
     final (icon, _) = await start('group');
     await icon.until((n) => n.contains('Linux server\tOnline'), 'the server');
-    expect(await icon.names(), containsAllInOrder(['Master of 1 computer', 'Linux server\tOnline', 'Paired devices']));
+    expect(await icon.names(), containsAllInOrder(['Master of 1 computer', 'Linux server\tOnline', 'Online devices']));
   });
 
   test('a Member has its Master, and no devices', () async {
     final (icon, _) = await start('master-off');
     await icon.until((n) => n.contains('Member of Mac mini\tOffline'), 'the Master');
-    expect(await icon.names(), isNot(contains('Paired devices')));
+    expect(await icon.names(), isNot(contains('Online devices')));
   });
 
   test('an engine without all that', () async {
