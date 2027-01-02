@@ -1,9 +1,12 @@
 // 'Copy a file there': a file of this Mac into a folder of another computer.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
+import '../files/copying.dart';
 import '../kit/kit.dart';
 import '../state/files.dart';
 import '../state/window.dart';
@@ -25,19 +28,11 @@ class _CopyFileState extends State<_CopyFile> {
   (Place, String)? _file;
   Place? _folder;
 
-  Future<void> _copy() async {
-    final files = context.read<FilesCubit>(), window = context.window, to = _folder!;
+  void _copy() {
+    final deps = context.deps, window = context.window;
     final (place, path) = _file!;
-    final name = path.split('/').last;
     window.closePopup();
-    await files.load(place, path);
-    final text = files.of(place).text(path);
-    // A picture is there as text too, but not as what it is on the disk.
-    if (text == null || text.startsWith('data:') && fileType(path) == FileType.image) {
-      return window.toast('Only text files can be copied', bad: true);
-    }
-    final done = files.create(to, name, text: text);
-    window.toast(done ? 'Copied $name to ${widget.to.name}' : '$name is already there', bad: !done);
+    unawaited(copyFiles(deps, window, from: place, paths: [path], to: _folder!));
   }
 
   @override

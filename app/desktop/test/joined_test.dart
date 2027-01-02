@@ -79,7 +79,7 @@ void main() {
   testWindow('files from Finder go in the message under the mouse', (t) async {
     final app = await pumpWindow(t);
     final field = find.byType(EditableText).evaluate().map((e) => e.widget as EditableText);
-    expect(FinderDrops.dropped(app.windowId, const Offset(100, 300), ['/tmp/a.png']), isFalse, reason: 'the tree');
+    expect(FinderDrops.dropped(app.windowId, const Offset(1000, 300), ['/tmp/a.png']), isFalse, reason: 'the editor');
     expect(FinderDrops.dropped('w9', const Offset(450, 300), ['/tmp/a.png']), isFalse, reason: 'another window');
     expect(FinderDrops.dropped(app.windowId, const Offset(450, 300), ['/tmp/a.png']), isTrue);
     await app.settle();

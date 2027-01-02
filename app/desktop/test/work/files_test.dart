@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ import 'package:playdown_desktop/files/json_text.dart';
 import 'package:playdown_desktop/files/markdown_parts.dart';
 import 'package:playdown_desktop/files/outline.dart';
 import 'package:playdown_desktop/files/search_model.dart';
+import 'package:playdown_desktop/state/drops.dart';
 import 'package:playdown_desktop/state/files.dart';
 import 'package:playdown_desktop/state/panes.dart';
 
@@ -155,6 +157,66 @@ void main() {
     await app.settle();
     expect(copied.skip(2), ['README.md']);
     await press(tester, LogicalKeyboardKey.escape);
+    await app.settle(const Duration(seconds: 3));
+  });
+
+  testWindow('files are copied with ⌘C and ⌘V, to another computer, and from Finder', (tester) async {
+    final app = await pumpWindow(tester), all = app.read<FilesCubit>();
+    var words = '';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+      if (c.method == 'Clipboard.setData') words = (c.arguments as Map)['text'] as String;
+      return c.method == 'Clipboard.getData' ? {'text': words} : null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    Future<void> menu(Finder of, String item, [String? inner]) async {
+      await tester.tap(of, buttons: kSecondaryButton);
+      await app.settle();
+      if (inner == null) return tester.tap(find.text(item));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(find.text(item)));
+      await mouse.moveTo(tester.getCenter(find.text(item)) + const Offset(1, 1));
+      await app.settle();
+      await app.shot('files-copy-to');
+      await tester.tap(find.text(inner).last);
+      await mouse.removePointer();
+    }
+
+    final text = files(app).text('package.json');
+    await tester.tap(find.text('package.json').first);
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyC, meta: true);
+    await press(tester, LogicalKeyboardKey.keyV, meta: true);
+    await app.settle();
+    expect(files(app).saved['package (1).json'], text);
+    expect(find.text('Copied package (1).json to web-app · MacBook'), findsOneWidget);
+    // Into the folder that is picked.
+    await tester.tap(find.text('components'));
+    await app.settle();
+    await press(tester, LogicalKeyboardKey.keyV, meta: true);
+    await app.settle();
+    expect(files(app).saved['src/components/package.json'], text);
+    expect(find.text('Copied package.json to components'), findsOneWidget);
+    // Once other words are on the clipboard it is not about files.
+    words = 'something else';
+    final before = files(app).saved.length;
+    await press(tester, LogicalKeyboardKey.keyV, meta: true);
+    await app.settle();
+    expect(files(app).saved, hasLength(before));
+    expect(find.text('Copy files with ⌘C first'), findsOneWidget);
+    await menu(find.text('docs').first, 'Paste package.json here');
+    await app.settle();
+    expect(files(app).saved['docs/package.json'], text);
+
+    await menu(find.text('types.ts').first, 'Copy to', 'api');
+    await app.settle();
+    expect(all.of(apiMini).saved['types.ts'], isNotNull);
+    expect(all.of(apiMac).saved['types.ts'], isNull);
+    expect(find.textContaining('to api · Mac mini'), findsOneWidget);
+
+    final at = tester.getCenter(find.text('docs').first);
+    expect(FinderDrops.dropped(app.windowId, at, ['/Users/dina/plan.pdf']), isTrue);
+    await app.settle();
+    expect(find.text('Couldn’t copy plan.pdf: No such file'), findsOneWidget, reason: 'the sample has no disk');
     await app.settle(const Duration(seconds: 3));
   });
 

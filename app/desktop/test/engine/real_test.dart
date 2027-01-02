@@ -9,6 +9,7 @@ import 'dart:io' hide Process;
 import 'dart:io' as io show Platform, Process;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:playdown_desktop/data/caps.dart';
 import 'package:playdown_desktop/data/models.dart';
@@ -105,6 +106,17 @@ void main() {
     expect([for (final l in found) (l.path, l.line)], [('src/list.ts', 2)]);
     final no = throwsA(isA<Refused>().having((e) => e.words, 'words', contains('look-around')));
     await expectLater(files.linesWith(shop, 'a(?=b)', regex: true), no);
+
+    // Copied as it is; a name that is taken gets a number.
+    expect(await files.copyInto(shop, 'blob.bin', shop, 'src'), 'src/blob.bin');
+    expect(await files.copyInto(shop, 'blob.bin', shop, 'src'), 'src/blob (1).bin');
+    expect(File('$disk/src/blob (1).bin').readAsBytesSync(), [1, 255, 254, 0]);
+    expect(files.of(shop).exists('src/blob (1).bin'), isTrue);
+    // As it comes from Finder.
+    final own = File('${demo.home.path}/A plan +1.md')..writeAsStringSync('Plan');
+    expect(await files.copyInto(const Place('mac', '~'), own.path, shop, ''), 'A plan +1.md');
+    expect((await files.lookUp(const Place('mac', '~'), '$disk/src'))!.isFolder, isTrue);
+    await expectLater(files.copyInto(shop, 'nothing', shop, ''), throwsA(isA<Refused>()));
   });
 
   test('an HTML page gets the files beside it, and nothing else', () async {
@@ -403,6 +415,28 @@ void main() {
     files.edit(place, 'a.txt', 'changed from here');
     expect(await files.save(place, 'a.txt'), SaveResult.saved);
     expect(File('${other.home.path}/billing/a.txt').readAsStringSync(), 'changed from here');
+
+    // Files between the two, whatever is in them.
+    final far = '${other.home.path}/billing', near = files.diskPath(shop);
+    final large = Uint8List.fromList(List.generate(30000000, (i) => i % 251));
+    File('$far/a film.mov').writeAsBytesSync(large);
+    final heard = <int>[];
+    void part(int now, int all) => heard.addAll([now, all]);
+    expect(await files.copyInto(place, 'a film.mov', shop, 'src', part: part), 'src/a film.mov');
+    expect(listEquals(File('$near/src/a film.mov').readAsBytesSync(), large), isTrue);
+    expect(heard.length, greaterThan(4));
+    expect(heard.sublist(heard.length - 2), [30000000, 30000000]);
+    final most = Uint8List.sublistView(large, 0, 12000000);
+    File('$near/most.bin').writeAsBytesSync(most);
+    expect(await files.copyInto(shop, 'most.bin', place, ''), 'most.bin');
+    expect(listEquals(File('$far/most.bin').readAsBytesSync(), most), isTrue);
+    expect(await files.copyInto(place, 'a.txt', place, ''), 'a (1).txt');
+    Matcher no(String words) => throwsA(isA<Refused>().having((e) => e.words, 'words', contains(words)));
+    await expectLater(files.copyInto(shop, 'src/a film.mov', place, ''), no('larger than 12 MB'));
+    await expectLater(files.copyInto(place, 'nothing', shop, ''), no('No such file'));
+    await expectLater(files.copyInto(const Place('0000', '/'), 'etc/hosts', shop, ''), no('No such computer'));
+    final aside = Directory.systemTemp.listSync().where((f) => f.path.contains('playdown-copy-'));
+    expect(aside, isEmpty);
 
     // Its name, given there and here.
     final theirs = other.deps.read<DevicesCubit>();

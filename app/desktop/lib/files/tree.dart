@@ -1,6 +1,8 @@
 // The file tree: folders open and close, names are typed in place, files are
 // moved by dragging.
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
@@ -8,9 +10,11 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/commands.dart';
+import '../state/drops.dart';
 import '../state/files.dart';
 import '../state/panes.dart';
 import '../state/window.dart';
+import 'copying.dart';
 import 'desk.dart';
 import 'path_drag.dart';
 import '../state/sources.dart' show withSample;
@@ -33,6 +37,7 @@ class _FileTreeState extends State<FileTree> {
   final _focus = FocusNode(debugLabel: 'File tree');
   final _dropName = ValueNotifier<String?>(null);
   final _scroll = ScrollController();
+  final _list = GlobalKey();
   Set<String> _picked = {};
 
   /// Where the arrows and a shift-click start from.
@@ -56,6 +61,7 @@ class _FileTreeState extends State<FileTree> {
   @override
   void initState() {
     super.initState();
+    FinderDrops.add(_fromFinder);
     if (withSample) {
       WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? followSampleDisk(context.deps, _desk) : null);
     }
@@ -72,6 +78,7 @@ class _FileTreeState extends State<FileTree> {
 
   @override
   void dispose() {
+    FinderDrops.remove(_fromFinder);
     _filter.dispose();
     _focus.dispose();
     _dropName.dispose();
@@ -157,6 +164,28 @@ class _FileTreeState extends State<FileTree> {
   }
 
   void _copy() => _picked.isEmpty ? null : _do.copyPaths(_picked);
+
+  /// Into the folder that is picked, or next to the file.
+  void _paste() {
+    final row = _rows().where((r) => r.path == _at && _picked.contains(r.path)).firstOrNull;
+    unawaited(_do.paste(row == null ? '' : (row.isFolder ? row.path : row.parent)));
+  }
+
+  /// Files from Finder are copied into the folder under the mouse.
+  bool _fromFinder(String windowId, Offset at, List<String> paths) {
+    final all = mounted && context.windowId == windowId ? context.findRenderObject() as RenderBox? : null;
+    if (all == null || !all.attached || context.window.state.view != MainView.work) return false;
+    if (!(Offset.zero & all.size).contains(all.globalToLocal(at))) return false;
+    var folder = '';
+    if (_list.currentContext?.findRenderObject() case final RenderBox list when _scroll.hasClients) {
+      final y = list.globalToLocal(at).dy, rows = _rows(), i = ((y + _scroll.offset - 4) / Sz.treeRow).floor();
+      if (y >= 0 && i >= 0 && i < rows.length) folder = rows[i].isFolder ? rows[i].path : rows[i].parent;
+    }
+    unawaited(
+      copyFiles(context.deps, context.window, from: fromFinder, paths: paths, to: widget.place, folder: folder),
+    );
+    return true;
+  }
 
   void _menu(TreeRow r, Offset at) {
     if (!_picked.contains(r.path)) setState(() => _picked = {_at = r.path});
@@ -276,7 +305,13 @@ class _FileTreeState extends State<FileTree> {
                 _scrollTo(rows.indexWhere((r) => r.path == pointed));
               }
               return Actions(
-                actions: {CopySelectionTextIntent: _CopyPaths(_copy)},
+                actions: {
+                  // Cut is the same intent; files are not cut.
+                  CopySelectionTextIntent: _OfFiles<CopySelectionTextIntent>(
+                    (i) => i.collapseSelection ? null : _copy(),
+                  ),
+                  PasteTextIntent: _OfFiles<PasteTextIntent>((_) => _paste()),
+                },
                 child: Focus(
                   focusNode: _focus,
                   onKeyEvent: _key,
@@ -294,6 +329,7 @@ class _FileTreeState extends State<FileTree> {
                         onSecondaryTapDown: (d) => showMenuAt(context, d.globalPosition, [
                           MenuItem.command(context, 'file.new', text: 'New file…'),
                           MenuItem.command(context, 'file.newFolder', text: 'New folder…'),
+                          ..._do.pasteItems(''),
                         ]),
                         child: rows.isEmpty
                             ? Padding(
@@ -304,6 +340,7 @@ class _FileTreeState extends State<FileTree> {
                                 ),
                               )
                             : ListView.builder(
+                                key: _list,
                                 controller: _scroll,
                                 padding: const EdgeInsets.only(top: 4, bottom: 12),
                                 itemCount: rows.length,
@@ -322,20 +359,16 @@ class _FileTreeState extends State<FileTree> {
   }
 }
 
-/// ⌘C, and Copy in the menu Edit. In a name that is being typed it stays the
-/// field's own.
-class _CopyPaths extends Action<CopySelectionTextIntent> {
-  _CopyPaths(this._copy);
+/// ⌘C and ⌘V, and the same in the menu Edit. In a name that is being typed they
+/// stay the field's own.
+class _OfFiles<T extends Intent> extends Action<T> {
+  _OfFiles(this._act);
 
-  final VoidCallback _copy;
+  final void Function(T intent) _act;
 
   @override
-  void invoke(CopySelectionTextIntent intent) {
-    if (callingAction case final text?) {
-      text.invoke(intent);
-      // Cut is the same intent; files are not cut.
-    } else if (!intent.collapseSelection) {
-      _copy();
-    }
+  void invoke(T intent) {
+    final text = callingAction;
+    text == null ? _act(intent) : text.invoke(intent);
   }
 }

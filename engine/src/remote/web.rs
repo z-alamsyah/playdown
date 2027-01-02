@@ -821,14 +821,41 @@ async fn app_file(Query(q): Query<HashMap<String, String>>, State(st): State<App
     let Some(device) = q.get("dt").and_then(|dt| app_of(&st, dt)) else {
         return (StatusCode::UNAUTHORIZED, "not paired").into_response();
     };
+    let (through, allowed) = reads(&st, device, removals);
+    a_file(&st, &q, &headers, through, allowed).await
+}
+
+/// Engine only: the same on its own socket (`local.rs`), for Playdown Desktop.
+/// From inside one of the engine's sessions, what one may see that only looks.
+pub(crate) async fn own_file(st: &AppState, session: bool, q: &HashMap<String, String>, headers: &HeaderMap) -> Response {
+    let view_only = looks_only(st, None) || session;
+    let through = Through { page: false, view_only, desktop: true, by: crate::remote::computer_name() };
+    // Nobody can take the owner out.
+    let allowed = download::Allowed::new(String::new(), st.ctl.devices.removals());
+    a_file(st, q, headers, through, allowed).await
+}
+
+/// What a device reads with, here and on another computer of the group.
+fn reads(st: &AppState, device: DeviceInfo, removals: tokio::sync::broadcast::Receiver<String>) -> (Through, download::Allowed) {
+    let view_only = looks_only(st, Some(&device));
+    let through = Through { page: false, view_only, desktop: false, by: device.name };
+    (through, download::Allowed::new(device.id, removals))
+}
+
+async fn a_file(
+    st: &AppState,
+    q: &HashMap<String, String>,
+    headers: &HeaderMap,
+    through: Through,
+    allowed: download::Allowed,
+) -> Response {
     let path = q.get("path").map(String::as_str).unwrap_or_default();
     if let Some(node) = q.get("node").filter(|node| !st.is_node(node)) {
         let value = |name| headers.get(name).and_then(|v| v.to_str().ok());
         let what = json!({ "file": path, "range": value(header::RANGE), "if_range": value(header::IF_RANGE) });
-        return of_a_member(&st, node, what, device, removals).await;
+        return of_a_member(st, node, what, through, allowed).await;
     }
-    let only = looks_only(&st, Some(&device));
-    file_here(&st, path, only, &headers, download::Allowed::new(device.id, removals)).await
+    file_here(st, path, through.view_only, headers, allowed).await
 }
 
 async fn file_here(st: &AppState, path: &str, only: bool, headers: &HeaderMap, allowed: download::Allowed) -> Response {
@@ -849,8 +876,8 @@ async fn of_a_member(
     st: &AppState,
     node: &str,
     what: serde_json::Value,
-    device: DeviceInfo,
-    removals: tokio::sync::broadcast::Receiver<String>,
+    through: Through,
+    allowed: download::Allowed,
 ) -> Response {
     let no = |why: Why| {
         let status = if why == Why::Unknown { StatusCode::NOT_FOUND } else { StatusCode::BAD_GATEWAY };
@@ -865,7 +892,6 @@ async fn of_a_member(
         return too_many_files();
     };
     let kind = if what["list"].is_string() { "application/json" } else { "application/octet-stream" };
-    let through = Through { page: false, view_only: looks_only(st, Some(&device)), desktop: false, by: device.name };
     let Some(mut res) = way.to.fetch(through, what).await else {
         return no(Why::Offline);
     };
@@ -874,7 +900,6 @@ async fn of_a_member(
     for (name, value) in own {
         res.headers_mut().insert(name, header::HeaderValue::from_static(value));
     }
-    let allowed = download::Allowed::new(device.id, removals);
     res.map(|body| download::while_allowed(body, room, allowed))
 }
 
@@ -904,7 +929,8 @@ async fn app_files(Query(q): Query<HashMap<String, String>>, State(st): State<Ap
     };
     let root = q.get("root").map(String::as_str).unwrap_or_default();
     if let Some(node) = q.get("node").filter(|node| !st.is_node(node)) {
-        return of_a_member(&st, node, json!({ "list": root }), device, removals).await;
+        let (through, allowed) = reads(&st, device, removals);
+        return of_a_member(&st, node, json!({ "list": root }), through, allowed).await;
     }
     files_here(&st, root, looks_only(&st, Some(&device))).await
 }

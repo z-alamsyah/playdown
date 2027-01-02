@@ -258,7 +258,6 @@ fn it_answers_on_its_socket_and_only_what_belongs_there() {
     for path in [
         "/",
         "/pair",
-        "/file?path=/etc/hosts",
         "/files",
         "/tunnel?to=localhost:22",
         "/web",

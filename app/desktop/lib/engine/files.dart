@@ -3,14 +3,19 @@
 // opened, and a save says which version it replaces.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:playdown_mobile/data/sync/models.dart' show Json;
 
 import '../data/caps.dart';
 import '../data/models.dart';
+import '../data/sample/data.dart' show thisNode;
 import '../kit/file_icon.dart' show FileType, fileType;
 import '../state/files.dart';
 import '../state/sources.dart' show Refused;
+import 'fetch.dart';
 import 'group.dart';
 import 'local.dart';
 
@@ -334,6 +339,66 @@ class LiveFiles extends FilesCubit {
     _stamps.removeWhere((k, _) => k.$1 == p && (k.$2 == path || k.$2.startsWith('$path/')));
     super.delete(p, path);
     if (there) _do(p, () => _on(p).call<Object?>('delete_path', {'path': _on(p).pathOf(p, path)}));
+  }
+
+  /// What goes to another computer goes there in one message, of 16 MB at most.
+  static const _mostThere = 12000000;
+  static const _patience = Duration(hours: 1);
+
+  @override
+  Future<String> copyInto(
+    Place from,
+    String path,
+    Place to,
+    String folder, {
+    void Function(int now, int all)? part,
+  }) async {
+    final src = _on(from).pathOf(from, path), dir = _on(to).pathOf(to, folder), name = src.split('/').last;
+    Future<T> read<T>(Future<T> Function(Stream<List<int>> data, int size) take) =>
+        fetchFile(_engines.local.program.socket, from.node, src, (data, size) {
+          var now = 0;
+          return take(
+            data.map((d) {
+              part?.call(now += d.length, size);
+              return d;
+            }),
+            size,
+          );
+        });
+    final String there;
+    if (to.node != thisNode) {
+      final bytes = await read((data, size) async {
+        if (size > _mostThere) {
+          throw const Refused('It is larger than 12 MB, the most that can be sent to another computer');
+        }
+        final all = BytesBuilder(copy: false);
+        await data.forEach(all.add);
+        return all.takeBytes();
+      });
+      final args = {'dir': dir, 'name': name, 'dataBase64': base64Encode(bytes)};
+      there = await _on(to).call<String>('import_file', args, _patience);
+    } else if (from.node == thisNode) {
+      there = await _on(to).call<String>('copy_into', {'src': src, 'dir': dir}, _patience);
+    } else {
+      // Elsewhere first: nothing of half a file is ever in the folder.
+      final aside = await Directory.systemTemp.createTemp('playdown-copy-');
+      try {
+        final file = File('${aside.path}/$name');
+        await read((data, _) async {
+          final to = file.openWrite();
+          try {
+            await to.addStream(data);
+          } finally {
+            await to.close();
+          }
+        });
+        there = await _on(to).call<String>('copy_into', {'src': file.path, 'dir': dir}, _patience);
+      } finally {
+        await aside.delete(recursive: true);
+      }
+    }
+    if (!isClosed && _looked.contains(to)) await _list(to);
+    return within(to, there);
   }
 
   void _do(Place p, Future<Object?> Function() what) => unawaited(() async {

@@ -65,7 +65,7 @@ pnpm tauri build      # bundle for your OS
 On a Mac with Apple silicon and macOS 12 or later, Playdown 2 is a new app (37 MB). Linux, Windows and Intel Macs stay on 0.x, which is what most of this page describes.
 
 - **Sessions outlive the window.** An engine inside the app owns terminals and chats. They go on when you quit Playdown, unless you switch that off in Settings.
-- **Several computers in one window.** One computer is the Master, and opens terminals, chats, files and meters of the others. A Linux server joins with [`playdown-engine`](engine/README.md#on-a-linux-server).
+- **Several computers in one window.** One computer is the Master, and opens terminals, chats, files and meters of the others. Files can be copied between them, up to 12 MB each towards the others. A Linux server joins with [`playdown-engine`](engine/README.md#on-a-linux-server).
 - **Remote access is part of the engine**, without the separate companion, and works **only over Tailscale**. The same Wi-Fi is not enough any more.
 - **Not in version 2:** SSH servers, worktrees, and the list of pull requests.
 - **Updating from 0.x** takes over your settings, shortcuts, recent folders, notes and paired devices. macOS may ask again for the folders Playdown may open.

@@ -20,6 +20,8 @@ use crate::remote::devices::{now, write_private};
 use crate::remote::web::{client, fetched, inside, AppState, Line, Who, ANSWER_WITHIN};
 use crate::scenario::Scenario;
 use crate::settings::Settings;
+use axum::body::HttpBody;
+use axum::http::header;
 use rand::Rng;
 use serde_json::{json, Value};
 use std::path::Path;
@@ -385,7 +387,15 @@ impl Reach for Inside {
 
     fn fetch(&self, through: Through, what: Value) -> Fetched {
         let (state, through) = (self.state.clone(), self.through(through));
-        Box::pin(async move { Some(fetched(&state, &through, &what).await) })
+        Box::pin(async move {
+            let mut res = fetched(&state, &through, &what).await;
+            // As over a line (`link/fetch.rs`): it says how much comes.
+            if let Some(length) = res.body().size_hint().exact() {
+                res.headers_mut()
+                    .insert(header::CONTENT_LENGTH, length.into());
+            }
+            Some(res)
+        })
     }
 }
 
