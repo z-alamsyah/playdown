@@ -416,6 +416,9 @@ pub fn commands(chat: &Model) -> Value {
 pub fn info(talk: &Talk) -> Value {
     let chat = &talk.chat;
     let mut info = json!({});
+    if !chat.who.is_first() {
+        info["agent"] = chat.who.said();
+    }
     let turn = chat.turns.back().filter(|turn| !turn.done && chat.busy);
     let rows = turn.iter().flat_map(|turn| shown(chat, &turn.rows).rev());
     let mut calls = rows
@@ -458,7 +461,10 @@ pub fn context_left(used: Option<u64>, size: Option<u64>) -> Option<Value> {
 /// The conversation of a chat in `session_detail`.
 pub fn about(talk: &Talk) -> Option<Value> {
     let chat = &talk.chat;
-    let mut about = json!({ "session_id": talk.session()?, "mode": chat.mode });
+    let mut about = json!({ "session_id": talk.session()? });
+    if !chat.mode.is_empty() {
+        about["mode"] = chat.mode.as_str().into();
+    }
     let (input, output) = chat.used;
     let some = |count: u64| (count > 0).then(|| json!(count));
     let known = [

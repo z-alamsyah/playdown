@@ -103,18 +103,18 @@ async fn ask(claude: &Program) -> Login {
     said.map_or_else(Login::default, |said| login(&said))
 }
 
-/// "2.1.92 (Claude Code)"
-async fn version(claude: &Program) -> Option<String> {
-    let said = said(claude, &["--version"]).await?;
+/// "2.1.92 (Claude Code)", and others say just the number.
+pub async fn version(program: &Program) -> Option<String> {
+    let said = said(program, &["--version"]).await?;
     let version = std::str::from_utf8(&said).ok()?.split_whitespace().next()?;
     let good = version.len() <= 32 && version.starts_with(|c: char| c.is_ascii_digit());
     good.then(|| version.to_string())
 }
 
-async fn said(claude: &Program, args: &[&str]) -> Option<Vec<u8>> {
-    let mut command = claude.command();
+async fn said(program: &Program, args: &[&str]) -> Option<Vec<u8>> {
+    let mut command = program.command();
     command.args(args);
-    // It says no when it runs inside of itself.
+    // Claude Code says no when it runs inside of itself.
     command.env_remove("CLAUDECODE");
     let said = tool::run(&mut command, PATIENCE, MOST).await;
     said.ok().map(|said| said.out)

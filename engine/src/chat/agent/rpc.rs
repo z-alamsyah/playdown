@@ -91,10 +91,6 @@ impl<W> Rpc<W> {
         line.push(Piece::Text("}".into()));
         line
     }
-
-    pub fn waits_for(&self, is: impl Fn(&W) -> bool) -> bool {
-        self.waits.iter().any(|(_, what)| is(what))
-    }
 }
 
 impl Wrong {
@@ -188,6 +184,6 @@ mod tests {
             rpc.ask("m", json!({}), n);
         }
         assert_eq!(rpc.waits.len(), WAITS);
-        assert!(!rpc.waits_for(|n| *n == 9) && rpc.waits_for(|n| *n == 10));
+        assert_eq!(rpc.waits.iter().map(|(_, n)| *n).min(), Some(10));
     }
 }

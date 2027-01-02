@@ -227,6 +227,8 @@ Through the unix socket, or from a device with full access over Tailscale. A loo
 | `chat` | `chat_unqueue` `{id}` | Takes back a message that waits for the end of a turn |
 | `chat` | `list_skills` `{root?}` | Skills, subagents and commands, for the slash menu |
 | `chat` | `session_fork` `{id, k?}` → `{id}` | A fork of an open session or of a past one. With `k` (the key of a turn) it has the conversation **before** that message, as `fork` in `ui_open`. Without `k`, all of it |
+| `agents` | `agents_list` | The agents that a chat can be with, and which of them are on this computer |
+| `agents` | `chat_past` `{agent, ws?, cwd?, cursor?}` | The past conversations of an agent other than Claude Code |
 | `lost` | `sessions_lost`, `sessions_reopen` `{ids}` | What was open when the engine ended the last time, and opening it again |
 | `settings` | `settings_get`, `settings_set` `{key, value}` | The settings of sessions, which the engine keeps. A secret is never sent |
 | `files` | `path_info` `{path, base?}`, and `regex` in `search_in_files` | Where a path leads that stands in a text; searching files for an expression |
@@ -280,14 +282,14 @@ Commands that change who may come in, or whether the engine runs. Never passed o
 | `nodes` | `{nodes}`: the computers that this client can open. On a Member and on a computer without a group just this one | Clients that use `nodes_watch` |
 | `term_owner` | `{id, by}`: the size of the terminal is held by device `by`, or `null`. For "In use on another device". On a Member `by` can also be a device of its Master, or the Master itself. A client that connects gets one for each terminal that is held, right after `workspaces` | Clients with full access |
 | `term_end` | `{id, code}`: the shell of a terminal ended, with this exit code (128 and the number of the signal, when one ended it). The terminal stays in `sessions` with what it shows, until someone closes it | Everyone |
-| `session_info` | `{id, now?, model?, context_left?, failed?, queued?}`: what a list can say of a session besides its row (below) | Everyone |
+| `session_info` | `{id, agent?, now?, model?, context_left?, failed?, queued?}`: what a list can say of a session besides its row (below) | Everyone |
 | `trouble` | `{kind, path?}`: something is wrong with the engine. With `over: true`: not anymore (below) | Clients with full access |
 | `settings` | `{key, value}`: a setting changed. A secret is only `true` or `false` | Clients with full access |
 | `remote` | `{line}`: `pairing`, `request`, `devices`, `https`, `urls` as in the "Supervisor protocol", `network`, and `telegram` (K6.6). With `group`, `pairing` also has `computer: {code, link}`, for a computer that joins | The unix socket only |
 | `group` | `{state}`: something in the group changed. `{request}` and `{request_end}`: a computer asks to join. `{join}`: how it goes, on the computer that joins | The unix socket only |
 
 - **`term_owner`, `term_end`, `session_info` and `trouble` hold until the next one** about the same thing. A client that connects gets those that hold, right after `workspaces`.
-- **`session_info`** is whole every time: a field that is not there does not hold anymore. `now` is the step that runs, `{n, v, d}` as in a tool's row of a chat. `model` is its name for people. `context_left` goes from 1 (empty) to 0. `queued` is the message that waits for the end of the turn: `{text, cid?, held?}`, of its text the first 2,000 characters (K6.6, `chat`). `failed: true`: Claude Code stopped with an error; which one is in `meta.err` of the chat. It can come a moment before `sessions` has a new session.
+- **`session_info`** is whole every time: a field that is not there does not hold anymore. `agent` is who the chat is with, `{id, name}`, when that is not Claude Code (K6.6, `agents`). `now` is the step that runs, `{n, v, d}` as in a tool's row of a chat. `model` is its name for people. `context_left` goes from 1 (empty) to 0. `queued` is the message that waits for the end of the turn: `{text, cid?, held?}`, of its text the first 2,000 characters (K6.6, `chat`). `failed: true`: the agent stopped with an error; which one is in `meta.err` of the chat. It can come a moment before `sessions` has a new session.
 - **`trouble`:** `disk_full`: nothing can be saved. `no_access`: the system does not let the engine into the folder `path`. `data_reset`: its data could not be read, so it began anew; `path` is where the old file is. This one holds until the engine ends.
 - **The event says who is asking:** a device comes with `remote`, a computer with `group`. The two dialogs can differ without another field.
 
@@ -496,6 +498,23 @@ Errors: `no such workspace`, `no such folder`, `no such session`, `not a chat`, 
 
 What a subagent wrote comes with the chat and with `ui_kids`, the steps of a workflow with `ui_steps` (K4). There is no command that sends Claude's own files.
 
+**`agents`:** chats with other agents than Claude Code.
+
+| `cmd` | `args` | `result` |
+|---|---|---|
+| `agents_list` | | `[{id, name, found, version?}]`. `found`: its program is on this computer. Claude Code is the first one, with the `id` `claude` |
+| `chat_open` | As in `chat`, and `agent?`: an `id` of `agents_list`. Without it: `claude` | `{id}` |
+| `chat_past` | `{agent, ws?, cwd?, cursor?}`. `ws` and `cwd` as in `chat_open` | `{items, next?}`. `items`: `[{id, title, at, cwd}]`, as the agent orders them. `title` and `at` (Unix milliseconds) can be `null`. With `next` as `cursor` the next ones come |
+
+- **Everything else is as for any chat.** In `sessions` it has the `kind` `claude-ui` too, and `label` is the name of the agent. A client that knows nothing of this group shows it and can answer it.
+- **Who it is with** is in `session_info.agent` and in `session_detail.agent`. Where it is not there, it is Claude Code.
+- **What can be chosen** (`models`, `levels`, `modes` in `meta`) is only known once the agent runs: it starts when someone looks at the chat. Until then, and for what an agent does not have, a list is empty. `chat_open` takes a `model`, `mode` or `effort` unseen. When the agent does not take one, the chat says so.
+- **`resume`:** `chat_open` takes an `id` of `chat_past`, with its `cwd`. What was said before comes from the agent when someone looks at the chat. When it does not have that conversation anymore, `meta.err` says so.
+- **What an agent cannot do:** without `fork: true` in `meta` a chat has no forks. Of a long conversation only the end is kept; what came before it is a note that says so.
+- `chat_past` starts the agent and ends it again. It is not for Claude Code, whose past is in `ui_history`. Its `error` is otherwise what the agent says, for the person: that nobody is signed in, say.
+
+Errors: `no such agent`, `agent not found` (its program is not here), of `session_fork` `this agent cannot fork`, and of `chat_as_terminal` `the agent is working` and `not with this agent`. `term_claude`, `term_claude_take` and `claude_status` are only about Claude Code.
+
 **`lost`**
 
 | `cmd` | `args` | `result` |
@@ -533,6 +552,7 @@ Errors: `no such session`, `no such row`.
 | `opened` | Unix milliseconds |
 | `status`, `since` | As in `sessions` |
 | `claude?` | `{session_id, model, mode?, context_used?, context_size?, input?, output?, cost_usd?}`, as far as it is known. In a terminal it is there while Claude Code runs and its status line is connected (`claude_meter_connect`), without `mode`, `input` and `output` |
+| `agent?` | In place of `claude`, for a chat with another agent: the same, as far as it is known, with the `id` and `name` of the agent |
 | `now` | `{cpu, mem, tool_cpu?, tool_mem?}` of the session with all it started. `tool_...`: what of it belongs to programs that Claude runs |
 | `top` | Its processes that use the most CPU, 5 at most. The rows are those of `top_processes` |
 

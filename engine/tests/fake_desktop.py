@@ -251,9 +251,10 @@ async def chat_as_terminal(a):
         raise RpcError("not a chat")
     if chat.busy or chat.pending:
         raise RpcError(AT_WORK)
-    screen = f"claude --resume {chat.sid}\r\n> "
-    tid = new_terminal(chat.ws, screen, title=chat.custom or chat.title, agent=True)
-    TALKS[tid] = chat.sid
+    screen = f"opencode --session {chat.sid}" if who(chat) else f"claude --resume {chat.sid}"
+    tid = new_terminal(chat.ws, f"{screen}\r\n> ", title=chat.custom or chat.title, agent=not who(chat))
+    if not who(chat):
+        TALKS[tid] = chat.sid
     keep_order(lambda ids: (ids.remove(tid), ids.__setitem__(ids.index(chat.id), tid)))
     end_chat(chat.id)
     return {"id": tid}
@@ -271,6 +272,8 @@ async def session_fork(a):
             raise RpcError("no such session")
         ws = next(ws for ws, root in ROOTS.items() if past in fake.history_rows(root))
         chat = fake.Chat("past", past["t"], of, ws, 6)
+    if who(chat):
+        raise RpcError("this agent cannot fork")
     at = len(chat.turns)
     if k is not None:
         at = next((i for i, t in enumerate(chat.turns) if t["k"] == k and "u" in t), None)
@@ -295,8 +298,69 @@ def given(a, key, known):
     return v
 
 
+# ---- other agents than Claude Code (group `agents`) ------------------------------
+
+SPEAKERS = [{"id": "claude", "name": "Claude", "found": True, "version": "2.1.92"},
+            {"id": "opencode", "name": "OpenCode", "found": True, "version": "1.4.3"}]
+# Title, minutes ago. Two at a time, so that there is a second page.
+OTHER_PAST = [("Find the slow query", 25), ("Rename the cart module", 180), ("Why does the build fail?", 1500)]
+
+
+class OtherChat(fake.Chat):
+    """One with OpenCode: what it offers is its own, and it has no forks."""
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.mode, self.model, self.ultra_ok = "build", "zai/glm", False
+
+    def meta(self):
+        models = [("zai/glm", "GLM", "Z.AI"), ("local/qwen", "Qwen", "Local")]
+        return {**super().meta(), "fork": False, "modelName": dict((v, t) for v, t, _ in models).get(self.model, self.model),
+                "models": [{"v": v, "t": t, "s": s, "e": False} for v, t, s in models],
+                "levels": [["high", "High"], ["max", "Max"]],
+                "modes": [["build", "Build", "Works on the project", False], ["plan", "Plan", "Only reads", False]]}
+
+    def session(self):
+        return {**super().session(), "label": "OpenCode"}
+
+
+def agent_of(a):
+    agent = next((x for x in SPEAKERS if x["id"] == arg(a, "agent", str, "claude")), None)
+    if agent is None:
+        raise RpcError("no such agent")
+    return agent
+
+
+def who(chat):
+    """`None`: Claude Code, of which nothing is said."""
+    return {"id": "opencode", "name": "OpenCode"} if isinstance(chat, OtherChat) else None
+
+
+@command()
+async def agents_list(a):
+    await asyncio.sleep(0.3)  # each is asked for its version
+    return SPEAKERS
+
+
+@command()
+async def chat_past(a):
+    if agent_of(a)["id"] == "claude":
+        raise RpcError(BAD)
+    ws = arg(a, "ws", str, next(iter(ROOTS), None))
+    if ws not in ROOTS:
+        raise RpcError("no such workspace")
+    cwd = arg(a, "cwd", str, None) or ROOTS[ws]
+    if not os.path.isabs(cwd) or not os.path.isdir(cwd):
+        raise RpcError("no such folder")
+    at = int(arg(a, "cursor", str, "0"))
+    await asyncio.sleep(0.5)  # it starts for this
+    items = [{"id": f"ses_demo{at + n}", "title": title, "at": fake.now_ms() - ago * 60_000, "cwd": cwd}
+             for n, (title, ago) in enumerate(OTHER_PAST[at:at + 2])]
+    return {"items": items, **({"next": str(at + 2)} if at + 2 < len(OTHER_PAST) else {})}
+
+
 @command(then=fake.lists_changed)
 async def chat_open(a):
+    agent = agent_of(a)["id"]
     ws, resume, title = arg(a, "ws", str, next(iter(ROOTS), None)), arg(a, "resume", str, None), arg(a, "title", str, None)
     if ws not in ROOTS:
         raise RpcError("no such workspace")
@@ -304,7 +368,8 @@ async def chat_open(a):
     if not os.path.isabs(cwd) or not os.path.isdir(cwd):
         raise RpcError("no such folder")
     must_be_own(cwd)
-    offers = CHATS["c1"].meta() if "c1" in CHATS else fake.Chat("none", "", "", ws, 0).meta()
+    made = fake.Chat if agent == "claude" else OtherChat
+    offers = made("none", "", "", ws, 0).meta()
     model, mode = given(a, "model", [m["v"] for m in offers["models"]]), given(a, "mode", [m[0] for m in offers["modes"]])
     effort = given(a, "effort", [x[0] for x in offers["levels"]])
     count = 0
@@ -312,13 +377,17 @@ async def chat_open(a):
         there = next((c for c in CHATS.values() if c.sid == resume), None)
         if there:
             return {"id": there.id}
+        if agent != "claude" and resume.startswith("ses_demo"):
+            count, title = 4, title or OTHER_PAST[int(resume[8:]) % len(OTHER_PAST)][0]
+    if resume is not None and agent == "claude":
         past = next((r for root in ROOTS.values() for r in fake.history_rows(root) if r["id"] == resume), None)
         if past is None:
             raise RpcError("no such session")
         title, count = title or past["t"], 6
-    await asyncio.sleep(0.5)  # Claude Code takes a moment to start
+    await asyncio.sleep(0.5)  # the agent takes a moment to start
     cid = fake.new_id("c")
-    chat = fake.Chat(cid, title or "New chat", resume or f"00000000-0000-4000-8000-{int(cid[1:]):012d}", ws, count)
+    sid = f"00000000-0000-4000-8000-{int(cid[1:]):012d}" if agent == "claude" else f"ses_new{cid}"
+    chat = made(cid, title or "New chat", resume or sid, ws, count)
     chat.mode, chat.model, chat.effort = mode or chat.mode, model or chat.model, effort
     CHATS[cid], FOLDERS[cid] = chat, cwd
     return {"id": cid}
@@ -562,7 +631,9 @@ def load(row, t):
 
 
 def has_claude(row):
-    return row is not None and (row["id"] in CHATS or bool(claude_in(row)))
+    if row is None:
+        return False
+    return not who(CHATS[row["id"]]) if row["id"] in CHATS else bool(claude_in(row))
 
 
 def point(row, t, step):
@@ -604,8 +675,9 @@ async def session_detail(a):
         out["branch"] = fake.BRANCH[row["ws"]]
     if chat:
         m = chat.meta()
-        out["claude"] = {"session_id": chat.sid, "model": m["modelName"], "mode": m["mode"], "context_used": m["tok"], "context_size": m["ctx"],
-                         "input": m["in"], "output": m["out"], "cost_usd": m["cost"]}
+        about = {"session_id": chat.sid, "model": m["modelName"], "mode": m["mode"], "context_used": m["tok"], "context_size": m["ctx"],
+                 "input": m["in"], "output": m["out"], "cost_usd": m["cost"]}
+        out.update({"agent": {**about, **who(chat)}} if who(chat) else {"claude": about})
     elif claude_in(row):
         m = fake.agent_meters({"ids": [row["id"]]})[0]
         out["claude"] = {"session_id": claude_in(row), "model": m["model"], "context_used": m["context_used"], "context_size": m["context_size"],
@@ -614,7 +686,7 @@ async def session_detail(a):
     out["now"] = {"cpu": round(cpu, 3), "mem": mem}
     pid = 20_000 + zlib.crc32(row["id"].encode()) % 9000
     line = lambda pid, name, cpu, mem, started: {"pid": pid, "started": started, "name": name, "app": None, "cpu": round(cpu, 3), "mem": mem, "own": False}
-    top = [line(pid, "claude" if has_claude(row) else "zsh", cpu - tool_cpu, mem - tool_mem, out["opened"] // 1000)]
+    top = [line(pid, "claude" if has_claude(row) else "opencode" if chat else "zsh", cpu - tool_cpu, mem - tool_mem, out["opened"] // 1000)]
     if has_claude(row):
         out["now"].update({"tool_cpu": round(tool_cpu, 3), "tool_mem": tool_mem})
     tools = [p for p in fake.PROCS if p[0] in TOOLS.get(row["id"], [])] if tool_cpu else []
@@ -1461,6 +1533,8 @@ def info(row):
     chat, out = CHATS.get(row["id"]), {"ev": "session_info", "id": row["id"]}
     if chat:
         m = chat.meta()
+        if who(chat):
+            out["agent"] = who(chat)
         steps = [r for r in chat.turns[-1]["rows"] if r.get("s") == "run"] if chat.turns else []
         if steps and (chat.busy or chat.pending):
             out["now"] = {key: steps[-1][key] for key in ("n", "v", "d")}

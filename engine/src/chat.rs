@@ -6,6 +6,7 @@
 //! does nothing by itself. Clients are shown it in `view.rs`.
 
 mod agent;
+mod agents;
 mod event;
 mod files;
 mod flow;
@@ -32,6 +33,7 @@ use crate::term::now_ms;
 use crate::tool::Job;
 use agent::claude::disk::{self, Disk, List, Lost, Old};
 use agent::claude::{in_terminal, CLAUDE};
+pub use agent::Agent;
 use files::Unpacked;
 pub use files::Uploads;
 use model::{Turn, Whole};
@@ -51,7 +53,8 @@ use tokio::sync::{watch, Notify, Semaphore};
 use tokio::task::JoinSet;
 
 pub use agent::claude::in_terminal::{bare_title, Inside};
-pub use agent::claude::{is_level, is_mode, is_model, is_uuid};
+pub use agent::claude::is_uuid;
+pub use event::Choice;
 pub use shape::{context_left, with_clock};
 pub use talk::Fork;
 pub use view::Views;
@@ -206,6 +209,10 @@ impl Chat {
         self.read(shape::about)
     }
 
+    pub fn agent(&self) -> &'static Agent {
+        self.read(|talk| talk.chat.who)
+    }
+
     /// What a fork of it begins with: what came before the message with this key,
     /// or all of it. `None`: nothing did.
     pub fn fork(&self, key: Option<&str>) -> Result<Option<Fork>, &'static str> {
@@ -226,6 +233,11 @@ impl Chat {
         let mut inner = self.inner.lock().unwrap();
         inner.watch.retain(|(of, ..)| *of != conn);
         inner.watch.push((conn, long, news));
+        let has_files = inner.talk.chat.who.has_files;
+        drop(inner);
+        if !has_files {
+            self.with(Talk::is_seen);
+        }
     }
 
     fn unwatch(&self, conn: u64) {
@@ -268,7 +280,7 @@ const STEPS: usize = 400;
 #[derive(Default)]
 pub struct Opening {
     pub title: Option<String>,
-    /// Go on with this conversation of Claude Code.
+    /// Go on with this conversation of the agent.
     pub resume: Option<String>,
     /// Or begin with a part of one.
     pub fork: Option<Fork>,
@@ -306,6 +318,8 @@ pub struct Chats {
     pub uploads: Uploads,
     /// Pictures are copied one at a time.
     pictures: Job,
+    /// Agents are asked for their conversations one at a time.
+    asking: Job,
     list: Arc<List>,
     /// Searches read whole files.
     searches: Semaphore,
@@ -326,6 +340,7 @@ impl Chats {
             names: Names::default(),
             uploads: Uploads::new(uploads),
             pictures: Job::default(),
+            asking: Job::default(),
             list: Arc::default(),
             searches: Semaphore::new(2),
             reading: Semaphore::new(1),
@@ -373,7 +388,7 @@ impl Chats {
         self.all.lock().unwrap().values().cloned().collect()
     }
 
-    /// The chat that has this conversation of Claude Code open.
+    /// The chat that has this conversation open.
     pub fn with_session(&self, session: &str) -> Option<String> {
         let all = self.all();
         let mut all = all.iter();
@@ -381,7 +396,7 @@ impl Chats {
         all.find(is).map(|chat| chat.id.clone())
     }
 
-    /// The title that an open chat got from Claude: its file may have it later.
+    /// The title that an open chat got from its agent: its file may have it later.
     pub fn summary(&self, id: &str) -> Option<String> {
         let all = self.all();
         let chat = all.iter().find(|chat| chat.id == id)?;
@@ -394,10 +409,17 @@ impl Chats {
     }
 
     /// `id`: what clients call it. It shows what is on disk of its conversation
-    /// already when this resolves; Claude Code starts with the first message.
-    pub async fn open(self: &Arc<Self>, id: &str, cwd: &Path, how: Opening) -> Result<(), String> {
+    /// already when this resolves; the agent starts with the first message. One that
+    /// has no files starts when someone looks at the chat.
+    pub async fn open(
+        self: &Arc<Self>,
+        agent: &'static Agent,
+        id: &str,
+        cwd: &Path,
+        how: Opening,
+    ) -> Result<(), String> {
         let name = cwd.display().to_string();
-        let mut talk = Talk::new(&CLAUDE, &name, now_ms());
+        let mut talk = Talk::new(agent, &name, now_ms());
         if let Some(time) = crate::life::of_a_test(REST_ENV) {
             talk.rests_after = time.as_millis() as u64;
         }
@@ -420,7 +442,7 @@ impl Chats {
         if let Some(fork) = how.fork {
             talk.fork(fork);
         }
-        if let Some(session) = from {
+        if let Some(session) = from.filter(|_| agent.has_files) {
             let (disk, list) = (self.disk().await, self.list.clone());
             talk = off_the_loop(move || {
                 let file = disk.file(&name, &session);
@@ -501,9 +523,13 @@ impl Chats {
         }
         let mut running = std::mem::take(&mut *self.running.lock().unwrap());
         // A shell that is asked for its environment, or a picture.
-        tokio::join!(self.env.end(), self.pictures.close(), async {
-            while running.join_next().await.is_some() {}
-        });
+        let chats = async { while running.join_next().await.is_some() {} };
+        tokio::join!(
+            self.env.end(),
+            self.pictures.close(),
+            self.asking.close(),
+            chats
+        );
     }
 
     /// The task of one chat.
@@ -643,9 +669,12 @@ impl Chats {
         }
     }
 
-    /// The files that Claude Code has of a chat: its own, and that of the
+    /// The files that an agent has of a chat: its own, and that of the
     /// conversation it began as a fork of.
     async fn files_of(&self, chat: &Chat) -> Vec<PathBuf> {
+        if !chat.read(|talk| talk.chat.who.has_files) {
+            return Vec::new();
+        }
         let (own, origin) = chat.read(|talk| {
             let own = talk.session().map(str::to_string);
             (own, talk.origin.clone())

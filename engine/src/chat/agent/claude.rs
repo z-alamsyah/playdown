@@ -105,10 +105,6 @@ const EARLIER: [(&str, &str); 3] = [
 /// Commands that are kept.
 const COMMANDS: usize = 200;
 
-pub fn is_mode(mode: &str) -> bool {
-    MODES.iter().any(|(value, ..)| *value == mode)
-}
-
 pub fn is_level(level: &str) -> bool {
     LEVELS.iter().any(|(value, _)| *value == level)
 }

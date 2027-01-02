@@ -1,0 +1,86 @@
+# Chats with other agents than Claude Code: which there are, what was said with one
+# of them before, and a chat with it.
+# needs: demo
+# group: agents chat detail
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"agents_list","args":{}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": [
+        {"id": "claude", "name": "Claude", "found": true, "version": "2.1.92"},
+        {"id": "opencode", "name": "OpenCode", "found": true, "version": "1.4.3"}
+      ],
+      "rid": 1
+    }
+
+# What was said before, a page at a time.
+desktop → {"op":"rpc","rid":2,"cmd":"chat_past","args":{"agent":"opencode","ws":"main"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "items": [
+          {"id": "${first:text}", "title": "Find the slow query", "at": "${at:int}", "cwd": "${home}/proj"},
+          {"id": "${second:text}", "title": "Rename the cart module", "at": "${before:int}", "cwd": "${home}/proj"}
+        ],
+        "next": "${next:text}"
+      },
+      "rid": 2
+    }
+desktop → {"op":"rpc","rid":3,"cmd":"chat_past","args":{"agent":"opencode","ws":"main","cursor":"${next}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {"items": [{"id": "${third:text}", "title": "Why does the build fail?", "at": "${long:int}", "cwd": "${home}/proj"}]},
+      "rid": 3
+    }
+
+# Going on with one of them. Who it is with is said besides its row.
+desktop → {"op":"rpc","rid":4,"cmd":"chat_open","args":{"agent":"opencode","ws":"main","cwd":"${home}/proj","resume":"${second}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${id:text}"}, "rid": 4}
+desktop ← {"ev": "session_info", "id": "${id}", "agent": {"id": "opencode", "name": "OpenCode"}, "model": "GLM", "context_left": 0.794}
+desktop → {"op":"rpc","rid":5,"cmd":"chat_open","args":{"agent":"opencode","resume":"${second}"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": {"id": "${id}"}, "rid": 5}
+desktop → {"op":"rpc","rid":6,"cmd":"session_detail","args":{"id":"${id}"}}
+desktop ← {
+      "ev": "rpc_result",
+      "ok": true,
+      "result": {
+        "id": "${id}",
+        "kind": "chat",
+        "name": "Rename the cart module",
+        "ws": "main",
+        "cwd": "${home}/proj",
+        "opened": "${opened:int}",
+        "status": "idle",
+        "since": "${since:int}",
+        "branch": "${branch:text}",
+        "agent": {
+          "id": "opencode",
+          "name": "OpenCode",
+          "session_id": "${second}",
+          "model": "GLM",
+          "mode": "build",
+          "context_used": "${used:int}",
+          "context_size": "${size:int}",
+          "input": "${input:int}",
+          "output": "${output:int}",
+          "cost_usd": "${cost:num}"
+        },
+        "now": {"cpu": "${cpu:num}", "mem": "${mem:int}"},
+        "top": "${top:list}"
+      },
+      "rid": 6
+    }
+
+# What is not there, and what it cannot do.
+desktop → {"op":"rpc","rid":7,"cmd":"chat_open","args":{"agent":"nobody","ws":"main"}}
+desktop ← {"ev": "rpc_result", "error": "no such agent", "ok": false, "rid": 7}
+desktop → {"op":"rpc","rid":8,"cmd":"chat_past","args":{"agent":"claude","ws":"main"}}
+desktop ← {"ev": "rpc_result", "error": "bad arguments", "ok": false, "rid": 8}
+desktop → {"op":"rpc","rid":9,"cmd":"session_fork","args":{"id":"${id}"}}
+desktop ← {"ev": "rpc_result", "error": "this agent cannot fork", "ok": false, "rid": 9}

@@ -3,15 +3,22 @@
 //! (CONTRACT.md, K6.6, `chat`).
 
 use super::*;
-use crate::chat::{self, Chat, Fork, Inside, Opening};
+use crate::chat::{self, Agent, Chat, Choice, Fork, Inside, Opening};
 
+const AGENT_BUSY: &str = "the agent is working";
 const BUSY: &str = "Claude is working";
+const NO_AGENT: &str = "no such agent";
 const NO_CHAT: &str = "not a chat";
 const NO_CLAUDE: &str = "no Claude session in this terminal";
 const NO_MESSAGE: &str = "no such message";
+const NO_FORKS: &str = "this agent cannot fork";
+const NO_PROGRAM: &str = "agent not found";
+const NO_TERMINAL: &str = "not with this agent";
 const NOT_BEGUN: &str = "send a message first";
 const STAYS: &str = "Claude Code does not end";
 
+/// As an agent names the next page of its conversations.
+const CURSOR: usize = 1024;
 const TITLE: usize = 120;
 const FORK_TITLE: usize = 60;
 
@@ -22,8 +29,17 @@ pub(super) enum Place<'a> {
     InsteadOf(&'a str),
 }
 
+/// The agent that a client names. It names none when it knows no other.
+fn agent_of(args: &Value) -> Result<&'static Agent, String> {
+    match text(args, "agent")? {
+        None => Ok(Agent::first()),
+        Some(id) => Agent::with_id(&id).ok_or_else(|| NO_AGENT.into()),
+    }
+}
+
 /// A chat that is to begin with what another one has.
 struct Forked {
+    speaks: String,
     ws: String,
     cwd: String,
     title: String,
@@ -47,7 +63,9 @@ impl Desk {
         args: &Value,
     ) -> Option<Result<Value, String>> {
         Some(match cmd {
+            "agents_list" => Ok(self.hub.chats.agents().await),
             "chat_open" => self.chat_open(args).await.map(id_of),
+            "chat_past" => self.chat_past(args).await,
             "claude_status" => Ok(self.meters.claude_status().await),
             "session_fork" => self.session_fork(args).await.map(id_of),
             "term_claude" => self.term_claude(args).await,
@@ -105,23 +123,24 @@ impl Desk {
         done.map_err(String::from)
     }
 
-    /// `kept.claude`: the conversation that it goes on with.
+    /// `kept.talk`: the conversation that it goes on with.
     pub(super) async fn start_chat(
         &self,
         mut kept: store::Session,
         how: Opening,
     ) -> Result<Session, String> {
-        if let (None, Some(conversation)) = (&kept.custom, &kept.claude) {
+        if let (None, Some(conversation)) = (&kept.custom, &kept.talk) {
             kept.custom = self.hub.chats.names.get(conversation);
         }
         let how = Opening {
-            resume: kept.claude.clone(),
+            resume: kept.talk.clone(),
             ..how
         };
-        let chats = &self.hub.chats;
-        chats.open(&kept.id, Path::new(&kept.cwd), how).await?;
+        let agent = Agent::with_id(&kept.speaks).ok_or(NO_AGENT)?;
+        let (chats, cwd) = (&self.hub.chats, Path::new(&kept.cwd));
+        chats.open(agent, &kept.id, cwd, how).await?;
         Ok(Session {
-            label: label(kept.kind),
+            label: label(&kept),
             kept,
             ended: false,
             told: json!({}),
@@ -142,22 +161,23 @@ impl Desk {
 
     async fn chat_open(&self, args: &Value) -> Result<String, String> {
         let some = |name: &str| text(args, name);
-        let known = |name: &str, is: fn(&str) -> bool, none: &str| {
+        let agent = agent_of(args)?;
+        let known = |name: &str, none: &str, choice: fn(&str) -> Choice| {
             let value = some(name)?.filter(|value| value != none);
-            match value.as_deref().is_none_or(is) {
+            match value.as_deref().is_none_or(|one| agent.takes(choice(one))) {
                 true => Ok(value),
                 false => Err(BAD.to_string()),
             }
         };
         let how = Opening {
             title: some("title")?.map(|title| title.chars().take(TITLE).collect()),
-            model: known("model", chat::is_model, "default")?,
-            mode: known("mode", chat::is_mode, "")?,
-            effort: known("effort", chat::is_level, "auto")?,
+            model: known("model", "default", |one| Choice::Model(Some(one)))?,
+            mode: known("mode", "", |one| Choice::Mode(one))?,
+            effort: known("effort", "auto", |one| Choice::Effort(Some(one)))?,
             ..Opening::default()
         };
         let resume = some("resume")?;
-        if resume.as_deref().is_some_and(|id| !chat::is_uuid(id)) {
+        if resume.as_deref().is_some_and(|id| !(agent.is_session)(id)) {
             return Err(NO_SESSION.into());
         }
         // One at a time: the second to ask for a conversation gets the same chat.
@@ -171,12 +191,33 @@ impl Desk {
         let (ws, root) = self.workspace_or_first(some("ws")?)?;
         let cwd = self.folder_or(some("cwd")?, &root).await?;
         let mut cwd = cwd.display().to_string();
-        if let Some(id) = &resume {
+        // Of another one only the agent itself can say whether it has it.
+        if let Some(id) = resume.as_ref().filter(|_| agent.has_files) {
             let found = self.hub.chats.folder_of(id, &cwd).await;
             cwd = found.ok_or(NO_SESSION)?;
         }
-        let kept = new_session(Kind::Chat, &ws, cwd, resume);
+        if !agent.is_first() && !self.hub.chats.has(agent).await {
+            return Err(NO_PROGRAM.into());
+        }
+        let kept = store::Session {
+            speaks: agent.id.into(),
+            ..new_session(Kind::Chat, &ws, cwd, resume)
+        };
         self.open_chat(kept, how, Place::Last).await
+    }
+
+    async fn chat_past(&self, args: &Value) -> Result<Value, String> {
+        let agent = agent_of(args)?;
+        if agent.has_files {
+            return Err(BAD.into());
+        }
+        let page = text(args, "cursor")?.filter(|page| page.len() <= CURSOR);
+        let (_, root) = self.workspace_or_first(text(args, "ws")?)?;
+        let cwd = self.folder_or(text(args, "cwd")?, &root).await?;
+        if !self.hub.chats.has(agent).await {
+            return Err(NO_PROGRAM.into());
+        }
+        self.hub.chats.past_of(agent, &cwd, page).await
     }
 
     /// `ui_open`: a phone asks for a chat, or for a past one in a terminal. It has
@@ -254,6 +295,7 @@ impl Desk {
         let title = chat.row().0.title;
         let name = session.custom.clone().or(title);
         Ok(Forked {
+            speaks: session.speaks.clone(),
             ws: session.ws.clone(),
             cwd: session.cwd.clone(),
             title: fork_title(&name.unwrap_or_else(|| session.label.clone())),
@@ -262,7 +304,10 @@ impl Desk {
     }
 
     async fn open_fork(&self, forked: Forked, place: Place<'_>) -> Result<String, String> {
-        let kept = new_session(Kind::Chat, &forked.ws, forked.cwd, None);
+        let kept = store::Session {
+            speaks: forked.speaks,
+            ..new_session(Kind::Chat, &forked.ws, forked.cwd, None)
+        };
         let how = Opening {
             title: Some(forked.title),
             fork: forked.fork,
@@ -281,15 +326,20 @@ impl Desk {
         let chats = &self.hub.chats;
         let open = chats.get(of).map(|chat| chat.id.clone());
         if let Some(id) = open.or_else(|| chats.with_session(of)) {
-            let forked = self.fork_of(&id, key.as_deref()).map_err(|_| NO_MESSAGE)?;
+            let forked = self.fork_of(&id, key.as_deref()).map_err(|why| match why {
+                "unsupported" => NO_FORKS,
+                _ => NO_MESSAGE,
+            })?;
             return self.open_fork(forked, Place::After(&id)).await;
         }
         let past = chats.past(of).await.ok_or(NO_SESSION)?;
         let name = chats.names.get(of).or(past.title.clone());
         let fork = past.fork(key.as_deref()).map_err(|_| NO_MESSAGE)?;
+        let agent = Agent::first();
         let forked = Forked {
+            speaks: agent.id.into(),
             ws: self.workspace_with(&past.cwd),
-            title: fork_title(name.as_deref().unwrap_or(&label(Kind::Chat))),
+            title: fork_title(name.as_deref().unwrap_or(agent.label)),
             cwd: past.cwd,
             fork,
         };
@@ -310,7 +360,7 @@ impl Desk {
 
     // ---- a terminal and a chat ---------------------------------------------------
 
-    /// The command that goes on with a conversation in a terminal.
+    /// The command that goes on with a conversation of Claude Code in a terminal.
     fn goes_on_with(&self, session: Option<&str>) -> String {
         let command = self.settings.get("agentCommand");
         let command = command.as_str().filter(|command| !command.is_empty());
@@ -411,15 +461,23 @@ impl Desk {
     async fn chat_as_terminal(&self, args: &Value) -> Result<String, String> {
         let _one = self.opening.lock().await;
         let chat = self.chat_of(args)?;
-        let row = chat.row().0;
+        let (agent, row) = (chat.agent(), chat.row().0);
         if matches!(row.status, "working" | "blocked") {
-            return Err(BUSY.into());
+            return Err(if agent.is_first() { BUSY } else { AGENT_BUSY }.into());
         }
         // It would begin without what the person sees in it.
         if chat.fork_waits() {
             return Err(NOT_BEGUN.into());
         }
-        let first = self.goes_on_with(row.session.as_deref());
+        let first = match row.session.as_deref() {
+            session if agent.is_first() => self.goes_on_with(session),
+            None => agent.program.into(),
+            // It is a part of a command.
+            Some(session) if (agent.is_session)(session) => {
+                format!("{} {} {session}", agent.program, agent.goes_on)
+            }
+            Some(_) => return Err(NO_TERMINAL.into()),
+        };
         self.shut(&chat.id);
         // Only one at a time may write to the conversation.
         chat.is_over().await;
@@ -479,10 +537,10 @@ impl Desk {
             };
             let (row, _) = chat.row();
             if row.session.is_some() {
-                session.kept.claude = row.session;
+                session.kept.talk = row.session;
             }
             // It may have been named before it had a conversation.
-            if let (Some(conversation), Some(name)) = (&session.claude, &session.custom) {
+            if let (Some(conversation), Some(name)) = (&session.talk, &session.custom) {
                 let names = &self.hub.chats.names;
                 names.set(conversation, Some(name), now_ms());
             }

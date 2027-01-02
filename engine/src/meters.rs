@@ -19,6 +19,7 @@ use crate::files::is_in;
 use crate::home::Home;
 use crate::procs::{self, Procs};
 use crate::settings::Settings;
+pub use accounts::version;
 use accounts::{Accounts, Folders};
 use computer::Computer;
 use quota::Quota;

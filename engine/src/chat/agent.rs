@@ -79,6 +79,11 @@ impl Agent {
         ALL.into_iter().find(|agent| agent.id == id)
     }
 
+    /// The one that is meant where none is named.
+    pub fn first() -> &'static Agent {
+        ALL[0]
+    }
+
     /// Nothing is said of it where clients know no other.
     pub fn is_first(&self) -> bool {
         self.id == ALL[0].id

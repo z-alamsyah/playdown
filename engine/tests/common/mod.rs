@@ -429,8 +429,8 @@ impl Desktop {
         let mut desktop = Client(Desktop::stream(place));
         let hello = desktop.event("hello").unwrap();
         let all = [
-            "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "lost",
-            "nodes", "preview", "quota", "remote", "row", "settings", "setup", "telegram",
+            "agents", "awake", "chat", "detail", "engine", "files", "group", "hold", "limits",
+            "lost", "nodes", "preview", "quota", "remote", "row", "settings", "setup", "telegram",
             "terminal", "update", "usage", "voice",
         ];
         assert_eq!(hello["engine"]["caps"], caps(&all));

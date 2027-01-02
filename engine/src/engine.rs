@@ -40,6 +40,7 @@ pub const BROWSER_ENV: &str = "PLAYDOWN_ENGINE_BROWSER";
 
 /// What the engine has of CONTRACT.md K6 so far.
 const GROUPS: &[&str] = &[
+    "agents",
     #[cfg(target_os = "macos")]
     "awake",
     "chat",

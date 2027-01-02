@@ -34,8 +34,8 @@ const SERVER: &str = "Linux server";
 /// What the server has of CONTRACT.md K6: nothing that belongs to a socket, and
 /// no keep awake, which is for a Mac.
 const SERVER_GROUPS: &[&str] = &[
-    "chat", "detail", "engine", "files", "limits", "preview", "quota", "row", "settings", "setup",
-    "terminal", "usage",
+    "agents", "chat", "detail", "engine", "files", "limits", "preview", "quota", "row", "settings",
+    "setup", "terminal", "usage",
 ];
 
 /// The Master there is to join: its name, ID and address.

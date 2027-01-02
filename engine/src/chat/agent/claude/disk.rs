@@ -11,6 +11,7 @@ pub use runs::{bare_subagent, run, steps, subagent, subagent_file};
 use super::past::{self, Line};
 use super::said::Reader;
 use super::{is_uuid, CLAUDE};
+use crate::chat::agent::Agent;
 use crate::chat::event::{Block, Level, Said};
 use crate::chat::model::{Gone, Model, Row, Turn, What};
 use crate::chat::talk::Talk;
@@ -243,6 +244,7 @@ impl Old {
 
 /// What is known of turns that are not kept, to find them again.
 pub struct Lost {
+    who: &'static Agent,
     cwd: String,
     /// The last line before `turns`. `None`: they are the first ones.
     after: Option<String>,
@@ -260,6 +262,7 @@ impl Lost {
         let known = |base: &usize| *base == 0 || chat.gone[base - 1].last.is_some();
         let base = (0..=from as usize).rev().find(known)?;
         (from < until as u64).then(|| Lost {
+            who: chat.who,
             cwd: chat.cwd().into(),
             after: base
                 .checked_sub(1)
@@ -316,10 +319,15 @@ impl Lost {
     /// There is nothing to read.
     pub fn without(self) -> Old {
         let skip = (self.from - self.base) as usize;
+        let why = match self.who.has_files {
+            true => NOT_FOUND,
+            false => "This part of the chat is not kept here anymore.",
+        };
+        let turns = self.turns.iter().skip(skip);
         Old {
-            model: Model::new(&CLAUDE, &self.cwd),
+            model: Model::new(self.who, &self.cwd),
             from: self.from,
-            turns: self.turns.iter().skip(skip).map(not_found).collect(),
+            turns: turns.map(|gone| not_there(gone, why)).collect(),
         }
     }
 
@@ -356,7 +364,7 @@ impl Lost {
             }
             from -= 1;
             let turn = place.and_then(|place| read[place].take());
-            let mut turn = turn.unwrap_or_else(|| not_found(&gone));
+            let mut turn = turn.unwrap_or_else(|| not_there(&gone, NOT_FOUND));
             turn.key = gone.key;
             turn.outcome = gone.outcome;
             turn.at = gone.at.or(turn.at);
@@ -369,11 +377,12 @@ impl Lost {
     }
 }
 
-fn not_found(gone: &Gone) -> Turn {
-    let why = Text::new("This part of the chat was not found on disk.", 200);
+const NOT_FOUND: &str = "This part of the chat was not found on disk.";
+
+fn not_there(gone: &Gone, why: &str) -> Turn {
     let row = Row {
         id: u32::MAX,
-        what: What::Note(why, Level::Info),
+        what: What::Note(Text::new(why, 200), Level::Info),
     };
     Turn::of(gone.key, vec![row])
 }

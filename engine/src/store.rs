@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 /// The form of the file that this version writes: what each one added to the one
 /// before it.
-const FORMS: [&str; 3] = [OPEN, crate::history::kept::SCHEMA, NAMES];
+const FORMS: [&str; 4] = [OPEN, crate::history::kept::SCHEMA, NAMES, AGENTS];
 const VERSION: i64 = FORMS.len() as i64;
 
 const OPEN: &str = "
@@ -52,6 +52,13 @@ CREATE TABLE name (                 -- what a person called a conversation, open
 ) WITHOUT ROWID;
 ";
 
+/// Chats were only with Claude Code before.
+const AGENTS: &str = "
+ALTER TABLE session RENAME COLUMN claude TO talk;              -- the ID of its conversation
+ALTER TABLE session ADD COLUMN speaks TEXT NOT NULL DEFAULT 'claude'; -- the agent of a chat
+ALTER TABLE name RENAME COLUMN claude TO talk;
+";
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
     Terminal,
@@ -78,8 +85,10 @@ pub struct Workspace {
 pub struct Session {
     pub id: String,
     pub kind: Kind,
-    /// The ID of its Claude session.
-    pub claude: Option<String>,
+    /// The ID of its conversation, as the agent of a chat has it.
+    pub talk: Option<String>,
+    /// The ID of that agent. It says nothing of a terminal.
+    pub speaks: String,
     pub ws: String,
     pub cwd: String,
     /// The name a person gave it.
@@ -203,13 +212,14 @@ impl Store {
                 add.execute(params![w.ws, w.root, at as i64])?;
             }
             let mut add = tx.prepare(
-                "INSERT INTO session (id, kind, claude, ws, cwd, custom, agent, opened, position)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO session
+                   (id, kind, talk, speaks, ws, cwd, custom, agent, opened, position)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             )?;
             for (at, s) in now.sessions.iter().enumerate() {
                 let (kind, opened, at) = (s.kind.name(), s.opened as i64, at as i64);
                 add.execute(params![
-                    s.id, kind, s.claude, s.ws, s.cwd, s.custom, s.agent, opened, at
+                    s.id, kind, s.talk, s.speaks, s.ws, s.cwd, s.custom, s.agent, opened, at
                 ])?;
             }
             Ok(())
@@ -221,7 +231,7 @@ impl Store {
     pub fn name(&self, changed: &[Named]) -> bool {
         let made = self.change(|tx| {
             let mut set = tx.prepare("INSERT OR REPLACE INTO name VALUES (?, ?, ?)")?;
-            let mut take = tx.prepare("DELETE FROM name WHERE claude = ?")?;
+            let mut take = tx.prepare("DELETE FROM name WHERE talk = ?")?;
             for one in changed {
                 match &one.name {
                     Some(name) => set.execute(params![one.conversation, name, one.at as i64])?,
@@ -366,7 +376,7 @@ fn connect(path: &Path) -> Result<(Connection, Found), Wrong> {
 }
 
 fn names(db: &Connection) -> rusqlite::Result<Vec<Named>> {
-    let mut rows = db.prepare("SELECT claude, name, at FROM name")?;
+    let mut rows = db.prepare("SELECT talk, name, at FROM name")?;
     let names = rows.query_map([], |row| {
         Ok(Named {
             conversation: row.get(0)?,
@@ -387,7 +397,8 @@ fn kept(db: &Connection) -> rusqlite::Result<Kept> {
     })?;
     let workspaces = workspaces.collect::<rusqlite::Result<_>>()?;
     let mut rows = db.prepare(
-        "SELECT id, kind, claude, ws, cwd, custom, agent, opened FROM session ORDER BY position",
+        "SELECT id, kind, talk, speaks, ws, cwd, custom, agent, opened
+         FROM session ORDER BY position",
     )?;
     let sessions = rows.query_map([], |row| {
         Ok(Session {
@@ -396,12 +407,13 @@ fn kept(db: &Connection) -> rusqlite::Result<Kept> {
                 "chat" => Kind::Chat,
                 _ => Kind::Terminal,
             },
-            claude: row.get(2)?,
-            ws: row.get(3)?,
-            cwd: row.get(4)?,
-            custom: row.get(5)?,
-            agent: row.get(6)?,
-            opened: row.get::<_, i64>(7)?.max(0) as u64,
+            talk: row.get(2)?,
+            speaks: row.get(3)?,
+            ws: row.get(4)?,
+            cwd: row.get(5)?,
+            custom: row.get(6)?,
+            agent: row.get(7)?,
+            opened: row.get::<_, i64>(8)?.max(0) as u64,
         })
     })?;
     Ok(Kept {
@@ -456,7 +468,8 @@ mod tests {
             } else {
                 Kind::Chat
             },
-            claude: (n % 2 == 1).then(|| format!("talk-{n}")),
+            talk: (n % 2 == 1).then(|| format!("talk-{n}")),
+            speaks: if n % 4 == 1 { "opencode" } else { "claude" }.into(),
             ws: "main".into(),
             cwd: "/a/b \u{e9}'\"".into(),
             custom: (n % 3 == 0).then(|| "Build; DROP TABLE session".into()),
@@ -526,12 +539,21 @@ mod tests {
         let place = Place::new("earlier");
         let db = Connection::open(place.file()).unwrap();
         db.execute_batch(OPEN).unwrap();
-        db.execute_batch("PRAGMA user_version = 1; INSERT INTO workspace VALUES ('main', '/a', 0)")
-            .unwrap();
+        db.execute_batch(
+            "PRAGMA user_version = 1;
+             INSERT INTO workspace VALUES ('main', '/a', 0);
+             INSERT INTO session VALUES ('c1', 'chat', 'talk-1', 'main', '/a', NULL, 0, 7, 0);",
+        )
+        .unwrap();
         drop(db);
         for _ in 0..2 {
             let (store, found) = place.open();
             assert_eq!(found.kept.workspaces.len(), 1);
+            let [chat] = &found.kept.sessions[..] else {
+                panic!("{:?}", found.kept.sessions);
+            };
+            assert_eq!(chat.talk.as_deref(), Some("talk-1"));
+            assert_eq!((chat.speaks.as_str(), chat.opened), ("claude", 7));
             let points = |tx: &Transaction| {
                 tx.query_row("SELECT COUNT(*) FROM sample", [], |row| {
                     row.get::<_, i64>(0)

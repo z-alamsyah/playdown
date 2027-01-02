@@ -6,7 +6,7 @@ mod chats;
 
 use crate::api::For;
 use crate::awake::Awake;
-use crate::chat::{self, Chats, Opening};
+use crate::chat::{self, Agent, Chats, Opening};
 use crate::env::Env;
 use crate::files::Files;
 use crate::history::{self, History, Measured};
@@ -159,7 +159,7 @@ impl Open {
             // A chat without a conversation has nothing to go on with.
             sessions: offered
                 .chain(self.ordered().map(|s| s.kept.clone()))
-                .filter(|s| s.kind == Kind::Terminal || s.claude.is_some())
+                .filter(|s| s.kind == Kind::Terminal || s.talk.is_some())
                 .collect(),
         }
     }
@@ -401,7 +401,7 @@ impl Desk {
             // It is the same graph when it is opened again.
             Kind::Chat => {
                 let leader = self.hub.chats.get(id).and_then(|chat| chat.leader());
-                let id = session.claude.as_ref().unwrap_or(id);
+                let id = session.talk.as_ref().unwrap_or(id);
                 (format!("chat:{id}"), leader)
             }
         };
@@ -645,7 +645,12 @@ impl Desk {
             detail["branch"] = json!(branch);
         }
         if let Some(chat) = self.hub.chats.get(id) {
-            if let Some(about) = chat.about() {
+            let (agent, about) = (chat.agent(), chat.about());
+            if !agent.is_first() {
+                let mut said = about.unwrap_or_else(|| json!({}));
+                (said["id"], said["name"]) = (agent.id.into(), agent.label.into());
+                detail["agent"] = said;
+            } else if let Some(about) = about {
                 detail["claude"] = about;
             }
         }
@@ -749,12 +754,12 @@ impl Desk {
             "sessions_lost" => {
                 let open = self.open.lock().unwrap();
                 let row = |s: &store::Session| {
-                    let name = s.custom.clone().unwrap_or_else(|| label(s.kind));
+                    let name = s.custom.clone().unwrap_or_else(|| label(s));
                     let mut row = json!({
                         "id": s.id, "kind": s.kind.name(), "name": name, "ws": s.ws, "cwd": s.cwd,
                     });
-                    if let Some(claude) = &s.claude {
-                        row["session_id"] = json!(claude);
+                    if let Some(talk) = &s.talk {
+                        row["session_id"] = json!(talk);
                     }
                     row
                 };
@@ -953,7 +958,7 @@ impl Desk {
         };
         session.kept.custom = name.clone();
         self.changed.notify_one();
-        if let Some(conversation) = &session.claude {
+        if let Some(conversation) = &session.talk {
             names.set(conversation, name.as_deref(), now_ms());
         } else if session.kind == Kind::Terminal {
             let (desk, id) = (self.clone(), id.to_string());
@@ -1005,11 +1010,12 @@ struct Shown {
     flow: Option<Value>,
 }
 
-fn new_session(kind: Kind, ws: &str, cwd: String, claude: Option<String>) -> store::Session {
+fn new_session(kind: Kind, ws: &str, cwd: String, talk: Option<String>) -> store::Session {
     store::Session {
         id: new_id(),
         kind,
-        claude,
+        talk,
+        speaks: Agent::first().id.into(),
         ws: ws.into(),
         cwd,
         custom: None,
@@ -1039,10 +1045,13 @@ fn workspaces(open: &Open, sessions: &[Value]) -> Vec<Value> {
 }
 
 /// What a session is called that nobody gave a name.
-fn label(kind: Kind) -> String {
-    match kind {
+fn label(session: &store::Session) -> String {
+    match session.kind {
         Kind::Terminal => Shell::of_person(None).name(),
-        Kind::Chat => "Claude".into(),
+        Kind::Chat => match Agent::with_id(&session.speaks) {
+            Some(agent) => agent.label.into(),
+            None => session.speaks.clone(),
+        },
     }
 }
 

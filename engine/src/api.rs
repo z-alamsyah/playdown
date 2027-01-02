@@ -45,6 +45,8 @@ pub enum For {
 
 /// The commands, by group.
 const COMMANDS: &[(&str, &str, For)] = &[
+    ("agents", "agents_list", For::Full),
+    ("agents", "chat_past", For::Full),
     ("awake", "keep_awake_get", For::Full),
     ("awake", "keep_awake_set", For::Full),
     ("chat", "chat_as_terminal", For::Full),
@@ -846,9 +848,9 @@ pub mod tests {
     }
 
     const ALL: &[&str] = &[
-        "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "lost", "nodes",
-        "preview", "quota", "remote", "row", "settings", "setup", "terminal", "update", "usage",
-        "voice",
+        "agents", "awake", "chat", "detail", "engine", "files", "group", "hold", "limits", "lost",
+        "nodes", "preview", "quota", "remote", "row", "settings", "setup", "terminal", "update",
+        "usage", "voice",
     ];
 
     fn refused(why: &str) -> Reply {
