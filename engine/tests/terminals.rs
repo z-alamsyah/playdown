@@ -503,6 +503,7 @@ fn workspaces_and_tabs_have_their_order() {
 fn from_inside_a_session_one_may_only_look() {
     let mut work = Work::new("term-inside");
     let mut term = work.open();
+    let folder = work.folder();
     let desktop = &mut work.desktop;
     let engine = env!("CARGO_BIN_EXE_playdown-engine");
     let (home, person) = (work.place.0.display(), work.place.person());
@@ -530,6 +531,17 @@ fn from_inside_a_session_one_may_only_look() {
     term.type_in(desktop, "$e status --json; echo en''ded $?.\r");
     let said = term.until(desktop, "ended 0.");
     assert!(said.contains("\"running\":true"), "{said}");
+    // Of the files it gets what is in the folders that are open.
+    std::fs::write(work.place.person().join("own.txt"), "x").unwrap();
+    std::fs::write(folder.join("open.txt"), "x").unwrap();
+    for (path, status) in [
+        (format!("{person}/own.txt"), "403"),
+        (format!("{}/open.txt", folder.display()), "200"),
+    ] {
+        let ask = format!("curl -s -o /dev/null -w 'st''atus %{{http_code}}.' --unix-socket \"$PLAYDOWN_ENGINE_HOME/engine.sock\" 'http://x/file?path={path}'\r");
+        term.type_in(desktop, &ask);
+        term.until(desktop, &format!("status {status}."));
+    }
     // From outside, as anyone does.
     work.place.ok("mode off");
     let pid = work.place.pid();

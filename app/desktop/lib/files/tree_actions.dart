@@ -4,13 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 
+import '../data/caps.dart';
 import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/links.dart';
 import '../state/files.dart';
 import '../state/panes.dart';
 import '../state/window.dart';
+import '../state/work.dart';
 import 'compare.dart';
+import 'copying.dart';
 import 'desk.dart';
 import 'tree_model.dart';
 
@@ -65,11 +68,55 @@ class TreeActions {
     }
   }
 
-  void copyPaths(Iterable<String> paths) => copyText(
-    _window,
-    [for (final p in paths) _files.diskPath(place, p)].join('\n'),
-    paths.length == 1 ? 'Path copied' : '${paths.length} paths copied',
-  );
+  /// The words on the clipboard are their paths; in a tree ⌘V copies the files.
+  void copyPaths(Iterable<String> paths) {
+    final words = [for (final p in paths) _files.diskPath(place, p)].join('\n');
+    _desk.copied = (place: place, paths: [...paths], words: words);
+    copyText(_window, words, paths.length == 1 ? 'Path copied' : '${paths.length} paths copied');
+  }
+
+  /// [asked]: by name, in a menu. ⌘V does nothing with files once something else
+  /// was copied.
+  Future<void> paste(String folder, {bool asked = false}) async {
+    final it = _desk.copied;
+    if (!asked) {
+      final words = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      if (!context.mounted) return;
+      if (it == null || words != it.words) return _window.toast('Copy files with ⌘C first');
+    }
+    if (it == null) return;
+    await copyFiles(context.deps, _window, from: it.place, paths: it.paths, to: place, folder: folder);
+  }
+
+  /// 'Paste plan.md here', when files were copied.
+  List<MenuEntry> pasteItems(String folder) => switch (_desk.copied?.paths) {
+    null || [] => const [],
+    final those => [
+      MenuItem(
+        those.length == 1 ? 'Paste ${those.single.split('/').last} here' : 'Paste ${those.length} files here',
+        keys: '⌘V',
+        onTap: () => paste(folder, asked: true),
+      ),
+    ],
+  };
+
+  /// The folders that are open on the other computers.
+  List<MenuEntry> _copyTo(Iterable<String> paths) {
+    final folders = _files.of(place).allFolders, those = [...paths.where((p) => !folders.contains(p))];
+    if (those.isEmpty) return const [];
+    final to = <MenuEntry>[];
+    for (final d in context.read<DevicesCubit>().state) {
+      if (d.id == place.node || !d.isOpen || !d.isUp || d.viewOnly || !context.can(Cap.files, d.id)) continue;
+      final there = context.read<PlacesCubit>().state.where((p) => p.node == d.id).take(12).toList();
+      if (there.isEmpty) continue;
+      to.add(MenuHead(d.name));
+      for (final p in there) {
+        void copy() => copyFiles(context.deps, _window, from: place, paths: those, to: p);
+        to.add(MenuItem(p.name, note: p.path, onTap: copy));
+      }
+    }
+    return to.isEmpty ? const [] : [MenuItem('Copy to', children: to)];
+  }
 
   Future<void> moveTo(List<String> paths, String folder) async {
     for (final p in paths) {
@@ -136,6 +183,8 @@ class TreeActions {
     if (picked.length > 1) {
       return [
         MenuItem('Copy ${picked.length} paths', keys: '⌘C', onTap: () => copyPaths(picked)),
+        ...pasteItems(r.isFolder ? r.path : r.parent),
+        ..._copyTo(picked),
         const MenuLine(),
         MenuItem('Delete ${picked.length} items', keys: '⌘⌫', onTap: () => delete(outermost(picked))),
       ];
@@ -147,6 +196,8 @@ class TreeActions {
       MenuItem('Reveal in Finder', onTap: () => revealInFinder(context.deps, _window, place, r.path)),
       MenuItem('Copy path', keys: '⌘C', onTap: () => copyPaths([r.path])),
       MenuItem('Copy relative path', onTap: () => copyText(_window, r.path, 'Path copied')),
+      ...pasteItems(into),
+      ..._copyTo([r.path]),
       const MenuLine(),
       MenuItem('Rename…', keys: '↵', onTap: rename),
       MenuItem('New file…', onTap: () => startNew(_window, _desk, isFolder: false, folder: into)),

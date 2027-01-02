@@ -11,11 +11,12 @@
 //! hide where it came from is not recognised, and can change the person's files
 //! anyway.
 
-use crate::remote::web::{asks_for_more, client, info, AppState, Who};
+use crate::remote::web::{asks_for_more, client, info, own_file, AppState, Who};
 use crate::scenario::Scenario;
 use crate::ws::Upgrade;
 use axum::extract::connect_info::{ConnectInfo, Connected};
 use axum::extract::{Query, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use axum::routing::get;
 use axum::serve::{IncomingStream, Listener};
@@ -52,6 +53,7 @@ pub async fn serve(listener: OwnersOnly, state: AppState) -> std::io::Result<()>
     let app = Router::new()
         .route("/info", get(info))
         .route("/ws", get(ws))
+        .route("/file", get(file))
         .with_state(state);
     let app = app.into_make_service_with_connect_info::<Peer>();
     axum::serve(listener, app).await
@@ -85,6 +87,17 @@ async fn ws(
 ) -> Response {
     let (more, who) = (asks_for_more(&q), peer.who());
     ws.on_upgrade(move |socket| client(socket, st, who, "local", true, more))
+}
+
+/// A file as it is, of any size: `GET /file?path=`, with `&node=` of another
+/// computer of the group. A phone gets it with its token.
+async fn file(
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    Query(q): Query<HashMap<String, String>>,
+    State(st): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    own_file(&st, matches!(peer.who(), Who::Session), &q, &headers).await
 }
 
 /// Takes connections from programs of this person only, should the file

@@ -41,7 +41,7 @@ The details of each field are not repeated here, so there are no two versions of
 - One text frame is one JSON object. Terminal data is the raw bytes in base64.
 - On the unix socket the URL is `ws://localhost/ws`. The host name is ignored.
 - The path of a unix socket has 103 bytes at most on macOS.
-- On the unix socket only `/info` and `/ws` have to be there.
+- On the unix socket only `/info`, `/ws` and `/file` have to be there. Who comes that way is the owner: no `dt`. From inside one of the engine's own sessions `/file` gives what is in the open folders.
 
 Dart opens both through the unix socket with `HttpClient.connectionFactory`; it was tried with the engine's own server. `PdLink` in the phone app takes a way to connect from outside (`SocketOpener`), so its code can be used unchanged.
 

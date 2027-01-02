@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:playdown_mobile/data/link/link.dart';
 
 import '../state/sources.dart' show Refused, withSample;
+import 'fetch.dart';
 
 class EngineProgram {
   const EngineProgram(this.bin, this.home);
@@ -94,8 +95,7 @@ class EngineProgram {
 
 /// The phone's link opens this instead of a network address.
 SocketOpener unixSocket(String path) => (target, addr, {required timeout, required onText, required onClosed}) async {
-  final client = HttpClient()
-    ..connectionFactory = (_, _, _) => Socket.startConnect(InternetAddress(path, type: InternetAddressType.unix), 0);
+  final client = overSocket(path);
   final WebSocket ws;
   try {
     ws = await WebSocket.connect(

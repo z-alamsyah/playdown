@@ -10,6 +10,7 @@ import 'package:playdown_mobile/app/di/di.dart';
 import '../data/models.dart';
 import '../data/sample/files.dart';
 import 'keep.dart';
+import 'sources.dart' show Refused;
 
 @immutable
 class FileEntry {
@@ -255,6 +256,29 @@ class FilesCubit extends AppCubit<Map<Place, FolderFiles>> {
     );
     moves.value = (p, at);
     return true;
+  }
+
+  /// Copies the file [path] of [from] into [folder] of [to], also when that is
+  /// on another computer, and gives the path it has there: a name that is taken
+  /// gets a number. [part] hears how many bytes of how many have come.
+  Future<String> copyInto(
+    Place from,
+    String path,
+    Place to,
+    String folder, {
+    void Function(int now, int all)? part,
+  }) async {
+    final text = of(from).saved[path];
+    if (text == null) throw const Refused('No such file');
+    final cut = path.lastIndexOf('/') + 1, dot = path.lastIndexOf('.');
+    final end = dot > cut ? dot : path.length, into = folder.isEmpty ? '' : '$folder/';
+    String name(int n) => '$into${path.substring(cut, end)}${n == 0 ? '' : ' ($n)'}${path.substring(end)}';
+    var n = 0;
+    while (of(to).exists(name(n))) {
+      n++;
+    }
+    change(to, (f) => f.copyWith(saved: {...f.saved, name(n): text}));
+    return name(n);
   }
 
   void delete(Place p, String path) {

@@ -3,6 +3,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:playdown_mobile/app/di/di.dart';
 import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
+import 'package:playdown_mobile/data/sync/models.dart' show SyncTurn;
 import 'package:playdown_mobile/features/composer/drafts.dart' show DraftStore, draftKey;
 import 'package:playdown_mobile/ui/chat/link_target.dart';
 
@@ -17,6 +18,7 @@ import '../state/panes.dart';
 import '../state/window.dart';
 import 'chat_probe.dart' show targetInWords;
 import '../state/work.dart';
+import 'whole.dart';
 
 typedef ChatLinkHit = ({String text, LinkTarget? target});
 
@@ -115,8 +117,20 @@ Future<void> showMessageMenuAt(
     ...links,
     if (turn != null) ...[
       if (links.isNotEmpty || picked.isNotEmpty) const MenuLine(),
-      MenuItem('Copy message', onTap: () => copyText(window, turn.userText ?? '')),
-      MenuItem('Fork session from here', onTap: () => _fork(context, session, turn.ix, turn.userText ?? '')),
+      MenuItem(
+        'Copy message',
+        onTap: () async {
+          final text = await _message(context, session, turn);
+          if (text != null && !window.isClosed) copyText(window, text);
+        },
+      ),
+      MenuItem(
+        'Fork session from here',
+        onTap: () async {
+          final text = await _message(context, session, turn);
+          if (text != null && context.mounted) await _fork(context, session, turn.ix, text);
+        },
+      ),
     ],
   ];
   if (items.isEmpty) {
@@ -125,6 +139,13 @@ Future<void> showMessageMenuAt(
     );
   }
   showMenuAt(context, at, items);
+}
+
+/// What was written there, all of it. Null: that could not be had, and was said.
+Future<String?> _message(BuildContext context, SessionRef session, SyncTurn turn) async {
+  final text = turn.userText ?? '';
+  if (!isCut(text, 6000)) return text;
+  return context.window.orSay(wholeText(context.read<SessionsCubit>(), session, turn.ix, const [], 'u'));
 }
 
 /// A new session with what came before the message; the message itself waits in

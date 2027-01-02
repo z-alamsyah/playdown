@@ -1,0 +1,71 @@
+# A file as it is, on the engine's own socket: no token. Playdown Desktop keeps
+# one of another computer this way, and sends it on from there.
+# needs: demo
+# group: files nodes
+# start: --scenario group
+
+desktop → WS /ws?engine=1
+desktop ← 101
+desktop ← hello
+desktop → {"op":"rpc","rid":1,"cmd":"nodes_watch","args":{"on":true}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 1}
+desktop ← {
+      "ev": "nodes",
+      "nodes": [
+        {"name": "${computer}", "node": "${me:id}", "platform": "${platform:text}", "self": true, "status": "online"},
+        {
+          "caps": "${server_caps:list}",
+          "home": "${server_home:text}",
+          "name": "Linux server",
+          "node": "${server:id}",
+          "platform": "linux",
+          "self": false,
+          "status": "online",
+          "view_only": false
+        }
+      ]
+    }
+
+# One is sent to the other computer, and comes back.
+desktop → {"op":"rpc","rid":2,"cmd":"import_file","args":{"dir":"${server_home}/billing-api","name":"hello.txt","dataBase64":"SGVsbG8gdGhlcmUK"},"node":"${server}"}
+desktop ← {"ev": "rpc_result", "node": "${server}", "ok": true, "result": "${there:text}", "rid": 2}
+copy → GET /file?path=${there}&node=${server}
+copy ← 200
+    content-type: application/octet-stream
+    cache-control: no-store
+    etag: "${tag:text}"
+    accept-ranges: bytes
+    "Hello there\n"
+
+# Its own, with and without its ID.
+desktop → {"op":"rpc","rid":3,"cmd":"write_file","args":{"path":"${home}/proj/hello.txt","contents":"Hello here\n"}}
+desktop ← {"ev": "rpc_result", "ok": true, "result": null, "rid": 3}
+copy → GET /file?path=${home}/proj/hello.txt
+copy ← 200
+    content-type: application/octet-stream
+    cache-control: no-store
+    etag: "${own:text}"
+    accept-ranges: bytes
+    "Hello here\n"
+copy → GET /file?path=${home}/proj/hello.txt&node=${me}
+copy ← 200
+    content-type: application/octet-stream
+    cache-control: no-store
+    etag: "${own}"
+    accept-ranges: bytes
+    "Hello here\n"
+
+copy → GET /file?path=${server_home}/nothing&node=${server}
+copy ← 404
+    cache-control: no-store
+    accept-ranges: bytes
+    "no such file"
+copy → GET /file?path=${server_home}&node=${server}
+copy ← 400
+    cache-control: no-store
+    accept-ranges: bytes
+    "not a file"
+copy → GET /file?path=/etc/hosts&node=0000000000000000
+copy ← 404 "no such computer"
+copy → GET /file?path=proj/hello.txt
+copy ← 400 "not a full path"

@@ -9,6 +9,7 @@ import 'package:re_editor/re_editor.dart';
 import '../state/sources.dart' show withSample;
 import '../data/models.dart';
 import '../state/files.dart';
+import 'copying.dart' show CopiedFiles;
 import 'find_hits.dart';
 import 'search_model.dart';
 import 'tree_model.dart';
@@ -116,6 +117,9 @@ class FilesDesk extends ChangeNotifier {
 
   /// The file picked with 'Select for compare'.
   (Place, String)? toCompare;
+
+  /// What ⌘V in a tree is about.
+  CopiedFiles? copied;
 
   EditorDoc doc(Place place, String path) =>
       _docs[(place, path)] ??= EditorDoc._(this, place, path, files.of(place).text(path) ?? '');

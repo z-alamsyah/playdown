@@ -751,6 +751,58 @@ fn the_bot_of_the_master_tells_of_a_member_too() {
     });
 }
 
+/// `GET /file` on the engine's own socket, and a file the other way.
+#[test]
+fn playdown_desktop_copies_files_of_a_member() {
+    let (mut mini, mut server) = (Computer::open("mini-copy"), Computer::new("srv-copy"));
+    join(&mut mini, &mut server);
+    let folder = project(&mut server);
+    let node = mini.sees("online")["node"].clone();
+    let own = mini.state()["computers"][0]["node"].clone();
+    let of = |path: &std::path::Path, node: &Value| {
+        let path = path.display().to_string().replace(' ', "%20");
+        format!("/file?path={path}&node={}", node.as_str().unwrap())
+    };
+    let data: String = ('a'..='z').cycle().take(20_000_000).collect();
+    std::fs::write(folder.join("the log.txt"), &data).unwrap();
+    let (status, body) = mini.net.place.get(&of(&folder.join("the log.txt"), &node));
+    assert!(status.contains(" 200 ") && body == data, "{status}");
+
+    // Its own, whether it is named or not.
+    let here = mini.net.place.person().join("here.txt");
+    std::fs::write(&here, "here").unwrap();
+    for path in [of(&here, &own), format!("/file?path={}", here.display())] {
+        let (status, body) = mini.net.place.get(&path);
+        assert!(
+            status.contains(" 200 ") && body == "here",
+            "{path}: {status}"
+        );
+    }
+    let no = |computer: &Computer, path: &str| {
+        let (status, body) = computer.net.place.get(path);
+        (status.split(' ').nth(1).unwrap().to_string(), body)
+    };
+    let is = |status: &str, why: &str| (status.to_string(), why.to_string());
+    let missing = of(&folder.join("nothing"), &node);
+    assert_eq!(no(&mini, &missing), is("404", "no such file"));
+    // A Member never reaches into its Master.
+    assert_eq!(no(&server, &of(&here, &own)), is("404", "no such computer"));
+
+    // The other way: about as much as one message takes.
+    mini.desktop.ask("nodes_watch", json!({ "on": true }));
+    nodes(&mut mini.desktop, "online");
+    let args = json!({ "dir": folder, "name": "big.bin", "dataBase64": b64(&data[..11_500_000]) });
+    let answer = there(&mut mini.desktop, &node, "import_file", args);
+    assert_eq!(answer["ok"], true, "{}", answer["error"]);
+    let size = std::fs::metadata(folder.join("big.bin")).unwrap().len();
+    assert_eq!(size, 11_500_000);
+
+    server.net.ok("stop");
+    mini.sees("offline");
+    let gone = of(&folder.join("the log.txt"), &node);
+    assert_eq!(no(&mini, &gone), is("502", "that computer is offline"));
+}
+
 /// `GET /file` and `GET /files` of a phone, for another computer than the one it
 /// knows.
 #[test]

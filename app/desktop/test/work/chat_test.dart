@@ -12,6 +12,7 @@ import 'package:playdown_desktop/chat/find.dart';
 import 'package:playdown_desktop/chat/list_lines.dart';
 import 'package:playdown_desktop/chat/phone_chat.dart';
 import 'package:playdown_desktop/data/models.dart';
+import 'package:playdown_desktop/data/sample/chats.dart' show Json;
 import 'package:playdown_desktop/data/sample/engine.dart';
 import 'package:playdown_desktop/files/path_drag.dart';
 import 'package:playdown_desktop/kit/kit.dart';
@@ -22,6 +23,7 @@ import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/ui/chat/chat.dart' show Composer, LiveChatBody;
 import 'package:playdown_mobile/ui/chat/live_list.dart' show LiveChatList;
 import 'package:playdown_mobile/ui/chat/pictures.dart' show BubbleAttachments, showPictureViewer;
+import 'package:playdown_mobile/ui/chat/tool_card.dart' show LiveToolRow;
 
 import '../support/harness.dart';
 
@@ -610,6 +612,177 @@ void main() {
     final fork = app.window.state.session!;
     expect(app.read<SessionsCubit>().find(fork)!.name, 'Links (fork)');
     expect(t.widget<Composer>(_composer).controller!.text, 'Where is it?');
+  });
+
+  testWindow('"Show more" under what came cut: a command, its output, a diff, a row of a subagent', (t) async {
+    final app = await pumpWindow(t);
+    final engine = app.read<SampleEngine>();
+    String cut(String all, int most) => '${all.substring(0, most)}…';
+    final out = [for (var i = 0; i < 8500; i++) 'line $i of the build'].join('\n');
+    final cmd = ['build', for (var i = 0; i < 90; i++) '--config env.RULE_$i=on'].join(' \\\n');
+    final tests = [for (var i = 0; i < 300; i++) 'test rule_$i ... ok'].join('\n');
+    final lines = [
+      for (var i = 0; i < 90; i++) ...[
+        ['-', 'twice($i);'],
+        ['+', 'once($i);'],
+      ],
+    ];
+    Json run(String detail, Json more) => {'t': 'tool', 'n': 'Bash', 'v': 'Ran', 'd': detail, 's': 'ok', ...more};
+    final ref = engine.begin(
+      place: webApp,
+      name: 'Long texts',
+      turns: [
+        {
+          'd': true,
+          'rows': [
+            run('build --release', {'cmd': cut(cmd, 1200), 'out': cut(out, 2500)}),
+            {'t': 'tool', 'n': 'Edit', 'v': 'Edited', 'd': 'src/rules.rs', 's': 'ok', 'diff': lines.sublist(0, 60)},
+            {
+              't': 'tool',
+              'n': 'Agent',
+              'v': 'Agent',
+              'd': 'Look at it',
+              's': 'ok',
+              'id': 'ag',
+              'kids': [
+                {'t': 'text', 'x': 'I run them.'},
+                run('test rules', {'out': cut(tests, 2500)}),
+              ],
+            },
+            run('git status', {'out': 'clean'}),
+          ],
+        },
+      ],
+    );
+    engine.wholes.addAll({
+      '0 0 cmd': cmd,
+      '0 0 out': out,
+      '0 1 diff': [for (final [sign, text] in lines) '$sign$text'].join('\n'),
+      // Two rows of 140 are in the chat: its place is counted from the end.
+      '0 2.139 out': tests,
+    });
+    app.window
+      ..openTab(ChatTab(ref))
+      ..toggleDock();
+    await app.settle();
+
+    Finder row(String detail) =>
+        find.byWidgetPredicate((w) => w is LiveToolRow && w.row['d'] == detail && w.row['t'] == 'tool').first;
+    Finder more(String detail) => find.descendant(of: row(detail), matching: find.text('Show more'));
+    String shown(String detail) => [
+      for (final p in t.renderObjectList<RenderParagraph>(
+        find.descendant(of: row(detail), matching: find.byType(RichText)),
+      ))
+        p.text.toPlainText(),
+    ].join('\n');
+    Future<void> tap(Finder it) async {
+      // Not at the edge: the message field lies over the end of the chat.
+      unawaited(Scrollable.ensureVisible(t.element(it.first), alignment: 0.4));
+      await app.settle();
+      await t.tap(it, kind: PointerDeviceKind.mouse);
+      await app.settle();
+    }
+
+    Future<void> fold(String detail) =>
+        tap(find.descendant(of: row(detail), matching: find.textContaining(detail)).first);
+
+    await fold('git status');
+    expect(more('git status'), findsNothing);
+    await fold('git status');
+
+    await fold('build --release');
+    expect(more('build --release'), findsNWidgets(2));
+    expect(shown('build --release'), isNot(contains('RULE_89=on')));
+    await tap(more('build --release').first);
+    expect(shown('build --release'), contains('\$ build'));
+    expect(shown('build --release'), contains('RULE_89=on'));
+    expect(more('build --release'), findsOneWidget);
+    await tap(more('build --release'));
+    expect(shown('build --release'), contains('line 2000 of the build'));
+    expect(shown('build --release'), isNot(contains('line 8499 of')));
+    expect(find.text('66 KB of 195 KB'), findsOneWidget);
+    await app.shot('chat-show-more');
+    await tap(more('build --release'));
+    await tap(more('build --release'));
+    expect(more('build --release'), findsNothing);
+    expect(shown('build --release'), contains(out.substring(out.length - 200)));
+    // It stays while it is folded.
+    await fold('build --release');
+    await fold('build --release');
+    expect(more('build --release'), findsNothing);
+    await fold('build --release');
+
+    await fold('src/rules.rs');
+    expect(shown('src/rules.rs'), isNot(contains('once(89);')));
+    await tap(more('src/rules.rs'));
+    expect(shown('src/rules.rs'), contains('once(89);'));
+    expect(more('src/rules.rs'), findsNothing);
+    await app.shot('chat-show-more-diff');
+    await fold('src/rules.rs');
+
+    await fold('Look at it');
+    await fold('test rules');
+    await tap(more('test rules').last);
+    expect(shown('test rules'), contains('test rule_299 ... ok'));
+  });
+
+  testWindow('"Copy message" has all of a message that came cut', (t) async {
+    final app = await pumpWindow(t);
+    final engine = app.read<SampleEngine>();
+    final all = 'Go through all of it. ' * 400;
+    final ref = engine.begin(
+      place: webApp,
+      name: 'A long message',
+      turns: [
+        {'d': true, 'u': '${all.substring(0, 6000)}…', 'rows': <Object>[]},
+      ],
+    );
+    engine.wholes['0  u'] = all;
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    String? clip;
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clip = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    await t.tapAt(
+      t.getCenter(find.byType(LiveChatBody).first) + const Offset(80, -60),
+      buttons: 2,
+      kind: PointerDeviceKind.mouse,
+    );
+    await app.settle();
+    await t.tap(find.text('Copy message'));
+    await app.settle();
+    expect(clip, all);
+  });
+
+  testWindow('"Show more" of a text that is no longer there says so', (t) async {
+    final app = await pumpWindow(t);
+    final engine = app.read<SampleEngine>();
+    final out = [for (var i = 0; i < 900; i++) 'line $i'].join('\n');
+    final ref = engine.begin(
+      place: webApp,
+      name: 'Changed',
+      turns: [
+        {
+          'd': true,
+          'u': 'Build it',
+          'rows': [
+            {'t': 'tool', 'n': 'Bash', 'v': 'Ran', 'd': 'make all', 's': 'ok', 'out': '${out.substring(0, 2500)}…'},
+          ],
+        },
+      ],
+    );
+    engine.wholes['0 0 out'] = 'Something else';
+    app.window.openTab(ChatTab(ref));
+    await app.settle();
+    await t.tap(find.textContaining('make all', findRichText: true).first, kind: PointerDeviceKind.mouse);
+    await app.settle();
+    await t.tap(find.text('Show more'));
+    await app.settle();
+    expect(find.textContaining('That part of the chat has changed'), findsOneWidget);
+    expect(find.text('Show more'), findsOneWidget);
+    expect(find.textContaining('Something else'), findsNothing);
   });
 
   testWindow('the right-click menu of every kind of link', (t) async {
