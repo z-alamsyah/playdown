@@ -73,7 +73,15 @@ pub async fn answer(hub: &Arc<Hub>, req: &Value) -> String {
     let (chats, disk) = (hub.chats.clone(), hub.chats.disk().await);
     let page = off_the_loop(move || {
         let open = |session: &str| chats.with_session(session);
-        chats.list.page(&disk, &cwd, &find, &chats.names, &open)
+        let mut page = chats.list.page(&disk, &cwd, &find, &chats.names, &open);
+        for row in page["sessions"].as_array_mut().into_iter().flatten() {
+            let named = row["id"].as_str().and_then(|id| chats.names.get(id));
+            let title = row["rid"].as_str().and_then(|id| chats.summary(id));
+            if let (None, Some(title)) = (named, title) {
+                row["t"] = title.into();
+            }
+        }
+        page
     });
     match page.await {
         Ok(Value::Object(page)) => {

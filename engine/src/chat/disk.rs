@@ -5,7 +5,7 @@
 mod list;
 mod runs;
 
-pub use list::{title, Find, List};
+pub use list::{Find, List};
 pub use runs::{bare_subagent, run, steps, subagent, subagent_file};
 
 use super::model::{Gone, Model, Row, Turn, What};

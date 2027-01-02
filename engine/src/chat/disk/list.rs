@@ -1,21 +1,19 @@
 //! The conversations of a folder, and what they are about: what a client shows
-//! to choose one from. Of each file only its ends are read, and what the person
-//! wrote in it is counted once, and then only in what was added.
+//! to choose one from. Each file is read once as a whole, and then only what was
+//! added to it: a title can be anywhere in it.
 
 use super::super::names::Names;
 use super::super::text::clip;
 use super::super::tools::text;
-use super::{each_line, has, tail, Disk};
+use super::{each_line, has, Disk};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::fs::File;
+use std::fs::{File, Metadata};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-const TAIL: u64 = 256 * 1024;
-const HEAD: u64 = 128 * 1024;
 const FILES: usize = 200;
 /// Files of which is remembered what is in them.
 const REMEMBERED: usize = 2_000;
@@ -33,7 +31,7 @@ fn one_line(text: &str, most: usize) -> String {
 }
 
 /// What Claude Code says about a conversation, in lines that it adds now and then.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct About {
     title: Option<String>,
     /// The person has given it this one.
@@ -42,55 +40,29 @@ struct About {
 }
 
 impl About {
-    /// The newest ones are at the end.
-    fn of(lines: &[u8]) -> About {
-        let mut about = About::default();
-        each_line(lines, |_, line| {
-            let kinds = ["\"ai-title\"", "\"custom-title\"", "\"last-prompt\""];
-            if kinds.iter().any(|kind| has(line, kind)) {
-                let said: Value = serde_json::from_slice(line).unwrap_or_default();
-                let (to, key) = match text(&said["type"]) {
-                    "ai-title" => (&mut about.title, "aiTitle"),
-                    "custom-title" => (&mut about.custom, "customTitle"),
-                    "last-prompt" => (&mut about.prompt, "lastPrompt"),
-                    _ => return true,
-                };
-                if let Some(new) = said[key].as_str() {
-                    *to = Some(new.into());
-                }
-            }
-            true
-        });
-        about
-    }
-
-    fn or(self, before: About) -> About {
-        About {
-            title: self.title.or(before.title),
-            custom: self.custom.or(before.custom),
-            prompt: self.prompt.or(before.prompt),
+    /// The newest ones count.
+    fn hear(&mut self, line: &[u8]) {
+        let kinds = ["\"ai-title\"", "\"custom-title\"", "\"last-prompt\""];
+        if !kinds.iter().any(|kind| has(line, kind)) {
+            return;
+        }
+        let said: Value = serde_json::from_slice(line).unwrap_or_default();
+        let (to, key) = match text(&said["type"]) {
+            "ai-title" => (&mut self.title, "aiTitle"),
+            "custom-title" => (&mut self.custom, "customTitle"),
+            "last-prompt" => (&mut self.prompt, "lastPrompt"),
+            _ => return,
+        };
+        if let Some(new) = said[key].as_str() {
+            *to = Some(one_line(new, 160));
         }
     }
-}
 
-fn head(path: &Path) -> Vec<u8> {
-    let mut lines = Vec::new();
-    if let Ok(file) = File::open(path) {
-        let _ = file.take(HEAD).read_to_end(&mut lines);
+    /// The title that Claude Code gave it, or the person.
+    fn name(&self) -> Option<&str> {
+        let name = self.custom.as_deref().or(self.title.as_deref());
+        name.filter(|name| !name.is_empty())
     }
-    lines
-}
-
-/// The title that Claude Code gave a conversation, or the person. It comes a moment
-/// after the first turn.
-pub fn title(path: &Path) -> Option<String> {
-    let (end, is_part) = tail(path, TAIL)?;
-    let mut about = About::of(&end);
-    if is_part && about.title.is_none() && about.custom.is_none() {
-        about = About::of(&head(path));
-    }
-    let title = one_line(&about.custom.or(about.title)?, 80);
-    (!title.is_empty()).then_some(title)
 }
 
 /// What the person typed. Not what a command or Claude Code itself put there.
@@ -109,12 +81,11 @@ fn typed(said: &Value) -> Option<&str> {
     (!own && !words.trim().is_empty()).then_some(words)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct Known {
     size: u64,
     modified: u64,
-    title: String,
-    prompt: String,
+    about: About,
     /// Up to where the rest is of.
     upto: u64,
     first: Option<String>,
@@ -128,41 +99,14 @@ fn look(path: &Path, size: u64, modified: u64, before: Option<Known>) -> Option<
             return before;
         }
     }
-    let (end, is_part) = tail(path, TAIL)?;
-    let mut about = About::of(&end);
-    let mut start = Vec::new();
-    if about.title.is_none() && about.custom.is_none() || about.prompt.is_none() {
-        start = head(path);
-        if is_part {
-            about = about.or(About::of(&start));
-        }
-    }
-    let mut first = None;
-    each_line(&start[..], |_, line| {
-        if has(line, "\"type\":\"user\"") {
-            let said: Value = serde_json::from_slice(line).unwrap_or_default();
-            first = typed(&said).map(str::to_string);
-        }
-        first.is_none()
-    });
-    let title = about.custom.or(about.title).or(first.clone());
-    let mut known = before.filter(|known| known.upto <= size).unwrap_or(Known {
-        size,
-        modified,
-        title: String::new(),
-        prompt: String::new(),
-        upto: 0,
-        first: None,
-        count: 0,
-        branch: None,
-    });
-    known.title = one_line(title.as_deref().unwrap_or("Untitled session"), 120);
-    known.prompt = one_line(&about.prompt.or(first).unwrap_or_default(), 160);
+    let known = before.filter(|known| known.upto <= size);
+    let mut known = known.unwrap_or_default();
     (known.size, known.modified) = (size, modified);
     let mut file = File::open(path).ok()?;
     file.seek(SeekFrom::Start(known.upto)).ok()?;
     let rest = file.take(size - known.upto);
     known.upto += each_line(rest, |_, line| {
+        known.about.hear(line);
         known.count_in(line);
         true
     });
@@ -170,6 +114,16 @@ fn look(path: &Path, size: u64, modified: u64, before: Option<Known>) -> Option<
 }
 
 impl Known {
+    fn title(&self) -> String {
+        let title = self.about.name().or(self.first.as_deref());
+        one_line(title.unwrap_or("Untitled session"), 120)
+    }
+
+    fn prompt(&self) -> &str {
+        let prompt = self.about.prompt.as_deref().or(self.first.as_deref());
+        prompt.unwrap_or_default()
+    }
+
     fn count_in(&mut self, line: &[u8]) {
         const BRANCH: &[u8] = b"\"gitBranch\":\"";
         if let Some(at) = memchr::memmem::rfind(line, BRANCH) {
@@ -274,6 +228,25 @@ pub struct Find {
 pub struct List(Mutex<HashMap<PathBuf, Known>>);
 
 impl List {
+    fn look(&self, path: &Path, size: u64, modified: u64) -> Option<Known> {
+        let before = self.0.lock().unwrap().get(path).cloned();
+        let known = look(path, size, modified, before)?;
+        let mut all = self.0.lock().unwrap();
+        if all.len() >= REMEMBERED {
+            all.clear();
+        }
+        all.insert(path.into(), known.clone());
+        Some(known)
+    }
+
+    /// The title that Claude Code gave a conversation, or the person. It comes a
+    /// moment after the first turn.
+    pub fn title(&self, path: &Path) -> Option<String> {
+        let (size, modified) = stamp(&path.metadata().ok()?)?;
+        let known = self.look(path, size, modified)?;
+        known.about.name().map(|name| one_line(name, 80))
+    }
+
     /// The newest conversations of a folder. `open`: the chat that has one open.
     pub fn page(
         &self,
@@ -309,22 +282,15 @@ impl List {
                 break;
             }
             looked += 1;
-            let before = self.0.lock().unwrap().get(path).cloned();
-            let Some(known) = look(path, *size, *modified, before) else {
+            let Some(known) = self.look(path, *size, *modified) else {
                 continue;
             };
-            {
-                let mut all = self.0.lock().unwrap();
-                if all.len() >= REMEMBERED {
-                    all.clear();
-                }
-                all.insert(path.clone(), known.clone());
-            }
             let name = names.get(id);
-            let title = name.as_deref().unwrap_or(&known.title);
+            let (known_as, prompt) = (known.title(), known.prompt());
+            let title = name.as_deref().unwrap_or(&known_as);
             if let Some(needle) = &needle {
                 let first = known.first.as_deref().unwrap_or_default();
-                let mut short = [title, &known.title, &known.prompt, first].into_iter();
+                let mut short = [title, &known_as, prompt, first].into_iter();
                 if !short.any(|words| needle.is_in(words)) && !needle.is_in_file(path, until) {
                     continue;
                 }
@@ -332,7 +298,7 @@ impl List {
             let mut row = json!({
                 "id": id,
                 "t": clip(title, 120),
-                "p": clip(&known.prompt, 160),
+                "p": clip(prompt, 160),
                 "m": modified,
                 "sz": size,
                 "rid": open(id),
@@ -357,6 +323,12 @@ impl List {
     }
 }
 
+/// How large it is, and when it was changed, in Unix seconds.
+fn stamp(meta: &Metadata) -> Option<(u64, u64)> {
+    let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some((meta.len(), modified.as_secs()))
+}
+
 /// The newest ones first: path, ID, size, and when it was changed.
 fn files(folders: &[PathBuf]) -> Vec<(PathBuf, String, u64, u64)> {
     let files = folders
@@ -369,9 +341,8 @@ fn files(folders: &[PathBuf]) -> Vec<(PathBuf, String, u64, u64)> {
             .to_str()?
             .strip_suffix(".jsonl")?
             .to_string();
-        let meta = file.metadata().ok().filter(|meta| meta.len() > 0)?;
-        let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
-        super::super::run::is_uuid(&id).then_some((path, id, meta.len(), modified.as_secs()))
+        let (size, modified) = stamp(&file.metadata().ok()?).filter(|(size, _)| *size > 0)?;
+        super::super::run::is_uuid(&id).then_some((path, id, size, modified))
     });
     let mut files: Vec<_> = files.collect();
     files.sort_by(|a, b| b.3.cmp(&a.3).then_with(|| a.1.cmp(&b.1)));
@@ -514,12 +485,16 @@ mod tests {
     #[test]
     fn the_newest_title_counts_and_the_persons_own_most() {
         let (claude, _, folder) = some("chat-title");
+        let list = List::default();
+        let title = |path: &Path| list.title(path);
         let path = folder.join(id(2) + ".jsonl");
         assert_eq!(title(&path).as_deref(), Some("New"));
         let mut lines = std::fs::read_to_string(&path).unwrap();
-        // Far from the end.
-        lines += &(said("assistant", json!("x".repeat(400_000))) + "\n");
+        // Far from the end, and from the beginning: also for one that reads it anew.
+        let long = said("assistant", json!("x".repeat(400_000))) + "\n";
+        lines = long.clone() + &lines + &long;
         std::fs::write(&path, &lines).unwrap();
+        assert_eq!(List::default().title(&path).as_deref(), Some("New"));
         assert_eq!(title(&path).as_deref(), Some("New"));
         lines += "{\"type\":\"custom-title\",\"customTitle\":\"Mine\"}\n";
         std::fs::write(&path, &lines).unwrap();

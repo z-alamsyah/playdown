@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../kit/kit.dart';
 import '../state/window.dart';
 import 'actions.dart';
+import 'session_row.dart';
 
 class PastRow extends StatelessWidget {
   const PastRow(this.entry, {super.key, required this.selected, required this.onSelect});
@@ -31,6 +32,10 @@ class PastRow extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth > 610, middle = box.maxWidth > 470;
+          // Its buttons need the room: first that under the End of the open
+          // sessions goes, then the day, and last the button that is in the menu as well.
+          final end = !selected || box.maxWidth >= 520, day = !selected || box.maxWidth >= 440;
+          final terminal = box.maxWidth >= 340;
           // The buttons lie over the row, not in it, as in a SessionRow.
           return Stack(
             children: [
@@ -56,7 +61,7 @@ class PastRow extends StatelessWidget {
                         child: Text(entry.name, style: Tx.body, maxLines: 1, overflow: dots),
                       ),
                       if (selected)
-                        SizedBox(width: _buttons)
+                        SizedBox(width: terminal ? _buttons : _two)
                       else ...[
                         if (middle) SizedBox(width: 156, child: PlaceLine(place)),
                         if (wide)
@@ -65,24 +70,27 @@ class PastRow extends StatelessWidget {
                             child: Text('${entry.messages} messages', style: grey, maxLines: 1, overflow: dots),
                           ),
                       ],
-                      SizedBox(
-                        width: 62,
-                        child: Text(entry.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
-                      ),
+                      if (day)
+                        SizedBox(
+                          width: SessionRow.ageRoom,
+                          child: Text(entry.day, style: grey, textAlign: TextAlign.right, maxLines: 1),
+                        ),
+                      if (end) const SizedBox(width: SessionRow.endRoom),
                     ],
                   ),
                 ),
               ),
               if (selected)
                 Positioned(
-                  right: 88,
+                  right: 14 + (day ? SessionRow.ageRoom + 12 : 0) + (end ? SessionRow.endRoom + 12 : 0),
                   top: 10,
                   child: Row(
                     spacing: 6,
                     children: [
                       Btn('Resume', small: true, kind: BtnKind.primary, onTap: () => _open(context)),
                       Btn('Fork', small: true, onTap: () => _open(context, PastWay.fork)),
-                      Btn('Open as terminal', small: true, onTap: () => _open(context, PastWay.terminal)),
+                      if (terminal)
+                        Btn('Open as terminal', small: true, onTap: () => _open(context, PastWay.terminal)),
                     ],
                   ),
                 ),
@@ -94,5 +102,5 @@ class PastRow extends StatelessWidget {
   }
 
   /// The room of the buttons.
-  static const double _buttons = 252;
+  static const double _buttons = 252, _two = 126;
 }
