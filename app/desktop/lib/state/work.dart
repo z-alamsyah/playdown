@@ -15,7 +15,7 @@ import 'touch.dart';
 export 'sources.dart' show Refused, SessionSource, SessionUse, withSample;
 
 /// Of this app, as a person reads it.
-const appVersion = '2.0.3';
+const appVersion = '2.0.4';
 
 /// One more with every build (tool/build_app.sh); '' when it was started otherwise.
 const appBuild = String.fromEnvironment('PLAYDOWN_BUILD');
