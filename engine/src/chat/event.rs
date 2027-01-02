@@ -290,6 +290,14 @@ pub enum Said {
         session: Option<String>,
         model: Option<String>,
         mode: Option<String>,
+        effort: Option<Effort>,
+    },
+    /// How much of its context it has used, how much that is, and what the
+    /// conversation has cost so far.
+    Usage {
+        context: u64,
+        window: u64,
+        cost: Option<Number>,
     },
     Compacted,
     /// The summary that it goes on with.
@@ -321,10 +329,31 @@ pub enum Said {
     Title(Option<String>),
     /// It makes none.
     NoTitles,
-    /// The mode is still that one, and why.
-    KeepsMode(String, String),
+    /// What was to be changed is still that, and why.
+    Keeps(Change, String),
+    /// It cannot be used, and why.
+    Fails(String),
+    /// It does something that nobody has asked for, and will not say when that is
+    /// over.
+    Lingers,
+    /// What follows was said before, until `false`.
+    Reads(bool),
+    /// The answer to [`Start::lists`].
+    Past(Vec<Past>, Option<String>),
     /// Nothing for a chat.
     Nothing,
+}
+
+/// How hard it thinks. `None`: as it likes.
+pub type Effort = Option<String>;
+
+/// A conversation that is over, or not open here.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Past {
+    pub id: String,
+    pub title: Option<String>,
+    pub at: Option<u64>,
+    pub cwd: String,
 }
 
 /// A part of a line for an agent.
@@ -380,6 +409,9 @@ pub enum Tell<'a> {
     },
     /// `None`: the agent decides.
     Model(Option<&'a str>),
+    Effort(Option<&'a str>),
+    /// What it did by itself ([`Said::Lingers`]) is taken to be over.
+    Over,
     /// For a conversation about this.
     Title(&'a str),
 }
@@ -393,21 +425,28 @@ pub struct Start {
     pub model: Option<String>,
     pub mode: Option<String>,
     pub effort: Option<String>,
+    /// To say all of `resume` once more: nothing of it is known here.
+    pub again: bool,
+    /// Only to say which conversations there are, from this page on. Empty: from
+    /// the first.
+    pub lists: Option<String>,
 }
 
 /// What a person chooses for a chat.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Choice<'a> {
+    Mode(&'a str),
     Model(Option<&'a str>),
     Effort(Option<&'a str>),
     Ultracode(bool),
 }
 
-/// What changes with a command that the person has written.
+/// What changes with a command that the person has written, or did not change.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
+    Mode(String),
     Model(Option<String>),
-    Effort(Option<String>),
+    Effort(Effort),
     Ultracode(bool),
     /// Something that is gone when the agent is started again.
     Lasts,

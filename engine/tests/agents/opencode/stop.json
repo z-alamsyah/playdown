@@ -1,0 +1,136 @@
+{
+  "asked": [
+    {
+      "always": "Always allow",
+      "cmd": "sleep 60",
+      "d": "sleep 60",
+      "n": "Bash",
+      "r": "acp-1",
+      "v": "Bash"
+    }
+  ],
+  "commands": [
+    [
+      "init",
+      "guided AGENTS.md setup"
+    ],
+    [
+      "review",
+      "review changes [commit|branch|pr], defaults to uncommitted"
+    ],
+    [
+      "compact",
+      "Compact the session"
+    ]
+  ],
+  "meta": {
+    "busy": false,
+    "cost": 0,
+    "ctx": 1000000,
+    "effort": null,
+    "err": null,
+    "fork": false,
+    "in": 18804,
+    "levels": [
+      [
+        "low",
+        "Low"
+      ],
+      [
+        "high",
+        "High"
+      ],
+      [
+        "max",
+        "Max"
+      ]
+    ],
+    "mode": "build",
+    "model": "zai-coding-plan/glm-5.4",
+    "modelName": "Z.AI Coding Plan / GLM-5.4",
+    "models": [
+      {
+        "e": false,
+        "s": "",
+        "t": "OpenCode / DeepSeek V4.1 Flash 1214 Free",
+        "v": "opencode/deepseek-v4.1-flash-free"
+      },
+      {
+        "e": false,
+        "s": "",
+        "t": "Z.AI Coding Plan / GLM-5.4",
+        "v": "zai-coding-plan/glm-5.4"
+      }
+    ],
+    "modes": [
+      [
+        "build",
+        "Build",
+        "The default agent. Executes tools based on configured permissions.",
+        false
+      ],
+      [
+        "plan",
+        "Plan",
+        "Read-only agent for exploring the codebase and planning work before implementation.",
+        false
+      ]
+    ],
+    "out": 118,
+    "sid": "ses_d2907c0a7ffeFBe4v3X4fTjKbQ",
+    "st": "idle",
+    "starting": false,
+    "tok": 9541
+  },
+  "title": "Run sleep 60 in foreground",
+  "turns": [
+    {
+      "d": true,
+      "k": "k1",
+      "ms": 5519,
+      "r": [
+        {
+          "ms": 929,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "cmd": "sleep 60",
+          "d": "sleep 60",
+          "n": "Bash",
+          "out": "[no output; output file: /home/person/.local/share/opencode/shell/896129f5052bf5528760d7133b75b2867ff46399/sh_2d6f84d07001H0AhT9Gex48y4y.out]\n\nCommand interrupted by the user (shell ID: sh_2d6f84d07001H0AhT9Gex48y4y).",
+          "s": "err",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "l": "info",
+          "t": "note",
+          "x": "Stopped."
+        }
+      ],
+      "te": 6594,
+      "ts": 1075,
+      "u": "Run `sleep 60` with your shell tool, in the foreground."
+    },
+    {
+      "d": true,
+      "k": "k5",
+      "ms": 1987,
+      "r": [
+        {
+          "ms": 420,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "t": "text",
+          "x": "still here."
+        }
+      ],
+      "te": 8581,
+      "ts": 6594,
+      "u": "Say only: still here."
+    }
+  ]
+}

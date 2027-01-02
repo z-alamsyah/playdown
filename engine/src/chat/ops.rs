@@ -255,7 +255,7 @@ pub fn take(talk: &mut Talk, id: &str, op: &str, req: &Value, now: u64) -> Optio
         "ui_model" => {
             if let Some(model) = req["model"]
                 .as_str()
-                .filter(|model| (talk.chat.who.is_model)(model))
+                .filter(|model| talk.chat.takes_model(model))
             {
                 talk.set_model(Some(model).filter(|model| *model != "default"), now);
             }

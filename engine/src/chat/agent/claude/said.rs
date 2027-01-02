@@ -8,7 +8,7 @@ use crate::chat::event::{
 };
 use crate::chat::event::{Step, Task, TaskOver, Used, Wrong};
 use crate::chat::text::{Limits, ALL, LONG};
-use crate::chat::tools::{any_text, text};
+use crate::chat::tools::{any_text, at, text};
 use crate::long::without_pictures;
 use serde::de::{DeserializeSeed, Error};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
@@ -364,27 +364,6 @@ fn some(value: &Value) -> Option<String> {
     value.as_str().map(str::to_string)
 }
 
-/// Unix milliseconds of a time like `2026-01-05T09:00:00.000Z`.
-fn at(value: &Value) -> Option<u64> {
-    let text = value.as_str()?.strip_suffix('Z')?;
-    let (day, time) = text.split_once('T')?;
-    let numbers =
-        |text: &str, by| -> Option<Vec<i64>> { text.split(by).map(|n| n.parse().ok()).collect() };
-    let (time, part) = time.split_once('.').unwrap_or((time, "0"));
-    let [year, month, day] = numbers(day, '-')?.try_into().ok()?;
-    let [hour, minute, second] = numbers(time, ':')?.try_into().ok()?;
-    let ms: i64 = format!("{part:0<3}").get(..3)?.parse().ok()?;
-    // The days since 1970, in years that begin in March.
-    let (y, m) = if month > 2 {
-        (year, month - 3)
-    } else {
-        (year - 1, month + 9)
-    };
-    let days = y * 365 + y / 4 - y / 100 + y / 400 + (m * 153 + 2) / 5 + day - 1 - 719_468;
-    let seconds = ((days * 24 + hour) * 60 + minute) * 60 + second;
-    u64::try_from(seconds * 1000 + ms).ok()
-}
-
 /// Its own notes for those who look for a mistake in it.
 fn is_diagnostic(text: &str) -> bool {
     text.starts_with("[ede_diagnostic]")
@@ -399,6 +378,7 @@ fn system(mut said: Value) -> Said {
                 session: some(&said["session_id"]),
                 model: some(&said["model"]),
                 mode: some(&said["permissionMode"]),
+                effort: None,
             }
         }
         "compact_boundary" => return Said::Compacted,

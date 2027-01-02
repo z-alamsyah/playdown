@@ -17,16 +17,25 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub static CLAUDE: Agent = Agent {
+    id: "claude",
+    label: "Claude",
     name: "Claude Code",
     program: "claude",
+    login: "claude auth login",
+    goes_on: "--resume",
     mode: "default",
     has_files: true,
     forks: true,
+    tells_all: true,
+    hears_why: true,
+    chosen_first: false,
+    patience: None,
     noise: &["connectors are disabled"],
     launch,
     speaks: |cwd| Box::new(Claude::new(cwd)),
     offers,
     is_model,
+    is_session: is_uuid,
     model_name: |model, _| tools::pretty_model(model),
     in_short,
 };
@@ -364,7 +373,7 @@ impl Claude {
                 Said::Title(title.map(str::to_string))
             }
             (Some(Request::Title), Err(_)) => Said::NoTitles,
-            (Some(Request::Mode(before)), Err(why)) => Said::KeepsMode(before, why),
+            (Some(Request::Mode(before)), Err(why)) => Said::Keeps(Change::Mode(before), why),
             _ => Said::Nothing,
         }
     }
@@ -498,6 +507,8 @@ impl Speaks for Claude {
                 let model = model.unwrap_or("default");
                 self.request(json!({ "subtype": "set_model", "model": model }), None)
             }
+            // It is told that with a command, and says itself when a turn is over.
+            Tell::Effort(_) | Tell::Over => return Heard::default(),
             Tell::Title(about) => {
                 // It also keeps it in the file of the conversation: for the list of
                 // past ones, and for Claude Code in a terminal.
@@ -509,6 +520,7 @@ impl Speaks for Claude {
 
     fn command(&self, what: Choice) -> Option<String> {
         Some(match what {
+            Choice::Mode(_) => return None,
             Choice::Model(model) => format!("/model {}", model.unwrap_or("default")),
             Choice::Effort(level) => format!("/effort {}", level.unwrap_or("auto")),
             Choice::Ultracode(on) => {
@@ -611,6 +623,7 @@ mod tests {
             model: some(model),
             mode: some(mode),
             effort: some("high"),
+            ..Start::default()
         };
         launch(&start).words
     }

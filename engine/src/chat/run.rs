@@ -110,6 +110,8 @@ pub struct Process {
     complaint: Arc<Mutex<Vec<u8>>>,
     complaining: JoinHandle<()>,
     ended: Option<Instant>,
+    /// What belongs to it, and ends with it.
+    own: Vec<Who>,
 }
 
 /// `Err`: why it did not start, for the person.
@@ -172,6 +174,7 @@ impl Process {
             said: Lines::new(BufReader::with_capacity(64 * 1024, stdout.expect(piped))),
             to_write,
             ended: None,
+            own: Vec::new(),
             writing: tokio::spawn(write(stdin.expect(piped), lines)),
             complaint,
             complaining: tokio::spawn(async move {
@@ -184,6 +187,20 @@ impl Process {
                 }
             }),
         })
+    }
+
+    /// What it has started by now belongs to it.
+    pub fn knows_own(&mut self) {
+        self.own = below(self.leader);
+    }
+
+    /// Something else that it has started still runs: a server, say.
+    pub fn has_more(&self) -> bool {
+        let more = below(self.leader);
+        let more: Vec<Who> = (more.into_iter())
+            .filter(|one| !self.own.contains(one))
+            .collect();
+        !left(&more).is_empty()
     }
 
     /// Never waits. What cannot be written is lost with the process.
@@ -368,6 +385,18 @@ mod tests {
         assert!(began.elapsed() < Duration::from_secs(4));
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert!(proc::has_ended(child) && proc::has_ended(leader));
+    }
+
+    #[tokio::test]
+    async fn what_it_has_started_later_is_known() {
+        let mut agent = sh("sleep 60 & echo a; read x; sleep 60 & echo b; wait");
+        assert_eq!(agent.next().await, Some(&b"a"[..]));
+        agent.knows_own();
+        assert!(!agent.has_more());
+        agent.write(vec![Piece::Text("go".into())]);
+        assert_eq!(agent.next().await, Some(&b"b"[..]));
+        assert!(agent.has_more());
+        agent.end().await;
     }
 
     #[tokio::test]

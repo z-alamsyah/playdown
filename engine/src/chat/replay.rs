@@ -134,11 +134,11 @@ impl Play {
         let now = self.now;
         match what {
             Do::Start(How {
-                effort: _,
                 resume,
                 fork_at,
                 model,
                 mode,
+                ..
             }) => {
                 if let Some(why) = self.refuses.take() {
                     return self.chats[at].talk.did_not_start(&why, now);
@@ -168,7 +168,9 @@ impl Play {
                 }
                 self.say("claude", line);
             }
-            Do::Rest => unreachable!("Playdown before 2.0 did not do that"),
+            Do::Rest | Do::MayRest | Do::Knows | Do::End => {
+                unreachable!("Playdown before 2.0 did not do that")
+            }
             Do::ReadTitle => {
                 let title = self.title.clone();
                 self.chats[at].talk.has_title(title, now);

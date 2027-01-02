@@ -1,0 +1,201 @@
+{
+  "asked": [],
+  "commands": [
+    [
+      "init",
+      "guided AGENTS.md setup"
+    ],
+    [
+      "review",
+      "review changes [commit|branch|pr], defaults to uncommitted"
+    ],
+    [
+      "compact",
+      "Compact the session"
+    ]
+  ],
+  "meta": {
+    "busy": false,
+    "cost": 0,
+    "ctx": 1000000,
+    "effort": null,
+    "err": null,
+    "fork": false,
+    "in": 9774,
+    "levels": [
+      [
+        "low",
+        "Low"
+      ],
+      [
+        "high",
+        "High"
+      ],
+      [
+        "max",
+        "Max"
+      ]
+    ],
+    "mode": "build",
+    "model": "zai-coding-plan/glm-5.4",
+    "modelName": "Z.AI Coding Plan / GLM-5.4",
+    "models": [
+      {
+        "e": false,
+        "s": "",
+        "t": "OpenCode / DeepSeek V4.1 Flash 1214 Free",
+        "v": "opencode/deepseek-v4.1-flash-free"
+      },
+      {
+        "e": false,
+        "s": "",
+        "t": "Z.AI Coding Plan / GLM-5.4",
+        "v": "zai-coding-plan/glm-5.4"
+      }
+    ],
+    "modes": [
+      [
+        "build",
+        "Build",
+        "The default agent. Executes tools based on configured permissions.",
+        false
+      ],
+      [
+        "plan",
+        "Plan",
+        "Read-only agent for exploring the codebase and planning work before implementation.",
+        false
+      ]
+    ],
+    "out": 18,
+    "sid": "ses_d29034facffevLLqgdY11Sqp4O",
+    "st": "idle",
+    "starting": false,
+    "tok": 9792
+  },
+  "title": "Say only: back.",
+  "turns": [
+    {
+      "d": true,
+      "k": "k1",
+      "r": [
+        {
+          "ms": 0,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "d": "notes.txt",
+          "diff": [
+            [
+              "+",
+              "one"
+            ],
+            [
+              "+",
+              "two"
+            ],
+            [
+              "+",
+              "three"
+            ]
+          ],
+          "n": "Write",
+          "s": "ok",
+          "t": "tool",
+          "v": "Write"
+        },
+        {
+          "d": "notes.txt",
+          "n": "Read",
+          "s": "ok",
+          "t": "tool",
+          "v": "Read"
+        },
+        {
+          "d": "notes.txt",
+          "diff": [
+            [
+              "@",
+              "@@ -1,3 +1,3 @@"
+            ],
+            [
+              " ",
+              "one"
+            ],
+            [
+              "-",
+              "two"
+            ],
+            [
+              "+",
+              "TWO"
+            ],
+            [
+              " ",
+              "three"
+            ]
+          ],
+          "n": "Edit",
+          "s": "ok",
+          "t": "tool",
+          "v": "Edit"
+        },
+        {
+          "cmd": "wc -l notes.txt",
+          "d": "wc -l notes.txt",
+          "n": "Bash",
+          "out": "       3 notes.txt",
+          "s": "ok",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "d": "TWO",
+          "n": "Grep",
+          "s": "ok",
+          "t": "tool",
+          "v": "Search"
+        },
+        {
+          "cmd": "ls /does-not-exist",
+          "d": "ls /does-not-exist",
+          "n": "Bash",
+          "out": "ls: /does-not-exist: No such file or directory\nExit code: 1",
+          "s": "ok",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "ms": 0,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "t": "text",
+          "x": "done\n\n- 1. Wrote notes.txt (one, two, three)\n- 2. Read it back, 3 lines confirmed\n- 3. Changed line two to TWO\n- 4. `wc -l` returned 3\n- 5. Grep found TWO in notes.txt line 2\n- 6. `ls /does-not-exist` failed: \"No such file or directory\", exit code 1"
+        }
+      ],
+      "u": "Do these steps one by one with your tools, then say done: 1. write the file notes.txt with the lines one, two, three. 2. read it. 3. change the line two to TWO. 4. run `wc -l notes.txt`. 5. search for TWO in this folder. 6. run `ls /does-not-exist`."
+    },
+    {
+      "d": true,
+      "k": "k11",
+      "ms": 2646,
+      "r": [
+        {
+          "ms": 181,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "t": "text",
+          "x": "back"
+        }
+      ],
+      "te": 3586,
+      "ts": 940,
+      "u": "Say only: back."
+    }
+  ]
+}

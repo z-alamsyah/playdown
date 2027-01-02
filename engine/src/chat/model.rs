@@ -311,6 +311,11 @@ impl Model {
         self.modes.iter().any(|one| one.value == mode)
     }
 
+    pub fn takes_model(&self, model: &str) -> bool {
+        let offered = self.offered.iter().any(|one| one.value == model);
+        offered || self.who.is_model_of_its_own(model)
+    }
+
     pub fn has_level(&self, level: &str) -> bool {
         self.levels.iter().any(|(value, _)| value == level)
     }
@@ -551,10 +556,21 @@ impl Model {
                 session,
                 model,
                 mode,
+                effort,
             } => {
                 self.session = session.or(self.session.take());
                 self.model = model.or(self.model.take());
                 self.mode = mode.unwrap_or_else(|| std::mem::take(&mut self.mode));
+                self.effort = effort.unwrap_or_else(|| self.effort.take());
+            }
+            Said::Usage {
+                context,
+                window,
+                cost,
+            } => {
+                self.context = context;
+                self.window = Some((window, self.model.clone().unwrap_or_default()));
+                self.cost = cost.or(self.cost.take());
             }
             Said::Compacted => {
                 let place = Place::Turn(self.last());
@@ -599,13 +615,14 @@ impl Model {
             }
             Said::Found(found) => self.found(found),
             Said::TaskOver(over) => self.task_over(*over),
-            Said::Ended(ended) => self.ended(*ended),
+            Said::Ended(ended) => self.ended(*ended, now),
             Said::Prompt(prompt) => self.prompt(*prompt),
             Said::Interrupted => self.note("Stopped.", Level::Info, None),
             Said::Offers(offers) => self.offers(offers),
             // Those are for the one who speaks with it.
             Said::Ready | Said::Wants(_) | Said::Nothing => {}
-            Said::Title(_) | Said::NoTitles | Said::KeepsMode(..) => {}
+            Said::Title(_) | Said::NoTitles | Said::Keeps(..) | Said::Fails(_) => {}
+            Said::Lingers | Said::Reads(_) | Said::Past(..) => {}
         }
         self.fit();
     }
@@ -1019,15 +1036,17 @@ impl Model {
         self.message = None;
     }
 
-    fn ended(&mut self, ended: Ended) {
+    fn ended(&mut self, ended: Ended, now: u64) {
         self.busy = false;
         self.settle();
         self.running.retain(|one| !one.waits);
         let turn = self.last_turn();
         turn.done = true;
+        // Not every agent says how long it took.
+        let took = || Some(now.saturating_sub(turn.at?).into());
         turn.outcome = Some(Outcome {
             cost: ended.cost.clone(),
-            ms: ended.ms,
+            ms: ended.ms.or_else(took),
         });
         self.cost = ended.cost.or(self.cost.take());
         self.usage(&ended.used);
@@ -1110,6 +1129,20 @@ impl Model {
             said => return self.take(said, 0, 0),
         }
         self.fit();
+    }
+
+    pub fn is_reading(&self) -> bool {
+        self.reading
+    }
+
+    /// The last turn has a call that has not answered.
+    pub fn has_call(&self) -> bool {
+        let rows = self.turns.back().map(|turn| turn.rows.iter());
+        let mut calls = rows
+            .into_iter()
+            .flatten()
+            .filter_map(|row| self.tools.get(&row.id));
+        calls.any(|tool| !tool.done)
     }
 
     pub fn was_read(&mut self) {

@@ -1,0 +1,117 @@
+{
+  "asked": [
+    {
+      "always": "Always allow",
+      "cmd": "echo waits",
+      "d": "echo waits",
+      "n": "Bash",
+      "r": "acp-1",
+      "v": "Bash"
+    }
+  ],
+  "commands": [
+    [
+      "init",
+      "guided AGENTS.md setup"
+    ],
+    [
+      "review",
+      "review changes [commit|branch|pr], defaults to uncommitted"
+    ],
+    [
+      "compact",
+      "Compact the session"
+    ]
+  ],
+  "meta": {
+    "busy": false,
+    "cost": 0,
+    "ctx": 1000000,
+    "effort": null,
+    "err": null,
+    "fork": false,
+    "in": 9289,
+    "levels": [
+      [
+        "low",
+        "Low"
+      ],
+      [
+        "high",
+        "High"
+      ],
+      [
+        "max",
+        "Max"
+      ]
+    ],
+    "mode": "build",
+    "model": "zai-coding-plan/glm-5.4",
+    "modelName": "Z.AI Coding Plan / GLM-5.4",
+    "models": [
+      {
+        "e": false,
+        "s": "",
+        "t": "OpenCode / DeepSeek V4.1 Flash 1214 Free",
+        "v": "opencode/deepseek-v4.1-flash-free"
+      },
+      {
+        "e": false,
+        "s": "",
+        "t": "Z.AI Coding Plan / GLM-5.4",
+        "v": "zai-coding-plan/glm-5.4"
+      }
+    ],
+    "modes": [
+      [
+        "build",
+        "Build",
+        "The default agent. Executes tools based on configured permissions.",
+        false
+      ],
+      [
+        "plan",
+        "Plan",
+        "Read-only agent for exploring the codebase and planning work before implementation.",
+        false
+      ]
+    ],
+    "out": 47,
+    "sid": "ses_d29044aebffedeIOUWUHh9ZwQc",
+    "st": "idle",
+    "starting": false,
+    "tok": 9336
+  },
+  "title": "Run echo waits command",
+  "turns": [
+    {
+      "d": true,
+      "k": "k1",
+      "ms": 4093,
+      "r": [
+        {
+          "ms": 1122,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "cmd": "echo waits",
+          "d": "echo waits",
+          "n": "Bash",
+          "out": "The user declined this tool call",
+          "s": "err",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "l": "info",
+          "t": "note",
+          "x": "Stopped."
+        }
+      ],
+      "te": 5231,
+      "ts": 1138,
+      "u": "Run `echo waits` with your shell tool."
+    }
+  ]
+}

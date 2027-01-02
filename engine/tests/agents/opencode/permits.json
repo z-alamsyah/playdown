@@ -1,0 +1,157 @@
+{
+  "asked": [
+    {
+      "always": "Always allow",
+      "cmd": "echo first",
+      "d": "echo first",
+      "n": "Bash",
+      "r": "acp-1",
+      "v": "Bash"
+    },
+    {
+      "always": "Always allow",
+      "cmd": "echo second",
+      "d": "echo second",
+      "n": "Bash",
+      "r": "acp-2",
+      "v": "Bash"
+    }
+  ],
+  "commands": [
+    [
+      "init",
+      "guided AGENTS.md setup"
+    ],
+    [
+      "review",
+      "review changes [commit|branch|pr], defaults to uncommitted"
+    ],
+    [
+      "compact",
+      "Compact the session"
+    ]
+  ],
+  "meta": {
+    "busy": false,
+    "cost": 0,
+    "ctx": 1000000,
+    "effort": null,
+    "err": null,
+    "fork": false,
+    "in": 37824,
+    "levels": [
+      [
+        "low",
+        "Low"
+      ],
+      [
+        "high",
+        "High"
+      ],
+      [
+        "max",
+        "Max"
+      ]
+    ],
+    "mode": "build",
+    "model": "zai-coding-plan/glm-5.4",
+    "modelName": "Z.AI Coding Plan / GLM-5.4",
+    "models": [
+      {
+        "e": false,
+        "s": "",
+        "t": "OpenCode / DeepSeek V4.1 Flash 1214 Free",
+        "v": "opencode/deepseek-v4.1-flash-free"
+      },
+      {
+        "e": false,
+        "s": "",
+        "t": "Z.AI Coding Plan / GLM-5.4",
+        "v": "zai-coding-plan/glm-5.4"
+      }
+    ],
+    "modes": [
+      [
+        "build",
+        "Build",
+        "The default agent. Executes tools based on configured permissions.",
+        false
+      ],
+      [
+        "plan",
+        "Plan",
+        "Read-only agent for exploring the codebase and planning work before implementation.",
+        false
+      ]
+    ],
+    "out": 250,
+    "sid": "ses_d2903002bffeWsiYTRRxlPt1bA",
+    "st": "idle",
+    "starting": false,
+    "tok": 9612
+  },
+  "title": "Running echo first",
+  "turns": [
+    {
+      "d": true,
+      "k": "k1",
+      "ms": 2657,
+      "r": [
+        {
+          "cmd": "echo first",
+          "d": "echo first",
+          "n": "Bash",
+          "out": "The user declined this tool call",
+          "s": "err",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "l": "info",
+          "t": "note",
+          "x": "Stopped, because that was not allowed."
+        }
+      ],
+      "te": 3498,
+      "ts": 841,
+      "u": "Run `echo first` with your shell tool. If it is refused, do not try again, say so."
+    },
+    {
+      "d": true,
+      "k": "k4",
+      "ms": 8515,
+      "r": [
+        {
+          "ms": 1683,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "cmd": "echo second",
+          "d": "echo second",
+          "n": "Bash",
+          "out": "second",
+          "s": "ok",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "cmd": "echo third",
+          "d": "echo third",
+          "n": "Bash",
+          "out": "third",
+          "s": "ok",
+          "t": "tool",
+          "v": "Bash"
+        },
+        {
+          "t": "text",
+          "x": "Done. Both ran: `echo second` printed `second`, `echo third` printed `third`."
+        }
+      ],
+      "te": 12013,
+      "ts": 3498,
+      "u": "Run `echo second` with your shell tool, then `echo third` in another call. Then say done."
+    }
+  ]
+}

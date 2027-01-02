@@ -1,0 +1,117 @@
+{
+  "asked": [],
+  "commands": [
+    [
+      "init",
+      "guided AGENTS.md setup"
+    ],
+    [
+      "review",
+      "review changes [commit|branch|pr], defaults to uncommitted"
+    ],
+    [
+      "compact",
+      "Compact the session"
+    ]
+  ],
+  "meta": {
+    "busy": false,
+    "cost": 0,
+    "ctx": 1000000,
+    "effort": null,
+    "err": null,
+    "fork": false,
+    "in": 18664,
+    "levels": [
+      [
+        "low",
+        "Low"
+      ],
+      [
+        "high",
+        "High"
+      ],
+      [
+        "max",
+        "Max"
+      ]
+    ],
+    "mode": "build",
+    "model": "zai-coding-plan/glm-5.4",
+    "modelName": "Z.AI Coding Plan / GLM-5.4",
+    "models": [
+      {
+        "e": false,
+        "s": "",
+        "t": "OpenCode / DeepSeek V4.1 Flash 1214 Free",
+        "v": "opencode/deepseek-v4.1-flash-free"
+      },
+      {
+        "e": false,
+        "s": "",
+        "t": "Z.AI Coding Plan / GLM-5.4",
+        "v": "zai-coding-plan/glm-5.4"
+      }
+    ],
+    "modes": [
+      [
+        "build",
+        "Build",
+        "The default agent. Executes tools based on configured permissions.",
+        false
+      ],
+      [
+        "plan",
+        "Plan",
+        "Read-only agent for exploring the codebase and planning work before implementation.",
+        false
+      ]
+    ],
+    "out": 98,
+    "sid": "ses_d29099eaaffe1mjQy3trr7R36r",
+    "st": "idle",
+    "starting": false,
+    "tok": 9397
+  },
+  "title": "Sentences about the sea",
+  "turns": [
+    {
+      "d": true,
+      "k": "k1",
+      "ms": 3962,
+      "r": [
+        {
+          "ms": 617,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "t": "text",
+          "x": "The sea covers more than two thirds of Earth's surface and holds nearly all of its water. Its currents move heat around the planet, shaping weather and climate far inland."
+        }
+      ],
+      "te": 5160,
+      "ts": 1198,
+      "u": "Answer with two short sentences about the sea. Use no tools."
+    },
+    {
+      "d": true,
+      "k": "k4",
+      "ms": 3346,
+      "r": [
+        {
+          "ms": 135,
+          "on": false,
+          "t": "think"
+        },
+        {
+          "t": "text",
+          "x": "Vast."
+        }
+      ],
+      "te": 8506,
+      "ts": 5160,
+      "u": "Now with one word."
+    }
+  ]
+}

@@ -29,6 +29,8 @@ const ABOUT: usize = 1_000;
 /// An agent is ended when it had nothing to do for so long. It takes some hundred MB,
 /// and goes on with the next message as if it had been there.
 pub const RESTS_AFTER: u64 = 30 * 60 * 1000;
+/// What an agent does by itself is over when nothing was heard of it for so long.
+const LINGERS: u64 = 5_000;
 /// IDs of messages that are remembered.
 const CIDS: usize = 200;
 
@@ -59,6 +61,13 @@ pub enum Do {
     Write(Vec<Piece>),
     /// End the agent: there is nothing to do.
     Rest,
+    /// The same if nothing of what it has started since [`Do::Knows`] still runs.
+    /// The answer is [`Talk::may_end`].
+    MayRest,
+    /// What it has started by now belongs to it.
+    Knows,
+    /// End it, and say that it did not end by itself ([`Talk::ended`]).
+    End,
     ReadTitle,
     ReadFlow {
         call: String,
@@ -127,6 +136,11 @@ pub struct Talk {
     waking: Option<u64>,
     /// Something in the background ended while a turn went on.
     ended_meanwhile: bool,
+    /// When something that it does by itself is taken to be over.
+    lingers: Option<u64>,
+    /// When it is not waited for any longer.
+    gives_up: Option<u64>,
+    gave_up: bool,
     flows_at: Option<u64>,
     flows_turn: usize,
     /// It came from the agent.
@@ -172,6 +186,9 @@ impl Talk {
             cids: VecDeque::new(),
             waking: None,
             ended_meanwhile: false,
+            lingers: None,
+            gives_up: None,
+            gave_up: false,
             flows_at: None,
             flows_turn: 0,
             summary: None,
@@ -190,6 +207,21 @@ impl Talk {
     /// It goes on with a conversation that is on disk.
     pub fn resume(&mut self, session: String) {
         self.resume = Some(session);
+    }
+
+    /// Nothing of its conversation can be shown before the agent runs.
+    fn is_unread(&self) -> bool {
+        !self.agent.has_files && self.resume.is_some() && self.chat.session.is_none()
+    }
+
+    /// Someone looks at it. What an agent offers, and what was said before, is only
+    /// known from itself when it has no files.
+    pub fn is_seen(&mut self, now: u64) {
+        let knows = self.agent.has_files || self.chat.session.is_some();
+        if !knows && !self.failed && self.process == Process::Off {
+            self.start(now);
+            self.tell();
+        }
     }
 
     pub fn fork(&mut self, fork: Fork) {
@@ -253,10 +285,11 @@ impl Talk {
     /// Why a message cannot be sent now. One that is sent into a running turn
     /// would become a part of it.
     pub fn is_taken(&self) -> Option<&'static str> {
-        if self.is_starting() {
+        // It may also have been started only to be looked at.
+        if self.is_starting() && (self.first.is_some() || self.queued.is_some()) {
             Some("starting")
         } else {
-            self.chat.busy.then_some("busy")
+            (self.chat.busy && self.lingers.is_none()).then_some("busy")
         }
     }
 
@@ -281,6 +314,20 @@ impl Talk {
         if words.is_empty() && message.pictures.is_empty() {
             return;
         }
+        if self.is_unread() {
+            // It comes after all that was said before.
+            self.queued = Some(Queued {
+                message,
+                held: false,
+            });
+            if self.process == Process::Off {
+                self.start(now);
+            }
+            return self.tell();
+        }
+        if self.lingers.is_some() {
+            self.is_over(now);
+        }
         if self.title.is_none() && !words.starts_with('/') {
             let (body, files) = split_attached(words);
             // Not the paths, if there are only files.
@@ -304,7 +351,7 @@ impl Talk {
             Process::Starts => self.first = Some((text, pictures)),
             Process::Off => {
                 self.first = Some((text, pictures));
-                self.start();
+                self.start(now);
             }
         }
         self.tell();
@@ -313,6 +360,10 @@ impl Talk {
     /// What a command changes of what is shown below the chat, whoever sent it.
     fn follow(&mut self, change: Change) {
         match change {
+            Change::Mode(mode) => {
+                self.want_mode.clone_from(&mode);
+                self.chat.mode = mode;
+            }
             Change::Lasts => self.lasting = true,
             Change::Model(model) => self.want_model = model,
             Change::Ultracode(on) => self.chat.ultracode = on,
@@ -326,8 +377,9 @@ impl Talk {
         }
     }
 
-    fn start(&mut self) {
+    fn start(&mut self, now: u64) {
         self.process = Process::Starts;
+        self.gives_up = self.agent.patience.as_ref().map(|most| now + most.starts);
         self.lasting = false;
         self.error = None;
         self.failed = false;
@@ -340,6 +392,8 @@ impl Talk {
             model: self.want_model.clone(),
             mode: Some(self.want_mode.clone()).filter(|mode| mode != self.agent.mode),
             effort: self.want_effort.clone(),
+            again: self.is_unread(),
+            lists: None,
         };
         self.began = Some(start.clone());
         self.todo.push(Do::Start(start));
@@ -353,6 +407,12 @@ impl Talk {
         self.hold();
         self.asks.clear();
         self.says(Tell::Stop, now);
+        if self.lingers.is_some() {
+            // It does not say that it has stopped either.
+            self.is_over(now);
+        } else if self.chat.busy {
+            self.gives_up = self.agent.patience.as_ref().map(|most| now + most.stops);
+        }
         self.tell();
     }
 
@@ -380,7 +440,15 @@ impl Talk {
 
     /// `None`: the agent decides.
     pub fn set_effort(&mut self, level: Option<&str>, now: u64) {
-        self.choose(Choice::Effort(level), now);
+        let what = Choice::Effort(level);
+        if self.speaks.command(what).is_some() {
+            return self.choose(what, now);
+        }
+        self.follow(Change::Effort(level.map(str::to_string)));
+        self.want_effort.clone_from(&self.chat.effort);
+        if self.runs() {
+            self.says(Tell::Effort(level), now);
+        }
     }
 
     pub fn set_ultracode(&mut self, on: bool, now: u64) {
@@ -436,6 +504,9 @@ impl Talk {
         }
         let (ask, why) = (id, why.trim());
         self.says(Tell::Deny { ask, why }, now);
+        if !why.is_empty() && !self.agent.hears_why {
+            self.adds(why, now);
+        }
         true
     }
 
@@ -448,6 +519,14 @@ impl Talk {
             held: false,
         });
         self.flush(now);
+    }
+
+    /// It comes before what waits already.
+    fn adds(&mut self, words: &str, now: u64) {
+        match &mut self.queued {
+            Some(queued) => queued.message.text = format!("{words}\n\n{}", queued.message.text),
+            None => self.queue(Message::new(words.into()), now),
+        }
     }
 
     /// The person has it back, and may send it again.
@@ -492,38 +571,58 @@ impl Talk {
     /// It can be spoken to.
     fn is_ready(&mut self, now: u64) {
         self.process = Process::Runs;
+        self.gives_up = None;
+        if !self.agent.tells_all {
+            self.todo.push(Do::Knows);
+        }
+        if self.agent.chosen_first {
+            self.choose_again(now);
+        }
         if let Some((text, pictures)) = self.first.take() {
             self.says(Tell::Say { text, pictures }, now);
         }
-        // Chosen while it was starting.
-        if let Some(began) = self.began.take() {
-            if began.mode.as_deref().unwrap_or(self.agent.mode) != self.want_mode {
-                let mode = self.want_mode.clone();
-                self.set_mode(&mode, now);
-            }
-            if began.model != self.want_model {
-                let model = self.want_model.clone();
-                self.says(Tell::Model(model.as_deref()), now);
-            }
-        }
+        self.choose_again(now);
         if !self.flush(now) {
             self.tell();
         }
     }
 
+    /// What was chosen while it was starting.
+    fn choose_again(&mut self, now: u64) {
+        let Some(began) = self.began.take() else {
+            return;
+        };
+        if began.mode.as_deref().unwrap_or(self.agent.mode) != self.want_mode {
+            let mode = self.want_mode.clone();
+            self.set_mode(&mode, now);
+        }
+        if began.model != self.want_model {
+            let model = self.want_model.clone();
+            self.says(Tell::Model(model.as_deref()), now);
+        }
+        if began.effort != self.want_effort {
+            let effort = self.want_effort.clone();
+            self.says(Tell::Effort(effort.as_deref()), now);
+        }
+    }
+
     pub fn did_not_start(&mut self, why: &str, now: u64) {
         self.process = Process::Off;
+        self.gives_up = None;
         self.error = Some(why.into());
         self.failed = true;
-        self.first = None;
         self.hold();
-        self.chat
-            .process_ended(Some(&format!("Could not send: {why}")), now);
+        // With nothing to send there is no place for it in the chat.
+        let said = self.first.take().is_some() || self.agent.has_files;
+        let said = said.then(|| format!("Could not send: {why}"));
+        self.chat.process_ended(said.as_deref(), now);
         self.tell();
     }
 
     pub fn ended(&mut self, code: Option<i32>, stderr: &str, now: u64) {
+        let (starting, gave_up) = (self.is_starting(), std::mem::take(&mut self.gave_up));
         self.process = Process::Off;
+        (self.lingers, self.gives_up) = (None, None);
         self.asks.clear();
         self.title_asked = false;
         self.waking = None;
@@ -548,15 +647,23 @@ impl Talk {
             let code = code
                 .map(|code| format!(" (exit {code})"))
                 .unwrap_or_default();
+            let bad = bad || starting || gave_up;
             (bad || self.chat.busy && !last.is_empty()).then(|| {
                 let said = if last.is_empty() {
                     last
                 } else {
                     format!("\n{last}")
                 };
-                format!("{name} stopped{code}.{said}")
+                match gave_up {
+                    true if starting => format!("{name} took too long to start.{said}"),
+                    true => format!("{name} did not stop, so it was ended.{said}"),
+                    false => format!("{name} stopped{code}.{said}"),
+                }
             })
         };
+        if starting {
+            return self.did_not_start(&why.unwrap_or_default(), now);
+        }
         self.failed = why.is_some();
         self.chat.process_ended(why.as_deref(), now);
         self.tell();
@@ -590,12 +697,29 @@ impl Talk {
                 (self.title_asked, self.no_titles) = (false, true);
                 return;
             }
-            Said::KeepsMode(mode, why) => {
-                self.want_mode.clone_from(&mode);
-                self.chat.mode = mode;
-                self.error = Some(format!("Could not switch mode: {why}"));
+            Said::Keeps(what, why) => {
+                let name = match &what {
+                    Change::Model(_) => "model",
+                    Change::Effort(_) => "effort",
+                    _ => "mode",
+                };
+                self.error = Some(format!("Could not switch {name}: {why}"));
+                self.keeps(what);
                 return;
             }
+            Said::Fails(why) => {
+                self.did_not_start(&why, now);
+                return self.todo.push(Do::Rest);
+            }
+            Said::Lingers => {
+                if self.chat.busy {
+                    self.lingers = Some(now + LINGERS);
+                }
+                return;
+            }
+            Said::Reads(true) => return self.chat.reads(),
+            Said::Reads(false) => return self.chat.was_read(),
+            said if self.chat.is_reading() => return self.chat.read(said, size),
             said => said,
         };
         let before = self.status();
@@ -625,6 +749,7 @@ impl Talk {
             self.waking = (!self.chat.stopping).then_some(now + WAKES);
         }
         if is_end {
+            (self.lingers, self.gives_up) = (None, None);
             if bad && !(self.chat.stopping && cut_short) {
                 self.hold();
             }
@@ -642,6 +767,37 @@ impl Talk {
         } else if !self.flush(now) && self.status() != before {
             self.tell();
         }
+    }
+
+    /// Something else was wanted. If that was chosen while it started, and not before,
+    /// it is still to be asked for.
+    fn keeps(&mut self, what: Change) {
+        let meanwhile = |began: &Start| match &what {
+            Change::Model(_) => began.model != self.want_model,
+            Change::Effort(_) => began.effort != self.want_effort,
+            _ => began.mode.as_deref() != Some(&self.want_mode),
+        };
+        if self.began.as_ref().is_some_and(meanwhile) {
+            return;
+        }
+        if let Some(began) = &mut self.began {
+            match &what {
+                Change::Model(model) => began.model.clone_from(model),
+                Change::Mode(mode) => began.mode = Some(mode.clone()),
+                // As `follow` has it.
+                _ => began.effort = None,
+            }
+        }
+        if matches!(what, Change::Effort(_)) {
+            self.want_effort = None;
+        }
+        self.follow(what);
+    }
+
+    /// What it did by itself.
+    fn is_over(&mut self, now: u64) {
+        self.says(Tell::Over, now);
+        self.heard(Said::Ended(Box::default()), 0, now);
     }
 
     fn wait_for_title(&mut self, now: u64) {
@@ -704,10 +860,9 @@ impl Talk {
     /// When [`Talk::tick`] has something to do.
     pub fn next(&self) -> Option<u64> {
         let title = self.title_at.filter(|at| *at < u64::MAX);
-        [self.waking, self.flows_at, title, self.rests_at()]
-            .into_iter()
-            .flatten()
-            .min()
+        let waits = [self.lingers, self.gives_up, self.waking, self.flows_at];
+        let waits = waits.into_iter().chain([title, self.rests_at()]);
+        waits.flatten().min()
     }
 
     pub fn tick(&mut self, now: u64) {
@@ -721,14 +876,43 @@ impl Talk {
         if due(self.flows_at) {
             self.look_at_flows(now);
         }
+        if due(self.lingers) {
+            if self.chat.has_call() {
+                self.lingers = Some(now + LINGERS);
+            } else {
+                self.is_over(now);
+            }
+        }
+        if due(self.gives_up) {
+            (self.gives_up, self.gave_up) = (None, true);
+            self.todo.push(Do::End);
+        }
         if due(self.title_at) {
             // Until its answer is there.
             self.title_at = Some(u64::MAX);
             self.todo.push(Do::ReadTitle);
         }
         if due(self.rests_at()) && self.may_rest() {
+            if self.agent.tells_all {
+                self.rest(now);
+                self.todo.push(Do::Rest);
+            } else {
+                // Not again until there is an answer.
+                self.idle = Some(now);
+                self.todo.push(Do::MayRest);
+            }
+        }
+    }
+
+    /// The answer to [`Do::MayRest`]. `false`: something would end with it. It is
+    /// asked again after the same time.
+    pub fn may_end(&mut self, yes: bool, now: u64) -> bool {
+        self.idle = Some(now);
+        let rests = yes && self.may_rest();
+        if rests {
             self.rest(now);
         }
+        rests
     }
 
     /// To be called after everything that happens.
@@ -744,7 +928,9 @@ impl Talk {
     /// be started again just as it is.
     fn may_rest(&self) -> bool {
         let quiet = self.status() == Status::Idle && self.chat.running.is_empty();
-        let again = self.session().is_some() && self.chat.has_mode(&self.chat.mode);
+        let mode = &self.chat.mode;
+        let again =
+            self.session().is_some() && (*mode == self.agent.mode || self.chat.has_mode(mode));
         self.runs() && quiet && again && !self.lasting && !self.chat.ultracode
     }
 
@@ -758,7 +944,6 @@ impl Talk {
             self.want_effort.clone_from(&self.chat.effort);
         }
         self.chat.process_ended(None, now);
-        self.todo.push(Do::Rest);
     }
 
     fn look_at_flows(&mut self, now: u64) {
@@ -820,6 +1005,9 @@ impl Talk {
     }
 
     fn fork_at(&self, end: usize) -> Result<Option<Fork>, &'static str> {
+        if !self.agent.forks {
+            return Err("unsupported");
+        }
         let lasts = self.chat.gone.iter().map(|turn| turn.last.as_ref());
         let lasts = lasts.chain(self.chat.turns.iter().map(|turn| turn.last.as_ref()));
         match lasts.take(end).flatten().last() {

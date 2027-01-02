@@ -587,12 +587,21 @@ impl Chats {
                     agent.write(line);
                 }
             }
-            Do::Rest => {
-                if let Some(idle) = agent.take() {
-                    idle.end().await;
+            Do::Rest => self.rest(chat, agent).await,
+            Do::MayRest => {
+                let more = agent.as_ref().is_some_and(Process::has_more);
+                if chat.with(|talk, now| talk.may_end(!more, now)) {
+                    self.rest(chat, agent).await;
                 }
+            }
+            Do::Knows => agent.iter_mut().for_each(Process::knows_own),
+            Do::End => {
+                let how = match agent.take() {
+                    Some(agent) => agent.end().await,
+                    None => (None, String::new()),
+                };
                 chat.inner.lock().unwrap().leader = None;
-                self.changed.notify_one();
+                chat.with(|talk, now| talk.ended(how.0, &how.1, now));
             }
             // Nobody asks for these anymore when it is closed.
             other => tokio::select! {
@@ -600,6 +609,14 @@ impl Chats {
                 _ = chat.until(State::Closing) => {}
             },
         }
+    }
+
+    async fn rest(&self, chat: &Chat, agent: &mut Option<Process>) {
+        if let Some(idle) = agent.take() {
+            idle.end().await;
+        }
+        chat.inner.lock().unwrap().leader = None;
+        self.changed.notify_one();
     }
 
     async fn read(&self, chat: &Chat, what: Do) {
@@ -622,7 +639,7 @@ impl Chats {
                     chat.with(|talk, _| talk.has_flow(&call, &read));
                 }
             }
-            Do::Start(_) | Do::Write(_) | Do::Rest => {}
+            _ => {}
         }
     }
 
