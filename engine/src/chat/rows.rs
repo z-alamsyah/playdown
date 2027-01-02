@@ -3,8 +3,9 @@
 //!
 //! What is too long to be kept is read from the files of Claude Code.
 
-use super::disk;
-use super::model::{Input, Model, Row, Turn, What};
+use super::agent::claude::disk;
+use super::event::Input;
+use super::model::{Model, Row, Turn, What};
 use super::ops::PART_BYTES;
 use super::shape::{self, runs, shown};
 use super::text::Text;

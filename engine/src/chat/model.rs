@@ -4,12 +4,13 @@
 //!
 //! Only the newest part is kept in memory. No clock, no disk, no process.
 
+use super::agent;
+use super::event::{Block, Call, Command, Ended, Found, Input, Kind, Level, Listed, Mode};
+use super::event::{Offered, Offers, Prompt, Reply, Said, Sort, Step, Task, TaskOver, Used};
 use super::flow::{self, Flow, OnDisk, Over};
-use super::said::{self, Block, Ended, Found, Kind, Level, Listed, Reply, Said, Sort, Step, Task};
-use super::said::{Prompt, TaskOver};
 use super::text::{Limits, Text, ALL, LONG};
-use super::tools::{self, any_text, text, Diff, Title};
-use serde_json::{Number, Value};
+use super::tools::{self, Title};
+use serde_json::Number;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -48,18 +49,6 @@ pub enum What {
     Tool,
 }
 
-/// What a call is asked to do, as far as it is shown.
-pub enum Input {
-    Nothing,
-    Command(Text),
-    /// The state of each, and what it is about.
-    ToDo(Vec<(Value, String)>),
-    Plan(Text),
-    Diff(Diff),
-    /// The background task to stop.
-    Stops(String),
-}
-
 /// How something that goes on in the background is.
 #[derive(Default, Clone)]
 pub struct Behind {
@@ -86,8 +75,6 @@ pub struct Tool {
     turn: u64,
     pub title: Title,
     pub input: Input,
-    /// The input while it is being written.
-    writing: String,
     pub found: Option<Text>,
     pub error: bool,
     pub done: bool,
@@ -112,7 +99,7 @@ pub struct Running {
 pub enum Whole {
     /// As a client sent it.
     File(PathBuf),
-    /// In the files of Claude Code: the line that it is in, and its place there.
+    /// In the files of the agent: the line that it is in, and its place there.
     OnDisk(String, usize),
 }
 
@@ -155,7 +142,7 @@ pub struct Turn {
     pub rows: Vec<Row>,
     pub done: bool,
     pub outcome: Option<Outcome>,
-    /// The last line of Claude in it: where a fork can begin.
+    /// The last line of the agent in it: where a fork can begin.
     pub last: Option<String>,
     pub at: Option<u64>,
     pub until: Option<u64>,
@@ -193,18 +180,6 @@ pub struct Gone {
     pub until: Option<u64>,
 }
 
-pub struct Command {
-    pub name: String,
-    pub hint: String,
-    pub about: String,
-}
-
-pub struct Offered {
-    pub value: String,
-    pub name: String,
-    pub about: String,
-}
-
 /// Where rows go.
 #[derive(Clone, Copy)]
 enum Place {
@@ -214,13 +189,13 @@ enum Place {
     Nowhere,
 }
 
-#[derive(Default)]
 pub struct Model {
+    pub who: &'static agent::Agent,
     cwd: String,
     pub turns: VecDeque<Turn>,
     pub gone: Vec<Gone>,
     pub tools: HashMap<u32, Tool>,
-    /// By the names that Claude Code has for them.
+    /// By the names that the agent has for them.
     calls: HashMap<String, u32>,
     tasks: HashMap<String, u32>,
     /// Those that were said to have ended: it is told twice.
@@ -239,6 +214,9 @@ pub struct Model {
     /// Goes up when `commands` change.
     pub commands_version: u64,
     pub offered: Vec<Offered>,
+    pub levels: Vec<(String, String)>,
+    pub modes: Vec<Mode>,
+    pub has_ultracode: bool,
     pub effort: Option<String>,
     pub ultracode: bool,
     /// The person has stopped the turn: that is no error.
@@ -265,21 +243,76 @@ pub struct Model {
 struct Place2(u64, u32);
 
 impl Model {
-    pub fn new(cwd: &str) -> Model {
-        Model {
+    pub fn new(who: &'static agent::Agent, cwd: &str) -> Model {
+        let mut new = Model {
+            who,
             cwd: cwd.into(),
-            mode: "default".into(),
-            ..Model::default()
-        }
+            turns: VecDeque::new(),
+            gone: Vec::new(),
+            tools: HashMap::new(),
+            calls: HashMap::new(),
+            tasks: HashMap::new(),
+            over: HashSet::new(),
+            message: None,
+            parts: HashMap::new(),
+            whole: HashMap::new(),
+            flows: Vec::new(),
+            running: Vec::new(),
+            session: None,
+            model: None,
+            mode: who.mode.into(),
+            commands: Vec::new(),
+            commands_version: 0,
+            offered: Vec::new(),
+            levels: Vec::new(),
+            modes: Vec::new(),
+            has_ultracode: false,
+            effort: None,
+            ultracode: false,
+            stopping: false,
+            busy: false,
+            context: 0,
+            cost: None,
+            window: None,
+            used: (0, 0),
+            truncated: false,
+            reading: false,
+            all: false,
+            next: 0,
+            changes: 0,
+            bytes: 0,
+            uncounted: 0,
+        };
+        new.offers((who.offers)());
+        new
     }
 
     /// One that keeps texts as long as they are, to look something up in.
-    pub fn of_all(cwd: &str) -> Model {
+    pub fn of_all(who: &'static agent::Agent, cwd: &str) -> Model {
         Model {
             all: true,
             reading: true,
-            ..Model::new(cwd)
+            ..Model::new(who, cwd)
         }
+    }
+
+    fn offers(&mut self, new: Offers) {
+        self.offered = new.models.unwrap_or(std::mem::take(&mut self.offered));
+        self.levels = new.levels.unwrap_or(std::mem::take(&mut self.levels));
+        self.modes = new.modes.unwrap_or(std::mem::take(&mut self.modes));
+        self.has_ultracode = new.ultracode.unwrap_or(self.has_ultracode);
+        if let Some(commands) = new.commands {
+            self.commands = commands;
+            self.commands_version += 1;
+        }
+    }
+
+    pub fn has_mode(&self, mode: &str) -> bool {
+        self.modes.iter().any(|one| one.value == mode)
+    }
+
+    pub fn has_level(&self, level: &str) -> bool {
+        self.levels.iter().any(|(value, _)| value == level)
     }
 
     fn limits(&self) -> &'static Limits {
@@ -415,7 +448,7 @@ impl Model {
         self.turns.back_mut().expect("there is one now")
     }
 
-    /// For what Claude does without having been asked: a turn of its own, so that
+    /// For what the agent does without having been asked: a turn of its own, so that
     /// the one that has ended keeps its time and cost.
     fn own(&mut self) -> u64 {
         match self.turns.back() {
@@ -555,20 +588,24 @@ impl Model {
                     }
                 }
             }
-            Said::InputGrows(index, more) => {
-                let id = self.part(index).map(|(_, row)| row.id);
-                if let Some(tool) = id.and_then(|id| self.tools.get_mut(&id)) {
-                    tool.writing.push_str(&more);
-                }
-            }
             Said::BlockEnds(index) => self.part_ends(index, now),
             Said::Reply(reply) => self.reply(*reply, Some(now)),
-            Said::Found { found, about } => self.found(found, &about),
+            Said::Call(call) => {
+                let id = call.id.as_ref().and_then(|id| self.calls.get(id)).copied();
+                if let Some(id) = id {
+                    self.touch_tool(id);
+                    self.asked(id, call);
+                }
+            }
+            Said::Found(found) => self.found(found),
             Said::TaskOver(over) => self.task_over(*over),
             Said::Ended(ended) => self.ended(*ended),
             Said::Prompt(prompt) => self.prompt(*prompt),
             Said::Interrupted => self.note("Stopped.", Level::Info, None),
-            Said::Wants { .. } | Said::Answers { .. } | Said::Nothing => {}
+            Said::Offers(offers) => self.offers(offers),
+            // Those are for the one who speaks with it.
+            Said::Ready | Said::Wants(_) | Said::Nothing => {}
+            Said::Title(_) | Said::NoTitles | Said::KeepsMode(..) => {}
         }
         self.fit();
     }
@@ -592,11 +629,9 @@ impl Model {
                 };
                 self.push(Place::Turn(ix), thinking)
             }
-            // The input comes after it.
-            Block::Tool { id, name, .. } => {
-                self.new_tool(Place::Turn(ix), id, name, &Value::Null, None)
-            }
-            Block::Found(found) => return self.found(vec![found], &Value::Null),
+            // What it is asked to do comes after it.
+            Block::Tool(call) => self.new_tool(Place::Turn(ix), call),
+            Block::Found(found) => return self.found(vec![found]),
         };
         self.parts.insert((message, index), (Place2(ix, id), sort));
     }
@@ -609,14 +644,12 @@ impl Model {
             *on = false;
             *ms = Some(now.saturating_sub(*since).into());
         }
-        let id = row.id;
-        let (cwd, limits) = (self.cwd.clone(), self.limits());
+    }
+
+    /// What a call is asked to do is known.
+    fn asked(&mut self, id: u32, call: Call) {
         if let Some(tool) = self.tools.get_mut(&id) {
-            // One that is not whole comes with the message.
-            if let Ok(input) = serde_json::from_str(&tool.writing) {
-                let first = said::first_text_of(&tool.writing);
-                tool.asked(&input, first.as_deref(), &cwd, limits);
-            }
+            tool.asked(call);
         }
     }
 
@@ -688,64 +721,47 @@ impl Model {
                 let (on, since) = (false, 0);
                 self.push(place, What::Thinking { on, since, ms });
             }
-            (Block::Tool { input, first, .. }, Some(row)) => {
+            (Block::Tool(call), Some(row)) => {
                 let id = row.id;
-                if let Some(tool) = self.tools.get_mut(&id) {
-                    tool.asked(&input, first.as_deref(), &self.cwd, limits);
-                }
+                self.asked(id, call);
             }
-            (
-                Block::Tool {
-                    id,
-                    name,
-                    input,
-                    first,
-                },
-                None,
-            ) => drop(self.new_tool(place, id, name, &input, first.as_deref())),
-            (Block::Found(found), _) => self.found(vec![found], &Value::Null),
+            (Block::Tool(call), None) => drop(self.new_tool(place, call)),
+            (Block::Found(found), _) => self.found(vec![found]),
         }
         if let Some((ix, _)) = written {
             self.touch(ix);
         }
     }
 
-    fn new_tool(
-        &mut self,
-        place: Place,
-        id: Option<String>,
-        name: String,
-        input: &Value,
-        first: Option<&str>,
-    ) -> u32 {
+    fn new_tool(&mut self, place: Place, call: Call) -> u32 {
         let number = self.push(place, What::Tool);
         let Some(turn) = self.turn_of(place) else {
             return number;
         };
-        let id = id.unwrap_or_else(|| format!("k{number}"));
+        let id = call.id.clone().unwrap_or_else(|| format!("k{number}"));
         self.calls.insert(id.clone(), number);
+        let agent = matches!(call.input, Input::Agent { .. });
         let mut tool = Tool {
-            agent: tools::is_agent(&name).then(Box::default),
+            agent: agent.then(Box::default),
             id,
-            name,
+            name: call.name.clone(),
             turn,
             title: Title::default(),
             input: Input::Nothing,
-            writing: String::new(),
             found: None,
             error: false,
             done: false,
             behind: None,
             flow: None,
         };
-        tool.asked(input, first, &self.cwd, self.limits());
+        tool.asked(call);
         self.tools.insert(number, tool);
         number
     }
 
-    fn found(&mut self, found: Vec<Found>, about: &Value) {
+    fn found(&mut self, found: Vec<Found>) {
         let limits = self.limits();
-        for found in found {
+        for mut found in found {
             let Some(id) = self.calls.get(&found.tool).copied() else {
                 continue;
             };
@@ -754,39 +770,33 @@ impl Model {
             let Some(tool) = self.tools.get_mut(&id) else {
                 continue;
             };
-            tool.answered(&found, about, limits);
+            tool.answered(&mut found, limits);
             // One in the background answers that it was started, no more.
-            if let Some(agent) = tool.agent.as_mut() {
-                if found.text.starts_with("Async agent launched") {
-                    (agent.background, agent.live) = (true, live);
-                    tool.found = None;
-                    let runs = || Behind {
-                        status: "running".into(),
-                        ..Behind::default()
-                    };
-                    tool.behind.get_or_insert_with(runs);
-                    if let Some((_, rest)) = found.text.split_once("agentId: ") {
-                        let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-                        let task = rest.split(|c| !word(c)).next().unwrap_or_default();
-                        if !task.is_empty() {
-                            self.tasks.insert(task.into(), id);
-                        }
-                    }
+            if let (Some(agent), Some(task)) = (tool.agent.as_mut(), found.launched) {
+                (agent.background, agent.live) = (true, live);
+                tool.found = None;
+                let runs = || Behind {
+                    status: "running".into(),
+                    ..Behind::default()
+                };
+                tool.behind.get_or_insert_with(runs);
+                if let Some(task) = task {
+                    self.tasks.insert(task, id);
                 }
             }
-            if let (Input::Stops(task), "TaskStop", false) =
-                (&tool.input, tool.name.as_str(), found.error)
-            {
+            match (&tool.input, found.run) {
                 // It never reports after that.
-                let task = task.clone();
-                self.stopped(&task);
-            } else if tool.name == "Workflow" && about["runId"].is_string() {
-                let live = about["status"] == "async_launched" && live;
-                let some = |key: &str| about[key].as_str().map(str::to_string);
-                let flow = self.flow_of(id, live);
-                flow.run = some("runId");
-                flow.task = some("taskId").or(flow.task.take());
-                flow.name = flow.name.take().or_else(|| some("workflowName"));
+                (Input::Stops(task), _) if !found.error => {
+                    let task = task.clone();
+                    self.stopped(&task);
+                }
+                (Input::Workflow, Some(run)) => {
+                    let flow = self.flow_of(id, run.goes_on && live);
+                    flow.run = Some(run.id);
+                    flow.task = run.task.or(flow.task.take());
+                    flow.name = flow.name.take().or(run.name);
+                }
+                _ => {}
             }
         }
     }
@@ -839,7 +849,7 @@ impl Model {
         }
     }
 
-    /// What the list does not say, and all of it for a Claude Code that sends none.
+    /// What the list does not say, and all of it for an agent that sends none.
     fn track(&mut self, task: &Task, now: u64) {
         let Some(id) = &task.id else {
             return;
@@ -854,7 +864,7 @@ impl Model {
                     self.running.push(Running {
                         id: id.clone(),
                         kind,
-                        name: any_text(&task.said["description"]),
+                        name: task.name.clone(),
                         since: now,
                         tool: task.tool.clone(),
                         waits: task.waits,
@@ -873,24 +883,18 @@ impl Model {
         if task.inside && id.is_none() {
             return;
         }
-        let said = &task.said;
         if let Some(id) = id {
             self.touch_tool(id);
             let tool = &self.tools[&id];
-            let of_flow =
-                tool.flow.is_some() || tool.name == "Workflow" || task.kind == Some(Kind::Workflow);
+            let of_flow = tool.is_workflow() || task.kind == Some(Kind::Workflow);
             if of_flow && !task.inside {
                 return self.flow_task(id, &task, now);
             }
         }
         let limits = self.limits();
-        let some = |key: &str| Some(&said[key]).filter(|value| !value.is_null());
-        let status = some("status").map(any_text);
-        let summary = some("summary").or(some("description")).or(some("message"));
-        let summary = summary.and_then(Value::as_str).map(str::to_string);
         if let Some(tool) = id.and_then(|id| self.tools.get_mut(&id)) {
             let behind = tool.behind.get_or_insert_with(Behind::default);
-            behind.status = status.clone().unwrap_or_else(|| {
+            behind.status = task.status.clone().unwrap_or_else(|| {
                 let step = match task.step {
                     Step::Started => "started",
                     Step::Progress => "progress",
@@ -901,59 +905,29 @@ impl Model {
             });
             let report = tool.agent.as_ref().is_some_and(|agent| agent.background);
             if task.step == Step::Over && report && !task.inside {
-                if let (Some(report), true) =
-                    (said["summary"].as_str(), said["summary_is_report"] == true)
-                {
+                if let Some(report) = &task.report {
                     behind.result = Some(Text::new(report, limits.report));
                 }
-                let took = [&said["usage"]["duration_ms"], &said["duration_ms"]];
-                let mut took = took.into_iter().filter_map(Value::as_number);
-                let took = took.find(|ms| ms.as_f64() > Some(0.0));
-                behind.ms = took.cloned().or(behind.ms.take());
+                behind.ms = task.ms.or(behind.ms.take());
             }
         }
         if task.step == Step::Over && !task.inside {
-            let said = self.how_it_ended(id, status.as_deref(), summary);
-            self.is_over(said, status.as_deref(), task.id.as_deref(), None);
+            let status = task.status.as_deref();
+            let said = self.how_it_ended(id, status, task.summary);
+            self.is_over(said, status, task.id.as_deref(), None);
         }
     }
 
     fn flow_task(&mut self, id: u32, task: &Task, now: u64) {
-        let said = &task.said;
         let flow = self.flow_of(id, true);
-        flow.task = task.id.clone().or(flow.task.take());
-        flow.name = said["workflow_name"]
-            .as_str()
-            .map(str::to_string)
-            .or(flow.name.take());
-        if task.step == Step::Started {
-            flow.begun(now);
-        }
-        if let Some(progress) = said["workflow_progress"].as_array() {
-            flow.progress(progress);
-        }
-        if let Some(calls) = said["workflow_agent_tool_calls"].as_array() {
-            flow.calls(calls);
-        }
-        flow.used(&said["usage"]);
-        match task.step {
-            Step::Updated => {
-                if let Some(status) = said["patch"]["status"].as_str() {
-                    flow.ended(status, now);
-                }
-            }
-            Step::Over => {
-                let status = said["status"].as_str();
-                flow.ended(status.unwrap_or("completed"), now);
-                let run = flow.task.clone();
-                let summary = said["summary"].as_str().map(str::to_string);
-                self.is_over(summary, status, run.as_deref(), None);
-            }
-            _ => {}
+        let said = flow.hears(task, now);
+        if task.step == Step::Over {
+            let run = flow.task.clone();
+            self.is_over(said, task.status.as_deref(), run.as_deref(), None);
         }
     }
 
-    /// The same as it is told to Claude, and so on disk.
+    /// The same as it is told to the agent, and so on disk.
     fn task_over(&mut self, over: TaskOver) {
         let limits = self.limits();
         let id = over.tool.as_ref().and_then(|tool| self.calls.get(tool));
@@ -961,7 +935,7 @@ impl Model {
         if let Some(id) = id {
             self.touch_tool(id);
             let tool = &self.tools[&id];
-            if tool.flow.is_some() || tool.name == "Workflow" {
+            if tool.is_workflow() {
                 let flow = self.flow_of(id, false);
                 flow.status = over.status.clone().unwrap_or_else(|| flow.status.clone());
             } else if let Some(tool) = self.tools.get_mut(&id) {
@@ -1028,7 +1002,6 @@ impl Model {
             self.touch_tool(id);
             if let Some(tool) = self.tools.get_mut(&id) {
                 tool.done = true;
-                tool.writing = String::new();
             }
         }
         for (Place2(ix, id), _) in std::mem::take(&mut self.parts).into_values() {
@@ -1057,7 +1030,7 @@ impl Model {
             ms: ended.ms,
         });
         self.cost = ended.cost.or(self.cost.take());
-        self.usage(&ended.usage);
+        self.usage(&ended.used);
         if let Some(wrong) = ended.wrong {
             if self.stopping && wrong.cut_short {
                 self.note("Stopped.", Level::Info, None);
@@ -1093,19 +1066,10 @@ impl Model {
         }
     }
 
-    /// `modelUsage`: for each model what the process took so far, and how much
-    /// context it has.
-    fn usage(&mut self, usage: &Value) {
-        let Some(usage) = usage.as_object() else {
-            return;
-        };
-        let count = |of: &Value, key: &str| of[key].as_f64().map_or(0, |n| n.max(0.0) as u64);
-        let (mut input, mut output) = (0, 0);
-        for of in usage.values() {
-            let cached = count(of, "cacheReadInputTokens") + count(of, "cacheCreationInputTokens");
-            input += count(of, "inputTokens") + cached;
-            output += count(of, "outputTokens");
-        }
+    /// For each model what the process took so far, and how much context it has.
+    fn usage(&mut self, used: &[Used]) {
+        let sum = |of: fn(&Used) -> u64| used.iter().map(of).sum();
+        let (input, output): (u64, u64) = (sum(|of| of.input), sum(|of| of.output));
         if input + output == 0 {
             // Of a run that crashed.
             return;
@@ -1114,18 +1078,13 @@ impl Model {
         let current = self.model.as_deref();
         let mine = current.and_then(|current| {
             let plain = bare(current);
-            let is = |(name, of): &(&String, &Value)| {
-                bare(name) == plain || of["canonicalModel"] == *plain
-            };
-            usage.iter().find(is)
+            let is = |of: &&Used| bare(&of.model) == plain || of.also.as_deref() == Some(plain);
+            used.iter().find(is)
         });
         // Never a guess among several.
-        let only = || usage.iter().next().filter(|_| usage.len() == 1);
-        if let Some((name, of)) = mine.or_else(only) {
-            let window = count(of, "contextWindow");
-            if window > 0 {
-                self.window = Some((window, current.unwrap_or(name).into()));
-            }
+        let only = || used.first().filter(|_| used.len() == 1);
+        if let Some(of) = mine.or_else(only).filter(|of| of.window > 0) {
+            self.window = Some((of.window, current.unwrap_or(&of.model).into()));
         }
     }
 
@@ -1367,61 +1326,36 @@ impl Person {
 }
 
 impl Tool {
-    /// What it is asked to do is known.
-    fn asked(&mut self, input: &Value, first: Option<&str>, cwd: &str, limits: &Limits) {
-        self.writing = String::new();
-        let input = if input.is_null() {
-            &Value::Object(Default::default())
-        } else {
-            input
-        };
-        self.title = tools::title(&self.name, input, cwd, first);
-        if let Some(agent) = &mut self.agent {
-            agent.kind = any_text(&input["subagent_type"]);
-            agent.description = any_text(&input["description"]);
-            return;
-        }
-        self.input = match self.name.as_str() {
-            "Bash" => Input::Command(Text::new(&any_text(&input["command"]), limits.command)),
-            "ExitPlanMode" => Input::Plan(Text::new(&any_text(&input["plan"]), limits.message)),
-            "TaskStop" => Input::Stops(any_text(&input["task_id"])),
-            "Workflow" => Input::Nothing,
-            "TodoWrite" if input["todos"].is_array() => {
-                let one = |todo: &Value| {
-                    let now =
-                        todo["status"] == "in_progress" && !text(&todo["activeForm"]).is_empty();
-                    let what = &todo[if now { "activeForm" } else { "content" }];
-                    let what = super::text::clip(&any_text(what), 200);
-                    (todo["status"].clone(), what)
-                };
-                let todos = input["todos"].as_array().into_iter().flatten();
-                Input::ToDo(todos.take(40).map(one).collect())
-            }
-            name => Diff::of_input(name, input, limits).map_or(Input::Nothing, Input::Diff),
-        };
+    /// It runs one, or is asked to.
+    fn is_workflow(&self) -> bool {
+        self.flow.is_some() || self.input == Input::Workflow
     }
 
-    fn answered(&mut self, found: &Found, about: &Value, limits: &Limits) {
+    fn asked(&mut self, call: Call) {
+        self.title = call.title;
+        match (&mut self.agent, call.input) {
+            (Some(agent), Input::Agent { kind, description }) => {
+                (agent.kind, agent.description) = (kind, description);
+            }
+            (_, input) => self.input = input,
+        }
+    }
+
+    fn answered(&mut self, found: &mut Found, limits: &Limits) {
         self.done = true;
         self.error = found.error;
-        let (out, err) = (&about["stdout"], &about["stderr"]);
-        self.found = match self.name.as_str() {
-            "Bash" => {
-                let both = [text(out), text(err)];
-                let both: Vec<&str> = both.into_iter().filter(|text| !text.is_empty()).collect();
-                let both = both.join("\n");
-                let said = out.is_string() || err.is_string();
-                let all = if said { &both } else { &found.text };
+        self.found = match &self.input {
+            Input::Command(_) => {
+                let all = found.printed.as_ref().unwrap_or(&found.text);
                 Some(Text::new(all.trim_end_matches('\n'), limits.output))
             }
-            // Nobody is shown what they found.
-            "Read" | "Grep" | "Glob" if !found.error => None,
+            Input::Looks if !found.error => None,
             _ if self.agent.is_some() => Some(Text::new(&found.text, limits.report)),
             _ => Some(Text::new(&found.text, limits.result)),
         };
         if let (Input::Nothing | Input::Diff(_), None) = (&self.input, &self.agent) {
-            if let Some(diff) = Diff::of_patch(&about["structuredPatch"], limits) {
-                self.input = Input::Diff(diff);
+            if let Some(patch) = found.patch.take() {
+                self.input = Input::Diff(patch);
             }
         }
     }
@@ -1447,7 +1381,6 @@ impl Tool {
         let report = self.behind.as_ref().and_then(|b| b.result.as_ref());
         std::mem::size_of::<Tool>()
             + self.title.detail.len()
-            + self.writing.len()
             + input
             + found
             + report.map_or(0, Text::bytes)
@@ -1457,11 +1390,13 @@ impl Tool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::agent::claude::CLAUDE;
     use super::*;
+    use serde_json::{json, Value};
 
     #[test]
     fn of_one_that_nobody_looks_at_the_last_turns_stay() {
-        let mut model = Model::new("/w");
+        let mut model = Model::new(&CLAUDE, "/w");
         for n in 0..20 {
             model.ask(&format!("{n} {}", "x".repeat(10_000)), Vec::new(), None, 0);
             model.process_ended(None, 0);
@@ -1481,11 +1416,13 @@ mod tests {
         assert_eq!((model.turns.len(), model.turns[0].key), (1, last));
         assert_eq!(model.gone.len(), 19);
     }
-    use serde_json::json;
 
     fn says(chat: &mut Model, line: Value) {
         let line = line.to_string();
-        chat.take(said::live(&line).unwrap(), line.len(), 1_000);
+        let heard = (CLAUDE.speaks)("/w").heard(&line).unwrap();
+        for said in heard.said {
+            chat.take(said, line.len(), 1_000);
+        }
     }
 
     fn turn(chat: &mut Model, n: usize, text: &str) {
@@ -1504,7 +1441,7 @@ mod tests {
 
     #[test]
     fn a_hundred_turns_are_kept() {
-        let mut chat = Model::new("/w");
+        let mut chat = Model::new(&CLAUDE, "/w");
         (0..250).for_each(|n| turn(&mut chat, n, "fine"));
         assert_eq!(
             (chat.turns.len(), chat.gone.len(), chat.len()),
@@ -1520,7 +1457,7 @@ mod tests {
 
     #[test]
     fn a_conversation_takes_no_more_than_its_share() {
-        let mut chat = Model::new("/w");
+        let mut chat = Model::new(&CLAUDE, "/w");
         // 200 KB each.
         let text = "x".repeat(300_000);
         for n in 0..90 {
@@ -1539,7 +1476,7 @@ mod tests {
 
     #[test]
     fn a_turn_that_is_too_long_loses_its_first_part() {
-        let mut chat = Model::new("/w");
+        let mut chat = Model::new(&CLAUDE, "/w");
         chat.ask("go", Vec::new(), None, 0);
         let output = "y".repeat(16_000);
         let tools = 2_000;
@@ -1574,7 +1511,7 @@ mod tests {
 
     #[test]
     fn an_agent_that_does_too_much_loses_its_first_part() {
-        let mut chat = Model::new("/w");
+        let mut chat = Model::new(&CLAUDE, "/w");
         chat.ask("go", Vec::new(), None, 0);
         let call = json!({ "type": "tool_use", "id": "a", "name": "Task", "input": {} });
         says(

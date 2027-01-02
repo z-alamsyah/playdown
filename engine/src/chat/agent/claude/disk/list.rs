@@ -2,10 +2,10 @@
 //! to choose one from. Each file is read once as a whole, and then only what was
 //! added to it: a title can be anywhere in it.
 
-use super::super::names::Names;
-use super::super::text::clip;
-use super::super::tools::text;
 use super::{each_line, has, Disk};
+use crate::chat::names::Names;
+use crate::chat::text::clip;
+use crate::chat::tools::text;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::fs::{File, Metadata};
@@ -342,7 +342,7 @@ fn files(folders: &[PathBuf]) -> Vec<(PathBuf, String, u64, u64)> {
             .strip_suffix(".jsonl")?
             .to_string();
         let (size, modified) = stamp(&file.metadata().ok()?).filter(|(size, _)| *size > 0)?;
-        super::super::run::is_uuid(&id).then_some((path, id, size, modified))
+        super::is_uuid(&id).then_some((path, id, size, modified))
     });
     let mut files: Vec<_> = files.collect();
     files.sort_by(|a, b| b.3.cmp(&a.3).then_with(|| a.1.cmp(&b.1)));

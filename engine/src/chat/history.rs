@@ -1,6 +1,6 @@
 //! `ui_history`: past conversations, for a client to choose one from.
 
-use super::disk::Find;
+use super::agent::claude::disk::Find;
 use super::ops::within;
 use crate::desk::off_the_loop;
 use crate::remote::bridge::Hub;

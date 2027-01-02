@@ -2,12 +2,14 @@
 //! 0.41.1 got, and what comes out has to be what it said. `record_chat.mjs`
 //! has written them down, and does the same steps in the same order.
 
+use super::agent::claude::{past, CLAUDE};
+use super::event::{Piece, Start as How};
 use super::flow::{self, OnDisk};
 use super::model::{Model, Whole};
 use super::seen::From;
-use super::talk::{Do, Fork, Piece, Start, Talk};
+use super::talk::{Do, Fork, Talk};
 use super::text::SHORT;
-use super::{ops, past, shape};
+use super::{ops, shape};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
 use serde_json::{json, Map, Value};
@@ -131,7 +133,7 @@ impl Play {
     fn work_on(&mut self, at: usize, what: Do) {
         let now = self.now;
         match what {
-            Do::Start(Start {
+            Do::Start(How {
                 effort: _,
                 resume,
                 fork_at,
@@ -206,7 +208,7 @@ impl Play {
     }
 
     fn open(&mut self, req: &Value) {
-        let mut talk = Talk::new(&self.cwd, self.now);
+        let mut talk = Talk::new(&CLAUDE, &self.cwd, self.now);
         let title = req["title"].as_str().map(str::to_string);
         let mut reads = false;
         if req["fork"].is_object() {
@@ -426,10 +428,7 @@ impl Chat {
         let Value::Object(meta) = shape::meta(talk, now) else {
             panic!("it is an object");
         };
-        let asks = talk
-            .asks
-            .iter()
-            .map(|ask| shape::ask(ask, talk.chat.cwd(), &SHORT));
+        let asks = talk.asks.iter().map(|ask| shape::ask(ask, &SHORT));
         let asks: Value = asks.collect();
         let seen = &mut self.seen;
         let mut out = Map::new();
@@ -493,7 +492,7 @@ impl Chat {
             row["title"] = title.as_str().into();
         }
         if let Some(ask) = talk.asks.first() {
-            row["pv"] = shape::ask_in_short(ask, talk.chat.cwd());
+            row["pv"] = shape::ask_in_short(ask);
         }
         if let Some(flow) = shape::flow_in_short(&talk.chat) {
             row["wf"] = flow;

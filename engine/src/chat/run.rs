@@ -1,8 +1,8 @@
-//! One Claude Code process: started as a terminal would start it, spoken to in
-//! lines of JSON (as the Agent SDK of Claude does it), and ended with all that it
-//! has started.
+//! The process of one agent: started as a terminal would start it, spoken to in
+//! lines of JSON, and ended with all that it has started.
 
-use super::talk::{Piece, Start, NOT_FOUND};
+use super::agent::Agent;
+use super::event::{Piece, Start};
 use crate::env::{self, Vars};
 use crate::proc;
 use crate::procs::{self, Who};
@@ -35,54 +35,6 @@ const PART: usize = 48 * 1024;
 
 /// All long lines together, of all chats.
 static ROOM: Semaphore = Semaphore::const_new(LONGEST_LINE);
-
-/// Added to the system prompt of every chat: a client turns a path in an answer
-/// into a link that opens the file, which only works for a full one.
-const PATH_HINT: &str = "When you mention a file or folder on this computer, always write its full absolute path, for example /Users/name/project/src/app.ts, never a path relative to the working directory, so the chat can open it. If the file is in a git worktree, give the worktree path.";
-
-/// The IDs that Claude Code gives a conversation and its lines.
-pub fn is_uuid(id: &str) -> bool {
-    id.len() == 36 && id.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
-}
-
-/// The same that the Agent SDK of Claude says.
-fn words(start: &Start) -> Vec<&str> {
-    let mut words = vec![
-        "-p",
-        "--output-format",
-        "stream-json",
-        "--verbose",
-        "--input-format",
-        "stream-json",
-        "--include-partial-messages",
-        "--permission-prompt-tool=stdio",
-        // It still starts in the mode that was asked for. Without this one it
-        // refuses to change to "Bypass permissions" later.
-        "--allow-dangerously-skip-permissions",
-        "--append-system-prompt",
-        PATH_HINT,
-    ];
-    let good = |id: &&String| is_uuid(id);
-    if let Some(id) = start.resume.as_ref().filter(good) {
-        words.extend(["--resume", id]);
-        // `--resume-session-at` is not in `claude --help` (as of 2.1.355): when
-        // forks fail after an update of Claude Code, look here first.
-        if let Some(at) = start.fork_at.as_ref().filter(good) {
-            words.extend(["--fork-session", "--resume-session-at", at]);
-        }
-    }
-    let word = |word: &&String| super::ops::is_model(word);
-    if let Some(model) = start.model.as_ref().filter(word) {
-        words.extend(["--model", model]);
-    }
-    if let Some(mode) = start.mode.as_ref().filter(word) {
-        words.extend(["--permission-mode", mode]);
-    }
-    if let Some(effort) = start.effort.as_ref().filter(word) {
-        words.extend(["--effort", effort]);
-    }
-    words
-}
 
 /// What it says, line by line.
 struct Lines<R> {
@@ -148,7 +100,7 @@ impl<R: AsyncBufRead + Unpin> Lines<R> {
     }
 }
 
-pub struct Claude {
+pub struct Process {
     child: Child,
     /// Also the number of its group.
     pub leader: libc::pid_t,
@@ -161,11 +113,16 @@ pub struct Claude {
 }
 
 /// `Err`: why it did not start, for the person.
-pub fn start(start: &Start, folder: &Path, vars: Option<&Vars>) -> Result<Claude, String> {
+pub fn start(
+    agent: &Agent,
+    start: &Start,
+    folder: &Path,
+    vars: Option<&Vars>,
+) -> Result<Process, String> {
     if !folder.is_dir() {
         return Err(format!("Folder not found: {}", folder.display()));
     }
-    let program = env::find(vars, "claude").ok_or(NOT_FOUND)?;
+    let program = env::find(vars, agent.program).ok_or_else(|| agent.not_found())?;
     let mut command = Command::new(program);
     if let Some(vars) = vars {
         command.envs(vars.iter().map(|(key, value)| (key, value)));
@@ -178,22 +135,22 @@ pub fn start(start: &Start, folder: &Path, vars: Option<&Vars>) -> Result<Claude
     if !said("ANTHROPIC_API_KEY") {
         command.env_remove("ANTHROPIC_API_KEY");
     }
-    // Without it `-p` leaves out the tools for artifacts. Not in the docs (as of
-    // 2.1.358): when artifacts are missing after an update, look here first.
-    let artifacts = "CLAUDE_CODE_ARTIFACT";
-    if !said(artifacts) && std::env::var_os(artifacts).is_none() {
-        command.env(artifacts, "1");
+    let how = (agent.launch)(start);
+    for (name, value) in how.env {
+        if !said(name) && std::env::var_os(name).is_none() {
+            command.env(name, value);
+        }
     }
     command
-        .args(words(start))
+        .args(how.words)
         .current_dir(folder)
         // As a shell has it: hooks and settings of MCP servers may use it.
         .env("PWD", folder);
-    Claude::of(command).map_err(|e| format!("Could not start Claude Code: {e}"))
+    Process::of(command).map_err(|e| format!("Could not start {}: {e}", agent.name))
 }
 
-impl Claude {
-    fn of(mut command: Command) -> std::io::Result<Claude> {
+impl Process {
+    fn of(mut command: Command) -> std::io::Result<Process> {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -209,7 +166,7 @@ impl Claude {
         let complaint = Arc::new(Mutex::new(Vec::new()));
         let kept = complaint.clone();
         let mut stderr = stderr.expect(piped);
-        Ok(Claude {
+        Ok(Process {
             child,
             leader,
             said: Lines::new(BufReader::with_capacity(64 * 1024, stdout.expect(piped))),
@@ -289,7 +246,7 @@ impl Claude {
     }
 }
 
-/// All that a process has started, and what those have. The commands that Claude
+/// All that a process has started, and what those have. The commands that an agent
 /// runs are in groups of their own.
 fn below(leader: libc::pid_t) -> Vec<Who> {
     let all = procs::kin();
@@ -356,41 +313,6 @@ async fn file(path: &Path, to: &mut ChildStdin) -> std::io::Result<()> {
 mod tests {
     use super::*;
 
-    const ID: &str = "de9012c2-dbee-439e-b96c-52bf6e7efaf6";
-    const AT: &str = "f3260f77-33f5-4cde-88d7-0612fa243d6b";
-
-    fn begin(resume: &str, fork_at: Option<&str>, model: &str, mode: &str) -> Start {
-        let some = |text: &str| Some(text.to_string());
-        Start {
-            resume: some(resume),
-            fork_at: fork_at.map(str::to_string),
-            model: some(model),
-            mode: some(mode),
-            effort: some("high"),
-        }
-    }
-
-    #[test]
-    fn it_is_started_with_good_words_only() {
-        let start = begin(ID, Some(AT), "opus", "plan");
-        let all = words(&start).join(" ");
-        for part in [
-            &format!("--resume {ID} --fork-session --resume-session-at {AT}"),
-            "--model opus",
-            "--permission-mode plan",
-            "--effort high",
-            "--permission-prompt-tool=stdio",
-            "--allow-dangerously-skip-permissions",
-        ] {
-            assert!(all.contains(part), "{part}");
-        }
-        assert!(!all.contains("--dangerously-skip-permissions"));
-        let bad = begin("x; ls", Some(AT), "opus; ls", "$(id)");
-        assert_eq!(words(&bad).len(), 13, "only the effort, which is good");
-        let bad = begin(ID, Some("--help"), "opus", "plan");
-        assert!(!words(&bad).contains(&"--fork-session"));
-    }
-
     #[tokio::test]
     async fn lines_come_whole_and_those_that_are_too_long_do_not() {
         let mut data = b"one\n\n  \ntwo ".to_vec();
@@ -408,10 +330,10 @@ mod tests {
         assert_eq!(ROOM.available_permits(), LONGEST_LINE);
     }
 
-    fn sh(script: &str) -> Claude {
+    fn sh(script: &str) -> Process {
         let mut command = Command::new("/bin/sh");
         command.args(["-c", script]);
-        Claude::of(command).unwrap()
+        Process::of(command).unwrap()
     }
 
     #[tokio::test]

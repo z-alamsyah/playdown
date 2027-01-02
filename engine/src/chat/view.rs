@@ -153,7 +153,7 @@ impl Views {
                 return Took::No;
             };
             if !self.look_only {
-                chat.with(|talk, _| talk.stop());
+                chat.with(|talk, now| talk.stop(now));
             }
             return Took::Yes;
         }

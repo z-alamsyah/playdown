@@ -1,98 +1,27 @@
 //! A chat as the clients of protocol 12 know it (CONTRACT.md, K4.4). They depend
 //! on every field: nothing here may change without a new protocol.
 
+use super::event::{Ask, Input, Kind, Level, Question};
 use super::flow::Flow;
-use super::model::{Behind, Input, Model, Offered, Person, Row, Running, Tool, Turn, What};
-use super::said::{Kind, Level};
-use super::talk::{Ask, Talk};
+use super::model::{Behind, Model, Person, Row, Running, Tool, Turn, What};
+use super::talk::Talk;
 use super::text::{clip, Limits};
-use super::tools::{self, any_text, capital, is_hidden, pretty_model, Diff};
+use super::tools::Diff;
 use serde_json::{json, Map, Value};
 
 /// Of a subagent, the newest ones.
 const ROWS_INSIDE: usize = 30;
 /// Of the list that opens with "/".
-pub const COMMANDS: usize = 200;
+const COMMANDS: usize = 200;
 /// The newest rows of a turn that are looked through for a call that runs.
 const LOOKED_THROUGH: usize = 50;
 /// Of a message that waits, in the list of sessions.
 const QUEUED: usize = 2_000;
 
-/// `[value, name, what it does, whether it is dangerous]`
-pub const MODES: [(&str, &str, &str, bool); 5] = [
-    (
-        "default",
-        "Manual",
-        "Asks before edits and most commands",
-        false,
-    ),
-    (
-        "acceptEdits",
-        "Accept edits",
-        "Edits and deletes project files without asking",
-        false,
-    ),
-    (
-        "plan",
-        "Plan",
-        "Explores and presents a plan before editing",
-        false,
-    ),
-    (
-        "auto",
-        "Auto",
-        "Runs what it judges lower-risk, blocks the rest, rarely asks",
-        false,
-    ),
-    (
-        "bypassPermissions",
-        "Bypass permissions",
-        "Runs even dangerous commands without asking",
-        true,
-    ),
-];
-pub const LEVELS: [(&str, &str); 5] = [
-    ("low", "Low"),
-    ("medium", "Medium"),
-    ("high", "High"),
-    ("xhigh", "Extra high"),
-    ("max", "Max"),
-];
-/// Until Claude Code says which ones it has, in its own words.
-const MODELS: [(&str, &str, &str); 5] = [
-    ("default", "Default (recommended)", "Use the default model"),
-    (
-        "opus",
-        "Opus",
-        "Opus 5.5 · For complex work and everyday tasks",
-    ),
-    ("fable", "Fable", "Fable 5.2 · For your toughest challenges"),
-    (
-        "sonnet",
-        "Sonnet",
-        "Sonnet 5.5 · Most efficient for simpler tasks",
-    ),
-    ("haiku", "Haiku", "Haiku 5.5 · Fastest for quick answers"),
-];
-/// Those it takes by their full name, but does not offer.
-const EARLIER: [(&str, &str); 3] = [
-    ("claude-opus-4-8", "Opus 4.8"),
-    ("claude-sonnet-4-6", "Sonnet 4.6"),
-    ("claude-haiku-4-5", "Haiku 4.5"),
-];
-
-pub fn is_mode(mode: &str) -> bool {
-    MODES.iter().any(|(value, ..)| *value == mode)
-}
-
-pub fn is_level(level: &str) -> bool {
-    LEVELS.iter().any(|(value, _)| *value == level)
-}
-
 /// Rows as they are shown: some never are.
 pub fn shown<'a>(model: &'a Model, rows: &'a [Row]) -> impl DoubleEndedIterator<Item = &'a Row> {
     rows.iter().filter(|row| match row.what {
-        What::Tool => (model.tools.get(&row.id)).is_some_and(|tool| !is_hidden(&tool.name)),
+        What::Tool => (model.tools.get(&row.id)).is_some_and(|tool| tool.input != Input::Hidden),
         _ => true,
     })
 }
@@ -107,7 +36,7 @@ pub fn has_clock(model: &Model, rows: &[Row]) -> bool {
 }
 
 /// A turn without its rows. `false`: it shows none.
-pub fn head(turn: &Turn, limits: &Limits) -> (Map<String, Value>, bool) {
+pub fn head(model: &Model, turn: &Turn, limits: &Limits) -> (Map<String, Value>, bool) {
     let mut out = Map::new();
     out.insert("d".into(), turn.done.into());
     out.insert("k".into(), key(turn.key).into());
@@ -120,7 +49,7 @@ pub fn head(turn: &Turn, limits: &Limits) -> (Map<String, Value>, bool) {
     if let Some(person) = &turn.person {
         said_by(person, limits, &mut out);
     }
-    if let Some(line) = own_answer(turn) {
+    if let Some(line) = own_answer(model, turn) {
         out.insert("div".into(), line.into());
         return (out, false);
     }
@@ -160,9 +89,9 @@ fn said_by(person: &Person, limits: &Limits, out: &mut Map<String, Value>) {
     }
 }
 
-/// What Claude Code answers by itself to a command, without its model: one line
+/// What the agent answers by itself to a command, without its model: one line
 /// between two turns.
-fn own_answer(turn: &Turn) -> Option<String> {
+fn own_answer(model: &Model, turn: &Turn) -> Option<String> {
     turn.person.as_ref()?.command.as_ref()?;
     let took = turn.outcome.as_ref().and_then(|o| o.ms.as_ref()?.as_f64());
     if !turn.done || took.unwrap_or(0.0) >= 1000.0 {
@@ -173,31 +102,7 @@ fn own_answer(turn: &Turn) -> Option<String> {
         _ => None,
     };
     let said: Vec<String> = turn.rows.iter().map(of).collect::<Option<_>>()?;
-    let said = said.first()?.trim();
-    let word = |text: &str| -> String {
-        let good = |c: &char| c.is_ascii_alphanumeric() || *c == '_';
-        text.chars().take_while(good).collect()
-    };
-    if let Some(model) = said.strip_prefix("Set model to ") {
-        let ends = [" for this session", " ("].map(|end| model[1.min(model.len())..].find(end));
-        let end = ends.into_iter().flatten().min().map(|at| at + 1);
-        // One line, or only its beginning.
-        let model = &model[..end.unwrap_or(model.len())];
-        if !model.is_empty() && !model.contains('\n') {
-            return Some(format!("Switched to {}", pretty_model(model)));
-        }
-    }
-    let levels = ["Set effort level to ", "Effort level set to "];
-    let level = levels.iter().find_map(|start| said.strip_prefix(start));
-    if let Some(level) = level.map(word).filter(|level| !level.is_empty()) {
-        return Some(format!("Effort: {}", capital(&level)));
-    }
-    let on = said.strip_prefix("Ultracode ");
-    if let Some(on) = on.and_then(|on| ["on", "off"].into_iter().find(|word| on.starts_with(word)))
-    {
-        return Some(format!("Ultracode {on}"));
-    }
-    Some(said.into())
+    Some((model.who.in_short)(said.first()?.trim()))
 }
 
 pub fn row(model: &Model, row: &Row, limits: &Limits, now: u64, depth: usize) -> Value {
@@ -291,7 +196,11 @@ fn tool(model: &Model, tool: &Tool, limits: &Limits, now: u64, depth: usize) -> 
         set("bg", behind.status.as_str().into());
     }
     let found = tool.found.as_ref().filter(|found| !found.is_empty());
-    if let Some(flow) = tool.flow.as_deref().filter(|_| tool.name == "Workflow") {
+    if let Some(flow) = tool
+        .flow
+        .as_deref()
+        .filter(|_| tool.input == Input::Workflow)
+    {
         set("id", tool.id.as_str().into());
         set("wf", flow.shape(now));
         if flow.runs() {
@@ -367,96 +276,67 @@ pub fn step(model: &Model, tool: &Tool) -> String {
     }
 }
 
-/// `text || other` of JavaScript, cut.
-fn cut(value: &Value, most: usize) -> String {
-    clip(&any_text(value), most)
-}
-
-fn questions(input: &Value, many: usize, longest: (usize, usize)) -> Option<Value> {
-    let questions = input["questions"].as_array()?.iter().take(many);
-    let one = |question: &Value| {
-        let options = question["options"].as_array().into_iter().flatten().take(8);
-        let options = options
-            .map(|o| json!({ "l": cut(&o["label"], 120), "d": cut(&o["description"], longest.1) }));
+/// So many of them, with a text and what an option means no longer than that.
+fn questions(all: &[Question], many: usize, longest: (usize, usize)) -> Value {
+    let one = |question: &Question| {
+        let options = question.options.iter();
+        let options = options.map(|(l, d)| json!({ "l": l, "d": clip(d, longest.1) }));
         json!({
-            "q": cut(&question["question"], longest.0),
-            "h": cut(&question["header"], 40),
-            "m": question["multiSelect"] == true,
+            "q": clip(&question.text, longest.0),
+            "h": question.head,
+            "m": question.many,
             "o": options.collect::<Vec<_>>(),
         })
     };
-    Some(questions.map(one).collect())
+    all.iter().take(many).map(one).collect()
 }
 
 /// Something that waits for an answer of the person.
-pub fn ask(ask: &Ask, cwd: &str, limits: &Limits) -> Value {
-    let input = &ask.input;
-    let mut out = json!({ "r": ask.id, "n": ask.tool });
-    let asked = (ask.tool == "AskUserQuestion").then(|| questions(input, 4, (500, 300)));
-    if let Some(questions) = asked.flatten() {
-        out["q"] = questions;
+pub fn ask(ask: &Ask, limits: &Limits) -> Value {
+    let call = &ask.call;
+    let mut out = json!({ "r": ask.id, "n": call.name });
+    if let Some(all) = &ask.questions {
+        out["q"] = questions(all, 4, (500, 300));
         return out;
     }
-    if ask.tool == "ExitPlanMode" {
-        out["plan"] = cut(&input["plan"], limits.message).into();
+    if let Input::Plan(plan) = &call.input {
+        out["plan"] = plan.cut(limits.message).into();
         return out;
     }
-    let title = tools::title(&ask.tool, input, cwd, ask.first.as_deref());
-    out["v"] = title.verb.into();
-    out["d"] = title.detail.into();
-    if ask.tool == "Bash" {
-        out["cmd"] = cut(&input["command"], limits.command).into();
+    out["v"] = call.title.verb.as_str().into();
+    out["d"] = call.title.detail.as_str().into();
+    match &call.input {
+        Input::Command(command) => out["cmd"] = command.cut(limits.command).into(),
+        Input::Diff(diff) if !diff.is_empty() => out["diff"] = self::diff(diff, limits),
+        _ => {}
     }
-    if let Some(diff) = Diff::of_input(&ask.tool, input, limits).filter(|diff| !diff.is_empty()) {
-        out["diff"] = self::diff(&diff, limits);
-    }
-    if let Some(always) = tools::always_label(&ask.suggested, cwd) {
-        out["always"] = always.into();
+    if let Some(always) = &ask.always {
+        out["always"] = always.label.as_str().into();
     }
     out
 }
 
 /// The same for the list of sessions, which everyone gets with each change.
-pub fn ask_in_short(ask: &Ask, cwd: &str) -> Value {
-    let input = &ask.input;
-    let mut out = json!({ "r": ask.id, "n": ask.tool });
-    let asked = (ask.tool == "AskUserQuestion").then(|| questions(input, 1, (300, 160)));
-    if let Some(questions) = asked.flatten() {
-        out["q"] = questions;
-    } else if ask.tool == "ExitPlanMode" {
+pub fn ask_in_short(ask: &Ask) -> Value {
+    let call = &ask.call;
+    let mut out = json!({ "r": ask.id, "n": call.name });
+    if let Some(all) = &ask.questions {
+        out["q"] = questions(all, 1, (300, 160));
+    } else if let Input::Plan(_) = call.input {
         out["plan"] = true.into();
     } else {
-        let title = tools::title(&ask.tool, input, cwd, ask.first.as_deref());
-        out["v"] = title.verb.into();
-        out["d"] = clip(&title.detail, 200).into();
-        if ask.tool == "Bash" {
-            out["cmd"] = cut(&input["command"], 300).into();
+        out["v"] = call.title.verb.as_str().into();
+        out["d"] = clip(&call.title.detail, 200).into();
+        if let Input::Command(command) = &call.input {
+            out["cmd"] = command.cut(300).into();
         }
     }
     out
 }
 
-/// "Opus 5.5 · What it is for · Its price" is a name and the rest.
-fn offered(value: &str, name: &str, about: &str, earlier: bool) -> Value {
-    let (name, about) = match about.split_once(" · ") {
-        Some((model, rest)) if value != "default" && !earlier => (model, rest),
-        _ => (name, about),
-    };
-    json!({ "v": value, "t": name, "s": about, "e": earlier })
-}
-
-fn models(said: &[Offered]) -> Value {
-    let mut all: Vec<Value> = match said {
-        [] => (MODELS
-            .iter()
-            .map(|(v, name, about)| offered(v, name, about, false)))
-        .collect(),
-        said => (said.iter())
-            .map(|model| offered(&model.value, &model.name, &model.about, false))
-            .collect(),
-    };
-    all.extend(EARLIER.map(|(value, name)| offered(value, name, "Pinned version", true)));
-    all.into()
+/// The name of a model for people.
+fn named(chat: &Model, model: &str) -> String {
+    (chat.who.model_name)(model, &chat.offered)
 }
 
 pub fn meta(talk: &Talk, now: u64) -> Value {
@@ -479,27 +359,30 @@ pub fn meta(talk: &Talk, now: u64) -> Value {
     };
     let behind = chat.running.iter().filter(|one| one.kind != Kind::Workflow);
     let flows = chat.flows().filter(|(_, flow)| flow.runs());
-    let ultracode =
-        (chat.commands.iter()).any(|c| c.name == "effort" && c.hint.contains("ultracode"));
+    let models = chat.offered.iter();
+    let models = models
+        .map(|one| json!({ "v": one.value, "t": one.name, "s": one.about, "e": one.earlier }));
+    let modes = chat.modes.iter();
+    let modes = modes.map(|one| json!([one.value, one.name, one.about, one.dangerous]));
     let mut meta = json!({
         "st": talk.status().name(),
         "busy": chat.busy,
         "starting": talk.is_starting(),
         "mode": chat.mode,
         "model": talk.want_model.as_deref().or(model).unwrap_or_default(),
-        "modelName": model.map_or("Default model".into(), pretty_model),
+        "modelName": model.map_or("Default model".into(), |model| named(chat, model)),
         "effort": chat.effort,
         "ultra": chat.ultracode,
         "tok": chat.context,
         "cost": chat.cost.clone().map_or(json!(0), Value::from),
         "cwd": chat.cwd(),
         "err": talk.error,
-        "fork": true,
+        "fork": chat.who.forks,
         "t0": talk.opened,
-        "models": models(&chat.offered),
-        "levels": LEVELS,
-        "modes": MODES,
-        "ultraOk": ultracode,
+        "models": models.collect::<Vec<_>>(),
+        "levels": chat.levels,
+        "modes": modes.collect::<Vec<_>>(),
+        "ultraOk": chat.has_ultracode,
         "bg": behind.map(runs).collect::<Vec<_>>(),
         "wfs": flows.map(|(tool, flow)| flow.in_short(&tool.id)).collect::<Vec<_>>(),
     });
@@ -544,7 +427,7 @@ pub fn info(talk: &Talk) -> Value {
         });
     }
     if let Some(model) = chat.model.as_ref().or(talk.want_model.as_ref()) {
-        info["model"] = pretty_model(model).into();
+        info["model"] = named(chat, model).into();
     }
     if let Some(left) = context_left(Some(chat.context), chat.context_window()) {
         info["context_left"] = left;
@@ -581,9 +464,7 @@ pub fn about(talk: &Talk) -> Option<Value> {
     let known = [
         (
             "model",
-            chat.model
-                .as_deref()
-                .map(|model| pretty_model(model).into()),
+            chat.model.as_deref().map(|model| named(chat, model).into()),
         ),
         ("context_used", some(chat.context)),
         ("context_size", chat.context_window().and_then(some)),

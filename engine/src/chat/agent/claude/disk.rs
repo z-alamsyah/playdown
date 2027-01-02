@@ -8,12 +8,14 @@ mod runs;
 pub use list::{Find, List};
 pub use runs::{bare_subagent, run, steps, subagent, subagent_file};
 
-use super::model::{Gone, Model, Row, Turn, What};
 use super::past::{self, Line};
-use super::said::{self, Block, Level, Said};
-use super::talk::Talk;
-use super::text::Text;
-use super::tools::split_attached;
+use super::said::Reader;
+use super::{is_uuid, CLAUDE};
+use crate::chat::event::{Block, Level, Said};
+use crate::chat::model::{Gone, Model, Row, Turn, What};
+use crate::chat::talk::Talk;
+use crate::chat::text::Text;
+use crate::chat::tools::split_attached;
 use serde_json::Value;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
@@ -63,7 +65,7 @@ impl Disk {
     }
 
     pub fn file(&self, cwd: &str, id: &str) -> Option<PathBuf> {
-        if !super::run::is_uuid(id) {
+        if !is_uuid(id) {
             return None;
         }
         let folders = self.of(cwd).into_iter();
@@ -73,7 +75,7 @@ impl Disk {
 
     /// A conversation of which only the ID is known.
     pub fn find(&self, id: &str) -> Option<Found> {
-        if !super::run::is_uuid(id) {
+        if !is_uuid(id) {
             return None;
         }
         let folders = std::fs::read_dir(&self.projects).ok()?.flatten();
@@ -288,7 +290,7 @@ impl Lost {
         };
         let last = self.turns.iter().rev().find_map(|turn| turn.last.as_ref());
         let last = last.and_then(place);
-        let mut model = Model::new(&self.cwd);
+        let mut model = Model::new(&CLAUDE, &self.cwd);
         model.reads();
         let mut over = false;
         for (at, line) in all.order.iter().enumerate().skip(start) {
@@ -301,7 +303,7 @@ impl Lost {
             let Some(text) = all.text(*line) else {
                 continue;
             };
-            match said::past(&text) {
+            match Reader::new(&self.cwd).past(&text) {
                 Some(said) if !over => model.read(said, text.len()),
                 Some(said @ Said::TaskOver(_)) => model.read(said, 0),
                 _ => {}
@@ -315,7 +317,7 @@ impl Lost {
     pub fn without(self) -> Old {
         let skip = (self.from - self.base) as usize;
         Old {
-            model: Model::new(&self.cwd),
+            model: Model::new(&CLAUDE, &self.cwd),
             from: self.from,
             turns: self.turns.iter().skip(skip).map(not_found).collect(),
         }
@@ -402,7 +404,7 @@ pub fn picture(file: &Path, line: &str, nth: usize) -> Option<(String, String)> 
 }
 
 /// What is said in each line that has this in it.
-fn each_with(file: &Path, what: &str, mut each: impl FnMut(Said, usize) -> bool) {
+fn each_with(file: &Path, reader: Reader, what: &str, mut each: impl FnMut(Said, usize) -> bool) {
     let Ok(file) = File::open(file) else {
         return;
     };
@@ -412,14 +414,14 @@ fn each_with(file: &Path, what: &str, mut each: impl FnMut(Said, usize) -> bool)
         }
         let line = std::str::from_utf8(json).unwrap_or_default();
         // The same for what a subagent said.
-        said::past(line).is_none_or(|said| each(said, json.len()))
+        reader.past(line).is_none_or(|said| each(said, json.len()))
     });
 }
 
 /// A part of an answer, whole: the line, and which of its parts.
 pub fn answer(file: &Path, line: &str, nth: usize) -> Option<String> {
     let mut found = None;
-    each_with(file, line, |said, _| {
+    each_with(file, Reader::new(""), line, |said, _| {
         if let Said::Reply(reply) = said {
             if reply.uuid.as_deref() == Some(line) {
                 if let Some(Block::Text(text)) = reply.blocks.into_iter().nth(nth) {
@@ -436,7 +438,7 @@ pub fn answer(file: &Path, line: &str, nth: usize) -> Option<String> {
 /// What the person wrote, whole. `start`: what is kept of it.
 pub fn message(file: &Path, start: &str) -> Option<String> {
     let mut found = None;
-    each_with(file, "\"user\"", |said, _| {
+    each_with(file, Reader::new(""), "\"user\"", |said, _| {
         if let Said::Prompt(prompt) = said {
             let (body, _) = split_attached(&prompt.text);
             if body.starts_with(start) {
@@ -451,8 +453,8 @@ pub fn message(file: &Path, start: &str) -> Option<String> {
 /// A call of a tool with nothing cut: what it was asked, what it answered, and
 /// what an agent in the background reported.
 pub fn call(file: &Path, cwd: &str, id: &str) -> Option<Model> {
-    let mut model = Model::of_all(cwd);
-    each_with(file, id, |said, size| {
+    let mut model = Model::of_all(&CLAUDE, cwd);
+    each_with(file, Reader::of_all(cwd), id, |said, size| {
         model.read(said, size);
         true
     });
@@ -461,9 +463,9 @@ pub fn call(file: &Path, cwd: &str, id: &str) -> Option<Model> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::text::SHORT;
-    use super::super::{seen::From, shape};
     use super::*;
+    use crate::chat::text::SHORT;
+    use crate::chat::{seen::From, shape};
     use serde_json::json;
 
     fn user(id: &str, before: Option<&str>, text: &str) -> String {
@@ -555,7 +557,7 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join("chat.jsonl");
         std::fs::write(&file, chat(200, 100_000)).unwrap();
-        let mut talk = Talk::new("/work/shop", 0);
+        let mut talk = Talk::new(&CLAUDE, "/work/shop", 0);
         talk.resume("s".into());
         assert!(load(&mut talk, &file));
         let chat = &talk.chat;

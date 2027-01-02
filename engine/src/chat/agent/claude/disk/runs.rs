@@ -7,12 +7,12 @@
 //!   workflow, and `journal.jsonl`: which of them have begun and ended;
 //! - `<conversation>/workflows/<run>.json`, once the workflow has ended.
 
-use super::super::flow::OnDisk;
-use super::super::model::Model;
-use super::super::said;
-use super::super::text::clip;
-use super::super::tools::text;
-use super::{each_line, has, tail};
+use super::super::said::Reader;
+use super::{each_line, has, tail, CLAUDE};
+use crate::chat::flow::OnDisk;
+use crate::chat::model::Model;
+use crate::chat::text::clip;
+use crate::chat::tools::text;
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -70,7 +70,7 @@ pub fn subagent(file: &Path, cwd: &str, call: &str) -> Option<Model> {
     model.reads();
     each_line(&lines[..], |_, line| {
         let line = std::str::from_utf8(line).unwrap_or_default();
-        if let Some(said) = said::past_inside(line, call) {
+        if let Some(said) = Reader::new(cwd).past_inside(line, call) {
             model.read(said, line.len());
         }
         true
@@ -81,12 +81,12 @@ pub fn subagent(file: &Path, cwd: &str, call: &str) -> Option<Model> {
 
 /// Only its call.
 pub fn bare_subagent(cwd: &str, call: &str) -> Option<Model> {
-    let mut model = Model::new(cwd);
+    let mut model = Model::new(&CLAUDE, cwd);
     model.reads();
     let began = json!({ "type": "assistant", "message": { "content": [
         { "type": "tool_use", "id": call, "name": "Agent", "input": {} },
     ] } });
-    model.read(said::past(&began.to_string())?, 0);
+    model.read(Reader::new(cwd).past(&began.to_string())?, 0);
     model.was_read();
     Some(model)
 }

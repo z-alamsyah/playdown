@@ -1,18 +1,17 @@
-//! One conversation: what the person asks for, what Claude Code says, and what
-//! is to be done next. It does nothing by itself: what it wants is in `todo`,
+//! One conversation: what the person asks for, what the agent says, and what is
+//! to be done next. It does nothing by itself: what it wants is in `todo`,
 //! and the time comes from outside.
 
+use super::agent::{Agent, Speaks};
+use super::event::{Ask, Block, Change, Choice, Heard, Piece, Said, Start, Tell};
 use super::flow::OnDisk;
-use super::model::{Command, Model, Offered, Picture};
-use super::said::{self, Block, Said};
-use super::shape;
-use super::text::clip;
-use super::tools::{any_text, file_name, split_attached, text};
-use serde_json::{json, Value};
-use std::collections::{HashMap, VecDeque};
+use super::model::{Model, Picture};
+use super::tools::{file_name, split_attached};
+use serde_json::Value;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 
-/// How long Claude may take to go on after something in the background has
+/// How long an agent may take to go on after something in the background has
 /// ended. It is about a tenth of a second.
 const WAKES: u64 = 3_000;
 /// Between two looks at what the agents of a workflow do.
@@ -27,15 +26,11 @@ const NEXT_TITLE: &[u64] = &[3_000];
 const TITLE: usize = 60;
 /// What a title is made of: so much of what the person said.
 const ABOUT: usize = 1_000;
-/// Claude Code is ended when it had nothing to do for so long. It takes some hundred
-/// MB, and goes on with the next message as if it had been there.
+/// An agent is ended when it had nothing to do for so long. It takes some hundred MB,
+/// and goes on with the next message as if it had been there.
 pub const RESTS_AFTER: u64 = 30 * 60 * 1000;
-/// What these tools do is not there anymore when it is started again.
-const LASTING: &[&str] = &["CronCreate", "EnterWorktree", "ScheduleWakeup"];
 /// IDs of messages that are remembered.
 const CIDS: usize = 200;
-
-pub const NOT_FOUND: &str = "Claude Code was not found. Check that `claude` starts in a terminal, then send your message again (↑ brings it back).";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Status {
@@ -58,30 +53,11 @@ impl Status {
     }
 }
 
-/// A part of a line for Claude Code.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Piece {
-    Text(String),
-    /// A file, in base64.
-    File(PathBuf),
-}
-
-/// How Claude Code is to be started.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Start {
-    pub resume: Option<String>,
-    /// A new conversation that goes on after this line of `resume`.
-    pub fork_at: Option<String>,
-    pub model: Option<String>,
-    pub mode: Option<String>,
-    pub effort: Option<String>,
-}
-
 #[derive(Debug, PartialEq)]
 pub enum Do {
     Start(Start),
     Write(Vec<Piece>),
-    /// End Claude Code: there is nothing to do.
+    /// End the agent: there is nothing to do.
     Rest,
     ReadTitle,
     ReadFlow {
@@ -89,25 +65,6 @@ pub enum Do {
         run: String,
         agents: Vec<String>,
     },
-}
-
-/// Something Claude may not do without the person.
-#[derive(Debug)]
-pub struct Ask {
-    pub id: String,
-    pub tool: String,
-    pub input: Value,
-    pub suggested: Vec<Value>,
-    /// The first text of the input.
-    pub first: Option<String>,
-}
-
-/// Our own requests, by what their answer is for.
-enum Request {
-    Begin,
-    /// The mode to go back to if it is refused.
-    Mode(String),
-    Title,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -124,7 +81,7 @@ pub struct Message {
     pub cid: Option<String>,
 }
 
-/// Written while Claude worked: it goes out when the turn has ended.
+/// Written while the agent worked: it goes out when the turn has ended.
 pub struct Queued {
     pub message: Message,
     /// It did not end well, so the person gets it back instead.
@@ -140,9 +97,11 @@ pub struct Fork {
 
 pub struct Talk {
     pub chat: Model,
+    agent: &'static Agent,
+    speaks: Box<dyn Speaks>,
     pub opened: u64,
     pub error: Option<String>,
-    /// Claude Code did not start, or stopped with an error.
+    /// The agent did not start, or stopped with an error.
     pub failed: bool,
     pub asks: Vec<Ask>,
     /// How the list of sessions has it.
@@ -155,14 +114,12 @@ pub struct Talk {
     process: Process,
     /// What it was started with.
     began: Option<Start>,
-    /// Waits for Claude Code to run.
-    first: Option<Vec<Piece>>,
+    /// Waits for the agent to be ready: the text, and its pictures.
+    first: Option<(String, Vec<(String, PathBuf)>)>,
     resume: Option<String>,
     fork: Option<Fork>,
     /// The conversation that it began as a fork of.
     pub origin: Option<String>,
-    requests: HashMap<String, Request>,
-    number: u32,
     queued: Option<Queued>,
     /// The newest IDs that clients gave their messages.
     cids: VecDeque<String>,
@@ -172,33 +129,37 @@ pub struct Talk {
     ended_meanwhile: bool,
     flows_at: Option<u64>,
     flows_turn: usize,
-    /// It came from Claude Code.
+    /// It came from the agent.
     summary: Option<String>,
     title_at: Option<u64>,
     title_waits: &'static [u64],
-    /// This Claude Code makes none when it is asked.
+    /// It was asked for one, and has not answered yet.
+    title_asked: bool,
+    /// This one makes none when it is asked.
     no_titles: bool,
     pub rests_after: u64,
     /// Since when it could be ended.
     idle: Option<u64>,
     /// It has something that would be gone with it.
     lasting: bool,
-    /// Lines that were none of Claude Code.
+    /// Lines that were none of the agent.
     pub strange: usize,
     pub todo: Vec<Do>,
 }
 
 impl Talk {
-    pub fn new(cwd: &str, now: u64) -> Talk {
+    pub fn new(agent: &'static Agent, cwd: &str, now: u64) -> Talk {
         Talk {
-            chat: Model::new(cwd),
+            chat: Model::new(agent, cwd),
+            agent,
+            speaks: (agent.speaks)(cwd),
             opened: now,
             error: None,
             failed: false,
             asks: Vec::new(),
             shown: Status::Idle,
             title: None,
-            want_mode: "default".into(),
+            want_mode: agent.mode.into(),
             want_model: None,
             want_effort: None,
             process: Process::Off,
@@ -207,8 +168,6 @@ impl Talk {
             resume: None,
             fork: None,
             origin: None,
-            requests: HashMap::new(),
-            number: 0,
             queued: None,
             cids: VecDeque::new(),
             waking: None,
@@ -218,6 +177,7 @@ impl Talk {
             summary: None,
             title_at: None,
             title_waits: &[],
+            title_asked: false,
             no_titles: false,
             rests_after: RESTS_AFTER,
             idle: None,
@@ -243,7 +203,7 @@ impl Talk {
         self.want_effort = Some(level);
     }
 
-    /// The ID that Claude Code has for it.
+    /// The ID that the agent has for it.
     pub fn session(&self) -> Option<&str> {
         self.chat.session.as_deref().or(self.resume.as_deref())
     }
@@ -276,17 +236,15 @@ impl Talk {
         self.shown = self.status();
     }
 
-    fn write(&mut self, line: Value) {
-        let line = vec![Piece::Text(line.to_string())];
-        self.todo.push(Do::Write(line));
+    fn says(&mut self, what: Tell, now: u64) {
+        let heard = self.speaks.tell(what);
+        self.hears(heard, 0, now);
     }
 
-    fn request(&mut self, request: Value, then: Option<Request>) {
-        self.number += 1;
-        let id = format!("pd-{}", self.number);
-        self.write(json!({ "type": "control_request", "request_id": id, "request": request }));
-        if let Some(then) = then {
-            self.requests.insert(id, then);
+    fn hears(&mut self, heard: Heard, size: usize, now: u64) {
+        self.todo.extend(heard.write.into_iter().map(Do::Write));
+        for said in heard.said {
+            self.heard(said, size, now);
         }
     }
 
@@ -334,46 +292,37 @@ impl Talk {
             };
             self.title = Some(super::text::head(&title, TITLE).into());
         }
-        self.follow(words);
-        let line = said_line(words, &message.pictures);
+        if let Some(change) = self.speaks.follows(words) {
+            self.follow(change);
+        }
+        let file = |picture: &Picture| Some((picture.mime.clone(), picture.file()?.into()));
+        let pictures = message.pictures.iter().filter_map(file).collect();
+        let text = words.to_string();
         self.chat.ask(words, message.pictures, message.cid, now);
         match self.process {
-            Process::Runs => self.todo.push(Do::Write(line)),
-            Process::Starts => self.first = Some(line),
+            Process::Runs => self.says(Tell::Say { text, pictures }, now),
+            Process::Starts => self.first = Some((text, pictures)),
             Process::Off => {
-                self.first = Some(line);
+                self.first = Some((text, pictures));
                 self.start();
             }
         }
         self.tell();
     }
 
-    /// Commands that change what is shown below the chat, whoever sent them.
-    fn follow(&mut self, words: &str) {
-        let Some((command, rest)) = words.split_once(char::is_whitespace) else {
-            return;
-        };
-        let rest = rest.trim();
-        match command {
-            // Only for this process.
-            "/add-dir" => self.lasting = true,
-            "/model" => {
-                let model = rest.split_whitespace().next();
-                self.want_model = model.filter(|m| *m != "default").map(str::to_string);
-            }
-            "/effort" => match rest.split_whitespace().collect::<Vec<_>>()[..] {
-                ["ultracode"] | ["ultracode", "on"] => self.chat.ultracode = true,
-                ["ultracode", "off"] => self.chat.ultracode = false,
-                ["auto"] => (self.chat.effort, self.want_effort) = (None, None),
-                [level] if shape::is_level(level) => {
-                    self.chat.effort = Some(level.into());
-                    if let Some(want) = &mut self.want_effort {
-                        *want = level.into();
-                    }
+    /// What a command changes of what is shown below the chat, whoever sent it.
+    fn follow(&mut self, change: Change) {
+        match change {
+            Change::Lasts => self.lasting = true,
+            Change::Model(model) => self.want_model = model,
+            Change::Ultracode(on) => self.chat.ultracode = on,
+            Change::Effort(None) => (self.chat.effort, self.want_effort) = (None, None),
+            Change::Effort(level) => {
+                self.chat.effort.clone_from(&level);
+                if self.want_effort.is_some() {
+                    self.want_effort = level;
                 }
-                _ => {}
-            },
-            _ => {}
+            }
         }
     }
 
@@ -389,33 +338,29 @@ impl Talk {
             },
             fork_at: self.fork.as_ref().map(|fork| fork.at.clone()),
             model: self.want_model.clone(),
-            mode: Some(self.want_mode.clone()).filter(|mode| mode != "default"),
+            mode: Some(self.want_mode.clone()).filter(|mode| mode != self.agent.mode),
             effort: self.want_effort.clone(),
         };
         self.began = Some(start.clone());
         self.todo.push(Do::Start(start));
     }
 
-    pub fn stop(&mut self) {
+    pub fn stop(&mut self, now: u64) {
         if !self.runs() {
             return;
         }
         self.chat.stopping = true;
         self.hold();
-        // Nobody needs an answer to those once the turn has stopped.
-        for ask in std::mem::take(&mut self.asks) {
-            self.write(denied(&ask.id, "Interrupted by the user.", true));
-        }
-        self.request(json!({ "subtype": "interrupt" }), None);
+        self.asks.clear();
+        self.says(Tell::Stop, now);
         self.tell();
     }
 
-    pub fn set_mode(&mut self, mode: &str) {
+    pub fn set_mode(&mut self, mode: &str, now: u64) {
         self.want_mode = mode.into();
-        let before = std::mem::replace(&mut self.chat.mode, mode.into());
+        let from = std::mem::replace(&mut self.chat.mode, mode.into());
         if self.runs() {
-            let request = json!({ "subtype": "set_permission_mode", "mode": mode });
-            self.request(request, Some(Request::Mode(before)));
+            self.says(Tell::Mode { to: mode, from }, now);
         }
     }
 
@@ -425,27 +370,28 @@ impl Talk {
             // It is started with it.
             return;
         }
-        let model = model.unwrap_or("default");
-        if self.chat.busy {
-            // A command would wait for the end of the turn.
-            self.request(json!({ "subtype": "set_model", "model": model }), None);
-        } else {
-            self.send(Message::new(format!("/model {model}")), now);
+        // A command would wait for the end of the turn.
+        let command = self.speaks.command(Choice::Model(model));
+        match command.filter(|_| !self.chat.busy) {
+            Some(command) => self.send(Message::new(command), now),
+            None => self.says(Tell::Model(model), now),
         }
     }
 
-    /// `None`: Claude Code decides.
+    /// `None`: the agent decides.
     pub fn set_effort(&mut self, level: Option<&str>, now: u64) {
-        if self.is_taken().is_none() {
-            let level = level.unwrap_or("auto");
-            self.send(Message::new(format!("/effort {level}")), now);
-        }
+        self.choose(Choice::Effort(level), now);
     }
 
     pub fn set_ultracode(&mut self, on: bool, now: u64) {
+        self.choose(Choice::Ultracode(on), now);
+    }
+
+    fn choose(&mut self, what: Choice, now: u64) {
         if self.is_taken().is_none() {
-            let on = if on { "on" } else { "off" };
-            self.send(Message::new(format!("/effort ultracode {on}")), now);
+            if let Some(command) = self.speaks.command(what) {
+                self.send(Message::new(command), now);
+            }
         }
     }
 
@@ -463,43 +409,39 @@ impl Talk {
         always: bool,
         mode: Option<&str>,
         answers: Option<Value>,
+        now: u64,
     ) -> bool {
-        let Some(mut ask) = self.answered(id) else {
+        let Some(asked) = self.answered(id) else {
             return false;
         };
-        let mut rights = if always { ask.suggested } else { Vec::new() };
-        self.lasting |= rights.iter().any(|one| one["destination"] == "session");
+        self.lasting |= always && asked.always.is_some_and(|always| always.lasts);
         if let Some(mode) = mode {
-            rights.push(json!({ "type": "setMode", "mode": mode, "destination": "session" }));
             self.chat.mode = mode.into();
             self.want_mode = mode.into();
         }
-        if let (Some(answers), Some(input)) = (answers, ask.input.as_object_mut()) {
-            input.insert("answers".into(), answers);
-        }
-        let mut response = json!({ "behavior": "allow", "updatedInput": ask.input });
-        if !rights.is_empty() {
-            response["updatedPermissions"] = rights.into();
-        }
-        self.write(answer(&ask.id, response));
+        let ask = id;
+        let allow = Tell::Allow {
+            ask,
+            always,
+            mode,
+            answers,
+        };
+        self.says(allow, now);
         true
     }
 
-    pub fn deny(&mut self, id: &str, why: &str) -> bool {
-        let Some(ask) = self.answered(id) else {
+    pub fn deny(&mut self, id: &str, why: &str, now: u64) -> bool {
+        if self.answered(id).is_none() {
             return false;
-        };
-        let why = match why.trim() {
-            "" => "The user declined this action.".into(),
-            why => format!("The user said: {why}"),
-        };
-        self.write(denied(&ask.id, &why, false));
+        }
+        let (ask, why) = (id, why.trim());
+        self.says(Tell::Deny { ask, why }, now);
         true
     }
 
     // ---- a message that waits ----------------------------------------------------
 
-    /// It is sent as soon as Claude has ended what it does. One at a time.
+    /// It is sent as soon as the agent has ended what it does. One at a time.
     pub fn queue(&mut self, message: Message, now: u64) {
         self.queued = Some(Queued {
             message,
@@ -536,25 +478,32 @@ impl Talk {
         true
     }
 
-    // ---- Claude Code ---------------------------------------------------------------
+    // ---- the agent ------------------------------------------------------------------
 
+    /// Its process runs.
     pub fn started(&mut self, now: u64) {
-        self.process = Process::Runs;
         // The conversation has its own ID from now on.
         self.fork = None;
-        self.request(json!({ "subtype": "initialize" }), Some(Request::Begin));
-        if let Some(line) = self.first.take() {
-            self.todo.push(Do::Write(line));
+        let how = self.began.clone().unwrap_or_default();
+        let heard = self.speaks.begins(&how);
+        self.hears(heard, 0, now);
+    }
+
+    /// It can be spoken to.
+    fn is_ready(&mut self, now: u64) {
+        self.process = Process::Runs;
+        if let Some((text, pictures)) = self.first.take() {
+            self.says(Tell::Say { text, pictures }, now);
         }
         // Chosen while it was starting.
         if let Some(began) = self.began.take() {
-            if began.mode.as_deref().unwrap_or("default") != self.want_mode {
+            if began.mode.as_deref().unwrap_or(self.agent.mode) != self.want_mode {
                 let mode = self.want_mode.clone();
-                self.set_mode(&mode);
+                self.set_mode(&mode, now);
             }
             if began.model != self.want_model {
-                let model = self.want_model.as_deref().unwrap_or("default");
-                self.request(json!({ "subtype": "set_model", "model": model }), None);
+                let model = self.want_model.clone();
+                self.says(Tell::Model(model.as_deref()), now);
             }
         }
         if !self.flush(now) {
@@ -576,21 +525,23 @@ impl Talk {
     pub fn ended(&mut self, code: Option<i32>, stderr: &str, now: u64) {
         self.process = Process::Off;
         self.asks.clear();
-        self.requests.clear();
+        self.title_asked = false;
         self.waking = None;
         self.hold();
+        let Agent { name, program, .. } = self.agent;
         // What the shell says, one way or the other.
         let not_there = [
-            "not found: claude",
-            "claude: not found",
-            "claude: command not found",
+            format!("not found: {program}"),
+            format!("{program}: not found"),
+            format!("{program}: command not found"),
         ];
-        let why = if code == Some(127) && not_there.iter().any(|words| stderr.contains(words)) {
-            Some(NOT_FOUND.into())
+        let is_there = !not_there.iter().any(|words| stderr.contains(words));
+        let why = if code == Some(127) && !is_there {
+            Some(self.agent.not_found())
         } else {
             let lines = stderr.trim().split('\n').filter(|line| !line.is_empty());
             let lines: Vec<&str> = lines
-                .filter(|l| !l.contains("connectors are disabled"))
+                .filter(|line| !self.agent.noise.iter().any(|noise| line.contains(noise)))
                 .collect();
             let last = lines[lines.len().saturating_sub(6)..].join("\n");
             let bad = code.is_some_and(|code| code != 0);
@@ -603,7 +554,7 @@ impl Talk {
                 } else {
                     format!("\n{last}")
                 };
-                format!("Claude Code stopped{code}.{said}")
+                format!("{name} stopped{code}.{said}")
             })
         };
         self.failed = why.is_some();
@@ -612,73 +563,41 @@ impl Talk {
     }
 
     pub fn line(&mut self, line: &str, now: u64) {
-        // Also what a person changes comes to a word of Claude Code.
+        // Also what a person changes comes to a word of the agent.
         self.idle = None;
-        match said::live(line) {
+        match self.speaks.heard(line) {
             // The greeting of a shell, say.
             None => self.strange += 1,
-            Some(Said::Wants { id, what, first }) => self.asked(id, what, first),
-            Some(Said::Answers { id, answer }) => self.answer(&id, answer),
-            Some(said) => self.heard(said, line.len(), now),
-        }
-    }
-
-    fn asked(&mut self, id: String, mut what: Value, first: Option<String>) {
-        if what["subtype"] != "can_use_tool" {
-            let error = format!(
-                "{} is not supported by Playdown",
-                any_text(&what["subtype"])
-            );
-            let response = json!({ "subtype": "error", "request_id": id, "error": error });
-            return self.write(json!({ "type": "control_response", "response": response }));
-        }
-        let suggested = match what["permission_suggestions"].take() {
-            Value::Array(all) => all,
-            _ => Vec::new(),
-        };
-        let input = match what["input"].take() {
-            Value::Null => json!({}),
-            input => input,
-        };
-        self.asks.push(Ask {
-            id,
-            tool: what["tool_name"].as_str().unwrap_or("Tool").into(),
-            input,
-            suggested,
-            first,
-        });
-        self.tell();
-    }
-
-    fn answer(&mut self, id: &str, answer: Result<Value, String>) {
-        match (self.requests.remove(id), answer) {
-            (Some(Request::Begin), Ok(said)) => {
-                if said["commands"].is_array() {
-                    self.chat.commands = commands(&said["commands"]);
-                    self.chat.commands_version += 1;
-                }
-                if said["models"].is_array() {
-                    self.chat.offered = models(&said["models"]);
-                }
-            }
-            // Without one, as at a limit, it is asked again after the next turn.
-            (Some(Request::Title), Ok(said)) => {
-                let title = said["title"].as_str().map(str::trim);
-                if let Some(title) = title.filter(|title| !title.is_empty()) {
-                    self.is_called(super::text::head(title, 80).into());
-                }
-            }
-            (Some(Request::Title), Err(_)) => self.no_titles = true,
-            (Some(Request::Mode(before)), Err(why)) => {
-                self.want_mode.clone_from(&before);
-                self.chat.mode = before;
-                self.error = Some(format!("Could not switch mode: {why}"));
-            }
-            _ => {}
+            Some(heard) => self.hears(heard, line.len(), now),
         }
     }
 
     fn heard(&mut self, said: Said, size: usize, now: u64) {
+        let said = match said {
+            Said::Ready => return self.is_ready(now),
+            Said::Wants(ask) => {
+                self.asks.push(*ask);
+                return self.tell();
+            }
+            // Without one it is asked again after the next turn.
+            Said::Title(title) => {
+                self.title_asked = false;
+                return title.into_iter().for_each(|title| {
+                    self.is_called(super::text::head(&title, 80).into());
+                });
+            }
+            Said::NoTitles => {
+                (self.title_asked, self.no_titles) = (false, true);
+                return;
+            }
+            Said::KeepsMode(mode, why) => {
+                self.want_mode.clone_from(&mode);
+                self.chat.mode = mode;
+                self.error = Some(format!("Could not switch mode: {why}"));
+                return;
+            }
+            said => said,
+        };
         let before = self.status();
         let behind = self.chat.agents_behind();
         let (is_end, bad, cut_short) = match &said {
@@ -692,7 +611,7 @@ impl Talk {
             self.flows_at = Some(now + FLOWS);
         }
         if let Said::Reply(reply) = &said {
-            let lasts = |block: &Block| matches!(block, Block::Tool { name, .. } if LASTING.contains(&name.as_str()));
+            let lasts = |block: &Block| matches!(block, Block::Tool(call) if call.lasts);
             self.lasting |= reply.blocks.iter().any(lasts);
         }
         self.chat.take(said, size, now);
@@ -715,7 +634,7 @@ impl Talk {
                     other => other,
                 };
             }
-            if self.title_at.is_none() && self.session().is_some() {
+            if self.agent.has_files && self.title_at.is_none() && self.session().is_some() {
                 let first = self.summary.is_none();
                 self.title_waits = if first { FIRST_TITLE } else { NEXT_TITLE };
                 self.wait_for_title(now);
@@ -738,7 +657,7 @@ impl Talk {
                 self.title_at = None;
                 self.is_called(title);
             }
-            None if self.asks_for_title() => self.title_at = None,
+            None if self.asks_for_title(now) => self.title_at = None,
             None => self.wait_for_title(now),
         }
     }
@@ -750,21 +669,17 @@ impl Talk {
         }
     }
 
-    /// The title that Claude gave it, as far as it is known here.
+    /// The title that the agent gave it, as far as it is known here.
     pub fn summary(&self) -> Option<&str> {
         self.summary.as_deref()
     }
 
     /// `false`: none is to be had this way. A fork keeps the name it got from us.
-    fn asks_for_title(&mut self) -> bool {
+    fn asks_for_title(&mut self, now: u64) -> bool {
         if self.summary.is_some() || self.no_titles || self.origin.is_some() || !self.runs() {
             return false;
         }
-        if self
-            .requests
-            .values()
-            .any(|one| matches!(one, Request::Title))
-        {
+        if self.title_asked {
             return true;
         }
         let said = self
@@ -779,11 +694,8 @@ impl Talk {
         if about.is_empty() {
             return false;
         }
-        // It also keeps it in the file of the conversation: for the list of past
-        // ones, and for Claude Code in a terminal.
-        let request =
-            json!({ "subtype": "generate_session_title", "description": about, "persist": true });
-        self.request(request, Some(Request::Title));
+        self.title_asked = true;
+        self.says(Tell::Title(about), now);
         true
     }
 
@@ -832,15 +744,15 @@ impl Talk {
     /// be started again just as it is.
     fn may_rest(&self) -> bool {
         let quiet = self.status() == Status::Idle && self.chat.running.is_empty();
-        let again = self.session().is_some() && shape::is_mode(&self.chat.mode);
+        let again = self.session().is_some() && self.chat.has_mode(&self.chat.mode);
         self.runs() && quiet && again && !self.lasting && !self.chat.ultracode
     }
 
     fn rest(&mut self, now: u64) {
         // From here on a message starts it again.
         self.process = Process::Off;
-        self.requests.clear();
-        // As they are by now. Claude changes the mode as well.
+        self.title_asked = false;
+        // As they are by now. The agent changes the mode as well.
         self.want_mode.clone_from(&self.chat.mode);
         if self.chat.effort.is_some() {
             self.want_effort.clone_from(&self.chat.effort);
@@ -935,76 +847,12 @@ impl Message {
     }
 }
 
-fn answer(id: &str, response: Value) -> Value {
-    let response = json!({ "subtype": "success", "request_id": id, "response": response });
-    json!({ "type": "control_response", "response": response })
-}
-
-fn denied(id: &str, why: &str, stops: bool) -> Value {
-    answer(
-        id,
-        json!({ "behavior": "deny", "message": why, "interrupt": stops }),
-    )
-}
-
-/// What the person says, as Claude Code reads it. Pictures are read when it is
-/// written: they are as large as they are.
-fn said_line(words: &str, pictures: &[Picture]) -> Vec<Piece> {
-    let line = |content: &str| {
-        let message = format!(r#"{{"role":"user","content":{content}}}"#);
-        format!(
-            r#"{{"type":"user","message":{message},"parent_tool_use_id":null,"session_id":""}}"#
-        )
-    };
-    let words = Value::from(words).to_string();
-    if pictures.is_empty() {
-        return vec![Piece::Text(line(&words))];
-    }
-    const HERE: &str = "\u{0}";
-    let mut content = String::from("[");
-    for picture in pictures {
-        let mime = Value::from(picture.mime.as_str());
-        content += &format!(
-            r#"{{"type":"image","source":{{"type":"base64","media_type":{mime},"data":"{HERE}"}}}},"#
-        );
-    }
-    content += &format!(r#"{{"type":"text","text":{words}}}]"#);
-    // JSON has no such character in it.
-    let line = line(&content);
-    let mut texts = line.split(HERE);
-    let mut pieces = vec![Piece::Text(texts.next().unwrap_or_default().into())];
-    for (text, picture) in texts.zip(pictures) {
-        if let Some(file) = picture.file() {
-            pieces.push(Piece::File(file.into()));
-        }
-        pieces.push(Piece::Text(text.into()));
-    }
-    pieces
-}
-
-fn commands(said: &Value) -> Vec<Command> {
-    let all = said.as_array().into_iter().flatten().take(shape::COMMANDS);
-    let all = all.map(|command| Command {
-        name: clip(text(&command["name"]), 80),
-        hint: clip(text(&command["argumentHint"]), 400),
-        about: clip(text(&command["description"]), 400),
-    });
-    all.collect()
-}
-
-fn models(said: &Value) -> Vec<Offered> {
-    let all = said.as_array().into_iter().flatten().take(50);
-    let all = all.map(|model| Offered {
-        value: clip(text(&model["value"]), 80),
-        name: clip(text(&model["displayName"]), 120),
-        about: clip(text(&model["description"]), 300),
-    });
-    all.collect()
-}
-
 #[cfg(test)]
 mod tests {
+    use super::super::agent::claude::CLAUDE;
     use super::*;
+    use crate::chat::shape;
+    use serde_json::json;
 
     const DONE: &str = r#"{"type":"result","subtype":"success","is_error":false}"#;
     const FAILED: &str = r#"{"type":"result","subtype":"success","is_error":true}"#;
@@ -1051,7 +899,7 @@ mod tests {
 
     #[test]
     fn a_message_waits_for_the_end_of_the_turn() {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         says(&mut talk, "one");
         assert_eq!(sent(&mut talk), ["one"]);
         waits(&mut talk, "two");
@@ -1069,7 +917,7 @@ mod tests {
 
     #[test]
     fn a_message_waits_for_claude_code_to_start() {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         says(&mut talk, "one");
         waits(&mut talk, "two");
         assert_eq!(talk.is_taken(), Some("starting"));
@@ -1082,11 +930,11 @@ mod tests {
 
     #[test]
     fn a_stop_gives_back_what_waited() {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         says(&mut talk, "one");
         sent(&mut talk);
         waits(&mut talk, "two");
-        talk.stop();
+        talk.stop(0);
         assert_eq!(queued(&talk), Some("held"));
         talk.unqueue();
         // What is written after the stop is what comes next.
@@ -1103,7 +951,7 @@ mod tests {
             |talk| talk.ended(Some(1), "", 0),
         ];
         for end in ends {
-            let mut talk = Talk::new("/w", 0);
+            let mut talk = Talk::new(&CLAUDE, "/w", 0);
             says(&mut talk, "one");
             sent(&mut talk);
             waits(&mut talk, "two");
@@ -1119,7 +967,7 @@ mod tests {
             ("Attached files: /a/b.pdf, /a/c.csv", "b.pdf, c.csv"),
             ("Attached file: see below", "Attached file: see below"),
         ] {
-            let mut talk = Talk::new("/w", 0);
+            let mut talk = Talk::new(&CLAUDE, "/w", 0);
             says(&mut talk, "/help");
             assert_eq!(talk.title, None);
             talk.did_not_start("", 0);
@@ -1130,11 +978,11 @@ mod tests {
 
     #[test]
     fn what_is_chosen_while_it_starts_counts() {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         says(&mut talk, "one");
         assert!(matches!(&talk.todo[..], [Do::Start(start)] if start.mode.is_none()));
         talk.todo.clear();
-        talk.set_mode("plan");
+        talk.set_mode("plan", 0);
         talk.set_model(Some("opus"), 0);
         talk.started(0);
         let all = format!("{:?}", talk.todo);
@@ -1152,7 +1000,7 @@ mod tests {
 
     #[test]
     fn a_title_is_asked_for_until_it_is_there() {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         talk.resume("s".into());
         talk.no_titles = true;
         says(&mut talk, "one");
@@ -1212,7 +1060,7 @@ mod tests {
             talk.todo.clear();
             talk.has_title(None, 1_500);
         };
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         turn(&mut talk, "pls fix the login thing");
         let (id, request) = asked(&mut talk).unwrap();
         assert_eq!(request["description"], "pls fix the login thing");
@@ -1235,7 +1083,7 @@ mod tests {
         assert_eq!(talk.title.as_deref(), Some("Fix login and logout"));
 
         // An older Claude Code does not know the question.
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         turn(&mut talk, "one");
         let (id, _) = asked(&mut talk).unwrap();
         let response = json!({ "subtype": "error", "request_id": id, "error": "Unsupported" });
@@ -1252,7 +1100,7 @@ mod tests {
 
     /// One that has answered, at 0.
     fn answered() -> Talk {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         talk.rests_after = 1_000;
         says(&mut talk, "one");
         sent(&mut talk);
@@ -1268,7 +1116,7 @@ mod tests {
         let mut talk = answered();
         assert_eq!(talk.next(), Some(1_000));
         // With every word of Claude Code the time begins anew.
-        talk.set_mode("plan");
+        talk.set_mode("plan", 0);
         talk.set_effort(Some("high"), 400);
         talk.line(DONE, 500);
         talk.has_title(None, 500);
@@ -1326,7 +1174,7 @@ mod tests {
         for (to, ends) in [("session", false), ("localSettings", true)] {
             let allow = |talk: &mut Talk| {
                 talk.line(&asks(to), 0);
-                assert!(talk.allow("r", true, None, None));
+                assert!(talk.allow("r", true, None, None, 0));
             };
             assert_eq!(rests(&allow), ends, "{to}");
         }
@@ -1349,7 +1197,7 @@ mod tests {
 
     #[test]
     fn a_fork_begins_after_the_last_answer() {
-        let mut talk = Talk::new("/w", 0);
+        let mut talk = Talk::new(&CLAUDE, "/w", 0);
         assert!(matches!(talk.fork_whole(), Ok(None)));
         says(&mut talk, "one");
         sent(&mut talk);

@@ -1,8 +1,9 @@
 //! Conversations on disk: one file each, a line for every message, in a folder
 //! for each project (`~/.claude/projects/...`).
 
-use super::said::{self, Said};
-use super::talk::Talk;
+use super::said::Reader;
+use crate::chat::event::Said;
+use crate::chat::talk::Talk;
 use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use std::borrow::Cow;
@@ -115,12 +116,14 @@ pub fn load(
     let until = talk.is_fork().map(|fork| fork.at.clone());
     let session = talk.session().map(str::to_string);
     let chat = &mut talk.chat;
+    let cwd = chat.cwd().to_string();
+    let reader = Reader::new(&cwd);
     chat.reads();
     for at in order {
         let Some(line) = read(*at) else {
             continue;
         };
-        if let Some(said) = said::past(&line) {
+        if let Some(said) = reader.past(&line) {
             chat.read(said, line.len());
         }
         let last = chat.turns.back().and_then(|turn| turn.last.as_ref());
@@ -132,7 +135,7 @@ pub fn load(
     chat.truncated = truncated;
     chat.session = session.filter(|_| until.is_none());
     // A fork is shown with the context of all of it, until it has its own.
-    let context = |at: &usize| match said::past(&read(*at)?)? {
+    let context = |at: &usize| match reader.past(&read(*at)?)? {
         Said::Reply(reply) if reply.parent.is_none() => reply.context.filter(|n| *n > 0),
         _ => None,
     };

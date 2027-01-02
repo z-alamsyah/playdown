@@ -5,6 +5,7 @@
 //! agent does right now, and how a run of an older conversation went, is in the
 //! files that Claude Code keeps of it.
 
+use super::event::{Step, Task};
 use super::text::clip;
 use super::tools::text;
 use serde_json::{json, Map, Value};
@@ -194,12 +195,12 @@ impl Flow {
         self.status == "running"
     }
 
-    pub fn begun(&mut self, now: u64) {
+    fn begun(&mut self, now: u64) {
         self.status = "running".into();
         self.started.get_or_insert(now as f64);
     }
 
-    pub fn ended(&mut self, status: &str, now: u64) {
+    fn ended(&mut self, status: &str, now: u64) {
         self.status = status.into();
         if !self.runs() {
             self.ended.get_or_insert(now as f64);
@@ -214,8 +215,39 @@ impl Flow {
         }
     }
 
+    /// News of it while it runs, or of its end: then it may have something to say.
+    pub fn hears(&mut self, task: &Task, now: u64) -> Option<String> {
+        let said = &task.said;
+        self.task = task.id.clone().or(self.task.take());
+        let name = said["workflow_name"].as_str().map(str::to_string);
+        self.name = name.or(self.name.take());
+        if task.step == Step::Started {
+            self.begun(now);
+        }
+        if let Some(progress) = said["workflow_progress"].as_array() {
+            self.progress(progress);
+        }
+        if let Some(calls) = said["workflow_agent_tool_calls"].as_array() {
+            self.calls(calls);
+        }
+        self.used(&said["usage"]);
+        match task.step {
+            Step::Updated => {
+                if let Some(status) = said["patch"]["status"].as_str() {
+                    self.ended(status, now);
+                }
+            }
+            Step::Over => {
+                self.ended(said["status"].as_str().unwrap_or("completed"), now);
+                return said["summary"].as_str().map(str::to_string);
+            }
+            _ => {}
+        }
+        None
+    }
+
     /// All phases and agents there are so far.
-    pub fn progress(&mut self, said: &[Value]) {
+    fn progress(&mut self, said: &[Value]) {
         let (mut phases, mut agents) = (Vec::new(), Vec::new());
         for one in said {
             if one["type"] == "workflow_phase" {
@@ -241,7 +273,7 @@ impl Flow {
     }
 
     /// Counts in between: `[{index, toolCalls}]`.
-    pub fn calls(&mut self, said: &[Value]) {
+    fn calls(&mut self, said: &[Value]) {
         for one in said {
             let index = number(&one["index"]);
             let agent = self.agents.iter_mut().find(|a| Some(a.index) == index);
@@ -251,7 +283,7 @@ impl Flow {
         }
     }
 
-    pub fn used(&mut self, usage: &Value) {
+    fn used(&mut self, usage: &Value) {
         self.tokens = number(&usage["total_tokens"]).or(self.tokens);
         self.calls = number(&usage["tool_uses"]).or(self.calls);
     }

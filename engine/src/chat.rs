@@ -1,24 +1,22 @@
-//! Chats: conversations with Claude Code that the engine runs and shows to every
-//! client in the form it knows.
+//! Chats: conversations with an agent that the engine runs and shows to every client
+//! in the form it knows. Which agents there are is in `agent.rs`.
 //!
-//! Each chat has a task of its own (`work`) that starts Claude Code, hears what it
+//! Each chat has a task of its own (`work`) that starts the agent, hears what it
 //! says and tells it what the person wants. What it comes to is in [`Talk`], which
 //! does nothing by itself. Clients are shown it in `view.rs`.
 
-mod disk;
+mod agent;
+mod event;
 mod files;
 mod flow;
 mod history;
-mod in_terminal;
 mod model;
 mod names;
 mod ops;
-mod past;
 #[cfg(test)]
 mod replay;
 mod rows;
 mod run;
-mod said;
 mod seen;
 mod shape;
 pub(crate) mod skills;
@@ -32,13 +30,14 @@ use crate::env::Env;
 use crate::outbox::{Held, ROOM};
 use crate::term::now_ms;
 use crate::tool::Job;
-use disk::{Disk, List, Lost, Old};
+use agent::claude::disk::{self, Disk, List, Lost, Old};
+use agent::claude::{in_terminal, CLAUDE};
 use files::Unpacked;
 pub use files::Uploads;
 use model::{Turn, Whole};
 pub use names::{Named, Names};
 use ops::{Page, Paged};
-use run::Claude;
+use run::Process;
 use seen::Window;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -51,9 +50,9 @@ use text::Limits;
 use tokio::sync::{watch, Notify, Semaphore};
 use tokio::task::JoinSet;
 
-pub use in_terminal::{bare_title, Inside};
-pub use run::is_uuid;
-pub use shape::{context_left, is_level, is_mode, with_clock};
+pub use agent::claude::in_terminal::{bare_title, Inside};
+pub use agent::claude::{is_level, is_mode, is_model, is_uuid};
+pub use shape::{context_left, with_clock};
 pub use talk::Fork;
 pub use view::Views;
 
@@ -64,10 +63,6 @@ pub const REST_ENV: &str = "PLAYDOWN_ENGINE_REST_MS";
 const RESTING: usize = 24 << 20;
 const RESTING_MOST: usize = 2 << 20;
 
-pub fn is_model(model: &str) -> bool {
-    ops::is_model(model)
-}
-
 /// What the list of sessions says of a chat.
 #[derive(Default, Clone, PartialEq)]
 pub struct Row {
@@ -77,7 +72,7 @@ pub struct Row {
     pub ask: Option<Value>,
     /// The workflow that runs (`wf`), as of when.
     pub flow: Option<Value>,
-    /// The ID that Claude Code has for it.
+    /// The ID that the agent has for it.
     pub session: Option<String>,
     /// `session_info`, without its ID.
     pub info: Value,
@@ -90,7 +85,7 @@ impl Row {
         Row {
             status: talk.shown.name(),
             title: talk.title.clone(),
-            ask: ask.map(|ask| shape::ask_in_short(ask, chat.cwd())),
+            ask: ask.map(shape::ask_in_short),
             flow: shape::flow_in_short(chat),
             session: talk.session().map(str::to_string),
             info: shape::info(talk),
@@ -402,7 +397,7 @@ impl Chats {
     /// already when this resolves; Claude Code starts with the first message.
     pub async fn open(self: &Arc<Self>, id: &str, cwd: &Path, how: Opening) -> Result<(), String> {
         let name = cwd.display().to_string();
-        let mut talk = Talk::new(&name, now_ms());
+        let mut talk = Talk::new(&CLAUDE, &name, now_ms());
         if let Some(time) = crate::life::of_a_test(REST_ENV) {
             talk.rests_after = time.as_millis() as u64;
         }
@@ -412,7 +407,7 @@ impl Chats {
             talk.with_effort(level);
         }
         if let Some(mode) = &how.mode {
-            talk.set_mode(mode);
+            talk.set_mode(mode, now_ms());
         }
         let from = match (&how.fork, how.resume) {
             (Some(fork), _) => Some(fork.of.clone()),
@@ -466,7 +461,7 @@ impl Chats {
         let session = session.to_string();
         let read = move || {
             let found = disk.find(&session)?;
-            let mut talk = Talk::new(&found.cwd, now_ms());
+            let mut talk = Talk::new(&CLAUDE, &found.cwd, now_ms());
             talk.resume(session);
             disk::load(&mut talk, &found.file).then(|| Past {
                 title: list.title(&found.file),
@@ -513,11 +508,11 @@ impl Chats {
 
     /// The task of one chat.
     async fn work(self: Arc<Self>, chat: Arc<Chat>) {
-        let mut claude: Option<Claude> = None;
+        let mut agent: Option<Process> = None;
         while !chat.is_closed() {
             let todo = std::mem::take(&mut chat.inner.lock().unwrap().talk.todo);
             for one in todo {
-                self.act(&chat, &mut claude, one).await;
+                self.act(&chat, &mut agent, one).await;
             }
             let next = chat.read(Talk::next);
             let due = async {
@@ -530,8 +525,8 @@ impl Chats {
                 }
             };
             let line = async {
-                match &mut claude {
-                    Some(claude) => claude.next().await,
+                match &mut agent {
+                    Some(agent) => agent.next().await,
                     None => std::future::pending().await,
                 }
             };
@@ -545,8 +540,8 @@ impl Chats {
                         chat.with(|talk, now| talk.line(&line, now));
                     }
                     None => {
-                        if let Some(claude) = claude.take() {
-                            let (code, why) = claude.end().await;
+                        if let Some(agent) = agent.take() {
+                            let (code, why) = agent.end().await;
                             chat.inner.lock().unwrap().leader = None;
                             chat.with(|talk, now| talk.ended(code, &why, now));
                         }
@@ -555,43 +550,45 @@ impl Chats {
                 _ = due => chat.with(|talk, now| talk.tick(now)),
             }
         }
-        if let Some(claude) = claude {
-            claude.end().await;
+        if let Some(agent) = agent {
+            agent.end().await;
         }
         let strange = chat.read(|talk| talk.strange);
         if strange > 0 {
-            let line = format!("[chat] {strange} lines were none of Claude Code");
+            let name = chat.read(|talk| talk.chat.who.name);
+            let line = format!("[chat] {strange} lines were none of {name}");
             crate::log::line(&line);
         }
         chat.state.send_replace(State::Over);
     }
 
-    async fn act(&self, chat: &Chat, claude: &mut Option<Claude>, what: Do) {
+    async fn act(&self, chat: &Chat, agent: &mut Option<Process>, what: Do) {
         match what {
             Do::Start(start) => {
-                if let Some(before) = claude.take() {
+                if let Some(before) = agent.take() {
                     before.end().await;
                 }
                 let vars = tokio::select! {
                     vars = self.env.vars() => vars,
                     _ = chat.until(State::Closing) => return,
                 };
-                match run::start(&start, &chat.cwd, vars.as_ref()) {
+                let who = chat.read(|talk| talk.chat.who);
+                match run::start(who, &start, &chat.cwd, vars.as_ref()) {
                     Ok(new) => {
                         chat.inner.lock().unwrap().leader = Some(new.leader);
-                        *claude = Some(new);
+                        *agent = Some(new);
                         chat.with(|talk, now| talk.started(now));
                     }
                     Err(why) => chat.with(|talk, now| talk.did_not_start(&why, now)),
                 }
             }
             Do::Write(line) => {
-                if let Some(claude) = claude {
-                    claude.write(line);
+                if let Some(agent) = agent {
+                    agent.write(line);
                 }
             }
             Do::Rest => {
-                if let Some(idle) = claude.take() {
+                if let Some(idle) = agent.take() {
                     idle.end().await;
                 }
                 chat.inner.lock().unwrap().leader = None;

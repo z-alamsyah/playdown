@@ -3,7 +3,6 @@
 
 use super::model::{Picture, Turn, Whole};
 use super::seen::From;
-use super::shape;
 use super::talk::{Message, Talk};
 use super::tools::text;
 use serde_json::{json, Value};
@@ -227,10 +226,17 @@ pub fn take(talk: &mut Talk, id: &str, op: &str, req: &Value, now: u64) -> Optio
         "ui_allow" | "ui_deny" => {
             let ask = within(&req["req"], 128)?;
             let done = if op == "ui_allow" {
-                let mode = req["mode"].as_str().filter(|mode| shape::is_mode(mode));
-                talk.allow(ask, req["always"] == true, mode, answers(&req["answers"]))
+                let mode = req["mode"].as_str();
+                let mode = mode.filter(|mode| talk.chat.has_mode(mode));
+                talk.allow(
+                    ask,
+                    req["always"] == true,
+                    mode,
+                    answers(&req["answers"]),
+                    now,
+                )
             } else {
-                talk.deny(ask, within(&req["message"], 2_000).unwrap_or_default())
+                talk.deny(ask, within(&req["message"], 2_000).unwrap_or_default(), now)
             };
             let mut said = json!({ "ev": "ui_answer", "id": id, "req": ask, "ok": done });
             if !done {
@@ -239,31 +245,30 @@ pub fn take(talk: &mut Talk, id: &str, op: &str, req: &Value, now: u64) -> Optio
             }
             return Some(said);
         }
-        "ui_interrupt" => talk.stop(),
+        "ui_interrupt" => talk.stop(now),
         "ui_mode" => {
-            if let Some(mode) = req["mode"].as_str().filter(|mode| shape::is_mode(mode)) {
-                talk.set_mode(mode);
+            let mode = req["mode"].as_str();
+            if let Some(mode) = mode.filter(|mode| talk.chat.has_mode(mode)) {
+                talk.set_mode(mode, now);
             }
         }
         "ui_model" => {
-            if let Some(model) = req["model"].as_str().filter(|model| is_model(model)) {
+            if let Some(model) = req["model"]
+                .as_str()
+                .filter(|model| (talk.chat.who.is_model)(model))
+            {
                 talk.set_model(Some(model).filter(|model| *model != "default"), now);
             }
         }
         "ui_effort" => match text(&req["level"]) {
             "ultracode" => talk.set_ultracode(req["on"] == true, now),
             "auto" => talk.set_effort(None, now),
-            level if shape::is_level(level) => talk.set_effort(Some(level), now),
+            level if talk.chat.has_level(level) => talk.set_effort(Some(level), now),
             _ => {}
         },
         _ => {}
     }
     None
-}
-
-pub fn is_model(model: &str) -> bool {
-    let good = |c: u8| c.is_ascii_alphanumeric() || b"_.[]-".contains(&c);
-    (1..=64).contains(&model.len()) && model.bytes().all(good)
 }
 
 fn answers(said: &Value) -> Option<Value> {

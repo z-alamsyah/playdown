@@ -76,7 +76,7 @@ pub struct From<'a> {
 
 impl From<'_> {
     pub fn look(&self, ix: u64, turn: &Turn, before: Option<&Seen>) -> Seen {
-        let (head, has_rows) = shape::head(turn, self.limits);
+        let (head, has_rows) = shape::head(self.model, turn, self.limits);
         let (live, first) = (!turn.done, before.is_none());
         let head = Part::of(head.into(), before.map(|b| &b.head), live, first);
         let mut rows = Vec::new();
@@ -131,7 +131,7 @@ impl From<'_> {
             }
             *out += "],";
         }
-        let head = Value::from(shape::head(turn, self.limits).0).to_string();
+        let head = Value::from(shape::head(self.model, turn, self.limits).0).to_string();
         *out += &head[1..];
     }
 
@@ -144,7 +144,7 @@ impl From<'_> {
         }
         let mut steps = Vec::new();
         if old.head.hash != new.head.hash {
-            let now = || Arc::new(shape::head(turn, self.limits).0.into());
+            let now = || Arc::new(shape::head(self.model, turn, self.limits).0.into());
             let now = new.head.value.clone().unwrap_or_else(now);
             steps = diff(old.head.value.as_ref()?, &now);
         }
@@ -273,7 +273,7 @@ impl Window {
         self.look(From { model, limits, now });
         self.meta = Arc::new(shape::meta(talk, now));
         let pending = talk.asks.iter();
-        let pending = pending.map(|ask| shape::ask(ask, model.cwd(), limits));
+        let pending = pending.map(|ask| shape::ask(ask, limits));
         self.pending = Arc::new(pending.collect());
         let clock = self.turns.iter().any(|seen| seen.step.is_some());
         (self.n, self.now, self.version) = (model.len(), now, version);
