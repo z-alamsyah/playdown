@@ -386,6 +386,13 @@ impl Chats {
         all.find(is).map(|chat| chat.id.clone())
     }
 
+    /// The title that an open chat got from Claude: its file may have it later.
+    pub fn summary(&self, id: &str) -> Option<String> {
+        let all = self.all();
+        let chat = all.iter().find(|chat| chat.id == id)?;
+        chat.read(|talk| talk.summary().map(str::to_string))
+    }
+
     /// Where Claude Code keeps its conversations.
     pub async fn disk(&self) -> Disk {
         Disk::new(&self.env.claude(&self.person).await)

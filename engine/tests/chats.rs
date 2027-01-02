@@ -520,6 +520,24 @@ fn a_fork_has_what_came_before() {
 }
 
 #[test]
+fn a_chat_gets_a_title_from_claude_after_its_first_answer() {
+    let mut work = Work::new("title");
+    let id = work.chat(json!({}));
+    work.talks(&id, "name fix the login");
+    let session = work.session(&id);
+    let of = id.clone();
+    work.until("its title", |work| {
+        work.row(&of)["title"] == "Fix The Login"
+    });
+    // Claude keeps it: it is there when the chat is not open anymore.
+    let mut work = work.again();
+    let again = work.id("chat_open", json!({ "resume": session }));
+    work.until("its title again", |work| {
+        work.row(&again)["title"] == "Fix The Login"
+    });
+}
+
+#[test]
 fn a_conversation_keeps_its_name_when_it_is_closed() {
     let mut work = Work::new("names");
     let past = |work: &mut Work, find: Option<&str>| {

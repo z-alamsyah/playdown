@@ -9,6 +9,7 @@ What a message makes it do:
   write <n>       answer with that many characters
   crash           end with an error
   say <name>      answer with that variable of its environment
+  name <text>     answer, and have that as the title when it is asked for one
   anything else   answer with what was said
 """
 import json
@@ -111,6 +112,11 @@ class Print:
             self.answers.put(None)
         elif request["subtype"] == "set_permission_mode":
             self.mode = request["mode"]
+        elif request["subtype"] == "generate_session_title":
+            about = request["description"]
+            known = {"title": about[5:].title() if about.startswith("name ") else None}
+            if known["title"] and request["persist"]:
+                self.kept.write({"type": "ai-title", "aiTitle": known["title"], "sessionId": self.kept.id})
         say({"type": "control_response", "response": {"subtype": "success", "request_id": rid, "response": known}})
 
     def assistant(self, block):
