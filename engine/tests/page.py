@@ -45,8 +45,9 @@ class Computer:
         self.home, self.port = f"{self.folder}/home", check.free_port()
         for sub in ("home/programs", "home/work", "net"):
             os.makedirs(f"{self.folder}/{sub}")
-        shutil.copy(f"{HERE}/claude.py", f"{self.home}/programs/claude")
-        os.chmod(f"{self.home}/programs/claude", 0o755)
+        for agent, made_up in (("claude", "claude.py"), ("opencode", "acp.py")):
+            shutil.copy(f"{HERE}/{made_up}", f"{self.home}/programs/{agent}")
+            os.chmod(f"{self.home}/programs/{agent}", 0o755)
         with open(f"{self.home}/.profile", "w") as f:
             f.write('export PATH="$HOME/programs:$PATH"\n')
         with open(f"{self.home}/work/about.md", "w") as f:
@@ -247,6 +248,25 @@ def look(master, member, page):
     page.js("fork(chat.turns[1])")
     until(lambda: page.js(f"chat.id !== {json.dumps(was)} && nodeOf(chat.id) === nodeOf({json.dumps(was)}) && document.getElementById('cin').value"), "the fork")
     page.js("document.getElementById('cin').value = ''; goBack()")
+
+    # One with another agent is called by its name, and has what that offers.
+    other = member.ask("chat_open", agent="opencode", ws=member.ask("workspace_open", path=f"{member.home}/work")["ws"])["id"]
+    page.shows("OpenCode", ".row")
+    page.js(f"openChat(sessions.filter((s) => s.id.endsWith({json.dumps(other)}))[0].id)")
+    page.shows("Made / Up", "#modelBtn")
+    page.shows("Say something to OpenCode", "#chatEmpty")
+    assert page.js("document.getElementById('cin').placeholder") == "Message OpenCode\u2026"
+    page.js(send % json.dumps("run pwd > made-by-another"))
+    page.tap("Yes", "#pend button")
+    until(lambda: os.path.exists(f"{member.home}/work/made-by-another"), "the command to run")
+    until(lambda: page.js("chat.turns.length === 1 && !chat.meta.busy"), "the end of the turn")
+    page.picture("5-other")
+    page.js("openModels()")
+    page.shows("EFFORT", "#sheetBody")
+    page.tap("Made / Other", ".mrow")
+    page.shows("Made / Other", "#modelBtn")
+    page.js("goBack()")
+    member.desktop.send(json.dumps({"op": "close", "id": other}).encode())
 
     # Its past sessions.
     page.js("startOn(computers[1].key)")

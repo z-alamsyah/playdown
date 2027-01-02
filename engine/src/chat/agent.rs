@@ -57,6 +57,8 @@ pub struct Agent {
     pub chosen_first: bool,
     /// `None`: as long as it likes.
     pub patience: Option<Patience>,
+    /// Programs of its own that it starts when it needs them, and keeps.
+    pub helpers: &'static [&'static str],
     /// What it complains about although nothing is wrong.
     pub noise: &'static [&'static str],
     pub launch: fn(&Start) -> Launch,
@@ -150,5 +152,36 @@ pub trait Speaks: Send {
     /// What a message of the person changes, whoever sent it.
     fn follows(&self, _words: &str) -> Option<Change> {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What all agents share must not know any of them. What one needs is said by
+    /// its [`Agent`], or by an event.
+    #[test]
+    fn what_is_shared_knows_no_agent() {
+        let shared = [
+            ("event", include_str!("event.rs")),
+            ("model", include_str!("model.rs")),
+            ("run", include_str!("run.rs")),
+            ("shape", include_str!("shape.rs")),
+            ("talk", include_str!("talk.rs")),
+            ("view", include_str!("view.rs")),
+        ];
+        let tools = ["Bash", "Edit", "Task", "TodoWrite", "ExitPlanMode"];
+        let tools = tools.map(|name| format!("\"{name}\""));
+        for (name, text) in shared {
+            let code = text.lines().take_while(|line| *line != "#[cfg(test)]");
+            for line in code.filter(|line| !line.trim_start().starts_with("//")) {
+                let small = line.to_lowercase();
+                let agent = ALL.iter().find(|one| small.contains(one.id));
+                let tool = tools.iter().find(|tool| line.contains(*tool));
+                let known = agent.map(|one| one.id).or(tool.map(String::as_str));
+                assert_eq!(known, None, "{name}.rs: {line}");
+            }
+        }
     }
 }

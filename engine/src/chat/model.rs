@@ -556,12 +556,19 @@ impl Model {
                 session,
                 model,
                 mode,
-                effort,
             } => {
                 self.session = session.or(self.session.take());
                 self.model = model.or(self.model.take());
                 self.mode = mode.unwrap_or_else(|| std::mem::take(&mut self.mode));
-                self.effort = effort.unwrap_or_else(|| self.effort.take());
+            }
+            Said::Chosen {
+                model,
+                mode,
+                effort,
+            } => {
+                self.model = model.or(self.model.take());
+                self.mode = mode.unwrap_or_else(|| std::mem::take(&mut self.mode));
+                self.effort = effort;
             }
             Said::Usage {
                 context,

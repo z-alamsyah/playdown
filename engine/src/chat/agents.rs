@@ -104,9 +104,8 @@ async fn ask(agent: &Agent, how: &Start, cwd: &Path, process: &mut Process) -> O
 }
 
 fn stopped(agent: &Agent, complaint: &str) -> String {
-    let lines = complaint.lines().map(str::trim);
-    let last = lines.filter(|line| !line.is_empty()).next_back();
-    match last {
+    let mut lines = complaint.lines().map(str::trim);
+    match lines.rfind(|line| !line.is_empty()) {
         Some(why) => format!("{} stopped: {}", agent.name, super::text::clip(why, WHY)),
         None => format!("{} stopped without an answer", agent.name),
     }

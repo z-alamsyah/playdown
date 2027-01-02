@@ -25,6 +25,8 @@ struct Play {
     now: u64,
     /// What was written to the agent.
     sent: Vec<Value>,
+    /// How it was started the last time.
+    start: Option<Start>,
     /// Everything else that was to be done.
     done: Vec<Do>,
 }
@@ -37,6 +39,7 @@ impl Play {
             talk,
             now: 0,
             sent: Vec::new(),
+            start: None,
             done: Vec::new(),
         }
     }
@@ -45,7 +48,10 @@ impl Play {
         while !self.talk.todo.is_empty() {
             for what in std::mem::take(&mut self.talk.todo) {
                 match what {
-                    Do::Start(_) => self.talk.started(self.now),
+                    Do::Start(start) => {
+                        self.start = Some(start);
+                        self.talk.started(self.now);
+                    }
                     Do::Write(pieces) => self.sent.push(written(&pieces)),
                     other => self.done.push(other),
                 }
@@ -545,6 +551,42 @@ fn what_is_chosen_is_what_the_agent_has() {
     assert_eq!(play.talk.chat.effort, None);
     play.update(json!({ "sessionUpdate": "current_mode_update", "currentModeId": "plan" }));
     assert_eq!(play.talk.chat.mode, "plan");
+
+    // It may choose something else by itself. The next one begins with that.
+    play.answers("session/set_config_option", json!({}));
+    let all = json!([{ "value": "b/new", "name": "New" }, { "value": "b/high", "name": "High" }]);
+    play.update(
+        json!({ "sessionUpdate": "config_option_update", "configOptions": [
+        { "id": "m", "category": "model", "currentValue": "b/new", "options": all },
+        { "id": "e", "category": "thought_level", "currentValue": "b/high", "options": all },
+        { "id": "s", "category": "mode", "currentValue": "b/new", "options": all },
+    ] }),
+    );
+    let meta = &play.seen()["meta"];
+    assert_eq!(
+        [
+            &meta["model"],
+            &meta["modelName"],
+            &meta["effort"],
+            &meta["mode"]
+        ],
+        ["b/new", "New", "b/high", "b/new"]
+    );
+    play.talk.rests_after = 1_000;
+    sends(&mut play, "one");
+    play.answers("session/prompt", json!({ "stopReason": "end_turn" }));
+    play.until(1_000);
+    play.with(|talk, now| assert!(talk.may_end(true, now)));
+    sends(&mut play, "two");
+    let start = play.start.as_ref().unwrap();
+    assert_eq!(
+        (
+            start.model.as_deref(),
+            start.mode.as_deref(),
+            start.effort.as_deref()
+        ),
+        (Some("b/new"), Some("b/new"), Some("b/high"))
+    );
 }
 
 fn wants(play: &mut Play, id: u64, options: &[(&str, &str)]) {

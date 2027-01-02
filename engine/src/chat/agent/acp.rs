@@ -27,6 +27,8 @@ pub static OPENCODE: Agent = Agent {
     program: "opencode",
     login: "opencode auth login",
     goes_on: "--session",
+    // What its commands run in.
+    helpers: &["opencode-pty"],
     speaks: |cwd| Box::new(Acp::new(&OPENCODE, cwd)),
     ..ANY
 };
@@ -49,6 +51,7 @@ const ANY: Agent = Agent {
         starts: 30_000,
         stops: 10_000,
     }),
+    helpers: &[],
     noise: &[],
     launch: |_| Launch {
         words: vec!["acp".into()],
@@ -289,7 +292,6 @@ impl Acp {
             session: self.session.clone().filter(|id| is_session(id)),
             model: None,
             mode: None,
-            effort: None,
         });
         self.has_options(said, heard);
         let Start {
@@ -455,11 +457,10 @@ impl Acp {
             modes: Some(modes.collect()),
             ..Offers::default()
         }));
-        heard.said.push(Said::Begun {
-            session: None,
+        heard.said.push(Said::Chosen {
             model: self.now(What::Model),
             mode: self.now(What::Mode),
-            effort: Some(self.effort()),
+            effort: self.effort(),
         });
     }
 

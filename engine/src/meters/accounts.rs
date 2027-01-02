@@ -103,12 +103,17 @@ async fn ask(claude: &Program) -> Login {
     said.map_or_else(Login::default, |said| login(&said))
 }
 
-/// "2.1.92 (Claude Code)", and others say just the number.
 pub async fn version(program: &Program) -> Option<String> {
     let said = said(program, &["--version"]).await?;
-    let version = std::str::from_utf8(&said).ok()?.split_whitespace().next()?;
-    let good = version.len() <= 32 && version.starts_with(|c: char| c.is_ascii_digit());
-    good.then(|| version.to_string())
+    version_in(std::str::from_utf8(&said).ok()?)
+}
+
+/// "2.1.92 (Claude Code)", "opencode v2.6.4"
+fn version_in(said: &str) -> Option<String> {
+    let words = said.split_whitespace().take(3);
+    let mut words = words.map(|word| word.strip_prefix('v').unwrap_or(word));
+    let version = words.find(|word| word.starts_with(|c: char| c.is_ascii_digit()))?;
+    (version.len() <= 32).then(|| version.to_string())
 }
 
 async fn said(program: &Program, args: &[&str]) -> Option<Vec<u8>> {
@@ -252,6 +257,19 @@ pub fn found_folders(person: &Path) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_version_is_found_in_what_is_said_of_it() {
+        for (said, version) in [
+            ("2.1.92 (Claude Code)\n", Some("2.1.92")),
+            ("opencode v2.6.4\n", Some("2.6.4")),
+            ("codex-cli 0.156.1", Some("0.156.1")),
+            ("something went wrong", None),
+            ("", None),
+        ] {
+            assert_eq!(version_in(said).as_deref(), version, "{said}");
+        }
+    }
 
     #[test]
     fn an_account_is_only_told_of_who_is_logged_in() {

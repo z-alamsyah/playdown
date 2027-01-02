@@ -227,6 +227,18 @@ CONTRACT.md K6. Start at login is only kept as a setting in the demo.
     question or something in the background goes on, nor when it has what would be
     gone with it: a planned wake-up, a worktree, permissions for this session only.
   - Pictures in a chat get small copies on a Mac only. On Linux they open in full.
+- **Chats with OpenCode**, by the same rules, in the same form for every client
+  (CONTRACT.md K6.6, `agents`). It is spoken to through the Agent Client Protocol
+  (`opencode acp`), and has the login, the settings and the models that it has in a
+  terminal. What is different:
+  - Only what is in memory can be scrolled back to. OpenCode keeps its conversations
+    in a database of its own, which is not read: an older one is told by OpenCode when
+    it is opened again. The list of them is asked for in the same way.
+  - No forks, no workflows, no to-do list. Its question to choose from does not come
+    through this protocol.
+  - It takes much more memory than the engine: about 600 MB for one chat, 1.6 GB for
+    six (2.6.4, January 2027). It is ended after half an hour without anything to do,
+    and started again with the next message.
 - **After a restart** the folders are open again, and the sessions of before are
   offered (`sessions_lost`), also when the engine was killed. A chat goes on with its
   conversation. One in which nothing was said yet is not offered.
@@ -309,6 +321,7 @@ cargo build --release --features demo && tests/memory.py <the program>   # what 
                                   # On a Mac also the icon in the menu bar, for which it needs Xcode's command line tools
 tests/long_run.py <the program>   # a day of work: it may not take more and more. `--hours 1 --every 0` for a shorter one.
 tests/speed.py <the program>   # how long a person waits for it.
+tests/agents/try_it.py target/debug/playdown-engine <model>   # by hand only: a chat with the real OpenCode, which asks a real model
 ../contract/check.py engine target/debug/playdown-engine    # the demo against the contract
 ../contract/check.py real target/debug/playdown-engine      # and the engine itself
 cargo clippy --all-targets --features demo -- -D warnings
@@ -334,7 +347,8 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/update.rs`, `src/version.rs` | A newer Playdown: fetched, checked, put in place, opened again. Which engine this is |
 | `src/download.rs` | A file from the network that has to be the one that was published |
 | `src/tool.rs` | Programs that are run for an answer, such as git, or for a longer job that can be stopped, such as an installation |
-| `src/chat.rs`, `src/chat/` | The chats: what Claude Code says and is told, what clients are shown of it, its files on disk |
+| `src/chat.rs`, `src/chat/` | The chats: what an agent says and is told, and what clients are shown of it |
+| `src/chat/agent.rs`, `src/chat/agent/` | What is particular to one agent: Claude Code and its files, those that speak ACP |
 | `src/desk/chats.rs` | Chats among the sessions: opening, forks, from a terminal and back |
 | `src/long.rs` | JSON with a file in it, which is then not in memory twice |
 | `src/term/` | The terminals: the system's end of one, what is kept of its output, who shows it, its status |
@@ -358,9 +372,9 @@ cargo clippy --all-targets --features demo -- -D warnings
 | `src/devices_cli.rs`, `src/group_cli.rs` | `remote`, `pair`, `devices`, `telegram` and `group` on the command line |
 | `src/remote/` | `playdown-remote`: everything for phones, tablets and browsers |
 
-The tests never run the real `claude`: `tests/claude.py` stands in for it, and does as
-it is told (`run <command>`, `wait`, `crash`). How the real one speaks is in
-`contract/frozen/chat`.
+The tests never run a real agent: `tests/claude.py` and `tests/acp.py` stand in for
+them, and do as they are told (`run <command>`, `wait`, `crash`). How the real ones
+speak is in `contract/frozen/chat` and `tests/agents`.
 
 They have a Tailscale of their own, too: in a build with `--features demo`,
 `PLAYDOWN_ENGINE_TAILNET` names a folder with a made-up `tailscale` command and the

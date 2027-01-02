@@ -290,7 +290,13 @@ pub enum Said {
         session: Option<String>,
         model: Option<String>,
         mode: Option<String>,
-        effort: Option<Effort>,
+    },
+    /// What is chosen now, by the names that it offers. It may also be the one who
+    /// changed that.
+    Chosen {
+        model: Option<String>,
+        mode: Option<String>,
+        effort: Effort,
     },
     /// How much of its context it has used, how much that is, and what the
     /// conversation has cost so far.

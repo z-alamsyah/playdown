@@ -2785,7 +2785,7 @@
     const keepTop = root.scrollTop;
     const e = $("chatEmpty");
     if (e) e.className = chat.turns.length || !chat.seen ? "hide" : "";
-    if (!chat.turns.length && chat.seen) e.textContent = "Say something to Claude to begin.";
+    if (!chat.turns.length && chat.seen) e.textContent = "Say something to " + who() + " to begin.";
     draw();
     drawOlder();
     if (stick) toBottom();
@@ -2835,7 +2835,7 @@
     const box = ce("div", "perm");
     const ro = looking();
     if (p.q) {
-      box.appendChild(ce("div", "pt", "Claude has a question"));
+      box.appendChild(ce("div", "pt", who() + " has a question"));
       p.q.forEach((q, qi) => {
         const k = p.r + ":" + qi;
         const wrap = ce("div", "pq");
@@ -2872,7 +2872,7 @@
       return box;
     }
     if (p.plan != null) {
-      box.appendChild(ce("div", "pt", "Ready to code? Claude's plan:"));
+      box.appendChild(ce("div", "pt", "Ready to code? " + who() + "'s plan:"));
       const pl = markdown(p.plan);
       pl.className += " blk wrap";
             box.appendChild(pl);
@@ -2964,8 +2964,14 @@
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => { flashTimer = 0; drawBar(); }, 3500);
   }
+  // Who the chat is with. The list of sessions says it.
+  function who() {
+    const s = sessions.find((x) => x.id === chat.id);
+    return (s && s.label) || "Claude";
+  }
   function drawBar() {
     const m = chat.meta;
+    $("cin").placeholder = "Message " + who() + "…";
     $("composer").className = m && m.mode === "bypassPermissions" ? "bypass" : "";
     const sub = [];
     if (m) {
@@ -2973,7 +2979,7 @@
       if (m.tok) sub.push((m.tok >= 1000 ? (m.tok / 1000).toFixed(1) + "k" : m.tok) + " tokens");
       if (m.cost) sub.push("$" + m.cost.toFixed(2));
     }
-    if (!flashTimer) $("cst").textContent = m ? (m.starting ? "Starting Claude…" : m.busy ? "Working…" : sub.join(" · ")) : "";
+    if (!flashTimer) $("cst").textContent = m ? (m.starting ? "Starting " + who() + "…" : m.busy ? "Working…" : sub.join(" · ")) : "";
     const err = $("cerr");
     if (m && m.err) { err.textContent = m.err; err.className = ""; } else err.className = "hide";
     if (!m) return;
@@ -2981,8 +2987,11 @@
     svg(MODE_ICON[m.mode] || "shield", mb);
     mb.className = "rb" + (m.mode === "bypassPermissions" ? " warn" : "");
     mb.title = modeInfo(m.mode)[1];
+    // What an agent offers is only known when it runs.
+    mb.disabled = !m.modes.length;
     const mp = $("modelBtn");
     mp.textContent = m.modelName || "Model";
+    mp.disabled = !m.models.length;
     const eff = m.ultra ? "Ultracode" : (m.effort ? m.effort.charAt(0).toUpperCase() + m.effort.slice(1) : "");
     if (eff) mp.appendChild(ce("span", "", eff));
     const send = $("csend");
@@ -3001,7 +3010,7 @@
       b.appendChild(ce("small", "", mo[2]));
       b.onclick = () => {
         if (mo[0] === m.mode) return closeSheet();
-        if (mo[3] && !confirm("Bypass permissions lets Claude run any command and edit any file without asking. Use it?")) return;
+        if (mo[3] && !confirm(mo[1] + " lets " + who() + " run any command and edit any file without asking. Use it?")) return;
         sendUi({ op: "ui_mode", mode: mo[0] });
         closeSheet();
       };
@@ -3028,16 +3037,16 @@
     addModels(m.models.filter((c) => !c.e));
     const old = m.models.filter((c) => c.e);
     if (old.length) { kids.push(ce("div", "h", "EARLIER VERSIONS")); addModels(old); }
-    kids.push(ce("div", "h", "EFFORT" + (m.busy ? " (wait until Claude is idle)" : "")));
+    const lv = m.levels.length ? m.levels.concat([["auto", "Auto"]]) : [];
+    if (lv.length) kids.push(ce("div", "h", "EFFORT" + (m.busy ? " (wait until " + who() + " is idle)" : "")));
     const seg = ce("div", "seg");
-    const lv = m.levels.concat([["auto", "Auto"]]);
     for (const l of lv) {
       const b = ce("button", (l[0] === "auto" ? !m.effort : m.effort === l[0]) ? "on" : "", l[1]);
       b.disabled = looking() || m.busy;
       b.onclick = () => { sendUi({ op: "ui_effort", level: l[0] }); closeSheet(); };
       seg.appendChild(b);
     }
-    kids.push(seg);
+    if (lv.length) kids.push(seg);
     if (m.ultraOk) {
       const u = ce("button", "mrow" + (m.ultra ? " on" : ""), (m.ultra ? "✓ " : "") + "Ultracode " + (m.ultra ? "on" : "off"));
       u.appendChild(ce("small", "", "Tap to turn " + (m.ultra ? "off" : "on")));

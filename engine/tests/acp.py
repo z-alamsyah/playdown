@@ -3,7 +3,8 @@
 real one does (the recordings in `agents/opencode`), as far as the engine listens.
 No model, no network.
 
-As the real one it has a second process, in a group of its own.
+As the real one it has a second process, in a group of its own, and a third one from
+the first command on.
 
 What a message makes it do:
   run <command>   ask whether it may, and run it
@@ -27,7 +28,7 @@ MODELS = [("made/up", "Made / Up"), ("made/other", "Made / Other")]
 LEVELS = [("high", "High"), ("max", "Max"), ("default", "Default")]
 MODES = [("build", "Build"), ("plan", "Plan")]
 if sys.argv[1:] == ["--version"]:
-    print("1.4.3")
+    print("opencode v1.4.3")
     sys.exit()
 if sys.argv[1:] != ["acp"]:
     sys.exit(f"not known here: {sys.argv[1:]}")
@@ -91,6 +92,11 @@ def may(call):
     return event.answer.get("optionId") in ("once", "always")
 
 
+def start_terminals():
+    global terminals
+    terminals = terminals or helper("opencode-pty")
+
+
 def run(command, number):
     call = {"toolCallId": f"call_{number}", "name": "shell", "title": command, "kind": "execute",
             "rawInput": {"command": command, "cwd": os.getcwd()}}
@@ -99,6 +105,7 @@ def run(command, number):
         tell("tool_call_update", status="failed", content=[{"type": "content", "content": text("It was refused.")}], **call)
         return None
     tell("tool_call_update", status="in_progress", **call)
+    start_terminals()
     out = subprocess.run(command, shell=True, capture_output=True, text=True).stdout
     tell("tool_call_update", status="completed", content=[{"type": "content", "content": text(out)}],
          rawOutput={"output": out, "metadata": {"exit": 0}}, **call)
@@ -133,9 +140,12 @@ def answers(id, said):
 
 
 def again():
-    """All that was said in it, as it says it itself."""
-    for at, (said, answer) in enumerate(read(session)["turns"]):
+    """All that was said in it, as it says it itself. A test may have more in a turn:
+    updates that come before the answer."""
+    for at, (said, answer, *more) in enumerate(read(session)["turns"]):
         tell("user_message_chunk", messageId=f"old_{at}_u", content=text(said))
+        for update in more:
+            tell(update.pop("sessionUpdate"), **update)
         tell("agent_message_chunk", messageId=f"old_{at}_a", content=text(answer))
 
 
@@ -186,16 +196,20 @@ def does(line):
     say({"id": id, "result": result})
 
 
+def helper(name):
+    """The path of this file is in its words, so that a test finds it."""
+    return subprocess.Popen([f"/made/up/{name}", "-f", "/dev/null", os.path.realpath(__file__)], executable="/usr/bin/tail",
+                            start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def end(code):
-    helper.kill()
-    helper.wait()
+    for one in filter(None, (server, terminals)):
+        one.kill()
+        one.wait()
     os._exit(code)
 
 
-# The path of this file is in its name, so that a test finds it.
-helper = subprocess.Popen(["tail", "-f", "/dev/null", os.path.realpath(__file__)], start_new_session=True,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL)
+server, terminals = helper("opencode-server"), None
 signal.signal(signal.SIGTERM, lambda *_: end(143))
 if os.environ.get("PD_TEST_ACP") == "silent":
     time.sleep(1000)

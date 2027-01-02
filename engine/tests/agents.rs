@@ -285,7 +285,16 @@ fn it_rests_unless_something_that_it_started_still_runs() {
     let id = opened(&mut work, json!({}));
     work.talks(&id, "Hello");
     until("it to rest", || of_it(&work).is_empty());
-    assert_eq!(work.talks(&id, "on"), "You said: on");
+    // Also when it has started more that is its own.
+    let of = id.clone();
+    work.says(&id, "run echo 7");
+    work.until("a question", |work| work.row(&of)["status"] == "blocked");
+    let ask = work.row(&id)["pv"]["r"].clone();
+    work.desktop
+        .say(json!({ "op": "ui_allow", "id": id, "req": ask }));
+    work.until("its end", |work| work.chats[&of].last() == "It printed: 7");
+    assert_eq!(of_it(&work).len(), 3, "{:?}", of_it(&work));
+    until("it to rest again", || of_it(&work).is_empty());
 
     let mark = format!("{}/server", work.folder().display());
     work.talks(&id, &format!("serve {mark}"));

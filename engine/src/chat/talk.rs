@@ -731,6 +731,20 @@ impl Talk {
             }
             _ => (false, false, false),
         };
+        // What was wanted while it started is still to be said to it.
+        if let (
+            true,
+            Said::Chosen {
+                model,
+                mode,
+                effort,
+            },
+        ) = (self.runs(), &said)
+        {
+            self.want_model.clone_from(model);
+            self.want_mode = mode.clone().unwrap_or_default();
+            self.want_effort.clone_from(effort);
+        }
         if matches!(&said, Said::Task(task) if !task.inside) && self.flows_at.is_none() {
             self.flows_at = Some(now + FLOWS);
         }

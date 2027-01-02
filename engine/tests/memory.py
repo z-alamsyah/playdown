@@ -465,19 +465,27 @@ def join(master, member):
 class Chats(Terminals):
     """Chats of one engine, that go on with long conversations."""
 
-    def __init__(self, engine, turns, answer, many=6):
+    def __init__(self, engine, turns, answer, many=6, agent="claude"):
         super().__init__(engine)
-        # Claude Code is made up, and found as a real one is.
+        # The agents are made up, and found as real ones are.
         programs = f"{engine.home}/programs"
         os.mkdir(programs)
-        shutil.copy(os.path.join(os.path.dirname(os.path.realpath(__file__)), "claude.py"), f"{programs}/claude")
-        os.chmod(f"{programs}/claude", 0o755)
+        for name, made_up in (("claude", "claude.py"), ("opencode", "acp.py")):
+            shutil.copy(os.path.join(os.path.dirname(os.path.realpath(__file__)), made_up), f"{programs}/{name}")
+            os.chmod(f"{programs}/{name}", 0o755)
         with open(f"{engine.home}/.profile", "w", encoding="ascii") as f:
             f.write('export PATH="$HOME/programs:$PATH"\n')
         folder = f"{engine.home}/work"
         kept = f"{engine.home}/.claude/projects/" + "".join(c if c.isalnum() else "-" for c in folder)
         os.makedirs(kept)
         self.turns, self.ids = turns, []
+        if agent != "claude":
+            os.mkdir(f"{engine.home}/.opencode")
+            for chat in range(many):
+                with open(f"{engine.home}/.opencode/ses_{chat}.json", "w", encoding="ascii") as f:
+                    json.dump({"id": f"ses_{chat}", "cwd": folder, "turns": list(of_another(folder, turns, answer))}, f)
+                self.ids.append(self.ask("chat_open", ws=self.folder, agent=agent, resume=f"ses_{chat}")["id"])
+            return
         for chat in range(many):
             session = f"{chat:08d}-1111-4111-8111-{chat:012d}"
             with open(f"{kept}/{session}.jsonl", "w", encoding="ascii") as f:
@@ -533,6 +541,18 @@ def conversation(session, folder, turns, answer):
         yield claude({"type": "text", "text": f"answer {turn} {words}"})
 
 
+def of_another(folder, turns, answer):
+    """The same as `acp.py` keeps it."""
+    words = "word " * (answer // 5)
+    for turn in range(turns):
+        run = {"sessionUpdate": "tool_call", "toolCallId": f"call_{turn}_1", "name": "shell", "title": "npm test", "kind": "execute",
+               "status": "completed", "rawInput": {"command": "npm test"}, "content": [{"type": "content", "content": {"type": "text", "text": words}}]}
+        change = {"sessionUpdate": "tool_call", "toolCallId": f"call_{turn}_2", "name": "edit", "title": "a.ts", "kind": "edit",
+                  "status": "completed", "rawInput": {"filePath": f"{folder}/a.ts"},
+                  "content": [{"type": "diff", "path": f"{folder}/a.ts", "oldText": "old\n" * 200, "newText": "new\n" * 200}]}
+        yield [f"question {turn}", f"answer {turn} {words}", run, change]
+
+
 def answered(client, ids, turns):
     """Read until each of the chats has so many turns, and the last one is over."""
     left = set(ids)
@@ -547,12 +567,22 @@ def all_answered(clients, chats):
     all_of(lambda client: answered(client, chats.ids, chats.turns), clients)
 
 
-def u4(engine):
+def u4a(engine):
+    """As U4, with an agent that speaks ACP."""
+    return u4(engine, "opencode")
+
+
+def u5a(engine):
+    """As U5, with an agent that speaks ACP."""
+    return u5(engine, "opencode")
+
+
+def u4(engine, agent="claude"):
     """6 long chats, 12 clients that show them."""
     engine.run("remote", "on")
     desktop = Client(engine.connect())
     link = for_phones(desktop) + "&engine=1"
-    chats = Chats(engine, 100, 20_000)
+    chats = Chats(engine, 100, 20_000, agent=agent)
     clients = chats.shown_by(engine, link, 12)
     for text in ("write 20000", "Hello", "write 200000"):
         chats.turns += 1
@@ -572,12 +602,12 @@ def u4(engine):
     return desktop, chats, clients
 
 
-def u5(engine):
+def u5(engine, agent="claude"):
     """More than is kept, and clients that do not read."""
     engine.run("remote", "on")
     desktop = Client(engine.connect())
     link = for_phones(desktop) + "&engine=1"
-    chats = Chats(engine, 100, 200_000)
+    chats = Chats(engine, 100, 200_000, agent=agent)
     clients = chats.shown_by(engine, link, 12)
     reading, others = clients[:8], clients[8:]
     chats.turns += 1
@@ -705,7 +735,7 @@ def u11(engine):
     return desktop, member, u3(engine, (node, other.home))
 
 
-CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), "U5": (u5, 100), "U6": (u6, 15),
+CONDITIONS = {"U1": (u1, 15), "U2": (u2, 15), "U3": (u3, 100), "U4": (u4, 100), "U5": (u5, 100), "U4a": (u4a, 100), "U5a": (u5a, 100), "U6": (u6, 15),
               "U7": (u7, 115), "U8": (u8, 15), "U9": (u9, 3), "U11": (u11, 115), "U12": (u12, 15)}
 if sys.platform != "darwin":
     del CONDITIONS["U6"], CONDITIONS["U7"], CONDITIONS["U12"]

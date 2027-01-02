@@ -30,6 +30,7 @@ pub static CLAUDE: Agent = Agent {
     hears_why: true,
     chosen_first: false,
     patience: None,
+    helpers: &[],
     noise: &["connectors are disabled"],
     launch,
     speaks: |cwd| Box::new(Claude::new(cwd)),

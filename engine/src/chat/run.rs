@@ -112,6 +112,7 @@ pub struct Process {
     ended: Option<Instant>,
     /// What belongs to it, and ends with it.
     own: Vec<Who>,
+    helpers: &'static [&'static str],
 }
 
 /// `Err`: why it did not start, for the person.
@@ -148,7 +149,12 @@ pub fn start(
         .current_dir(folder)
         // As a shell has it: hooks and settings of MCP servers may use it.
         .env("PWD", folder);
-    Process::of(command).map_err(|e| format!("Could not start {}: {e}", agent.name))
+    let process = Process::of(command);
+    let process = process.map_err(|e| format!("Could not start {}: {e}", agent.name))?;
+    Ok(Process {
+        helpers: agent.helpers,
+        ..process
+    })
 }
 
 impl Process {
@@ -175,6 +181,7 @@ impl Process {
             to_write,
             ended: None,
             own: Vec::new(),
+            helpers: &[],
             writing: tokio::spawn(write(stdin.expect(piped), lines)),
             complaint,
             complaining: tokio::spawn(async move {
@@ -198,9 +205,17 @@ impl Process {
     pub fn has_more(&self) -> bool {
         let more = below(self.leader);
         let more: Vec<Who> = (more.into_iter())
-            .filter(|one| !self.own.contains(one))
+            .filter(|one| !self.own.contains(one) && !self.is_helper(one.0))
             .collect();
         !left(&more).is_empty()
+    }
+
+    fn is_helper(&self, pid: libc::pid_t) -> bool {
+        let program = (!self.helpers.is_empty())
+            .then(|| procs::args(pid)?.into_iter().next())
+            .flatten();
+        let name = program.as_deref().and_then(file_name);
+        name.is_some_and(|name| self.helpers.contains(&name))
     }
 
     /// Never waits. What cannot be written is lost with the process.
@@ -291,6 +306,10 @@ fn left(family: &[Who]) -> Vec<libc::pid_t> {
             && procs::one(who.0).is_some_and(|(now, _)| who.1 == 0 || now == **who)
     };
     family.iter().filter(there).map(|who| who.0).collect()
+}
+
+fn file_name(path: &str) -> Option<&str> {
+    Path::new(path).file_name()?.to_str()
 }
 
 async fn write(mut to: ChildStdin, mut lines: mpsc::UnboundedReceiver<Vec<Piece>>) {
@@ -396,6 +415,13 @@ mod tests {
         agent.write(vec![Piece::Text("go".into())]);
         assert_eq!(agent.next().await, Some(&b"b"[..]));
         assert!(agent.has_more());
+        // What is its own is known by its name, which it has a moment after its start.
+        agent.helpers = &["sleep"];
+        let began = Instant::now();
+        while agent.has_more() {
+            assert!(began.elapsed() < Duration::from_secs(5));
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         agent.end().await;
     }
 

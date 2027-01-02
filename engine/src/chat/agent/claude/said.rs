@@ -378,7 +378,6 @@ fn system(mut said: Value) -> Said {
                 session: some(&said["session_id"]),
                 model: some(&said["model"]),
                 mode: some(&said["permissionMode"]),
-                effort: None,
             }
         }
         "compact_boundary" => return Said::Compacted,
