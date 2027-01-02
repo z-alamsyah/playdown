@@ -62,7 +62,8 @@ void runPlaydown() {
   final windows = deps.read<WindowsCubit>();
   if (!windows.openKept()) windows.openWork(withSample && engine == null ? webApp : null);
   final notices = deps.read<Notices>();
-  // A notification of the menu bar's icon was clicked, and that opened the app.
+  // A notification of the menu bar's icon was clicked, or a device in its menu, and
+  // that opened the app.
   if (Platform.environment['PLAYDOWN_OPEN'] case final id?) notices.openSoon(id);
   runWidget(
     DepsScope(

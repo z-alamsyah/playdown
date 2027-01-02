@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:playdown_mobile/app/di/di.dart';
 
 import '../data/models.dart';
+import '../devices/device_state.dart' show showDevice;
 import '../settings/general.dart' show GeneralSettings;
 import '../state/panes.dart';
 import '../state/settings.dart';
@@ -104,16 +105,23 @@ class Notices {
     return w.view == MainView.work && w.place != null && shown(w);
   }
 
-  /// The same as [open], once the session is known; not after a minute.
+  /// The same as [open], once the session or the device is known; not after a
+  /// minute.
   void openSoon(String id) {
-    final sessions = _deps.read<SessionsCubit>();
-    bool has(List<Session> all) => all.any((s) => id == 'session:${s.ref}');
+    final devices = _deps.read<DevicesCubit>(), sessions = _deps.read<SessionsCubit>();
+    id.startsWith('device:')
+        ? _soon(id, devices.state, devices.stream, (d) => 'device:${d.id}')
+        : _soon(id, sessions.state, sessions.stream, (s) => 'session:${s.ref}');
+  }
+
+  void _soon<T>(String id, List<T> now, Stream<List<T>> later, String Function(T) idOf) {
+    bool has(List<T> all) => all.any((one) => id == idOf(one));
     unawaited(_waiting?.cancel());
     _waiting = null;
-    if (has(sessions.state)) return scheduleMicrotask(() => open(id));
+    if (has(now)) return scheduleMicrotask(() => open(id));
     final from = DateTime.now();
-    late final StreamSubscription<List<Session>> sub;
-    _waiting = sub = sessions.stream.listen((all) {
+    late final StreamSubscription<List<T>> sub;
+    _waiting = sub = later.listen((all) {
       final there = has(all);
       if (!there && DateTime.now().difference(from) < const Duration(minutes: 1)) return;
       unawaited(sub.cancel());
@@ -121,7 +129,8 @@ class Notices {
     });
   }
 
-  /// A notification was clicked: what it is about comes to the front.
+  /// A notification was clicked, or a device in the menu of the icon in the menu
+  /// bar: what it is about comes to the front.
   void open(String id) {
     final what = id.substring(id.indexOf(':') + 1);
     final session = _was.keys.where((r) => id.startsWith('session:') && '$r' == what).firstOrNull;
@@ -130,8 +139,9 @@ class Notices {
     final to = (place == null ? null : _windows.windowOf(place)) ?? _windows.frontWork;
     if (to == null) return;
     _windows.focus(to);
-    if (place == null) return;
     final window = _deps.read<WindowCubit>(to);
+    if (id.startsWith('device:')) return showDevice(window, _deps, what);
+    if (place == null) return;
     if (session != null) return window.openSession(session);
     if (window.state.place != place) window.openPlace(place);
     window.showTerminal(what);

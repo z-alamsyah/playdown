@@ -55,9 +55,17 @@ class AppDelegate: FlutterAppDelegate {
     ch.setMethodCallHandler { [weak self] call, result in self?.handle(call, result) }
     channel = ch
     services.onNotified = { [weak self] id in self?.channel?.invokeMethod("notified", arguments: ["id": id]) }
+    // From the icon in the menu bar (macos/MenuBar), while this is open.
+    DistributedNotificationCenter.default().addObserver(
+      self, selector: #selector(asked), name: .init("app.playdown.open " + Bundle.main.bundleURL.resolvingSymlinksInPath().path),
+      object: nil, suspensionBehavior: .deliverImmediately)
     services.start()
     recorder = Recorder(e.binaryMessenger)
     e.run(withEntrypoint: nil)
+  }
+
+  @objc private func asked(_ notification: Notification) {
+    if let id = notification.object as? String { channel?.invokeMethod("notified", arguments: ["id": id]) }
   }
 
   /// Folders to open: `playdown .`, or dropped on the icon. They can come before
