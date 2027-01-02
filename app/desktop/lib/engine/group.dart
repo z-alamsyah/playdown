@@ -126,6 +126,8 @@ class Engines {
         continue;
       }
       final e = _all[id] = Engine(id, PdLink(id: id, opener: local.nodes.to(id)));
+      // As for this computer: before its chats ask for anything.
+      e.link.on('open', (_) => e.tell('client_limits', {'size': 'long'}));
       for (final f in [..._follows]) {
         _offs[(f, id)] = f(e);
       }

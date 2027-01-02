@@ -10,13 +10,12 @@ import 'package:playdown_mobile/app/theme/tokens.dart';
 import 'package:playdown_mobile/features/settings/theme/palettes.dart' show PdThemeName;
 import 'package:playdown_mobile/ui/chat/look.dart';
 
-import '../kit/kit.dart' show SelectsZoomed;
-
 import 'package:playdown_mobile/ui/chat/markdown.dart' show MdHeadingStyle, MdStyle;
 
 import '../theme/accent.dart';
 import '../theme/colors.dart' show Ink;
 import 'bubble_chips.dart';
+import 'whole.dart' show scrollsInChat;
 
 /// Before the first chat is drawn.
 void useDeskChatLook() {
@@ -26,7 +25,7 @@ void useDeskChatLook() {
   ChatLook.attachments = bubbleChips;
   ChatLook.holdForMenu = false;
   ChatLook.glides = true;
-  ChatLook.scrolls = SelectsZoomed.new;
+  ChatLook.scrolls = scrollsInChat;
   ChatLook.fold = (over: 50, show: 30);
   ChatLook.bubblePadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 7);
   ChatLook.bubble = _bubble;

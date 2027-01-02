@@ -64,6 +64,9 @@ class SessionsCubit extends AppCubit<List<Session>> {
   Future<SessionRef> resume(HistoryEntry entry, {bool fork = false}) => _engine.resume(entry, fork: fork);
   Future<SessionRef> fork(SessionRef ref, {required int ix, required String key, required List<Json> before}) =>
       _engine.fork(ref, ix: ix, key: key, before: before);
+  Future<TextPiece> whole(SessionRef ref, int ix, List<int> path, String part, {int from = 0}) =>
+      _engine.whole(ref, ix, path, part, from: from);
+  Future<int> rowsIn(SessionRef ref, int ix, List<int> path) => _engine.rowsIn(ref, ix, path);
   Future<SessionRef> asChat(String terminal, Place place) => _engine.asChat(terminal, place);
   Future<String?> asTerminal(SessionRef ref) => _engine.asTerminal(ref);
 }

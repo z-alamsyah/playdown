@@ -447,11 +447,15 @@ void main() {
 
     // Its Claude Code, asked and answered from here.
     final sessions = deps.read<SessionsCubit>();
-    final ref = await sessions.start(place: place, prompt: 'run echo far \$((40 + 2))');
+    final ref = await sessions.start(
+      place: place,
+      prompt: 'run for i in \$(seq 500); do echo far \$((40 + 2)) no \$i; done',
+    );
     final chat = deps.lease<ChatViewCubit>(ref.chat);
     await until(() => sessions.find(ref)?.ask != null, 'the question');
     sessions.answer(ref, allow: true);
-    bool ran() => chat.it.state.turns.any((t) => '${t.json}'.contains('far 42') && t.done);
+    // All 7,000 characters: a phone is sent the first 2,500.
+    bool ran() => chat.it.state.turns.any((t) => '${t.json}'.contains('far 42 no 500') && t.done);
     await until(ran, 'the answer');
     chat.release();
     sessions.rename(ref, 'Far work');

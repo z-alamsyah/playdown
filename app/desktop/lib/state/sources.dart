@@ -37,6 +37,9 @@ class SessionUse {
 /// is behind it.
 const withSample = !kReleaseMode;
 
+/// [next]: where the rest begins. [partial]: the tool still runs, so more may come.
+typedef TextPiece = ({String text, int? next, int total, bool partial});
+
 abstract class SessionSource implements Listenable {
   /// The newest first; replaced, never changed in place.
   List<Session> get sessions;
@@ -85,6 +88,14 @@ abstract class SessionSource implements Listenable {
   /// A copy with what came before turn [ix], whose key is [key]; [before] are
   /// those turns.
   Future<SessionRef> fork(SessionRef ref, {required int ix, required String key, required List<Json> before});
+
+  /// The text [part] of the row at [path] in turn [ix], that came cut: a piece of
+  /// it, from byte [from] on. [part]: cmd, out, res, diff, plan, x, or u for the
+  /// message of the turn itself.
+  Future<TextPiece> whole(SessionRef ref, int ix, List<int> path, String part, {int from = 0});
+
+  /// How many rows the subagent at [path] has; the chat has only the last ones.
+  Future<int> rowsIn(SessionRef ref, int ix, List<int> path);
 
   /// The agent of a terminal goes on as a chat; the terminal ends.
   Future<SessionRef> asChat(String terminal, Place place);

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:playdown_desktop/chat/whole.dart' show isCut, wholeText;
 import 'package:playdown_desktop/data/models.dart' hide Process;
 import 'package:playdown_desktop/devices/device_state.dart';
 import 'package:playdown_desktop/engine/engine.dart';
@@ -25,6 +26,7 @@ import 'package:playdown_desktop/state/window.dart';
 import 'package:playdown_desktop/state/windows.dart';
 import 'package:playdown_desktop/state/work.dart';
 import 'package:playdown_mobile/app/di/di.dart';
+import 'package:playdown_mobile/data/cubits.dart' show ChatViewCubit;
 
 import 'demo.dart';
 
@@ -341,6 +343,32 @@ void main() {
     final past = history.state.firstWhere((h) => h.open == null);
     expect(sessions.find(await sessions.resume(past)), isNotNull);
     expect(sessions.find(await sessions.resume(past, fork: true)), isNotNull);
+  });
+
+  test('the rest of what comes cut', () async {
+    const ref = SessionRef('mac', 'c3');
+    final chat = deps.lease<ChatViewCubit>(ref.chat);
+    addTearDown(chat.release);
+    await until(() => chat.it.state.turns.length == 4, 'the chat');
+    Map<String, dynamic> row(int ix, int at) =>
+        (chat.it.state.turns[ix].json['rows'] as List)[at] as Map<String, dynamic>;
+    final first = await sessions.whole(ref, 1, [0], 'out');
+    expect(first.next, allOf(greaterThan(65000), lessThanOrEqualTo(65536)));
+    expect(first.partial, isFalse);
+    final out = await wholeText(sessions, ref, 1, [0], 'out');
+    expect(first.total, greaterThan(out.length)); // in bytes
+    expect('\n'.allMatches(out), hasLength(4000));
+    final cut = '${row(1, 0)['out']}';
+    expect(isCut(cut), isTrue);
+    expect(out, startsWith(cut.substring(0, cut.length - 1)));
+    expect('\n'.allMatches(await wholeText(sessions, ref, 1, [1], 'diff')), hasLength(450));
+    expect(await wholeText(sessions, ref, 0, [], 'u'), endsWith('300. Check rule 300 of the discounts'));
+    // A subagent has more rows than are in the chat.
+    final kids = (row(2, 0)['kids'] as List).length, all = await sessions.rowsIn(ref, 2, [0]);
+    expect((kids < all, all), (true, 140));
+    expect(await wholeText(sessions, ref, 2, [0, 5], 'out'), contains('rule_300 ... ok'));
+    expect((await sessions.whole(ref, 3, [0], 'out')).partial, isTrue);
+    await expectLater(sessions.whole(ref, 9, [0], 'out'), throwsA(isA<Refused>()));
   });
 
   test('a terminal: shown, typed into, renamed, ended', () async {

@@ -370,6 +370,25 @@ class LiveSessions extends ChangeNotifier implements SessionSource {
       _made(_engines.of(ref.node), _engines.of(ref.node).call('session_fork', {'id': ref.id, 'k': key}));
 
   @override
+  Future<TextPiece> whole(SessionRef ref, int ix, List<int> path, String part, {int from = 0}) async {
+    final args = {'id': ref.id, 'ix': ix, 'path': path, 'part': part, 'from': from};
+    final got = await _engines.of(ref.node).call<Json>('ui_row', args);
+    return (
+      text: '${got['text']}',
+      next: got['next'] as int?,
+      total: got['total'] as int,
+      partial: got['partial'] == true,
+    );
+  }
+
+  @override
+  Future<int> rowsIn(SessionRef ref, int ix, List<int> path) async {
+    // From behind the last one on: only the number is wanted.
+    final args = {'id': ref.id, 'ix': ix, 'path': path, 'from': 1 << 30};
+    return (await _engines.of(ref.node).call<Json>('ui_kids', args))['total'] as int;
+  }
+
+  @override
   Future<SessionRef> asChat(String terminal, Place place) {
     final (engine, id) = _engines.term(terminal);
     return _made(engine, engine.call('term_claude_take', {'id': id}));

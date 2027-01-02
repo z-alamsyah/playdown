@@ -235,6 +235,20 @@ class SampleEngine extends ChangeNotifier implements SessionSource {
     );
   }
 
+  /// Texts that came cut, in full: '0 1.4 out'.
+  final wholes = <String, String>{};
+
+  @override
+  Future<TextPiece> whole(SessionRef ref, int ix, List<int> path, String part, {int from = 0}) async {
+    final all = wholes['$ix ${path.join('.')} $part'];
+    if (all == null) throw const Refused('No such row');
+    final end = min(from + 65536, all.length);
+    return (text: all.substring(from, end), next: end < all.length ? end : null, total: all.length, partial: false);
+  }
+
+  @override
+  Future<int> rowsIn(SessionRef ref, int ix, List<int> path) async => 140;
+
   @override
   Future<SessionRef> asChat(String terminal, Place place) async {
     final was = sessions.where((s) => s.terminal == terminal).firstOrNull;
